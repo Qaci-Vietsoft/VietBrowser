@@ -1,0 +1,13 @@
+[package]
+name = "vb-security"
+description = "Trust zones, caller context, grant matrix, URL/scheme policy and forbidden engine configuration (design D5)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]

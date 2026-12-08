@@ -1,0 +1,13 @@
+.git
+old
+models
+envs
+target
+**/node_modules
+ui/dist
+ui/test-results
+ui/playwright-report
+spikes/**/target
+**/.DS_Store
+.env
+.env.*

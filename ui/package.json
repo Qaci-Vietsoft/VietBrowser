@@ -1,0 +1,39 @@
+{
+  "name": "vietbrowser-ui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "VietBrowser chrome UI, overlays and internal pages (design D11).",
+  "engines": {
+    "node": ">=26.14.0 <27"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "lint": "eslint .",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
+    "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "@testing-library/svelte": "5.4.2",
+    "@tsconfig/svelte": "5.0.9",
+    "@types/node": "26.6.11",
+    "eslint": "10.16.0",
+    "eslint-plugin-svelte": "3.24.1",
+    "globals": "17.15.0",
+    "jsdom": "31.0.1",
+    "svelte": "5.60.2",
+    "svelte-check": "4.7.9",
+    "svelte-eslint-parser": "1.13.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}
