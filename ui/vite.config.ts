@@ -6,7 +6,9 @@ export default defineConfig({
   plugins: [svelte()],
   base: './',
   build: { target: 'es2022', outDir: 'dist', emptyOutDir: true, sourcemap: false },
-  server: { port: 5173, strictPort: true },
+  // The Fluent catalogs live in ../locales (shared with Rust) and are bundled via `?raw`
+  // imports; the dev server may read them.
+  server: { port: 5173, strictPort: true, fs: { allow: ['.', '../locales'] } },
   ...(process.env.VITEST ? { resolve: { conditions: ['browser'] } } : {}),
   test: {
     environment: 'jsdom',
