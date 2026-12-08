@@ -119,6 +119,8 @@ interface PendingInterstitial {
   kind: 'certificateError' | 'httpsFirst';
   url: string;
   page: MockPage;
+  /** What the tab showed before (restored by "go back"). */
+  previous: { url: string; title: string; security: SecurityState; display: UrlDisplay | undefined; certificate: CertificateInfo | undefined };
 }
 
 interface PendingPrompt {
@@ -427,6 +429,15 @@ export class MockServer {
     return undefined;
   }
 
+  /** The certificate details the engine reported for the tab's committed page, if any. */
+  certificate(tabId: number): CertificateInfo | null {
+    for (const w of this.windows.values()) {
+      const t = w.tabs.find((x) => x.info.tabId === tabId);
+      if (t) return t.certificate ? structuredClone(t.certificate) : null;
+    }
+    return null;
+  }
+
   /** A page script on tab `tabId` (or the active tab) asked for a permission; the core denied it. */
   blockPermission(tabId: number | null, kind: PermissionKind, origin?: string, embeddingOrigin?: string): void {
     const { w, t } = this.locate(tabId);
@@ -697,8 +708,19 @@ export class MockServer {
             this.commitNow(iw, t, i.url, true, { ...i.page, security: 'notSecure' });
           }
         } else {
+          const prev = i.previous;
           t.info.load = 'idle';
-          this.emit(iw, { type: 'tab.updated', payload: { tabId: t.info.tabId, load: 'idle' } });
+          t.info.url = prev.url;
+          t.info.title = prev.title;
+          t.info.security = prev.security;
+          if (prev.display) t.info.display = prev.display;
+          t.certificate = prev.certificate;
+          const update: Record<string, unknown> = { tabId: t.info.tabId, url: prev.url, title: prev.title, load: 'idle', security: prev.security };
+          if (prev.display) update.display = prev.display;
+          this.emit(iw, { type: 'tab.updated', payload: update } as Event);
+          const sec: Record<string, unknown> = { tabId: t.info.tabId, state: prev.security };
+          if (prev.certificate) sec.certificate = prev.certificate;
+          this.emit(iw, { type: 'security.state', payload: sec } as Event);
         }
         return null;
       }
@@ -1016,11 +1038,24 @@ export class MockServer {
     this.emit(w, { type: 'nav.error', payload: { tabId: t.info.tabId, url, error } });
   }
 
+  // An interstitial is shown like an error page (assumption for the core, see
+  // docs/architecture/chrome-ui.md): the tab shows the attempted URL with a not-secure state.
   private showInterstitial(w: MockWindow, t: MockTab, kind: 'certificateError' | 'httpsFirst', url: string, page: MockPage): void {
     const interstitialId = this.nextInterstitialId++;
-    this.interstitials.set(interstitialId, { interstitialId, windowId: w.id, tabId: t.info.tabId, kind, url, page });
+    const previous = { url: t.info.url, title: t.info.title, security: t.info.security, display: t.info.display, certificate: t.certificate };
+    this.interstitials.set(interstitialId, { interstitialId, windowId: w.id, tabId: t.info.tabId, kind, url, page, previous });
+    const security: SecurityState = kind === 'certificateError' ? 'brokenHttps' : 'notSecure';
     t.info.load = 'idle';
-    this.emit(w, { type: 'tab.updated', payload: { tabId: t.info.tabId, load: 'idle' } });
+    t.info.url = url;
+    t.info.title = hostOf(url);
+    t.info.security = security;
+    delete t.info.display;
+    t.certificate = undefined;
+    this.emit(w, {
+      type: 'tab.updated',
+      payload: { tabId: t.info.tabId, url, title: t.info.title, load: 'idle', security, blocked: [], popupBlocked: false },
+    });
+    this.emit(w, { type: 'security.state', payload: { tabId: t.info.tabId, state: security } });
     const payload: Record<string, unknown> = {
       interstitialId,
       tabId: t.info.tabId,

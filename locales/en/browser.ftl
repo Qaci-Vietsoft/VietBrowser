@@ -60,10 +60,22 @@ omnibox-suggestion-history = From history
 omnibox-suggestion-url = Go to address
 omnibox-remove-suggestion = Remove from history
 
+## Search engines (proper names, the same in both catalogs)
+
+search-engine-google = Google
+search-engine-bing = Bing
+search-engine-coccoc = Cốc Cốc
+search-engine-custom = custom search engine
+
 ## Security indicator and site information
 
 security-indicator =
     .aria-label = View site information
+# $state (String) - the name of the current security state, for example “Secure”.
+security-indicator-named =
+    .aria-label = { $state }. View site information
+security-neutral = Site information
+    .description = { -brand-name } has no security information for this page yet.
 security-secure = Secure
     .description = Your connection to this site is secure.
 security-not-secure = Not secure
@@ -88,6 +100,8 @@ cert-details-unavailable = Certificate details are not available for this page.
 permission-blocked-indicator =
     .aria-label = Permissions blocked for { $origin }
 permission-blocked-title = Blocked on this site
+# $permissions (String) - the names of the blocked permissions, separated by commas.
+permission-blocked-summary = Blocked: { $permissions }
 # $origin (String) - the embedded origin; $embedder (String) - the top-level origin.
 permission-blocked-embedded = { $origin } embedded in { $embedder }
 
@@ -109,6 +123,8 @@ menu-exit = Exit
 # $origin (String) - the origin of the page; $key (String) - the key that exits full screen.
 fullscreen-notice = { $origin } is now full screen. Press { $key } to exit.
 fullscreen-exit = Exit full screen
+# The name of the Escape key in the full screen notice.
+fullscreen-key-escape = Esc
 popup-blocked = Pop-up blocked
     .description = This site tried to open a pop-up window.
 # $file (String) - the name of the downloaded file.

@@ -44,6 +44,7 @@ clear-data-cookies = Cookie và các dữ liệu khác của trang web
 clear-data-cache = Hình ảnh và tệp được lưu trong bộ nhớ đệm
 clear-data-confirm = Xóa dữ liệu
 clear-data-done = Đã xóa dữ liệu duyệt web.
+clear-data-cancel = Hủy
 
 ## Trang cài đặt: chung
 
@@ -54,10 +55,14 @@ settings-search =
 # $query (String) - nội dung tìm kiếm.
 settings-no-results = Không có cài đặt nào khớp với “{ $query }”.
 settings-reset-section = Đặt lại về mặc định
+# $section (String) - tên của mục cài đặt.
+settings-reset-section-named =
+    .aria-label = Đặt lại về mặc định: { $section }
 settings-reset-confirm = Đặt lại các cài đặt trong mục này về giá trị mặc định?
 settings-reset = Đặt lại
 settings-cancel = Hủy
 settings-restart-required = Hãy khởi động lại { -brand-name } để áp dụng thay đổi này.
+settings-error-generic = Không thể lưu cài đặt này. Hãy thử lại.
 
 ## Trang cài đặt: các mục
 
@@ -94,6 +99,9 @@ settings-ui-language = Ngôn ngữ hiển thị
     .description = Ngôn ngữ của trình đơn, cài đặt và các trang của trình duyệt.
 settings-content-languages = Ngôn ngữ ưu tiên cho trang web
     .description = Các trang web có nhiều ngôn ngữ sẽ dùng ngôn ngữ đầu tiên mà trang đó hỗ trợ.
+settings-content-languages-auto = Giống ngôn ngữ hiển thị
+settings-content-languages-vi-en = Tiếng Việt, sau đó là English
+settings-content-languages-en-vi = English, sau đó là Tiếng Việt
 # Tên ngôn ngữ được viết bằng chính ngôn ngữ đó trong cả hai danh mục.
 language-vi = Tiếng Việt
 language-en = English
