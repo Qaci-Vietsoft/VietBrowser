@@ -85,25 +85,29 @@ accessibility check must report.
 L2 evidence from these tests is `simulated` (D12): it shows the UI's behaviour given what the core
 reports, not the engine's.
 
-## UI-local protocol types
+## Protocol gaps
 
-Declared in `src/lib/protocol/local.ts` and `src/lib/protocol/transport.ts`, implemented by the
-mock, and to be added to `crates/vb-protocol` (additive, D7) or provided by the transport in
-Group 5:
+The UI was built before the protocol had everything it needed. These gaps are now closed in
+`crates/vb-protocol` (additive, D7). The UI uses the generated types, and the earlier UI-local
+declarations (`src/lib/protocol/local.ts`) are gone:
+
+| Item | Kind | Why | In the core |
+|---|---|---|---|
+| `display: { host, registrableDomain? }` on `TabInfo` / `TabUpdate` | field | The omnibox emphasizes the registrable domain from the core's host display policy; the UI has no Public Suffix List. | Computed with `vb_omnibox::display_host` and `registrable_domain` and sent with every `url` change, `null` when the URL has no host. The UI drops a `display` that came with an older URL. |
+| `focus.content { windowId }` | command, chrome only | F6 and the second Escape move focus into the native content view, which the chrome document cannot focus. | Calls `EngineHost::focus_view` for the active tab's view. |
+| `focus.chrome { tabId, region, selectAll }` | event | The core takes F6, Shift+F6, Ctrl+L and Alt+D pressed in a web view (D2) and hands focus back to the chrome. | Engine adapters report reserved browser shortcuts as `EngineEvent::ShortcutPressed`. F6 goes to `toolbar` with the text selected, Shift+F6 to `tabStrip`, Ctrl+L and Alt+D to `omnibox` with the text selected. The other browser shortcuts run the same commands as in the chrome. Whether the real adapters take these keys before the page is verified in Group 5 (task 5.11). |
+| `app.restart {}` | command, chrome only | The `recoveryStopped` notice offers a restart. | Queues `ShellRequest::Restart` for the shell. |
+| `certificate` on `TabInfo` | field | After a (re)start or a resynchronization, the security popover shows the certificate details from `window.snapshot`. | The committed page's certificate details; absent on error pages and interstitials. |
+
+Still UI-local, to be provided by the transport or the scheme handler in Group 5:
 
 | Item | Kind | Why |
 |---|---|---|
-| `display: { host, registrableDomain? }` on `TabInfo` / `TabUpdate` | field | The omnibox emphasizes the registrable domain from the core's host display policy; the UI has no Public Suffix List. Must be sent with every `url` change: the UI drops a `display` that came with an older URL. |
-| `focus.content { windowId }` | command, chrome only | F6 and the second Escape move focus into the native content view, which the chrome document cannot focus. |
-| `focus.chrome { tabId, region, selectAll }` | event | The core intercepts F6, Shift+F6 and Ctrl+L in content (D2) and hands focus back to the chrome. |
-| `app.restart {}` | command, chrome only | The `recoveryStopped` notice offers a restart. |
-| `ViewContext { kind, windowId, tabId? }` | transport | A view must know its window (and an internal page its tab) to fill payloads; the core still checks them against the delivering view. |
+| `ViewContext { kind, windowId, tabId? }` (`src/lib/protocol/transport.ts`) | transport | A view must know its window (and an internal page its tab) to fill payloads; the core still checks them against the delivering view. |
 | `<html lang>` of internal pages | scheme handler | The history page may not read settings; it takes the UI language from the document and follows `settings.changed`. |
 
 Other gaps found while building the UI:
 
-- `WindowSnapshot` carries no certificate details, so after a (re)start the security popover says
-  "details unavailable" until the next `security.state`.
 - The new-tab page cannot read `newTab.content` (outside its settings subset), so it always shows
   top sites.
 - There is no command for "wait" on an unresponsive page; the UI only dismisses the failure page.

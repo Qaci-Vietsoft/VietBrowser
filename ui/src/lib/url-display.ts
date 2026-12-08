@@ -1,8 +1,8 @@
 // How the omnibox shows a committed URL when it is not focused (omnibox/omnibox-display): the
 // URL is split into parts so that the registrable domain can be emphasized. The host form and
-// the registrable domain come from the core's host display policy (UI-local `display` field);
+// the registrable domain come from the core's host display policy (`display` of `TabInfo`);
 // the UI never guesses a registrable domain, because it has no Public Suffix List.
-import type { UrlDisplay } from './protocol/local';
+import type { UrlDisplay } from '../protocol';
 
 export interface UrlParts {
   /** Scheme and `://`, plus credentials if any (shown de-emphasized). */

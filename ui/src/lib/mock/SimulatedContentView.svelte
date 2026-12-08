@@ -28,7 +28,8 @@
     const key = event.key.toLowerCase();
     if (event.key === 'F6') {
       event.preventDefault();
-      server.contentShortcut(windowId, event.shiftKey ? 'tabStrip' : 'toolbar');
+      // Like F6 in the chrome: the toolbar region focuses the omnibox with its text selected.
+      server.contentShortcut(windowId, event.shiftKey ? 'tabStrip' : 'toolbar', !event.shiftKey);
     } else if ((event.ctrlKey && key === 'l') || (event.altKey && key === 'd')) {
       event.preventDefault();
       server.contentShortcut(windowId, 'omnibox', true);
