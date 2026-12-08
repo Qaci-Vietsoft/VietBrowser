@@ -771,6 +771,8 @@ dependencies = [
  "serde_json",
  "tempfile",
  "url",
+ "vb-engine",
+ "vb-engine-sim",
  "vb-i18n",
  "vb-omnibox",
  "vb-protocol",
