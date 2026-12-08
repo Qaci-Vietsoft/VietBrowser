@@ -1,0 +1,513 @@
+{
+  "gir": "/usr/share/gir-1.0/WebKit2-4.1.gir",
+  "rows": [
+    {
+      "api": "webkit_web_context_new_with_website_data_manager",
+      "role": "essential",
+      "since": "2.10",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_website_data_manager_new",
+      "role": "essential",
+      "since": "2.10",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_website_data_manager_set_tls_errors_policy",
+      "role": "essential",
+      "since": "2.32",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_website_data_manager_fetch",
+      "role": "essential",
+      "since": "2.16",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_website_data_manager_get_cookie_manager",
+      "role": "essential",
+      "since": "2.16",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_cookie_manager_set_persistent_storage",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_context_set_sandbox_enabled",
+      "role": "essential",
+      "since": "2.26",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_context_set_automation_allowed",
+      "role": "essential",
+      "since": "2.18",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_context_set_preferred_languages",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_context_register_uri_scheme",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_context_allow_tls_certificate_for_host",
+      "role": "essential",
+      "since": "2.6",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_view_new_with_related_view",
+      "role": "essential",
+      "since": "2.4",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_view_get_tls_info",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_view_terminate_web_process",
+      "role": "essential",
+      "since": "2.34",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_view_get_is_web_process_responsive",
+      "role": "essential",
+      "since": "2.34",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_view_try_close",
+      "role": "essential",
+      "since": "2.12",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_view_load_uri",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_view_reload",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_view_get_user_content_manager",
+      "role": "essential",
+      "since": "2.6",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_user_content_manager_new",
+      "role": "essential",
+      "since": "2.6",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_user_content_manager_register_script_message_handler",
+      "role": "essential",
+      "since": "2.8",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_script_dialog_ref",
+      "role": "essential",
+      "since": "2.24",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_script_dialog_close",
+      "role": "essential",
+      "since": "2.24",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_script_dialog_confirm_set_confirmed",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_script_dialog_prompt_set_text",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_navigation_policy_decision_get_navigation_action",
+      "role": "essential",
+      "since": "2.6",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_navigation_action_is_user_gesture",
+      "role": "essential",
+      "since": "2.6",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_navigation_action_is_redirect",
+      "role": "essential",
+      "since": "2.20",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_response_policy_decision_is_mime_type_supported",
+      "role": "essential",
+      "since": "2.4",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_response_policy_decision_is_main_frame_main_resource",
+      "role": "essential",
+      "since": "2.40",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_policy_decision_download",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_download_set_destination",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_permission_request_deny",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_user_media_permission_is_for_audio_device",
+      "role": "essential",
+      "since": "2.8",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_user_media_permission_is_for_video_device",
+      "role": "essential",
+      "since": "2.8",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_user_media_permission_is_for_display_device",
+      "role": "essential",
+      "since": "2.34",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_media_key_system_permission_get_name",
+      "role": "diagnostic",
+      "since": "2.32",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_settings_set_enable_media_stream",
+      "role": "essential",
+      "since": "2.4",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_settings_set_enable_developer_extras",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_settings_set_enable_write_console_messages_to_stdout",
+      "role": "essential",
+      "since": "2.2",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_settings_set_allow_file_access_from_file_urls",
+      "role": "essential",
+      "since": "2.10",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_settings_set_allow_universal_access_from_file_urls",
+      "role": "essential",
+      "since": "2.14",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_settings_set_javascript_can_open_windows_automatically",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_settings_set_enable_back_forward_navigation_gestures",
+      "role": "essential",
+      "since": "2.24",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_settings_set_enable_fullscreen",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_settings_set_enable_mock_capture_devices",
+      "role": "test",
+      "since": "2.4",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_view_call_async_javascript_function",
+      "role": "test",
+      "since": "2.40",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_navigation_action_get_frame_name",
+      "role": "diagnostic",
+      "since": "2.40",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_context_get_sandbox_enabled",
+      "role": "diagnostic",
+      "since": "2.26",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_website_data_manager_get_itp_enabled",
+      "role": "diagnostic",
+      "since": "2.30",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_settings_get_all_features",
+      "role": "diagnostic",
+      "since": "2.42",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_settings_get_feature_enabled",
+      "role": "diagnostic",
+      "since": "2.42",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_settings_set_feature_enabled",
+      "role": "candidate",
+      "since": "2.42",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_view_get_page_id",
+      "role": "diagnostic",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_web_view_is_controlled_by_automation",
+      "role": "diagnostic",
+      "since": "2.18",
+      "deprecated": null
+    },
+    {
+      "api": "webkit_get_major_version",
+      "role": "diagnostic",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "webkit_permission_state_query_finish",
+      "role": "candidate",
+      "since": "2.40",
+      "deprecated": null
+    },
+    {
+      "api": "WebView::load-failed-with-tls-errors",
+      "role": "essential",
+      "since": "2.6",
+      "deprecated": null
+    },
+    {
+      "api": "WebView::permission-request",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "WebView::script-dialog",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "WebView::decide-policy",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "WebView::create",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "WebView::ready-to-show",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "WebView::close",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "WebView::web-process-terminated",
+      "role": "essential",
+      "since": "2.20",
+      "deprecated": null
+    },
+    {
+      "api": "WebView::enter-fullscreen",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "WebView::leave-fullscreen",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "WebView::resource-load-started",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "WebView::load-changed",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "WebView::query-permission-state",
+      "role": "candidate",
+      "since": "2.40",
+      "deprecated": null
+    },
+    {
+      "api": "WebView::insecure-content-detected",
+      "role": "deprecated-not-emitted",
+      "since": null,
+      "deprecated": "2.46"
+    },
+    {
+      "api": "WebContext::download-started",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "WebContext::automation-started",
+      "role": "diagnostic",
+      "since": "2.18",
+      "deprecated": null
+    },
+    {
+      "api": "Download::decide-destination",
+      "role": "essential",
+      "since": null,
+      "deprecated": null
+    },
+    {
+      "api": "UserContentManager::script-message-received",
+      "role": "essential",
+      "since": "2.8",
+      "deprecated": null
+    }
+  ],
+  "by_role": {
+    "essential": {
+      "max_since": "2.40",
+      "apis_at_max": [
+        "webkit_response_policy_decision_is_main_frame_main_resource"
+      ]
+    },
+    "test": {
+      "max_since": "2.40",
+      "apis_at_max": [
+        "webkit_web_view_call_async_javascript_function"
+      ]
+    },
+    "diagnostic": {
+      "max_since": "2.42",
+      "apis_at_max": [
+        "webkit_settings_get_all_features",
+        "webkit_settings_get_feature_enabled"
+      ]
+    },
+    "candidate": {
+      "max_since": "2.42",
+      "apis_at_max": [
+        "webkit_settings_set_feature_enabled"
+      ]
+    }
+  },
+  "no_version_attribute (present since the 4.x API start)": [
+    "webkit_cookie_manager_set_persistent_storage",
+    "webkit_web_context_set_preferred_languages",
+    "webkit_web_context_register_uri_scheme",
+    "webkit_web_view_get_tls_info",
+    "webkit_web_view_load_uri",
+    "webkit_web_view_reload",
+    "webkit_script_dialog_confirm_set_confirmed",
+    "webkit_script_dialog_prompt_set_text",
+    "webkit_policy_decision_download",
+    "webkit_download_set_destination",
+    "webkit_permission_request_deny",
+    "webkit_settings_set_enable_developer_extras",
+    "webkit_settings_set_javascript_can_open_windows_automatically",
+    "webkit_settings_set_enable_fullscreen",
+    "webkit_web_view_get_page_id",
+    "webkit_get_major_version",
+    "WebView::permission-request",
+    "WebView::script-dialog",
+    "WebView::decide-policy",
+    "WebView::create",
+    "WebView::ready-to-show",
+    "WebView::close",
+    "WebView::enter-fullscreen",
+    "WebView::leave-fullscreen",
+    "WebView::resource-load-started",
+    "WebView::load-changed",
+    "WebView::insecure-content-detected",
+    "WebContext::download-started",
+    "Download::decide-destination"
+  ]
+}

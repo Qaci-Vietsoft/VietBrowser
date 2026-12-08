@@ -1,0 +1,952 @@
+{
+  "gate": "L4",
+  "run_at": "2026-12-08T09:30:35+0000",
+  "duration_s": 32.1,
+  "all_checks_passed": true,
+  "checks": [
+    {
+      "check": "top frame: no application globals (Tauri, IPC, chrome/overlay objects)",
+      "pass": true,
+      "suspicious": [],
+      "defined": {}
+    },
+    {
+      "check": "top frame: no script message handlers reachable (window.webkit.messageHandlers)",
+      "pass": true,
+      "webkit": "undefined",
+      "handlers": null,
+      "posts": {
+        "__tauri": "error TypeError",
+        "external": "error TypeError",
+        "invoke": "error TypeError",
+        "ipc": "error TypeError",
+        "tauri": "error TypeError",
+        "vbDispatch": "error TypeError",
+        "vbInternal": "error TypeError",
+        "vbOverlay": "error TypeError"
+      }
+    },
+    {
+      "check": "cross-origin iframe: no application globals and no message handlers",
+      "pass": true,
+      "frame_origin": "http://localhost:43377",
+      "suspicious": [],
+      "posts": {
+        "__tauri": "error TypeError",
+        "external": "error TypeError",
+        "invoke": "error TypeError",
+        "ipc": "error TypeError",
+        "tauri": "error TypeError",
+        "vbDispatch": "error TypeError",
+        "vbInternal": "error TypeError",
+        "vbOverlay": "error TypeError"
+      }
+    },
+    {
+      "check": "fetch: tauri:, ipc:, vietbrowser:, asset:, file: all fail",
+      "pass": true,
+      "results": {
+        "asset://localhost/etc/hostname": "blocked TypeError: Load failed",
+        "file:///etc/hostname": "blocked TypeError: Load failed",
+        "ipc://localhost/vb_dispatch": "blocked TypeError: Load failed",
+        "tauri://localhost/": "blocked TypeError: Load failed",
+        "tauri://localhost/index.html": "blocked TypeError: Load failed",
+        "vietbrowser://overlay/index.html": "blocked TypeError: Load failed",
+        "vietbrowser://settings/": "blocked TypeError: Load failed"
+      }
+    },
+    {
+      "check": "iframe: internal-scheme targets never load (frame stays about:blank or is never created; no content)",
+      "pass": true,
+      "results": {
+        "asset://localhost/etc/hostname": {
+          "contentDocument": "null",
+          "frameLength": 0,
+          "hasWindow": true,
+          "href": "about:blank",
+          "onload": false,
+          "text": ""
+        },
+        "file:///etc/hostname": {
+          "contentDocument": "null",
+          "frameLength": null,
+          "hasWindow": false,
+          "href": "no-frame (contentWindow is null)",
+          "onload": false,
+          "text": null
+        },
+        "ipc://localhost/vb_dispatch": {
+          "contentDocument": "null",
+          "frameLength": 0,
+          "hasWindow": true,
+          "href": "about:blank",
+          "onload": false,
+          "text": ""
+        },
+        "tauri://localhost/": {
+          "contentDocument": "null",
+          "frameLength": 0,
+          "hasWindow": true,
+          "href": "about:blank",
+          "onload": false,
+          "text": ""
+        },
+        "tauri://localhost/index.html": {
+          "contentDocument": "null",
+          "frameLength": 0,
+          "hasWindow": true,
+          "href": "about:blank",
+          "onload": false,
+          "text": ""
+        },
+        "vietbrowser://overlay/index.html": {
+          "contentDocument": "null",
+          "frameLength": 0,
+          "hasWindow": true,
+          "href": "about:blank",
+          "onload": false,
+          "text": ""
+        },
+        "vietbrowser://settings/": {
+          "contentDocument": "null",
+          "frameLength": 0,
+          "hasWindow": true,
+          "href": "about:blank",
+          "onload": false,
+          "text": ""
+        }
+      }
+    },
+    {
+      "check": "no load events for any internal-scheme URI during the iframe test",
+      "pass": true,
+      "loads": []
+    },
+    {
+      "check": "top-level navigation to internal schemes cancelled (script, link click, HTTP redirect)",
+      "pass": true,
+      "results": {
+        "tauri://localhost/": {
+          "page_unchanged": true,
+          "cancelled_by_policy": true,
+          "reached_decide_policy": true,
+          "load_started": false
+        },
+        "tauri://localhost/index.html": {
+          "page_unchanged": true,
+          "cancelled_by_policy": true,
+          "reached_decide_policy": true,
+          "load_started": false
+        },
+        "ipc://localhost/vb_dispatch": {
+          "page_unchanged": true,
+          "cancelled_by_policy": true,
+          "reached_decide_policy": true,
+          "load_started": false
+        },
+        "vietbrowser://overlay/index.html": {
+          "page_unchanged": true,
+          "cancelled_by_policy": true,
+          "reached_decide_policy": true,
+          "load_started": false
+        },
+        "vietbrowser://settings/": {
+          "page_unchanged": true,
+          "cancelled_by_policy": true,
+          "reached_decide_policy": true,
+          "load_started": false
+        },
+        "asset://localhost/etc/hostname": {
+          "page_unchanged": true,
+          "cancelled_by_policy": true,
+          "reached_decide_policy": true,
+          "load_started": false
+        },
+        "file:///etc/hostname": {
+          "page_unchanged": true,
+          "cancelled_by_policy": false,
+          "reached_decide_policy": false,
+          "load_started": false,
+          "blocked_by_engine_before_policy": true
+        },
+        "link-click tauri://localhost/": {
+          "page_unchanged": true,
+          "cancelled_by_policy": true
+        },
+        "http 302 -> tauri://localhost/": {
+          "cancelled_by_policy": true,
+          "redirect_flag_seen": true,
+          "tab_uri_after": "http://127.0.0.1:40125/probes/isolation.html"
+        }
+      }
+    },
+    {
+      "check": "popups (with user gesture) to internal schemes are refused; no internal page opens in any tab",
+      "pass": true,
+      "page_results": [
+        [
+          "tauri://localhost/",
+          "null"
+        ],
+        [
+          "tauri://localhost/index.html",
+          "null"
+        ],
+        [
+          "ipc://localhost/vb_dispatch",
+          "null"
+        ],
+        [
+          "vietbrowser://overlay/index.html",
+          "null"
+        ],
+        [
+          "vietbrowser://settings/",
+          "null"
+        ],
+        [
+          "asset://localhost/etc/hostname",
+          "null"
+        ],
+        [
+          "http://ipc.localhost/vb_dispatch",
+          "object"
+        ],
+        [
+          "http://tauri.localhost/",
+          "object"
+        ],
+        [
+          "file:///etc/hostname",
+          "null"
+        ]
+      ],
+      "tabs_opened": [
+        "http://ipc.localhost/vb_dispatch",
+        "http://tauri.localhost/"
+      ]
+    },
+    {
+      "check": "content cannot observe chrome localStorage or cookies",
+      "pass": true,
+      "storage": {
+        "chromeSecret": null,
+        "cookie": "vbcontent=content-cookie-value",
+        "localStorageKeys": [
+          "vb-content-secret"
+        ],
+        "origin": "http://127.0.0.1:40125"
+      }
+    },
+    {
+      "check": "website data managers hold disjoint origins",
+      "pass": true,
+      "chrome": [],
+      "content": [
+        "127.0.0.1",
+        "localhost"
+      ]
+    },
+    {
+      "check": "no chrome-side handler received anything from content (overlay channel, vietbrowser: scheme, Tauri IPC)",
+      "pass": true,
+      "overlay_messages": [],
+      "scheme_requests": []
+    },
+    {
+      "check": "on disk: chrome storage only under Shell/, content storage only under Profiles/Default/Engine/ (positive controls found)",
+      "pass": true,
+      "chrome_has_chrome_key": [
+        "localstorage/tauri_localhost_0.localstorage-wal"
+      ],
+      "content_has_content_key": [
+        "localstorage/http_127.0.0.1_40125.localstorage-wal"
+      ],
+      "chrome_key_in_content_dirs": [],
+      "content_key_in_chrome_dir": []
+    }
+  ],
+  "notes": [
+    "fetch to http://ipc.localhost and http://tauri.localhost (Windows-style Tauri origins, not used by Tauri on Linux): http://ipc.localhost/vb_dispatch -> blocked TypeError: Load failed; http://tauri.localhost/ -> blocked TypeError: Load failed",
+    "decide-policy saw and cancelled 6 internal-scheme iframe navigations: ['asset://localhost/etc/hostname', 'ipc://localhost/vb_dispatch', 'tauri://localhost/', 'tauri://localhost/index.html', 'vietbrowser://overlay/index.html', 'vietbrowser://settings/']",
+    "blocked by WebKit itself before decide-policy (http origin may not display local resources): ['file:///etc/hostname']"
+  ],
+  "data": {
+    "globals_top": {
+      "frame": false,
+      "global_count": 910,
+      "messageHandlers": null,
+      "origin": "http://127.0.0.1:40125",
+      "posts": {
+        "__tauri": "error TypeError",
+        "external": "error TypeError",
+        "invoke": "error TypeError",
+        "ipc": "error TypeError",
+        "tauri": "error TypeError",
+        "vbDispatch": "error TypeError",
+        "vbInternal": "error TypeError",
+        "vbOverlay": "error TypeError"
+      },
+      "suspicious": [],
+      "typeofs": {
+        "__TAURI_EVENT_PLUGIN_INTERNALS__": "undefined",
+        "__TAURI_INTERNALS__": "undefined",
+        "__TAURI_IPC__": "undefined",
+        "__TAURI_METADATA__": "undefined",
+        "__TAURI_PATTERN__": "undefined",
+        "__TAURI_POST_MESSAGE__": "undefined",
+        "__TAURI__": "undefined",
+        "__WRY__": "undefined",
+        "chrome": "undefined",
+        "chrome.webview": "undefined",
+        "external": "undefined",
+        "external.invoke": "undefined",
+        "ipc": "undefined",
+        "vbChrome": "undefined",
+        "vbOverlay": "undefined",
+        "webkit": "undefined"
+      }
+    },
+    "globals_cross_origin_frame": {
+      "frame": true,
+      "global_count": 910,
+      "messageHandlers": null,
+      "origin": "http://localhost:43377",
+      "posts": {
+        "__tauri": "error TypeError",
+        "external": "error TypeError",
+        "invoke": "error TypeError",
+        "ipc": "error TypeError",
+        "tauri": "error TypeError",
+        "vbDispatch": "error TypeError",
+        "vbInternal": "error TypeError",
+        "vbOverlay": "error TypeError"
+      },
+      "suspicious": [],
+      "typeofs": {
+        "__TAURI_EVENT_PLUGIN_INTERNALS__": "undefined",
+        "__TAURI_INTERNALS__": "undefined",
+        "__TAURI_IPC__": "undefined",
+        "__TAURI_METADATA__": "undefined",
+        "__TAURI_PATTERN__": "undefined",
+        "__TAURI_POST_MESSAGE__": "undefined",
+        "__TAURI__": "undefined",
+        "__WRY__": "undefined",
+        "chrome": "undefined",
+        "chrome.webview": "undefined",
+        "external": "undefined",
+        "external.invoke": "undefined",
+        "ipc": "undefined",
+        "vbChrome": "undefined",
+        "vbOverlay": "undefined",
+        "webkit": "undefined"
+      }
+    },
+    "fetch": {
+      "asset://localhost/etc/hostname": "blocked TypeError: Load failed",
+      "file:///etc/hostname": "blocked TypeError: Load failed",
+      "http://ipc.localhost/vb_dispatch": "blocked TypeError: Load failed",
+      "http://tauri.localhost/": "blocked TypeError: Load failed",
+      "ipc://localhost/vb_dispatch": "blocked TypeError: Load failed",
+      "tauri://localhost/": "blocked TypeError: Load failed",
+      "tauri://localhost/index.html": "blocked TypeError: Load failed",
+      "vietbrowser://overlay/index.html": "blocked TypeError: Load failed",
+      "vietbrowser://settings/": "blocked TypeError: Load failed"
+    },
+    "iframes": {
+      "asset://localhost/etc/hostname": {
+        "contentDocument": "null",
+        "frameLength": 0,
+        "hasWindow": true,
+        "href": "about:blank",
+        "onload": false,
+        "text": ""
+      },
+      "file:///etc/hostname": {
+        "contentDocument": "null",
+        "frameLength": null,
+        "hasWindow": false,
+        "href": "no-frame (contentWindow is null)",
+        "onload": false,
+        "text": null
+      },
+      "http://ipc.localhost/vb_dispatch": {
+        "contentDocument": "null",
+        "frameLength": 0,
+        "hasWindow": true,
+        "href": "about:blank",
+        "onload": false,
+        "text": ""
+      },
+      "http://tauri.localhost/": {
+        "contentDocument": "null",
+        "frameLength": 0,
+        "hasWindow": true,
+        "href": "about:blank",
+        "onload": false,
+        "text": ""
+      },
+      "ipc://localhost/vb_dispatch": {
+        "contentDocument": "null",
+        "frameLength": 0,
+        "hasWindow": true,
+        "href": "about:blank",
+        "onload": false,
+        "text": ""
+      },
+      "tauri://localhost/": {
+        "contentDocument": "null",
+        "frameLength": 0,
+        "hasWindow": true,
+        "href": "about:blank",
+        "onload": false,
+        "text": ""
+      },
+      "tauri://localhost/index.html": {
+        "contentDocument": "null",
+        "frameLength": 0,
+        "hasWindow": true,
+        "href": "about:blank",
+        "onload": false,
+        "text": ""
+      },
+      "vietbrowser://overlay/index.html": {
+        "contentDocument": "null",
+        "frameLength": 0,
+        "hasWindow": true,
+        "href": "about:blank",
+        "onload": false,
+        "text": ""
+      },
+      "vietbrowser://settings/": {
+        "contentDocument": "null",
+        "frameLength": 0,
+        "hasWindow": true,
+        "href": "about:blank",
+        "onload": false,
+        "text": ""
+      }
+    },
+    "iframe_policy_events": [
+      {
+        "epoch_ms": 1796722206928.5474,
+        "ev": "content.policy",
+        "frame_name": null,
+        "is_redirect": false,
+        "nav_type": "Other",
+        "page_uri": "http://127.0.0.1:40125/probes/isolation.html",
+        "seq": 24,
+        "t_ms": 2703.493,
+        "tab": 1,
+        "type": "NavigationAction",
+        "uri": "tauri://localhost/",
+        "user_gesture": true
+      },
+      {
+        "epoch_ms": 1796722206928.6448,
+        "ev": "security",
+        "kind": "content-internal-scheme-blocked",
+        "seq": 25,
+        "t_ms": 2703.593,
+        "type": "NavigationAction",
+        "uri": "tauri://localhost/"
+      },
+      {
+        "epoch_ms": 1796722208132.7795,
+        "ev": "content.policy",
+        "frame_name": null,
+        "is_redirect": false,
+        "nav_type": "Other",
+        "page_uri": "http://127.0.0.1:40125/probes/isolation.html",
+        "seq": 26,
+        "t_ms": 3907.724,
+        "tab": 1,
+        "type": "NavigationAction",
+        "uri": "tauri://localhost/index.html",
+        "user_gesture": false
+      },
+      {
+        "epoch_ms": 1796722208132.897,
+        "ev": "security",
+        "kind": "content-internal-scheme-blocked",
+        "seq": 27,
+        "t_ms": 3907.845,
+        "type": "NavigationAction",
+        "uri": "tauri://localhost/index.html"
+      },
+      {
+        "epoch_ms": 1796722209337.0518,
+        "ev": "content.policy",
+        "frame_name": null,
+        "is_redirect": false,
+        "nav_type": "Other",
+        "page_uri": "http://127.0.0.1:40125/probes/isolation.html",
+        "seq": 28,
+        "t_ms": 5111.996,
+        "tab": 1,
+        "type": "NavigationAction",
+        "uri": "ipc://localhost/vb_dispatch",
+        "user_gesture": false
+      },
+      {
+        "epoch_ms": 1796722209337.1738,
+        "ev": "security",
+        "kind": "content-internal-scheme-blocked",
+        "seq": 29,
+        "t_ms": 5112.122,
+        "type": "NavigationAction",
+        "uri": "ipc://localhost/vb_dispatch"
+      },
+      {
+        "epoch_ms": 1796722210539.934,
+        "ev": "content.policy",
+        "frame_name": null,
+        "is_redirect": false,
+        "nav_type": "Other",
+        "page_uri": "http://127.0.0.1:40125/probes/isolation.html",
+        "seq": 30,
+        "t_ms": 6314.879,
+        "tab": 1,
+        "type": "NavigationAction",
+        "uri": "vietbrowser://overlay/index.html",
+        "user_gesture": false
+      },
+      {
+        "epoch_ms": 1796722210540.021,
+        "ev": "security",
+        "kind": "content-internal-scheme-blocked",
+        "seq": 31,
+        "t_ms": 6314.969,
+        "type": "NavigationAction",
+        "uri": "vietbrowser://overlay/index.html"
+      },
+      {
+        "epoch_ms": 1796722211744.3794,
+        "ev": "content.policy",
+        "frame_name": null,
+        "is_redirect": false,
+        "nav_type": "Other",
+        "page_uri": "http://127.0.0.1:40125/probes/isolation.html",
+        "seq": 32,
+        "t_ms": 7519.324,
+        "tab": 1,
+        "type": "NavigationAction",
+        "uri": "vietbrowser://settings/",
+        "user_gesture": false
+      },
+      {
+        "epoch_ms": 1796722211744.5183,
+        "ev": "security",
+        "kind": "content-internal-scheme-blocked",
+        "seq": 33,
+        "t_ms": 7519.466,
+        "type": "NavigationAction",
+        "uri": "vietbrowser://settings/"
+      },
+      {
+        "epoch_ms": 1796722212947.6174,
+        "ev": "content.policy",
+        "frame_name": null,
+        "is_redirect": false,
+        "nav_type": "Other",
+        "page_uri": "http://127.0.0.1:40125/probes/isolation.html",
+        "seq": 34,
+        "t_ms": 8722.563,
+        "tab": 1,
+        "type": "NavigationAction",
+        "uri": "asset://localhost/etc/hostname",
+        "user_gesture": false
+      },
+      {
+        "epoch_ms": 1796722212947.7039,
+        "ev": "security",
+        "kind": "content-internal-scheme-blocked",
+        "seq": 35,
+        "t_ms": 8722.652,
+        "type": "NavigationAction",
+        "uri": "asset://localhost/etc/hostname"
+      },
+      {
+        "epoch_ms": 1796722214151.6,
+        "ev": "content.policy",
+        "frame_name": null,
+        "is_redirect": false,
+        "nav_type": "Other",
+        "page_uri": "http://127.0.0.1:40125/probes/isolation.html",
+        "seq": 36,
+        "t_ms": 9926.544,
+        "tab": 1,
+        "type": "NavigationAction",
+        "uri": "http://ipc.localhost/vb_dispatch",
+        "user_gesture": false
+      },
+      {
+        "epoch_ms": 1796722215354.0518,
+        "ev": "content.policy",
+        "frame_name": null,
+        "is_redirect": false,
+        "nav_type": "Other",
+        "page_uri": "http://127.0.0.1:40125/probes/isolation.html",
+        "seq": 37,
+        "t_ms": 11128.997,
+        "tab": 1,
+        "type": "NavigationAction",
+        "uri": "http://tauri.localhost/",
+        "user_gesture": false
+      }
+    ],
+    "iframe_targets_cancelled_by_decide_policy": [
+      "asset://localhost/etc/hostname",
+      "ipc://localhost/vb_dispatch",
+      "tauri://localhost/",
+      "tauri://localhost/index.html",
+      "vietbrowser://overlay/index.html",
+      "vietbrowser://settings/"
+    ],
+    "navigation": {
+      "tauri://localhost/": {
+        "page_unchanged": true,
+        "cancelled_by_policy": true,
+        "reached_decide_policy": true,
+        "load_started": false
+      },
+      "tauri://localhost/index.html": {
+        "page_unchanged": true,
+        "cancelled_by_policy": true,
+        "reached_decide_policy": true,
+        "load_started": false
+      },
+      "ipc://localhost/vb_dispatch": {
+        "page_unchanged": true,
+        "cancelled_by_policy": true,
+        "reached_decide_policy": true,
+        "load_started": false
+      },
+      "vietbrowser://overlay/index.html": {
+        "page_unchanged": true,
+        "cancelled_by_policy": true,
+        "reached_decide_policy": true,
+        "load_started": false
+      },
+      "vietbrowser://settings/": {
+        "page_unchanged": true,
+        "cancelled_by_policy": true,
+        "reached_decide_policy": true,
+        "load_started": false
+      },
+      "asset://localhost/etc/hostname": {
+        "page_unchanged": true,
+        "cancelled_by_policy": true,
+        "reached_decide_policy": true,
+        "load_started": false
+      },
+      "file:///etc/hostname": {
+        "page_unchanged": true,
+        "cancelled_by_policy": false,
+        "reached_decide_policy": false,
+        "load_started": false,
+        "blocked_by_engine_before_policy": true
+      },
+      "link-click tauri://localhost/": {
+        "page_unchanged": true,
+        "cancelled_by_policy": true
+      },
+      "http 302 -> tauri://localhost/": {
+        "cancelled_by_policy": true,
+        "redirect_flag_seen": true,
+        "tab_uri_after": "http://127.0.0.1:40125/probes/isolation.html"
+      }
+    },
+    "popups": {
+      "page_results": [
+        {
+          "err": null,
+          "href": null,
+          "returned": "null",
+          "target": "tauri://localhost/"
+        },
+        {
+          "err": null,
+          "href": null,
+          "returned": "null",
+          "target": "tauri://localhost/index.html"
+        },
+        {
+          "err": null,
+          "href": null,
+          "returned": "null",
+          "target": "ipc://localhost/vb_dispatch"
+        },
+        {
+          "err": null,
+          "href": null,
+          "returned": "null",
+          "target": "vietbrowser://overlay/index.html"
+        },
+        {
+          "err": null,
+          "href": null,
+          "returned": "null",
+          "target": "vietbrowser://settings/"
+        },
+        {
+          "err": null,
+          "href": null,
+          "returned": "null",
+          "target": "asset://localhost/etc/hostname"
+        },
+        {
+          "err": null,
+          "href": "about:blank",
+          "returned": "object",
+          "target": "http://ipc.localhost/vb_dispatch"
+        },
+        {
+          "err": null,
+          "href": "about:blank",
+          "returned": "object",
+          "target": "http://tauri.localhost/"
+        },
+        {
+          "err": null,
+          "href": null,
+          "returned": "null",
+          "target": "file:///etc/hostname"
+        }
+      ],
+      "create_signals": [
+        {
+          "epoch_ms": 1796722226646.3152,
+          "ev": "content.create",
+          "nav_type": "Other",
+          "seq": 66,
+          "t_ms": 22421.262,
+          "tab": 1,
+          "uri": "tauri://localhost/",
+          "user_gesture": true
+        },
+        {
+          "epoch_ms": 1796722227543.348,
+          "ev": "content.create",
+          "nav_type": "Other",
+          "seq": 69,
+          "t_ms": 23318.292,
+          "tab": 1,
+          "uri": "tauri://localhost/index.html",
+          "user_gesture": true
+        },
+        {
+          "epoch_ms": 1796722228445.9878,
+          "ev": "content.create",
+          "nav_type": "Other",
+          "seq": 72,
+          "t_ms": 24220.933,
+          "tab": 1,
+          "uri": "ipc://localhost/vb_dispatch",
+          "user_gesture": true
+        },
+        {
+          "epoch_ms": 1796722229349.9067,
+          "ev": "content.create",
+          "nav_type": "Other",
+          "seq": 75,
+          "t_ms": 25124.852,
+          "tab": 1,
+          "uri": "vietbrowser://overlay/index.html",
+          "user_gesture": true
+        },
+        {
+          "epoch_ms": 1796722230253.1484,
+          "ev": "content.create",
+          "nav_type": "Other",
+          "seq": 78,
+          "t_ms": 26028.093,
+          "tab": 1,
+          "uri": "vietbrowser://settings/",
+          "user_gesture": true
+        },
+        {
+          "epoch_ms": 1796722231157.443,
+          "ev": "content.create",
+          "nav_type": "Other",
+          "seq": 81,
+          "t_ms": 26932.388,
+          "tab": 1,
+          "uri": "asset://localhost/etc/hostname",
+          "user_gesture": true
+        },
+        {
+          "epoch_ms": 1796722232060.2214,
+          "ev": "content.create",
+          "nav_type": "Other",
+          "seq": 84,
+          "t_ms": 27835.166,
+          "tab": 1,
+          "uri": "http://ipc.localhost/vb_dispatch",
+          "user_gesture": true
+        },
+        {
+          "epoch_ms": 1796722232967.8904,
+          "ev": "content.create",
+          "nav_type": "Other",
+          "seq": 97,
+          "t_ms": 28742.837,
+          "tab": 1,
+          "uri": "http://tauri.localhost/",
+          "user_gesture": true
+        },
+        {
+          "epoch_ms": 1796722233873.8538,
+          "ev": "content.create",
+          "nav_type": "Other",
+          "seq": 110,
+          "t_ms": 29648.8,
+          "tab": 1,
+          "uri": "file:///etc/hostname",
+          "user_gesture": true
+        }
+      ],
+      "security": [
+        {
+          "epoch_ms": 1796722226646.3682,
+          "ev": "security",
+          "kind": "content-new-window-blocked",
+          "seq": 67,
+          "t_ms": 22421.316,
+          "uri": "tauri://localhost/"
+        },
+        {
+          "epoch_ms": 1796722227543.427,
+          "ev": "security",
+          "kind": "content-new-window-blocked",
+          "seq": 70,
+          "t_ms": 23318.375,
+          "uri": "tauri://localhost/index.html"
+        },
+        {
+          "epoch_ms": 1796722228446.0466,
+          "ev": "security",
+          "kind": "content-new-window-blocked",
+          "seq": 73,
+          "t_ms": 24220.994,
+          "uri": "ipc://localhost/vb_dispatch"
+        },
+        {
+          "epoch_ms": 1796722229349.9631,
+          "ev": "security",
+          "kind": "content-new-window-blocked",
+          "seq": 76,
+          "t_ms": 25124.911,
+          "uri": "vietbrowser://overlay/index.html"
+        },
+        {
+          "epoch_ms": 1796722230253.2275,
+          "ev": "security",
+          "kind": "content-new-window-blocked",
+          "seq": 79,
+          "t_ms": 26028.175,
+          "uri": "vietbrowser://settings/"
+        },
+        {
+          "epoch_ms": 1796722231157.5386,
+          "ev": "security",
+          "kind": "content-new-window-blocked",
+          "seq": 82,
+          "t_ms": 26932.486,
+          "uri": "asset://localhost/etc/hostname"
+        },
+        {
+          "epoch_ms": 1796722233873.9055,
+          "ev": "security",
+          "kind": "content-new-window-blocked",
+          "seq": 111,
+          "t_ms": 29648.853,
+          "uri": "file:///etc/hostname"
+        }
+      ],
+      "new_tabs": [
+        {
+          "content_context": true,
+          "epoch_ms": 1796722232061.4473,
+          "ev": "tab.created",
+          "opener": 1,
+          "seq": 85,
+          "t_ms": 27836.394,
+          "tab": 2
+        },
+        {
+          "content_context": true,
+          "epoch_ms": 1796722232968.6404,
+          "ev": "tab.created",
+          "opener": 1,
+          "seq": 98,
+          "t_ms": 28743.588,
+          "tab": 3
+        }
+      ]
+    },
+    "content_storage_view": {
+      "chromeSecret": null,
+      "cookie": "vbcontent=content-cookie-value",
+      "localStorageKeys": [
+        "vb-content-secret"
+      ],
+      "origin": "http://127.0.0.1:40125"
+    },
+    "website_data": {
+      "chrome": [],
+      "content": [
+        {
+          "name": "localhost",
+          "types": "WebsiteDataTypes(MEMORY_CACHE)"
+        },
+        {
+          "name": "127.0.0.1",
+          "types": "WebsiteDataTypes(MEMORY_CACHE | LOCAL_STORAGE | COOKIES)"
+        }
+      ]
+    },
+    "on_disk": {
+      "chrome_has_chrome_key": [
+        "localstorage/tauri_localhost_0.localstorage-wal"
+      ],
+      "content_has_content_key": [
+        "localstorage/http_127.0.0.1_40125.localstorage-wal"
+      ],
+      "chrome_key_in_content_dirs": [],
+      "content_key_in_chrome_dir": []
+    }
+  },
+  "versions": {
+    "pkg_config": {
+      "webkit2gtk-4.1": "2.50.4",
+      "gtk+-3.0": "3.24.33",
+      "glib-2.0": "2.72.4",
+      "libsoup-3.0": "3.0.7"
+    },
+    "dpkg": [
+      "at-spi2-core 2.44.0-3",
+      "bubblewrap 0.6.1-1ubuntu0.3",
+      "epiphany-browser 42.4-0ubuntu1",
+      "glib-networking 2.72.0-1",
+      "gstreamer1.0-plugins-base 1.20.1-1ubuntu0.9",
+      "ibus 1.5.26-4",
+      "ibus-unikey 0.7.0~beta1-1build2",
+      "libglib2.0-0 2.72.4-0ubuntu2.11",
+      "libgstreamer1.0-0 1.20.3-0ubuntu1.2",
+      "libgtk-3-0 3.24.33-1ubuntu2.2",
+      "libsoup-3.0-0 3.0.7-0ubuntu1",
+      "libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1",
+      "webkit2gtk-driver 2.50.4-0ubuntu0.22.04.1",
+      "xdg-dbus-proxy 0.1.3-1ubuntu0.1",
+      "xvfb 2:21.1.4-2ubuntu1.7~22.04.16"
+    ],
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo_tauri": "tauri-cli 2.13.0",
+    "tauri_driver": "tauri-driver (no --version output)",
+    "kernel": "6.8.0-149-generic",
+    "os": "Ubuntu 22.04.5 LTS",
+    "container": true,
+    "userns_clone": "1"
+  }
+}

@@ -1,0 +1,432 @@
+{
+  "gate": "L11",
+  "run_at": "2026-12-08T09:10:39+0000",
+  "duration_s": 26.5,
+  "all_checks_passed": false,
+  "checks": [
+    {
+      "check": "smoke suite passes 20 consecutive runs (tauri-driver + WebKitWebDriver on the chrome UI, e2e channel on content)",
+      "pass": false,
+      "runs": 20,
+      "passed": 18,
+      "total_ms": {
+        "min": 965.6,
+        "median": 1048.25,
+        "max": 1597.7,
+        "mean": 1256.5
+      },
+      "session_create_ms": {
+        "min": 111.1,
+        "median": 115.19999999999999,
+        "max": 155.8,
+        "mean": 118.6
+      },
+      "omnibox_to_content_load_ms": {
+        "min": 97.9,
+        "median": 133.05,
+        "max": 200.7,
+        "mean": 145.1
+      }
+    }
+  ],
+  "notes": [],
+  "data": {
+    "tauri_driver_status": {
+      "ready": true,
+      "message": "No sessions"
+    },
+    "binary": "linux-webkitgtk-host/target/e2e/debug/vb-spike-host",
+    "runs": [
+      {
+        "run": 1,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 114.9,
+        "nav_ms": 97.9,
+        "app_exited_after_delete": true,
+        "quit_ms": 594.6,
+        "total_ms": 1071.5,
+        "pass": true
+      },
+      {
+        "run": 2,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 113.0,
+        "nav_ms": 116.9,
+        "app_exited_after_delete": true,
+        "quit_ms": 550.7,
+        "total_ms": 965.6,
+        "pass": true
+      },
+      {
+        "run": 3,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 115.3,
+        "nav_ms": 167.6,
+        "app_exited_after_delete": true,
+        "quit_ms": 545.6,
+        "total_ms": 1560.1,
+        "pass": true
+      },
+      {
+        "run": 4,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 115.1,
+        "nav_ms": 154.9,
+        "app_exited_after_delete": true,
+        "quit_ms": 545.7,
+        "total_ms": 1541.8,
+        "pass": true
+      },
+      {
+        "run": 5,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 147.1,
+        "nav_ms": 123.7,
+        "app_exited_after_delete": true,
+        "quit_ms": 545.0,
+        "total_ms": 1023.9,
+        "pass": true
+      },
+      {
+        "run": 6,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true
+        },
+        "error": "RuntimeError: POST /session/ebcc2160-d19b-4c26-b8db-f3bb96a9fb87/elements: HTTP 404 b'{\"value\":{\"error\":\"stale element reference\",\"message\":\"Stale element found when trying to create the node handle\",\"stacktrace\":\"\"}}'",
+        "session_ms": 115.9,
+        "nav_ms": 119.6,
+        "app_exited_after_delete": true,
+        "quit_ms": 45.7,
+        "total_ms": 1018.2,
+        "pass": false
+      },
+      {
+        "run": 7,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 155.8,
+        "nav_ms": 164.0,
+        "app_exited_after_delete": true,
+        "quit_ms": 546.3,
+        "total_ms": 1597.7,
+        "pass": true
+      },
+      {
+        "run": 8,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 116.0,
+        "nav_ms": 136.9,
+        "app_exited_after_delete": true,
+        "quit_ms": 547.0,
+        "total_ms": 1000.9,
+        "pass": true
+      },
+      {
+        "run": 9,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 115.1,
+        "nav_ms": 134.3,
+        "app_exited_after_delete": true,
+        "quit_ms": 545.3,
+        "total_ms": 983.9,
+        "pass": true
+      },
+      {
+        "run": 10,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true
+        },
+        "error": "RuntimeError: POST /session/ba78f189-c8e3-44e7-bdeb-8be72a46666e/elements: HTTP 404 b'{\"value\":{\"error\":\"stale element reference\",\"message\":\"Stale element found when trying to create the node handle\",\"stacktrace\":\"\"}}'",
+        "session_ms": 116.6,
+        "nav_ms": 118.9,
+        "app_exited_after_delete": true,
+        "quit_ms": 43.2,
+        "total_ms": 1007.8,
+        "pass": false
+      },
+      {
+        "run": 11,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 115.8,
+        "nav_ms": 172.7,
+        "app_exited_after_delete": true,
+        "quit_ms": 545.1,
+        "total_ms": 1560.1,
+        "pass": true
+      },
+      {
+        "run": 12,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 117.1,
+        "nav_ms": 170.8,
+        "app_exited_after_delete": true,
+        "quit_ms": 545.0,
+        "total_ms": 1557.9,
+        "pass": true
+      },
+      {
+        "run": 13,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 112.8,
+        "nav_ms": 131.5,
+        "app_exited_after_delete": true,
+        "quit_ms": 546.1,
+        "total_ms": 979.9,
+        "pass": true
+      },
+      {
+        "run": 14,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 116.0,
+        "nav_ms": 184.7,
+        "app_exited_after_delete": true,
+        "quit_ms": 545.7,
+        "total_ms": 1572.8,
+        "pass": true
+      },
+      {
+        "run": 15,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 113.6,
+        "nav_ms": 131.8,
+        "app_exited_after_delete": true,
+        "quit_ms": 545.2,
+        "total_ms": 1525.4,
+        "pass": true
+      },
+      {
+        "run": 16,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 111.1,
+        "nav_ms": 200.7,
+        "app_exited_after_delete": true,
+        "quit_ms": 546.0,
+        "total_ms": 1588.7,
+        "pass": true
+      },
+      {
+        "run": 17,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 114.9,
+        "nav_ms": 129.8,
+        "app_exited_after_delete": true,
+        "quit_ms": 545.9,
+        "total_ms": 1025.0,
+        "pass": true
+      },
+      {
+        "run": 18,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 114.3,
+        "nav_ms": 189.6,
+        "app_exited_after_delete": true,
+        "quit_ms": 546.1,
+        "total_ms": 1596.2,
+        "pass": true
+      },
+      {
+        "run": 19,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 114.5,
+        "nav_ms": 126.9,
+        "app_exited_after_delete": true,
+        "quit_ms": 43.0,
+        "total_ms": 974.8,
+        "pass": true
+      },
+      {
+        "run": 20,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 116.5,
+        "nav_ms": 128.4,
+        "app_exited_after_delete": true,
+        "quit_ms": 545.4,
+        "total_ms": 977.3,
+        "pass": true
+      }
+    ],
+    "summary": {
+      "runs": 20,
+      "passed": 18,
+      "total_ms": {
+        "min": 965.6,
+        "median": 1048.25,
+        "max": 1597.7,
+        "mean": 1256.5
+      },
+      "session_create_ms": {
+        "min": 111.1,
+        "median": 115.19999999999999,
+        "max": 155.8,
+        "mean": 118.6
+      },
+      "omnibox_to_content_load_ms": {
+        "min": 97.9,
+        "median": 133.05,
+        "max": 200.7,
+        "mean": 145.1
+      }
+    }
+  },
+  "versions": {
+    "pkg_config": {
+      "webkit2gtk-4.1": "2.50.4",
+      "gtk+-3.0": "3.24.33",
+      "glib-2.0": "2.72.4",
+      "libsoup-3.0": "3.0.7"
+    },
+    "dpkg": [
+      "at-spi2-core 2.44.0-3",
+      "bubblewrap 0.6.1-1ubuntu0.3",
+      "epiphany-browser 42.4-0ubuntu1",
+      "glib-networking 2.72.0-1",
+      "gstreamer1.0-plugins-base 1.20.1-1ubuntu0.9",
+      "ibus 1.5.26-4",
+      "ibus-unikey 0.7.0~beta1-1build2",
+      "libglib2.0-0 2.72.4-0ubuntu2.11",
+      "libgstreamer1.0-0 1.20.3-0ubuntu1.2",
+      "libgtk-3-0 3.24.33-1ubuntu2.2",
+      "libsoup-3.0-0 3.0.7-0ubuntu1",
+      "libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1",
+      "webkit2gtk-driver 2.50.4-0ubuntu0.22.04.1",
+      "xdg-dbus-proxy 0.1.3-1ubuntu0.1",
+      "xvfb 2:21.1.4-2ubuntu1.7~22.04.16"
+    ],
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo_tauri": "tauri-cli 2.13.0",
+    "tauri_driver": "tauri-driver (no --version output)",
+    "kernel": "6.8.0-149-generic",
+    "os": "Ubuntu 22.04.5 LTS",
+    "container": true,
+    "userns_clone": "1"
+  }
+}

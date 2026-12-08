@@ -1,0 +1,185 @@
+{
+  "gate": "L8",
+  "run_at": "2026-12-08T09:32:24+0000",
+  "duration_s": 46.4,
+  "all_checks_passed": true,
+  "checks": [
+    {
+      "check": "abnormal exit of a content web process is reported with reason Crashed; other tab, chrome and UI keep working; reload recovers",
+      "pass": true,
+      "signals": [
+        {
+          "signal": "SIGSEGV",
+          "process_survived": true,
+          "reported_reason": null
+        },
+        {
+          "signal": "SIGABRT",
+          "process_survived": false,
+          "reported_reason": "Crashed"
+        }
+      ],
+      "reason": "Crashed",
+      "detect_ms": 76.4,
+      "other_tabs_terminated": [],
+      "tab2_alive": true,
+      "chrome_alive": true,
+      "ui_alive": true,
+      "state_crashed_flag": true,
+      "reload_after_crash_ms": 105.3,
+      "kill_to_reloaded_ms": 212.6,
+      "tab1_alive_after_reload": true
+    },
+    {
+      "check": "webkit_web_view_terminate_web_process is reported with reason TerminatedByApi; reload recovers",
+      "pass": true,
+      "reason": "TerminatedByApi",
+      "detect_ms": 0.3,
+      "tab1_alive": true,
+      "reload_ms": 101.7
+    },
+    {
+      "check": "unresponsive web process detected (is-web-process-responsive -> false) while chrome and other tabs stay usable; terminate+reload recovers",
+      "pass": true,
+      "no_input_detect_ms": null,
+      "no_input_waited_s": 25,
+      "after_click_detect_ms": null,
+      "after_key_detect_ms": 3030.2,
+      "tab2_alive_during_hang": true,
+      "chrome_alive_during_hang": true,
+      "ui_responsive_during_hang": true,
+      "terminate_reason": "TerminatedByApi",
+      "terminate_and_reload_ms": 103.0,
+      "responsive_after": true
+    },
+    {
+      "check": "content network process killed (SIGKILL): WebKit starts a new one and the next navigation loads; recovery time recorded",
+      "pass": true,
+      "identified": [
+        8466
+      ],
+      "events": [],
+      "kill_to_next_load_finished_ms": 530.4,
+      "navigation_issued_ms_after_kill": 500,
+      "new_network_processes": {
+        "8361": "chrome",
+        "9062": "content"
+      },
+      "tab1_reload": 4.9,
+      "cookie_store_after": "after=1",
+      "chrome_alive": true
+    }
+  ],
+  "notes": [],
+  "data": {
+    "pids": {
+      "tab1": [
+        8499
+      ],
+      "tab2": [
+        8734
+      ],
+      "network": {
+        "8361": "chrome",
+        "8466": "content"
+      }
+    },
+    "crash": {
+      "signals": [
+        {
+          "signal": "SIGSEGV",
+          "process_survived": true,
+          "reported_reason": null
+        },
+        {
+          "signal": "SIGABRT",
+          "process_survived": false,
+          "reported_reason": "Crashed"
+        }
+      ],
+      "reason": "Crashed",
+      "detect_ms": 76.4,
+      "other_tabs_terminated": [],
+      "tab2_alive": true,
+      "chrome_alive": true,
+      "ui_alive": true,
+      "state_crashed_flag": true,
+      "reload_after_crash_ms": 105.3,
+      "kill_to_reloaded_ms": 212.6,
+      "tab1_alive_after_reload": true
+    },
+    "terminate_api": {
+      "reason": "TerminatedByApi",
+      "detect_ms": 0.3,
+      "tab1_alive": true,
+      "reload_ms": 101.7
+    },
+    "hang": {
+      "no_input_detect_ms": null,
+      "no_input_waited_s": 25,
+      "after_click_detect_ms": null,
+      "after_key_detect_ms": 3030.2,
+      "tab2_alive_during_hang": true,
+      "chrome_alive_during_hang": true,
+      "ui_responsive_during_hang": true,
+      "terminate_reason": "TerminatedByApi",
+      "terminate_and_reload_ms": 103.0,
+      "responsive_after": true
+    },
+    "network_processes_before": {
+      "8361": "chrome",
+      "8466": "content"
+    },
+    "network_failure": {
+      "identified": [
+        8466
+      ],
+      "all": {
+        "8361": "chrome",
+        "8466": "content"
+      },
+      "events": [],
+      "kill_to_next_load_finished_ms": 530.4,
+      "navigation_issued_ms_after_kill": 500,
+      "new_network_processes": {
+        "8361": "chrome",
+        "9062": "content"
+      },
+      "tab1_reload": 4.9,
+      "cookie_store_after": "after=1",
+      "chrome_alive": true
+    }
+  },
+  "versions": {
+    "pkg_config": {
+      "webkit2gtk-4.1": "2.50.4",
+      "gtk+-3.0": "3.24.33",
+      "glib-2.0": "2.72.4",
+      "libsoup-3.0": "3.0.7"
+    },
+    "dpkg": [
+      "at-spi2-core 2.44.0-3",
+      "bubblewrap 0.6.1-1ubuntu0.3",
+      "epiphany-browser 42.4-0ubuntu1",
+      "glib-networking 2.72.0-1",
+      "gstreamer1.0-plugins-base 1.20.1-1ubuntu0.9",
+      "ibus 1.5.26-4",
+      "ibus-unikey 0.7.0~beta1-1build2",
+      "libglib2.0-0 2.72.4-0ubuntu2.11",
+      "libgstreamer1.0-0 1.20.3-0ubuntu1.2",
+      "libgtk-3-0 3.24.33-1ubuntu2.2",
+      "libsoup-3.0-0 3.0.7-0ubuntu1",
+      "libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1",
+      "webkit2gtk-driver 2.50.4-0ubuntu0.22.04.1",
+      "xdg-dbus-proxy 0.1.3-1ubuntu0.1",
+      "xvfb 2:21.1.4-2ubuntu1.7~22.04.16"
+    ],
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo_tauri": "tauri-cli 2.13.0",
+    "tauri_driver": "tauri-driver (no --version output)",
+    "kernel": "6.8.0-149-generic",
+    "os": "Ubuntu 22.04.5 LTS",
+    "container": true,
+    "userns_clone": "1"
+  }
+}

@@ -1,0 +1,428 @@
+{
+  "gate": "L7",
+  "run_at": "2026-12-08T09:31:37+0000",
+  "duration_s": 14.0,
+  "all_checks_passed": true,
+  "checks": [
+    {
+      "check": "new-window request (window.open after a click) yields a related view in the content context, shown and activated as a tab",
+      "pass": true,
+      "same_origin": {
+        "tab": 2,
+        "ready_to_show": true,
+        "active_after": 2,
+        "tab_uri": "http://127.0.0.1:42611/probes/popup.html?mode=child&tag=same-origin&opener=http%3A%2F%2F127.0.0.1%3A42611"
+      },
+      "cross_origin": {
+        "tab": 3,
+        "ready_to_show": true,
+        "active_after": 3,
+        "tab_uri": "http://localhost:34171/probes/popup.html?mode=child&tag=cross-origin&opener=http%3A%2F%2F127.0.0.1%3A42611"
+      }
+    },
+    {
+      "check": "opener postMessage works both ways, same-origin and cross-origin (OAuth pattern with explicit target origins)",
+      "pass": true,
+      "same_origin_child": {
+        "gotFromOpener": {
+          "data": {
+            "from": "http://127.0.0.1:42611",
+            "kind": "opener-hello"
+          },
+          "origin": "http://127.0.0.1:42611"
+        },
+        "hasOpener": true,
+        "origin": "http://127.0.0.1:42611"
+      },
+      "cross_origin_child": {
+        "gotFromOpener": {
+          "data": {
+            "from": "http://127.0.0.1:42611",
+            "kind": "opener-hello"
+          },
+          "origin": "http://127.0.0.1:42611"
+        },
+        "hasOpener": true,
+        "origin": "http://localhost:34171"
+      },
+      "opener_received": [
+        [
+          "http://127.0.0.1:42611",
+          "child-hello",
+          "same-origin"
+        ],
+        [
+          "http://127.0.0.1:42611",
+          "child-ack",
+          null
+        ],
+        [
+          "http://localhost:34171",
+          "child-hello",
+          "cross-origin"
+        ],
+        [
+          "http://localhost:34171",
+          "child-ack",
+          null
+        ]
+      ]
+    },
+    {
+      "check": "user-gesture flag is true on click-initiated new-window requests",
+      "pass": true,
+      "flags": {
+        "same-origin": true,
+        "cross-origin": true,
+        "noopener": true,
+        "target-blank-link": true
+      }
+    },
+    {
+      "check": "popup views carry the content settings of the opener (no engine-default settings)",
+      "pass": true,
+      "differences": {
+        "2": {},
+        "3": {},
+        "4": {},
+        "5": {}
+      }
+    },
+    {
+      "check": "window.close() in a script-opened child emits close and the tab is removed",
+      "pass": true,
+      "close_request": true
+    },
+    {
+      "check": "without a user gesture and with javascript-can-open-windows-automatically=false, window.open returns null and no tab opens",
+      "pass": true,
+      "window_open_returned": "null"
+    },
+    {
+      "check": "user-gesture flag is false for a load-initiated window.open (javascript-can-open-windows-automatically=true)",
+      "pass": true,
+      "create": {
+        "epoch_ms": 1796722296200.3318,
+        "ev": "content.create",
+        "nav_type": "Other",
+        "seq": 18,
+        "t_ms": 179.853,
+        "tab": 1,
+        "uri": "http://127.0.0.1:42611/probes/popup.html?mode=child&tag=auto-load&opener=http%3A%2F%2F127.0.0.1%3A42611",
+        "user_gesture": false
+      },
+      "child": {
+        "gotFromOpener": {
+          "data": {
+            "from": "http://127.0.0.1:42611",
+            "kind": "opener-hello"
+          },
+          "origin": "http://127.0.0.1:42611"
+        },
+        "hasOpener": true
+      }
+    }
+  ],
+  "notes": [
+    "noopener: create signal emitted=True, tab=4, child window.opener present=False; target=_blank link: create=True, child window.opener present=False"
+  ],
+  "data": {
+    "steps": {
+      "same-origin": {
+        "tag": "same-origin",
+        "tab": 2,
+        "create": {
+          "epoch_ms": 1796722286382.8538,
+          "ev": "content.create",
+          "nav_type": "Other",
+          "seq": 23,
+          "t_ms": 1771.791,
+          "tab": 1,
+          "uri": "http://127.0.0.1:42611/probes/popup.html?mode=child&tag=same-origin&opener=http%3A%2F%2F127.0.0.1%3A42611",
+          "user_gesture": true
+        },
+        "tab_created": {
+          "content_context": true,
+          "epoch_ms": 1796722286383.9636,
+          "ev": "tab.created",
+          "opener": 1,
+          "seq": 24,
+          "t_ms": 1772.902,
+          "tab": 2
+        },
+        "ready_to_show": true,
+        "active_after": 2,
+        "tab_uri": "http://127.0.0.1:42611/probes/popup.html?mode=child&tag=same-origin&opener=http%3A%2F%2F127.0.0.1%3A42611",
+        "opener_results": [
+          {
+            "returned": "object",
+            "tag": "same-origin"
+          }
+        ],
+        "child": {
+          "gotFromOpener": {
+            "data": {
+              "from": "http://127.0.0.1:42611",
+              "kind": "opener-hello"
+            },
+            "origin": "http://127.0.0.1:42611"
+          },
+          "hasOpener": true,
+          "origin": "http://127.0.0.1:42611"
+        }
+      },
+      "cross-origin": {
+        "tag": "cross-origin",
+        "tab": 3,
+        "create": {
+          "epoch_ms": 1796722287994.5728,
+          "ev": "content.create",
+          "nav_type": "Other",
+          "seq": 36,
+          "t_ms": 3383.51,
+          "tab": 1,
+          "uri": "http://localhost:34171/probes/popup.html?mode=child&tag=cross-origin&opener=http%3A%2F%2F127.0.0.1%3A42611",
+          "user_gesture": true
+        },
+        "tab_created": {
+          "content_context": true,
+          "epoch_ms": 1796722287995.6914,
+          "ev": "tab.created",
+          "opener": 1,
+          "seq": 37,
+          "t_ms": 3384.629,
+          "tab": 3
+        },
+        "ready_to_show": true,
+        "active_after": 3,
+        "tab_uri": "http://localhost:34171/probes/popup.html?mode=child&tag=cross-origin&opener=http%3A%2F%2F127.0.0.1%3A42611",
+        "opener_results": [
+          {
+            "returned": "object",
+            "tag": "same-origin"
+          },
+          {
+            "returned": "object",
+            "tag": "cross-origin"
+          }
+        ],
+        "child": {
+          "gotFromOpener": {
+            "data": {
+              "from": "http://127.0.0.1:42611",
+              "kind": "opener-hello"
+            },
+            "origin": "http://127.0.0.1:42611"
+          },
+          "hasOpener": true,
+          "origin": "http://localhost:34171"
+        }
+      },
+      "noopener": {
+        "tag": "noopener",
+        "tab": 4,
+        "create": {
+          "epoch_ms": 1796722289604.0537,
+          "ev": "content.create",
+          "nav_type": "Other",
+          "seq": 48,
+          "t_ms": 4992.99,
+          "tab": 1,
+          "uri": "http://localhost:34171/probes/popup.html?mode=child&tag=noopener&opener=http%3A%2F%2F127.0.0.1%3A42611",
+          "user_gesture": true
+        },
+        "tab_created": {
+          "content_context": true,
+          "epoch_ms": 1796722289605.2134,
+          "ev": "tab.created",
+          "opener": 1,
+          "seq": 49,
+          "t_ms": 4994.151,
+          "tab": 4
+        },
+        "ready_to_show": true,
+        "active_after": 4,
+        "tab_uri": "http://localhost:34171/probes/popup.html?mode=child&tag=noopener&opener=http%3A%2F%2F127.0.0.1%3A42611",
+        "opener_results": [
+          {
+            "returned": "object",
+            "tag": "same-origin"
+          },
+          {
+            "returned": "object",
+            "tag": "cross-origin"
+          },
+          {
+            "returned": "null",
+            "tag": "noopener"
+          }
+        ],
+        "child": {
+          "gotFromOpener": null,
+          "hasOpener": false,
+          "origin": "http://localhost:34171"
+        }
+      },
+      "target-blank-link": {
+        "tag": "target-blank-link",
+        "tab": 5,
+        "create": {
+          "epoch_ms": 1796722291214.271,
+          "ev": "content.create",
+          "nav_type": "LinkClicked",
+          "seq": 61,
+          "t_ms": 6603.209,
+          "tab": 1,
+          "uri": "http://localhost:34171/probes/popup.html?mode=child&tag=link&opener=http%3A%2F%2F127.0.0.1%3A42611",
+          "user_gesture": true
+        },
+        "tab_created": {
+          "content_context": true,
+          "epoch_ms": 1796722291215.4482,
+          "ev": "tab.created",
+          "opener": 1,
+          "seq": 62,
+          "t_ms": 6604.386,
+          "tab": 5
+        },
+        "ready_to_show": true,
+        "active_after": 5,
+        "tab_uri": "http://localhost:34171/probes/popup.html?mode=child&tag=link&opener=http%3A%2F%2F127.0.0.1%3A42611",
+        "opener_results": [
+          {
+            "returned": "object",
+            "tag": "same-origin"
+          },
+          {
+            "returned": "object",
+            "tag": "cross-origin"
+          },
+          {
+            "returned": "null",
+            "tag": "noopener"
+          },
+          {
+            "returned": "string",
+            "tag": "target-blank-link"
+          }
+        ],
+        "child": {
+          "gotFromOpener": null,
+          "hasOpener": false,
+          "origin": "http://localhost:34171"
+        }
+      }
+    },
+    "opener_messages": [
+      {
+        "data": {
+          "from": "http://127.0.0.1:42611",
+          "kind": "child-hello",
+          "tag": "same-origin"
+        },
+        "origin": "http://127.0.0.1:42611"
+      },
+      {
+        "data": {
+          "from": "http://127.0.0.1:42611",
+          "kind": "child-ack"
+        },
+        "origin": "http://127.0.0.1:42611"
+      },
+      {
+        "data": {
+          "from": "http://localhost:34171",
+          "kind": "child-hello",
+          "tag": "cross-origin"
+        },
+        "origin": "http://localhost:34171"
+      },
+      {
+        "data": {
+          "from": "http://localhost:34171",
+          "kind": "child-ack"
+        },
+        "origin": "http://localhost:34171"
+      }
+    ],
+    "popup_settings_vs_opener": {
+      "2": {},
+      "3": {},
+      "4": {},
+      "5": {}
+    },
+    "noopener": {
+      "noopener_feature": {
+        "gotFromOpener": null,
+        "hasOpener": false,
+        "origin": "http://localhost:34171"
+      },
+      "target_blank_link": {
+        "gotFromOpener": null,
+        "hasOpener": false,
+        "origin": "http://localhost:34171"
+      }
+    },
+    "no_gesture_default": {
+      "window_open_returned": "null",
+      "create_events": [],
+      "tabs_created": []
+    },
+    "no_gesture_allowed": {
+      "create": {
+        "epoch_ms": 1796722296200.3318,
+        "ev": "content.create",
+        "nav_type": "Other",
+        "seq": 18,
+        "t_ms": 179.853,
+        "tab": 1,
+        "uri": "http://127.0.0.1:42611/probes/popup.html?mode=child&tag=auto-load&opener=http%3A%2F%2F127.0.0.1%3A42611",
+        "user_gesture": false
+      },
+      "tab": 2,
+      "child": {
+        "gotFromOpener": {
+          "data": {
+            "from": "http://127.0.0.1:42611",
+            "kind": "opener-hello"
+          },
+          "origin": "http://127.0.0.1:42611"
+        },
+        "hasOpener": true
+      },
+      "window_open_returned": "object"
+    }
+  },
+  "versions": {
+    "pkg_config": {
+      "webkit2gtk-4.1": "2.50.4",
+      "gtk+-3.0": "3.24.33",
+      "glib-2.0": "2.72.4",
+      "libsoup-3.0": "3.0.7"
+    },
+    "dpkg": [
+      "at-spi2-core 2.44.0-3",
+      "bubblewrap 0.6.1-1ubuntu0.3",
+      "epiphany-browser 42.4-0ubuntu1",
+      "glib-networking 2.72.0-1",
+      "gstreamer1.0-plugins-base 1.20.1-1ubuntu0.9",
+      "ibus 1.5.26-4",
+      "ibus-unikey 0.7.0~beta1-1build2",
+      "libglib2.0-0 2.72.4-0ubuntu2.11",
+      "libgstreamer1.0-0 1.20.3-0ubuntu1.2",
+      "libgtk-3-0 3.24.33-1ubuntu2.2",
+      "libsoup-3.0-0 3.0.7-0ubuntu1",
+      "libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1",
+      "webkit2gtk-driver 2.50.4-0ubuntu0.22.04.1",
+      "xdg-dbus-proxy 0.1.3-1ubuntu0.1",
+      "xvfb 2:21.1.4-2ubuntu1.7~22.04.16"
+    ],
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo_tauri": "tauri-cli 2.13.0",
+    "tauri_driver": "tauri-driver (no --version output)",
+    "kernel": "6.8.0-149-generic",
+    "os": "Ubuntu 22.04.5 LTS",
+    "container": true,
+    "userns_clone": "1"
+  }
+}

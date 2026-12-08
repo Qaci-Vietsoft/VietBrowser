@@ -1,0 +1,48 @@
+# spike build log (2026-12-08T09:26:38Z, dev container ubuntu:22.04)
+$ rustc --version
+rustc 1.100.1 (20ddd0171 2026-11-25)
+$ cargo tauri --version
+tauri-cli 2.13.0
+$ pkg-config --modversion webkit2gtk-4.1 gtk+-3.0
+2.50.4
+3.24.33
+$ cargo build --locked
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.31s
+$ cargo build --locked --release
+    Finished `release` profile [optimized] target(s) in 0.14s
+$ cargo build --locked --features e2e --target-dir target/e2e
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s
+$ cargo tree --locked -e normal -i webkit2gtk --depth 2
+webkit2gtk v3.1.0
+├── tauri v2.13.0
+│   └── vb-spike-host v0.0.0 (/work/spikes/linux-webkitgtk-host)
+├── tauri-runtime v2.13.0
+│   ├── tauri v2.13.0 (*)
+│   └── tauri-runtime-wry v2.13.0
+├── tauri-runtime-wry v2.13.0 (*)
+├── vb-spike-host v0.0.0 (/work/spikes/linux-webkitgtk-host)
+└── wry v0.58.2
+    └── tauri-runtime-wry v2.13.0 (*)
+$ grep -A1 -E '^name = "(tauri|tauri-runtime-wry|wry|tao|webkit2gtk|webkit2gtk-sys|gtk|glib|javascriptcore-rs)"' Cargo.lock
+name = "glib"
+version = "0.22.11"
+name = "gtk"
+version = "0.19.0"
+name = "javascriptcore-rs"
+version = "2.1.0"
+name = "tao"
+version = "0.38.0"
+name = "tauri"
+version = "2.13.0"
+name = "tauri-runtime-wry"
+version = "2.13.0"
+name = "webkit2gtk"
+version = "3.1.0"
+name = "webkit2gtk-sys"
+version = "3.1.0"
+name = "wry"
+version = "0.58.2"
+$ ls -l target/debug/vb-spike-host target/release/vb-spike-host target/e2e/debug/vb-spike-host
+205869920 target/debug/vb-spike-host
+205891256 target/e2e/debug/vb-spike-host
+12190768 target/release/vb-spike-host

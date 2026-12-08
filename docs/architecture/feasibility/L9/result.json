@@ -1,0 +1,557 @@
+{
+  "gate": "L9",
+  "run_at": "2026-12-08T09:33:29+0000",
+  "duration_s": 65.0,
+  "all_checks_passed": false,
+  "checks": [
+    {
+      "check": "alert/confirm/prompt reach the browser as script-dialog events and are held asynchronously while chrome, other tabs and UI keep working",
+      "pass": true,
+      "kinds": {
+        "alert": "Alert",
+        "confirm": "Confirm",
+        "prompt": "Prompt"
+      },
+      "messages": {
+        "alert": "Thông báo thử nghiệm",
+        "confirm": "Bạn có muốn tiếp tục không?",
+        "prompt": "Tên của bạn là gì?"
+      },
+      "chrome_ms": {
+        "alert": 1.7,
+        "confirm": 1.3,
+        "prompt": 1.4
+      }
+    },
+    {
+      "check": "browser responses are delivered to the page (alert returns, confirm -> false, prompt -> supplied Vietnamese text)",
+      "pass": true,
+      "page": {
+        "confirmResult": false,
+        "done": [
+          "alert-returned",
+          "confirm-returned",
+          "prompt-returned"
+        ],
+        "promptResult": "Nguyễn Văn A"
+      }
+    },
+    {
+      "check": "before-unload is a browser-owned asynchronous dialog: \"stay\" cancels navigation and tab close, \"leave\" proceeds",
+      "pass": true,
+      "stay_uri": "http://127.0.0.1:43907/probes/ux.html",
+      "kinds": [
+        "BeforeUnloadConfirm",
+        "BeforeUnloadConfirm",
+        "BeforeUnloadConfirm",
+        "BeforeUnloadConfirm"
+      ]
+    },
+    {
+      "check": "external schemes intercepted in decide-policy with the gesture flag (click: true, load-initiated: false); nothing launched",
+      "pass": true,
+      "click_mailto": [
+        {
+          "epoch_ms": 1796722356713.5366,
+          "ev": "content.external-scheme",
+          "origin": "http://127.0.0.1:43907",
+          "seq": 77,
+          "t_ms": 11316.203,
+          "tab": 1,
+          "uri": "mailto:nobody@example.invalid?subject=vb-probe",
+          "user_gesture": true
+        }
+      ],
+      "custom": [
+        {
+          "epoch_ms": 1796722357911.4941,
+          "ev": "content.external-scheme",
+          "origin": "http://127.0.0.1:43907",
+          "seq": 79,
+          "t_ms": 12514.162,
+          "tab": 1,
+          "uri": "vbtest-ext://open?x=1",
+          "user_gesture": true
+        }
+      ],
+      "auto": [
+        {
+          "epoch_ms": 1796722359015.5706,
+          "ev": "content.external-scheme",
+          "origin": "http://127.0.0.1:43907",
+          "seq": 88,
+          "t_ms": 13618.238,
+          "tab": 1,
+          "uri": "mailto:nobody@example.invalid?subject=vb-auto",
+          "user_gesture": false
+        }
+      ],
+      "launch_attempts": ""
+    },
+    {
+      "check": "downloads land in XDG_DOWNLOAD_DIR with correct content; nothing is opened or executed; files are not executable",
+      "pass": true,
+      "sample_sha_ok": true,
+      "script_mode": "0o644",
+      "executed": false
+    },
+    {
+      "check": "mixed-content detection: the HTTP subresource loads of the HTTPS page are visible to the browser (resource-load-started; the dedicated insecure-content-detected signal is recorded separately)",
+      "pass": true,
+      "uris": [
+        "http://127.0.0.1:43907/img.png?mixed=passive"
+      ],
+      "insecure_content_detected_events": [],
+      "page": {
+        "img": "loaded",
+        "script": "blocked"
+      },
+      "server_side": [
+        [
+          "https-good",
+          null,
+          null,
+          "handshake: ConnectionResetError: [Errno 104] Connection reset by peer"
+        ],
+        [
+          "http-a",
+          "/img.png",
+          "mixed=passive",
+          null
+        ]
+      ]
+    },
+    {
+      "check": "fullscreen: enter-fullscreen signal, then Escape -> leave-fullscreen (NOT fully testable here if the engine aborts)",
+      "pass": false,
+      "layout": {
+        "enter_signal": true,
+        "ui_alive_5s_after": false,
+        "returncode": -6,
+        "died_after_s": 0.2
+      },
+      "handled": {
+        "enter_signal": true,
+        "ui_alive_5s_after": false,
+        "returncode": -6,
+        "died_after_s": 0.2
+      },
+      "reproduction": {
+        "MiniBrowser": {
+          "alive_before_click": true,
+          "returncode_after_click": -6
+        },
+        "MiniBrowser WEBKIT_DISABLE_DMABUF_RENDERER=1": {
+          "alive_before_click": true,
+          "returncode_after_click": -6
+        },
+        "MiniBrowser WEBKIT_DISABLE_COMPOSITING_MODE=1": {
+          "alive_before_click": true,
+          "returncode_after_click": -6
+        },
+        "GNOME Web (epiphany 42)": {
+          "alive_before_click": true,
+          "returncode_after_click": -6
+        }
+      }
+    }
+  ],
+  "notes": [
+    "FINDING: insecure-content-detected is deprecated since WebKitGTK 2.46 and \"generally no longer emitted\" (gir). Observed: passive HTTP image on the HTTPS page loaded (server saw it over plain HTTP: True), active HTTP script blocked, no signal. resource-load-started saw these HTTP loads: ['mixed=passive'].",
+    "FINDING (environment-limited): after enter-fullscreen, WebKitGTK 2.50.4 aborts the UI process (SIGABRT raised inside libwebkit2gtk during IPC dispatch), whether the embedder lets WebKit fullscreen the window or handles the signal itself. MiniBrowser and GNOME Web abort the same way in this container ({'MiniBrowser': {'alive_before_click': True, 'returncode_after_click': -6}, 'MiniBrowser WEBKIT_DISABLE_DMABUF_RENDERER=1': {'alive_before_click': True, 'returncode_after_click': -6}, 'MiniBrowser WEBKIT_DISABLE_COMPOSITING_MODE=1': {'alive_before_click': True, 'returncode_after_click': -6}, 'GNOME Web (epiphany 42)': {'alive_before_click': True, 'returncode_after_click': -6}}). The container has Xvfb without a window manager; disabling the DMA-BUF renderer or compositing mode does not change it. Leave-fullscreen could not be observed. Needs a re-test in a real desktop session before L9 can pass; if it reproduces there, any page can crash the browser with requestFullscreen."
+  ],
+  "data": {
+    "dialogs": {
+      "alert": {
+        "event": {
+          "dialog": 1,
+          "epoch_ms": 1796722347201.4932,
+          "ev": "content.script-dialog",
+          "kind": "Alert",
+          "message": "Thông báo thử nghiệm",
+          "mode": "hold",
+          "origin": "http://127.0.0.1:43907",
+          "seq": 31,
+          "t_ms": 1804.16,
+          "tab": 1
+        },
+        "chrome_eval_while_held": 2,
+        "chrome_eval_ms": 1.7,
+        "other_tab_eval_while_held": 4,
+        "pending_while_held": [
+          1
+        ],
+        "page_after_response": {
+          "done": [
+            "alert-returned"
+          ]
+        }
+      },
+      "confirm": {
+        "event": {
+          "dialog": 2,
+          "epoch_ms": 1796722348810.3235,
+          "ev": "content.script-dialog",
+          "kind": "Confirm",
+          "message": "Bạn có muốn tiếp tục không?",
+          "mode": "hold",
+          "origin": "http://127.0.0.1:43907",
+          "seq": 34,
+          "t_ms": 3412.988,
+          "tab": 1
+        },
+        "chrome_eval_while_held": 2,
+        "chrome_eval_ms": 1.3,
+        "other_tab_eval_while_held": 4,
+        "pending_while_held": [
+          2
+        ],
+        "page_after_response": {
+          "confirmResult": false,
+          "done": [
+            "alert-returned",
+            "confirm-returned"
+          ]
+        }
+      },
+      "prompt": {
+        "event": {
+          "dialog": 3,
+          "epoch_ms": 1796722350421.0815,
+          "ev": "content.script-dialog",
+          "kind": "Prompt",
+          "message": "Tên của bạn là gì?",
+          "mode": "hold",
+          "origin": "http://127.0.0.1:43907",
+          "seq": 36,
+          "t_ms": 5023.747,
+          "tab": 1
+        },
+        "chrome_eval_while_held": 2,
+        "chrome_eval_ms": 1.4,
+        "other_tab_eval_while_held": 4,
+        "pending_while_held": [
+          3
+        ],
+        "page_after_response": {
+          "confirmResult": false,
+          "done": [
+            "alert-returned",
+            "confirm-returned",
+            "prompt-returned"
+          ],
+          "promptResult": "Nguyễn Văn A"
+        }
+      }
+    },
+    "before_unload": {
+      "first": {
+        "dialog": 4,
+        "epoch_ms": 1796722352531.105,
+        "ev": "content.script-dialog",
+        "kind": "BeforeUnloadConfirm",
+        "message": "Rời trang?",
+        "mode": "hold",
+        "origin": "http://127.0.0.1:43907",
+        "seq": 39,
+        "t_ms": 7133.772,
+        "tab": 1
+      },
+      "uri_after_stay": "http://127.0.0.1:43907/probes/ux.html",
+      "view_uri_property_after_stay": "http://127.0.0.1:43907/probes/basic.html?after-bu=1",
+      "second": {
+        "dialog": 5,
+        "epoch_ms": 1796722353586.8743,
+        "ev": "content.script-dialog",
+        "kind": "BeforeUnloadConfirm",
+        "message": "Rời trang?",
+        "mode": "hold",
+        "origin": "http://127.0.0.1:43907",
+        "seq": 42,
+        "t_ms": 8189.542,
+        "tab": 1
+      },
+      "navigated_after_leave": true,
+      "close_first": {
+        "dialog": 6,
+        "epoch_ms": 1796722355036.515,
+        "ev": "content.script-dialog",
+        "kind": "BeforeUnloadConfirm",
+        "message": "Rời trang?",
+        "mode": "hold",
+        "origin": "http://127.0.0.1:43907",
+        "seq": 60,
+        "t_ms": 9639.181,
+        "tab": 3
+      },
+      "tab_still_open_after_stay": true,
+      "close_second": {
+        "dialog": 7,
+        "epoch_ms": 1796722355890.5393,
+        "ev": "content.script-dialog",
+        "kind": "BeforeUnloadConfirm",
+        "message": "Rời trang?",
+        "mode": "hold",
+        "origin": "http://127.0.0.1:43907",
+        "seq": 62,
+        "t_ms": 10493.206,
+        "tab": 3
+      },
+      "tab_closed_after_leave": true
+    },
+    "external_schemes": {
+      "events": [
+        {
+          "epoch_ms": 1796722356713.5366,
+          "ev": "content.external-scheme",
+          "origin": "http://127.0.0.1:43907",
+          "seq": 77,
+          "t_ms": 11316.203,
+          "tab": 1,
+          "uri": "mailto:nobody@example.invalid?subject=vb-probe",
+          "user_gesture": true
+        },
+        {
+          "epoch_ms": 1796722357911.4941,
+          "ev": "content.external-scheme",
+          "origin": "http://127.0.0.1:43907",
+          "seq": 79,
+          "t_ms": 12514.162,
+          "tab": 1,
+          "uri": "vbtest-ext://open?x=1",
+          "user_gesture": true
+        },
+        {
+          "epoch_ms": 1796722359015.5706,
+          "ev": "content.external-scheme",
+          "origin": "http://127.0.0.1:43907",
+          "seq": 88,
+          "t_ms": 13618.238,
+          "tab": 1,
+          "uri": "mailto:nobody@example.invalid?subject=vb-auto",
+          "user_gesture": false
+        }
+      ],
+      "launch_attempts": ""
+    },
+    "downloads": {
+      "results": {
+        "download": {
+          "events": [
+            {
+              "epoch_ms": 1796722362045.9321,
+              "ev": "content.response-policy",
+              "main_frame": true,
+              "mime": "application/octet-stream",
+              "seq": 98,
+              "supported": false,
+              "t_ms": 16648.599,
+              "tab": 1,
+              "uri": "http://127.0.0.1:43907/download/sample.bin"
+            },
+            {
+              "epoch_ms": 1796722362046.5574,
+              "ev": "download.started",
+              "seq": 101,
+              "t_ms": 16649.225,
+              "tab": 1,
+              "uri": "http://127.0.0.1:43907/download/sample.bin"
+            },
+            {
+              "destination": "file:///work/spikes/linux-webkitgtk-host/runs/l9-20261208-093224-9150/home/Downloads/vb-sample.bin",
+              "epoch_ms": 1796722362047.12,
+              "ev": "download.destination",
+              "seq": 102,
+              "suggested": "vb-sample.bin",
+              "t_ms": 16649.787
+            },
+            {
+              "bytes": 16384,
+              "destination": "file:///work/spikes/linux-webkitgtk-host/runs/l9-20261208-093224-9150/home/Downloads/vb-sample.bin",
+              "epoch_ms": 1796722362047.7593,
+              "ev": "download.finished",
+              "seq": 103,
+              "t_ms": 16650.427
+            }
+          ],
+          "exists": true,
+          "sha256": "a1f259d4365ed4320c377ce26f5c8c56dcdc9a89e7b641bfd8eabfbbeac86654",
+          "mode": "0o644",
+          "finished": {
+            "bytes": 16384,
+            "destination": "file:///work/spikes/linux-webkitgtk-host/runs/l9-20261208-093224-9150/home/Downloads/vb-sample.bin",
+            "epoch_ms": 1796722362047.7593,
+            "ev": "download.finished",
+            "seq": 103,
+            "t_ms": 16650.427
+          }
+        },
+        "download-script": {
+          "events": [
+            {
+              "epoch_ms": 1796722362481.4739,
+              "ev": "content.response-policy",
+              "main_frame": true,
+              "mime": "application/x-sh",
+              "seq": 106,
+              "supported": false,
+              "t_ms": 17084.141,
+              "tab": 1,
+              "uri": "http://127.0.0.1:43907/download/run-me.sh"
+            },
+            {
+              "epoch_ms": 1796722362482.2058,
+              "ev": "download.started",
+              "seq": 109,
+              "t_ms": 17084.872,
+              "tab": 1,
+              "uri": "http://127.0.0.1:43907/download/run-me.sh"
+            },
+            {
+              "destination": "file:///work/spikes/linux-webkitgtk-host/runs/l9-20261208-093224-9150/home/Downloads/run-me.sh",
+              "epoch_ms": 1796722362482.3489,
+              "ev": "download.destination",
+              "seq": 110,
+              "suggested": "run-me.sh",
+              "t_ms": 17085.016
+            },
+            {
+              "bytes": 52,
+              "destination": "file:///work/spikes/linux-webkitgtk-host/runs/l9-20261208-093224-9150/home/Downloads/run-me.sh",
+              "epoch_ms": 1796722362483.0754,
+              "ev": "download.finished",
+              "seq": 111,
+              "t_ms": 17085.741
+            }
+          ],
+          "exists": true,
+          "sha256": "2e20f981141a98fd4ffcc8df087aeeb2ca27048d420de5447793202a5a3b4089",
+          "mode": "0o644",
+          "finished": {
+            "bytes": 52,
+            "destination": "file:///work/spikes/linux-webkitgtk-host/runs/l9-20261208-093224-9150/home/Downloads/run-me.sh",
+            "epoch_ms": 1796722362483.0754,
+            "ev": "download.finished",
+            "seq": 111,
+            "t_ms": 17085.741
+          }
+        }
+      },
+      "expected_sha256": "a1f259d4365ed4320c377ce26f5c8c56dcdc9a89e7b641bfd8eabfbbeac86654",
+      "script_was_executed": false,
+      "launch_attempts": "",
+      "download_dir": "l9-20261208-093224-9150/home/Downloads"
+    },
+    "mixed_content": {
+      "insecure_content_events": [],
+      "page": {
+        "img": "loaded",
+        "script": "blocked"
+      },
+      "server_side_requests": [
+        [
+          "https-good",
+          null,
+          null,
+          "handshake: ConnectionResetError: [Errno 104] Connection reset by peer"
+        ],
+        [
+          "http-a",
+          "/img.png",
+          "mixed=passive",
+          null
+        ]
+      ],
+      "tls": {
+        "cert": {
+          "der_len": 847,
+          "issuer": "CN=VietBrowser Spike Test CA (throwaway)",
+          "not_valid_after": "2026-12-11T09:32:24Z",
+          "not_valid_before": "2026-12-08T08:32:24Z",
+          "sha256": "0b45722c468f7bb74ba4a7d96022cfd5335e120b56cb74e34bf888efbcd2af2e",
+          "subject": "CN=good.spike.test"
+        },
+        "errors": "TlsCertificateFlags(UNKNOWN_CA)",
+        "errors_bits": 1,
+        "uri": "https://127.0.0.1:41285/probes/mixed.html?http=http://127.0.0.1:43907"
+      },
+      "insecure_content_detected_emitted": false,
+      "resource_load_started_http_on_https": [
+        {
+          "epoch_ms": 1796722362988.6448,
+          "ev": "content.mixed-resource",
+          "page": "https://127.0.0.1:41285/probes/mixed.html?http=http://127.0.0.1:43907",
+          "seq": 123,
+          "t_ms": 17591.312,
+          "tab": 1,
+          "uri": "http://127.0.0.1:43907/img.png?mixed=passive"
+        }
+      ]
+    },
+    "fullscreen": {
+      "layout": {
+        "enter_signal": true,
+        "ui_alive_5s_after": false,
+        "returncode": -6,
+        "died_after_s": 0.2
+      },
+      "handled": {
+        "enter_signal": true,
+        "ui_alive_5s_after": false,
+        "returncode": -6,
+        "died_after_s": 0.2
+      },
+      "reproduction_without_spike_code": {
+        "MiniBrowser": {
+          "alive_before_click": true,
+          "returncode_after_click": -6
+        },
+        "MiniBrowser WEBKIT_DISABLE_DMABUF_RENDERER=1": {
+          "alive_before_click": true,
+          "returncode_after_click": -6
+        },
+        "MiniBrowser WEBKIT_DISABLE_COMPOSITING_MODE=1": {
+          "alive_before_click": true,
+          "returncode_after_click": -6
+        },
+        "GNOME Web (epiphany 42)": {
+          "alive_before_click": true,
+          "returncode_after_click": -6
+        }
+      },
+      "window_manager": "none (Xvfb only); _NET_SUPPORTED absent"
+    }
+  },
+  "versions": {
+    "pkg_config": {
+      "webkit2gtk-4.1": "2.50.4",
+      "gtk+-3.0": "3.24.33",
+      "glib-2.0": "2.72.4",
+      "libsoup-3.0": "3.0.7"
+    },
+    "dpkg": [
+      "at-spi2-core 2.44.0-3",
+      "bubblewrap 0.6.1-1ubuntu0.3",
+      "epiphany-browser 42.4-0ubuntu1",
+      "glib-networking 2.72.0-1",
+      "gstreamer1.0-plugins-base 1.20.1-1ubuntu0.9",
+      "ibus 1.5.26-4",
+      "ibus-unikey 0.7.0~beta1-1build2",
+      "libglib2.0-0 2.72.4-0ubuntu2.11",
+      "libgstreamer1.0-0 1.20.3-0ubuntu1.2",
+      "libgtk-3-0 3.24.33-1ubuntu2.2",
+      "libsoup-3.0-0 3.0.7-0ubuntu1",
+      "libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1",
+      "webkit2gtk-driver 2.50.4-0ubuntu0.22.04.1",
+      "xdg-dbus-proxy 0.1.3-1ubuntu0.1",
+      "xvfb 2:21.1.4-2ubuntu1.7~22.04.16"
+    ],
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo_tauri": "tauri-cli 2.13.0",
+    "tauri_driver": "tauri-driver (no --version output)",
+    "kernel": "6.8.0-149-generic",
+    "os": "Ubuntu 22.04.5 LTS",
+    "container": true,
+    "userns_clone": "1"
+  }
+}

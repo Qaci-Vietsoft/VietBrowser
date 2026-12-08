@@ -1,0 +1,244 @@
+{
+  "gate": "L3",
+  "run_at": "2026-12-08T09:30:02+0000",
+  "duration_s": 25.3,
+  "all_checks_passed": true,
+  "checks": [
+    {
+      "check": "overlay view visible at the requested rectangle below the omnibox",
+      "pass": true,
+      "rect": {
+        "height": 144,
+        "width": 1034,
+        "x": 78,
+        "y": 77
+      },
+      "expected": {
+        "x": 78,
+        "y": 77,
+        "width": 1034,
+        "height": 144
+      }
+    },
+    {
+      "check": "overlay drawn above the content view (overlay pixels inside the content area)",
+      "pass": true,
+      "overlay_pixel": [
+        255,
+        248,
+        225
+      ],
+      "content_pixel_below": [
+        46,
+        125,
+        50
+      ],
+      "content_rect": {
+        "height": 716,
+        "width": 1280,
+        "x": 0,
+        "y": 84
+      }
+    },
+    {
+      "check": "overlay rendered the suggestion items sent through the channel",
+      "pass": true,
+      "items": [
+        "Tìm kiếm: vn",
+        "Gợi ý thời tiết Hà Nội",
+        "Trang thử nghiệm phím",
+        "Tin tức Việt Nam"
+      ]
+    },
+    {
+      "check": "focus stays in the omnibox while the overlay is open",
+      "pass": true,
+      "focus": "chrome",
+      "active": "omnibox",
+      "overlay_can_focus": false
+    },
+    {
+      "check": "AT-SPI exposes overlay item names (read by script)",
+      "pass": true,
+      "names": [
+        "Gợi ý thời tiết Hà Nội",
+        "Tin tức Việt Nam",
+        "Trang thử nghiệm phím"
+      ],
+      "roles": [
+        "list item"
+      ]
+    },
+    {
+      "check": "AT-SPI exposes the chrome omnibox name",
+      "pass": true,
+      "roles": [
+        "embedded"
+      ]
+    },
+    {
+      "check": "Down arrow in the omnibox moves the overlay selection",
+      "pass": true,
+      "selected": 1
+    },
+    {
+      "check": "Escape dismisses the overlay",
+      "pass": true,
+      "events": [
+        "escape"
+      ]
+    },
+    {
+      "check": "click in the content area dismisses the overlay and focuses content",
+      "pass": true,
+      "reasons": [
+        "content-focus"
+      ],
+      "focus": "content:1"
+    },
+    {
+      "check": "clicking an overlay item activates it through the overlay channel and navigates the tab",
+      "pass": true,
+      "overlay_messages": [
+        {
+          "index": 1,
+          "type": "activate",
+          "url": "http://127.0.0.1:33989/probes/basic.html?s=weather"
+        }
+      ],
+      "loaded": "http://127.0.0.1:33989/probes/basic.html?s=weather",
+      "focus_after": "chrome"
+    },
+    {
+      "check": "IBus daemon running with the Unikey engine (Telex is the Unikey default)",
+      "pass": true,
+      "engine": "Unikey",
+      "gtk_im_module": "xim"
+    },
+    {
+      "check": "Telex \"thowfi tieets\" composes to \"thời tiết\" in the omnibox while the overlay is open (no dropped or duplicated characters)",
+      "pass": true,
+      "before_enter": "thời ",
+      "after_enter": "thời tiết",
+      "overlay_visible_during_typing": true,
+      "overlay_first_item": "Tìm kiếm: thời "
+    }
+  ],
+  "notes": [
+    "The AT-SPI checks ran with a getpwuid shim preloaded into the app (the container uid has no passwd entry and the app's AT-SPI bridge uses libdbus, which refuses to work without one); see harness/passwd-shim.c.",
+    "Sandboxed content page heading found through AT-SPI: False (accessibility spec, informational).",
+    "ibus-gtk3 (the GTK 3 IBus input module, im-ibus.so) is not installed in the dev container, so GTK reached IBus Unikey through XIM (ibus-x11). The im-ibus path of a standard Ubuntu desktop was not exercised.",
+    "Enter with an uncommitted Telex word: the omnibox Enter keydown arrived before the commit and submitted 'thời ' (isComposing=false, keyCode 13); the commit followed. Under XIM there is no preedit in the DOM, only compositionend/insertFromComposition at commit. localization#composition-not-submitted-early must be checked manually with ibus-gtk3 (M-linux)."
+  ],
+  "data": {
+    "overlay": {
+      "overlay_state": {
+        "hasFocus": false,
+        "href": "vietbrowser://overlay/index.html",
+        "items": [
+          "Tìm kiếm: vn",
+          "Gợi ý thời tiết Hà Nội",
+          "Trang thử nghiệm phím",
+          "Tin tức Việt Nam"
+        ],
+        "selected": -1
+      },
+      "atspi_apps": [
+        {
+          "name": "vb-spike-host",
+          "pid": 1927
+        }
+      ],
+      "content_heading_via_atspi": 0
+    },
+    "ime": {
+      "ibus_engine": "Unikey",
+      "gtk_im_module": "xim",
+      "ime_log": [
+        {
+          "data": "thời ",
+          "inputType": "insertFromComposition",
+          "isComposing": true,
+          "t": "input",
+          "value": "thời "
+        },
+        {
+          "data": "thời ",
+          "t": "compositionend",
+          "value": "thời "
+        },
+        {
+          "data": "tiết",
+          "inputType": "insertFromComposition",
+          "isComposing": true,
+          "t": "input",
+          "value": "thời tiết"
+        },
+        {
+          "data": "tiết",
+          "t": "compositionend",
+          "value": "thời tiết"
+        }
+      ],
+      "omnibox_keydown_log": [
+        {
+          "code": "Unidentified",
+          "isComposing": false,
+          "key": "Unidentified",
+          "keyCode": 229
+        },
+        {
+          "code": "Enter",
+          "isComposing": false,
+          "key": "Enter",
+          "keyCode": 13
+        },
+        {
+          "code": "Unidentified",
+          "isComposing": false,
+          "key": "Unidentified",
+          "keyCode": 229
+        }
+      ],
+      "submitted_on_enter": [
+        {
+          "url": "thời ",
+          "value": "thời "
+        }
+      ],
+      "enter_submitted_before_commit": true
+    }
+  },
+  "versions": {
+    "pkg_config": {
+      "webkit2gtk-4.1": "2.50.4",
+      "gtk+-3.0": "3.24.33",
+      "glib-2.0": "2.72.4",
+      "libsoup-3.0": "3.0.7"
+    },
+    "dpkg": [
+      "at-spi2-core 2.44.0-3",
+      "bubblewrap 0.6.1-1ubuntu0.3",
+      "epiphany-browser 42.4-0ubuntu1",
+      "glib-networking 2.72.0-1",
+      "gstreamer1.0-plugins-base 1.20.1-1ubuntu0.9",
+      "ibus 1.5.26-4",
+      "ibus-unikey 0.7.0~beta1-1build2",
+      "libglib2.0-0 2.72.4-0ubuntu2.11",
+      "libgstreamer1.0-0 1.20.3-0ubuntu1.2",
+      "libgtk-3-0 3.24.33-1ubuntu2.2",
+      "libsoup-3.0-0 3.0.7-0ubuntu1",
+      "libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1",
+      "webkit2gtk-driver 2.50.4-0ubuntu0.22.04.1",
+      "xdg-dbus-proxy 0.1.3-1ubuntu0.1",
+      "xvfb 2:21.1.4-2ubuntu1.7~22.04.16"
+    ],
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo_tauri": "tauri-cli 2.13.0",
+    "tauri_driver": "tauri-driver (no --version output)",
+    "kernel": "6.8.0-149-generic",
+    "os": "Ubuntu 22.04.5 LTS",
+    "container": true,
+    "userns_clone": "1"
+  }
+}

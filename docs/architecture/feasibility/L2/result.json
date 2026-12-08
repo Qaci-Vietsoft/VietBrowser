@@ -1,0 +1,394 @@
+{
+  "gate": "L2",
+  "run_at": "2026-12-08T09:29:37+0000",
+  "duration_s": 168.5,
+  "all_checks_passed": true,
+  "checks": [
+    {
+      "check": "content views use a separate WebKitWebContext",
+      "pass": true
+    },
+    {
+      "check": "separate website data directories (chrome Shell/ vs content Profiles/Default/Engine/)",
+      "pass": true,
+      "chrome": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/data/vietbrowser-spike/Shell",
+      "content": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/data/vietbrowser-spike/Profiles/Default/Engine",
+      "content_cache": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/cache/vietbrowser-spike/content"
+    },
+    {
+      "check": "content views get a fresh user content manager each (no handlers)",
+      "pass": true
+    },
+    {
+      "check": "scale1-1280x800: content view fills the content rectangle exactly",
+      "pass": true,
+      "widget_rect": {
+        "height": 716,
+        "width": 1280,
+        "x": 0,
+        "y": 84
+      },
+      "page_inner": [
+        1280,
+        716,
+        1
+      ],
+      "window": {
+        "is_active": true,
+        "origin": [
+          0,
+          0
+        ],
+        "scale": 1,
+        "size": [
+          1280,
+          800
+        ]
+      },
+      "magenta_gaps": [],
+      "toolbar_pixel": [
+        55,
+        71,
+        79
+      ],
+      "screenshot": "scale1-1280x800.png"
+    },
+    {
+      "check": "scale1-resized-1000x700: content view fills the content rectangle exactly",
+      "pass": true,
+      "widget_rect": {
+        "height": 616,
+        "width": 1000,
+        "x": 0,
+        "y": 84
+      },
+      "page_inner": [
+        1000,
+        616,
+        1
+      ],
+      "window": {
+        "is_active": true,
+        "origin": [
+          0,
+          0
+        ],
+        "scale": 1,
+        "size": [
+          1000,
+          700
+        ]
+      },
+      "magenta_gaps": [],
+      "toolbar_pixel": [
+        55,
+        71,
+        79
+      ],
+      "screenshot": "scale1-resized-1000x700.png"
+    },
+    {
+      "check": "scale1-resized-1400x900: content view fills the content rectangle exactly",
+      "pass": true,
+      "widget_rect": {
+        "height": 816,
+        "width": 1400,
+        "x": 0,
+        "y": 84
+      },
+      "page_inner": [
+        1400,
+        816,
+        1
+      ],
+      "window": {
+        "is_active": true,
+        "origin": [
+          0,
+          0
+        ],
+        "scale": 1,
+        "size": [
+          1400,
+          900
+        ]
+      },
+      "magenta_gaps": [],
+      "toolbar_pixel": [
+        55,
+        71,
+        79
+      ],
+      "screenshot": "scale1-resized-1400x900.png"
+    },
+    {
+      "check": "click on omnibox: GTK focus in chrome view, omnibox focused",
+      "pass": true,
+      "focus": "chrome",
+      "active": "omnibox"
+    },
+    {
+      "check": "click in content: GTK focus moves into the content view",
+      "pass": true,
+      "focus": "content:1",
+      "page_has_focus": true
+    },
+    {
+      "check": "page receives and captures ordinary keys",
+      "pass": true,
+      "keys": [
+        [
+          "keydown",
+          "a"
+        ],
+        [
+          "keyup",
+          "a"
+        ],
+        [
+          "keydown",
+          "b"
+        ],
+        [
+          "keyup",
+          "b"
+        ]
+      ]
+    },
+    {
+      "check": "Ctrl+L while the page captures all keys: omnibox focused with text selected",
+      "pass": true,
+      "shortcut_events": [
+        {
+          "action": "focus-omnibox",
+          "epoch_ms": 1796722034690.3606,
+          "ev": "shortcut",
+          "focus_before": "content:1",
+          "seq": 29,
+          "t_ms": 24883.491
+        }
+      ],
+      "focus_after": "chrome",
+      "omnibox": [
+        "omnibox",
+        0,
+        39,
+        39
+      ]
+    },
+    {
+      "check": "page never saw the Ctrl+L key",
+      "pass": true,
+      "page_keys": [
+        [
+          "keydown",
+          "Control",
+          true
+        ]
+      ]
+    },
+    {
+      "check": "Ctrl+T while the page captures all keys: new tab opened and active",
+      "pass": true,
+      "shortcut_events": [
+        {
+          "action": "new-tab",
+          "epoch_ms": 1796722036102.2456,
+          "ev": "shortcut",
+          "focus_before": "content:1",
+          "seq": 31,
+          "t_ms": 26295.375
+        }
+      ],
+      "tabs": 2,
+      "active": 2,
+      "focus_after": "chrome"
+    },
+    {
+      "check": "page never saw the Ctrl+T key",
+      "pass": true,
+      "page_keys": [
+        [
+          "keydown",
+          "Control"
+        ]
+      ]
+    },
+    {
+      "check": "scale2-1280x800: content view fills the content rectangle exactly",
+      "pass": true,
+      "widget_rect": {
+        "height": 716,
+        "width": 1280,
+        "x": 0,
+        "y": 84
+      },
+      "page_inner": [
+        1280,
+        716,
+        2
+      ],
+      "window": {
+        "is_active": true,
+        "origin": [
+          0,
+          0
+        ],
+        "scale": 2,
+        "size": [
+          1280,
+          800
+        ]
+      },
+      "magenta_gaps": [],
+      "toolbar_pixel": [
+        55,
+        71,
+        79
+      ],
+      "screenshot": "scale2-1280x800.png"
+    },
+    {
+      "check": "scale 2: window scale factor 2, chrome and content devicePixelRatio 2",
+      "pass": true,
+      "window": {
+        "is_active": true,
+        "origin": [
+          0,
+          0
+        ],
+        "scale": 2,
+        "size": [
+          1280,
+          800
+        ]
+      },
+      "chrome_dpr": 2
+    },
+    {
+      "check": "scale2-resized-1000x700: content view fills the content rectangle exactly",
+      "pass": true,
+      "widget_rect": {
+        "height": 616,
+        "width": 1000,
+        "x": 0,
+        "y": 84
+      },
+      "page_inner": [
+        1000,
+        616,
+        2
+      ],
+      "window": {
+        "is_active": true,
+        "origin": [
+          0,
+          0
+        ],
+        "scale": 2,
+        "size": [
+          1000,
+          700
+        ]
+      },
+      "magenta_gaps": [],
+      "toolbar_pixel": [
+        55,
+        71,
+        79
+      ],
+      "screenshot": "scale2-resized-1000x700.png"
+    }
+  ],
+  "notes": [
+    "F6 from the omnibox moved focus to content:1, then back to chrome (informational)."
+  ],
+  "data": {
+    "contexts": {
+      "chrome": {
+        "automation_allowed": false,
+        "base_cache_directory": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/data/vietbrowser-spike/Shell",
+        "base_data_directory": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/data/vietbrowser-spike/Shell",
+        "cache_model": "WebBrowser",
+        "ephemeral": false,
+        "hsts_cache_directory": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/data/vietbrowser-spike/Shell",
+        "is_default_context": false,
+        "itp_enabled": false,
+        "local_storage_directory": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/data/vietbrowser-spike/Shell/localstorage",
+        "process_model": "MultipleSecondaryProcesses",
+        "sandbox_enabled": false,
+        "tls_errors_policy": "Fail"
+      },
+      "content": {
+        "automation_allowed": false,
+        "base_cache_directory": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/cache/vietbrowser-spike/content",
+        "base_data_directory": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/data/vietbrowser-spike/Profiles/Default/Engine",
+        "cache_model": "WebBrowser",
+        "ephemeral": false,
+        "hsts_cache_directory": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/cache/vietbrowser-spike/content",
+        "is_default_context": false,
+        "itp_enabled": false,
+        "local_storage_directory": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/data/vietbrowser-spike/Profiles/Default/Engine/localstorage",
+        "process_model": "MultipleSecondaryProcesses",
+        "sandbox_enabled": true,
+        "tls_errors_policy": "Fail"
+      },
+      "gtk_version": [
+        3,
+        24,
+        33
+      ],
+      "overlay_view_in_chrome_context": true,
+      "paths": {
+        "chrome_cache": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/data/vietbrowser-spike/Shell",
+        "chrome_data": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/data/vietbrowser-spike/Shell",
+        "content_cache": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/cache/vietbrowser-spike/content",
+        "content_data": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/data/vietbrowser-spike/Profiles/Default/Engine",
+        "downloads": "/work/spikes/linux-webkitgtk-host/runs/l2-20261208-092649-631/home/Downloads"
+      },
+      "same_context": false,
+      "tabs_in_content_context": true,
+      "webkit_version": [
+        2,
+        50,
+        4
+      ]
+    },
+    "f6_cycle": [
+      "content:1",
+      "chrome"
+    ]
+  },
+  "versions": {
+    "pkg_config": {
+      "webkit2gtk-4.1": "2.50.4",
+      "gtk+-3.0": "3.24.33",
+      "glib-2.0": "2.72.4",
+      "libsoup-3.0": "3.0.7"
+    },
+    "dpkg": [
+      "at-spi2-core 2.44.0-3",
+      "bubblewrap 0.6.1-1ubuntu0.3",
+      "epiphany-browser 42.4-0ubuntu1",
+      "glib-networking 2.72.0-1",
+      "gstreamer1.0-plugins-base 1.20.1-1ubuntu0.9",
+      "ibus 1.5.26-4",
+      "ibus-unikey 0.7.0~beta1-1build2",
+      "libglib2.0-0 2.72.4-0ubuntu2.11",
+      "libgstreamer1.0-0 1.20.3-0ubuntu1.2",
+      "libgtk-3-0 3.24.33-1ubuntu2.2",
+      "libsoup-3.0-0 3.0.7-0ubuntu1",
+      "libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1",
+      "webkit2gtk-driver 2.50.4-0ubuntu0.22.04.1",
+      "xdg-dbus-proxy 0.1.3-1ubuntu0.1",
+      "xvfb 2:21.1.4-2ubuntu1.7~22.04.16"
+    ],
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo_tauri": "tauri-cli 2.13.0",
+    "tauri_driver": "tauri-driver (no --version output)",
+    "kernel": "6.8.0-149-generic",
+    "os": "Ubuntu 22.04.5 LTS",
+    "container": true,
+    "userns_clone": "1"
+  }
+}
