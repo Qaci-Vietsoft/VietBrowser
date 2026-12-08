@@ -113,11 +113,15 @@ fn label(o: &Outcome) -> &'static str {
     }
 }
 
+/// The repository root. `cargo xtask` (cargo run) sets `CARGO_MANIFEST_DIR` at run time, which
+/// stays right even when the binary was last built from another checkout sharing the target
+/// directory; the compile-time value is the fallback.
 pub fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("workspace root")
-        .to_path_buf()
+    let manifest_dir = std::env::var_os("CARGO_MANIFEST_DIR")
+        .map(PathBuf::from)
+        .filter(|d| d.join("Cargo.toml").is_file())
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")));
+    manifest_dir.parent().expect("workspace root").to_path_buf()
 }
 
 fn run_in(dir: &Path, program: &str, args: &[&str]) -> Outcome {
