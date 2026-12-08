@@ -182,6 +182,7 @@ impl<E: EngineHost, B: PrefsBackend> Core<E, B> {
                     t.renderer = Renderer::Running;
                 }
             }),
+            EngineEvent::ShortcutPressed { shortcut, .. } => self.on_shortcut(tab, shortcut),
             EngineEvent::EnvironmentFailed { .. } | EngineEvent::BrowsingDataCleared { .. } => {}
         }
     }

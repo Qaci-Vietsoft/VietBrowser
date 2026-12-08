@@ -113,6 +113,33 @@ pub struct CertificateInfo {
     pub sha256_fingerprint: String,
 }
 
+/// How the omnibox shows a URL's host. The core computes it with its host display policy
+/// (`vb_omnibox::display_host` and `vb_omnibox::registrable_domain`); the UI has no Public Suffix
+/// List and never guesses a registrable domain.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct UrlDisplay {
+    /// The host as the omnibox shows it: Unicode, or punycode when a label is confusable.
+    pub host: String,
+    /// The registrable domain in the same form as `host` (the part the omnibox emphasizes);
+    /// absent for IP addresses, unknown suffixes and hosts that are a public suffix.
+    #[ts(optional)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub registrable_domain: Option<String>,
+}
+
+/// Where keyboard focus goes in the chrome when the core hands it back from a web view.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ChromeFocusRegion {
+    /// The toolbar (F6 in a web view): the omnibox takes focus.
+    Toolbar,
+    /// The tab strip (Shift+F6 in a web view): the active tab takes focus.
+    TabStrip,
+    /// The omnibox (Ctrl+L or Alt+D in a web view, and a new tab).
+    Omnibox,
+}
+
 /// Class of a failed navigation, used to choose the error page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -199,6 +226,11 @@ pub struct TabInfo {
     pub kind: TabKind,
     /// The committed URL (never a pending one), or the attempted URL on an error page.
     pub url: String,
+    /// How the omnibox shows the host of `url`; absent when `url` has no host (`about:blank`,
+    /// `data:`).
+    #[ts(optional)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<UrlDisplay>,
     /// The title; the host when the page has no title.
     pub title: String,
     /// The favicon URL, if any.
@@ -213,6 +245,13 @@ pub struct TabInfo {
     pub can_forward: bool,
     /// Security state of the committed document.
     pub security: SecurityState,
+    /// Certificate details of the committed document as last reported by `security.state`, so
+    /// that `window.snapshot` restores the security popover. Absent when the page is not HTTPS,
+    /// when the engine does not provide them, and while an error page or interstitial is shown.
+    /// Later changes arrive in `security.state`, never in `tab.updated`.
+    #[ts(optional)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub certificate: Option<CertificateInfo>,
     /// Denied permissions for the current page.
     pub blocked: Vec<BlockedPermission>,
     /// Whether a popup was blocked on the current page.

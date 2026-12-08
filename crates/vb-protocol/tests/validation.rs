@@ -321,6 +321,46 @@ fn envelope_stage_exposes_the_type_before_the_payload_is_checked() {
 }
 
 #[test]
+fn focus_content_and_app_restart_are_validated() {
+    let (_, c) =
+        parse_command(r#"{"v":1,"id":"c","type":"focus.content","payload":{"windowId":2}}"#)
+            .unwrap();
+    assert_eq!(
+        c,
+        Command::FocusContent(WindowRef {
+            window_id: WindowId(2)
+        })
+    );
+    let (_, c) = parse_command(r#"{"v":1,"id":"c","type":"app.restart","payload":{}}"#).unwrap();
+    assert_eq!(c, Command::AppRestart(Empty {}));
+
+    let cmd =
+        |ty: &str, payload: Value| json!({ "v": 1, "id": "c", "type": ty, "payload": payload });
+    assert_validation(cmd("focus.content", json!({})), Some("windowId"));
+    assert_validation(
+        cmd("focus.content", json!({ "windowId": 0 })),
+        Some("windowId"),
+    );
+    assert_validation(
+        cmd("focus.content", json!({ "windowId": "1" })),
+        Some("windowId"),
+    );
+    assert_validation(
+        cmd("focus.content", json!({ "windowId": 1, "tabId": 3 })),
+        Some("tabId"),
+    );
+    // app.restart takes nothing: no reason, no delay, no arguments for the new process.
+    assert_validation(
+        cmd("app.restart", json!({ "args": ["--no-sandbox"] })),
+        Some("args"),
+    );
+    assert_validation(
+        json!({ "v": 1, "id": "c", "type": "app.restart", "payload": null }),
+        Some("payload"),
+    );
+}
+
+#[test]
 fn optional_fields_may_be_omitted() {
     let (_, c) =
         parse_command(r#"{"v":1,"id":"c","type":"tab.create","payload":{"windowId":2}}"#).unwrap();

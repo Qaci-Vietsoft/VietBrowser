@@ -2,7 +2,7 @@
 // classification, search URLs and the host display policy. The real rules live in Rust
 // (crates/vb-omnibox) and are tested there; UI tests only need plausible, deterministic results.
 import { nfc } from '../text/fold';
-import type { UrlDisplay } from '../protocol/local';
+import type { UrlDisplay } from '../../protocol';
 
 /** Public suffixes known to the mock (longest match wins). */
 const SUFFIXES = [

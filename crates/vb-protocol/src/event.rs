@@ -84,6 +84,12 @@ pub enum Event {
     /// Show a browser notice.
     #[serde(rename = "notice.show")]
     NoticeShow(NoticeShow),
+    /// Move keyboard focus to a region of the chrome: a browser shortcut that leaves the page
+    /// (F6, Shift+F6, Ctrl+L, Alt+D) was pressed while a tab's web view had focus, and the engine
+    /// adapter intercepted it before the page (design D2); or a tab opened by a shortcut in a web
+    /// view wants the omnibox.
+    #[serde(rename = "focus.chrome")]
+    FocusChrome(FocusChrome),
 }
 
 /// An event with its envelope.
@@ -152,6 +158,15 @@ pub struct TabUpdate {
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
+    /// How the omnibox shows the host of the new `url`, or `null` when it has none. Present
+    /// exactly when `url` is: a display form belongs to one URL.
+    #[ts(optional)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "double_option"
+    )]
+    pub display: Option<Option<UrlDisplay>>,
     /// New title.
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -216,6 +231,7 @@ impl TabUpdate {
         Self {
             tab_id,
             url: None,
+            display: None,
             title: None,
             favicon_url: None,
             kind: None,
@@ -418,4 +434,16 @@ pub struct BrowsingDataCleared {
 pub struct NoticeShow {
     /// The notice.
     pub notice: NoticeKind,
+}
+
+/// Payload of `focus.chrome`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FocusChrome {
+    /// The window's active tab when focus was handed back.
+    pub tab_id: TabId,
+    /// Where focus goes.
+    pub region: ChromeFocusRegion,
+    /// Whether the omnibox text is selected when the omnibox takes focus.
+    pub select_all: bool,
 }

@@ -11,6 +11,7 @@ import type {
   BlockedPermission,
   CertErrorKind,
   CertificateInfo,
+  ChromeFocusRegion,
   ContentInsets,
   DialogKind,
   ErrorBody,
@@ -24,21 +25,14 @@ import type {
   SecurityState,
   SettingEntry,
   Suggestion,
+  TabInfo,
   TabKind,
   TimeRange,
+  UrlDisplay,
   WindowSnapshot,
 } from '../../protocol';
 import { translate, type Lang } from '../i18n';
-import type { ChromeFocusRegion, UrlDisplay } from '../protocol/local';
-import type {
-  AnyCommandEnvelope,
-  AnyEventEnvelope,
-  Command,
-  Event,
-  PayloadOf,
-  Response,
-  TabState,
-} from '../protocol/types';
+import type { AnyCommandEnvelope, AnyEventEnvelope, Command, Event, PayloadOf, Response } from '../protocol/types';
 import { fold, nfc } from '../text/fold';
 import { classify, displayFor, isLocalHost, searchUrl } from './classify';
 import { grantOf, type Caller } from './grants';
@@ -80,7 +74,7 @@ interface SessionEntry {
 }
 
 interface MockTab {
-  info: TabState;
+  info: TabInfo;
   session: SessionEntry[];
   index: number;
   certificate: CertificateInfo | undefined;
@@ -216,6 +210,17 @@ export function mockCertificate(host: string): CertificateInfo {
 function internalPageOf(url: string): InternalPage | null {
   const m = /^vietbrowser:\/\/([a-z]+)\/?/iu.exec(url);
   return m ? (INTERNAL_PAGES[(m[1] ?? '').toLowerCase()] ?? null) : null;
+}
+
+/**
+ * Sets the tab's URL together with its display form, as the core does, and returns the `display`
+ * that `tab.updated` sends with the URL (`null` when the URL has no host).
+ */
+function setUrl(t: MockTab, url: string, display: UrlDisplay | undefined): UrlDisplay | null {
+  t.info.url = url;
+  if (display) t.info.display = display;
+  else delete t.info.display;
+  return display ?? null;
 }
 
 export class MockServer {
@@ -421,7 +426,7 @@ export class MockServer {
     return this.win(windowId).activeTabId;
   }
 
-  tab(tabId: number): TabState | undefined {
+  tab(tabId: number): TabInfo | undefined {
     for (const w of this.windows.values()) {
       const t = w.tabs.find((x) => x.info.tabId === tabId);
       if (t) return structuredClone(t.info);
@@ -525,12 +530,10 @@ export class MockServer {
       t.session = t.session.slice(0, t.index + 1);
       t.session.push(entry);
       t.index = t.session.length - 1;
-      t.info.url = url;
+      const display = setUrl(t, url, entry.display);
       t.info.canBack = true;
       t.info.canForward = false;
-      const update: Record<string, unknown> = { tabId: t.info.tabId, url, canBack: true, canForward: false };
-      if (entry.display) update.display = entry.display;
-      this.emit(w, { type: 'tab.updated', payload: update } as Event);
+      this.emit(w, { type: 'tab.updated', payload: { tabId: t.info.tabId, url, display, canBack: true, canForward: false } });
       return;
     }
     this.commitNow(w, t, url, true);
@@ -710,14 +713,14 @@ export class MockServer {
         } else {
           const prev = i.previous;
           t.info.load = 'idle';
-          t.info.url = prev.url;
+          const display = setUrl(t, prev.url, prev.display);
           t.info.title = prev.title;
           t.info.security = prev.security;
-          if (prev.display) t.info.display = prev.display;
           t.certificate = prev.certificate;
-          const update: Record<string, unknown> = { tabId: t.info.tabId, url: prev.url, title: prev.title, load: 'idle', security: prev.security };
-          if (prev.display) update.display = prev.display;
-          this.emit(iw, { type: 'tab.updated', payload: update } as Event);
+          this.emit(iw, {
+            type: 'tab.updated',
+            payload: { tabId: t.info.tabId, url: prev.url, display, title: prev.title, load: 'idle', security: prev.security },
+          });
           const sec: Record<string, unknown> = { tabId: t.info.tabId, state: prev.security };
           if (prev.certificate) sec.certificate = prev.certificate;
           this.emit(iw, { type: 'security.state', payload: sec } as Event);
@@ -861,7 +864,8 @@ export class MockServer {
   private snapshot(w: MockWindow): WindowSnapshot {
     return {
       windowId: w.id,
-      tabs: w.tabs.map((t) => structuredClone(t.info)),
+      // The certificate details of the committed page restore the security popover.
+      tabs: w.tabs.map((t) => structuredClone(t.certificate ? { ...t.info, certificate: t.certificate } : t.info)),
       activeTabId: w.activeTabId,
       fullscreen: w.fullscreen,
       seq: w.seq,
@@ -876,8 +880,9 @@ export class MockServer {
       tab.session = [entry];
       tab.index = 0;
       Object.assign(tab.info, { kind: entry.kind, title: entry.title, security: entry.security });
+      setUrl(tab, url, entry.display);
     } else {
-      tab.info.url = url;
+      setUrl(tab, url, this.pageFor(url).display ?? displayFor(url));
       tab.info.title = hostOf(url) || url;
     }
     w.tabs.splice(index, 0, tab);
@@ -954,7 +959,8 @@ export class MockServer {
         kind: { kind: 'internal', page: internal },
         security: 'internal',
         certificate: undefined,
-        display: undefined,
+        // Like the core: every URL with a host has a display form (`newtab`, `settings`).
+        display: displayFor(url),
       };
     }
     const scheme = url.split(':', 1)[0]?.toLowerCase();
@@ -1025,14 +1031,15 @@ export class MockServer {
   }
 
   private failNavigation(w: MockWindow, t: MockTab, url: string, error: NavErrorClass): void {
-    t.info.url = url;
+    // The error page shows the attempted URL, with its display form.
+    const display = setUrl(t, url, this.pageFor(url).display ?? displayFor(url));
     t.info.load = 'failed';
     t.info.security = 'neutral';
     t.info.title = hostOf(url) || url;
     t.certificate = undefined;
     this.emit(w, {
       type: 'tab.updated',
-      payload: { tabId: t.info.tabId, url, title: t.info.title, load: 'failed', security: 'neutral', blocked: [], popupBlocked: false },
+      payload: { tabId: t.info.tabId, url, display, title: t.info.title, load: 'failed', security: 'neutral', blocked: [], popupBlocked: false },
     });
     this.emit(w, { type: 'security.state', payload: { tabId: t.info.tabId, state: 'neutral' } });
     this.emit(w, { type: 'nav.error', payload: { tabId: t.info.tabId, url, error } });
@@ -1046,14 +1053,13 @@ export class MockServer {
     this.interstitials.set(interstitialId, { interstitialId, windowId: w.id, tabId: t.info.tabId, kind, url, page, previous });
     const security: SecurityState = kind === 'certificateError' ? 'brokenHttps' : 'notSecure';
     t.info.load = 'idle';
-    t.info.url = url;
+    const display = setUrl(t, url, page.display ?? displayFor(url));
     t.info.title = hostOf(url);
     t.info.security = security;
-    delete t.info.display;
     t.certificate = undefined;
     this.emit(w, {
       type: 'tab.updated',
-      payload: { tabId: t.info.tabId, url, title: t.info.title, load: 'idle', security, blocked: [], popupBlocked: false },
+      payload: { tabId: t.info.tabId, url, display, title: t.info.title, load: 'idle', security, blocked: [], popupBlocked: false },
     });
     this.emit(w, { type: 'security.state', payload: { tabId: t.info.tabId, state: security } });
     const payload: Record<string, unknown> = {
@@ -1086,7 +1092,7 @@ export class MockServer {
 
   private applyEntry(w: MockWindow, t: MockTab, entry: SessionEntry): void {
     const leftSite = originOf(t.info.url) !== originOf(entry.url);
-    t.info.url = entry.url;
+    const display = setUrl(t, entry.url, entry.display);
     t.info.title = entry.title;
     t.info.kind = entry.kind;
     t.info.load = 'idle';
@@ -1098,23 +1104,23 @@ export class MockServer {
       t.info.blocked = [];
       t.info.popupBlocked = false;
     }
-    if (entry.display) t.info.display = entry.display;
-    else delete t.info.display;
     if (!this.windows.has(w.id)) return;
-    const update: Record<string, unknown> = {
-      tabId: t.info.tabId,
-      url: entry.url,
-      title: entry.title,
-      kind: entry.kind,
-      load: 'idle',
-      canBack: t.info.canBack,
-      canForward: t.info.canForward,
-      security: entry.security,
-      blocked: structuredClone(t.info.blocked),
-      popupBlocked: t.info.popupBlocked,
-    };
-    if (entry.display) update.display = entry.display;
-    this.emit(w, { type: 'tab.updated', payload: update } as Event);
+    this.emit(w, {
+      type: 'tab.updated',
+      payload: {
+        tabId: t.info.tabId,
+        url: entry.url,
+        display,
+        title: entry.title,
+        kind: entry.kind,
+        load: 'idle',
+        canBack: t.info.canBack,
+        canForward: t.info.canForward,
+        security: entry.security,
+        blocked: structuredClone(t.info.blocked),
+        popupBlocked: t.info.popupBlocked,
+      },
+    });
     const security: Record<string, unknown> = { tabId: t.info.tabId, state: entry.security };
     if (entry.certificate) security.certificate = entry.certificate;
     this.emit(w, { type: 'security.state', payload: security } as Event);

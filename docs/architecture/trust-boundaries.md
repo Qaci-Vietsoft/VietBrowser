@@ -58,6 +58,7 @@ and origin and the error code, never the payload. Nothing changes state before a
 | `omnibox.revert` | yes | yes | no | no | yes | no |
 | `omnibox.removeSuggestion` | yes | yes | no | no | yes | no |
 | `layout.setContentInsets` | yes | no | no | no | no | no |
+| `focus.content` | yes | no | no | no | no | no |
 | `fullscreen.exit` | yes | no | no | no | no | no |
 | `dialog.respond` | yes | no | no | no | no | no |
 | `interstitial.respond` | yes | no | no | no | no | no |
@@ -69,6 +70,7 @@ and origin and the error code, never the payload. Nothing changes state before a
 | `settings.set` | no | no | yes | no | no | no |
 | `settings.reset` | no | no | yes | no | no | no |
 | `browsingData.clear` | no | no | yes | yes | no | no |
+| `app.restart` | yes | no | no | no | no | no |
 
 Payload-dependent rules:
 
@@ -80,8 +82,16 @@ Payload-dependent rules:
 Reading of the design table: design D5 lists grants by namespace. The commands it does not list
 follow the most restrictive reading: `fullscreen.exit`, `dialog.respond`,
 `interstitial.respond` and `externalScheme.respond` answer browser-owned UI and are chrome-only;
+`focus.content` (move keyboard focus into the active tab's web view) and `app.restart` (restart
+after automatic recovery stopped) act for the whole window or the browser and are chrome-only;
 `settings.reset` is a settings write and is granted to the settings page only, like
 `settings.set`; `omnibox.revert` belongs to `omnibox.*`.
+
+Browser shortcuts pressed while a tab's web view has focus do not use a command channel: the
+engine adapter intercepts them before the page sees the key and reports them as an engine event
+(design D2), and the core carries out the same command the chrome sends for that shortcut, for
+the window of that view. Page script cannot produce these events: synthetic DOM key events never
+reach the native key handling.
 
 ## Isolation mechanisms per engine
 

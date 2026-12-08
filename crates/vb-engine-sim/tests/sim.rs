@@ -3,13 +3,13 @@
 
 use vb_engine::{
     CertErrorKind, CertificateInfo, CreateView, DataKinds, DialogResponse, EngineError,
-    EngineEvent, EngineHost, EnvKind, Frame, HostId, MixedContent, NavCause, NavDecision, NavId,
-    NavOutcome, NetError, NewWindowResponse, PermissionDecision, PermissionKind, Rect,
-    RendererFailure, Url, ViewId,
+    EngineEvent, EngineHost, EnvKind, Frame, HostId, Key, KeyPress, MixedContent, NavCause,
+    NavDecision, NavId, NavOutcome, NetError, NewWindowResponse, PermissionDecision,
+    PermissionKind, Rect, RendererFailure, Shortcut, Url, ViewId,
 };
 use vb_engine_sim::{
-    Call, PendingCounts, Renderer, STATE_ACCEPT_LANGUAGE, STATE_DIALOG_RESULT, STATE_MESSAGE,
-    STATE_POPUP, SimEngine, SimPage, Stall, state_permission,
+    Call, PendingCounts, Renderer, STATE_ACCEPT_LANGUAGE, STATE_DIALOG_RESULT, STATE_KEYS,
+    STATE_MESSAGE, STATE_POPUP, SimEngine, SimPage, Stall, state_permission,
 };
 
 const HOST: HostId = HostId(1);
@@ -816,4 +816,86 @@ fn create_view_failures_and_call_log() {
         ] if *id == v
     ));
     assert!(e.calls().is_empty());
+}
+
+#[test]
+fn focus_goes_only_to_a_visible_view_and_is_logged() {
+    let mut e = SimEngine::new();
+    let a = content(&mut e);
+    let b = content(&mut e);
+    let other_window = e
+        .create_view(CreateView {
+            env: EnvKind::Content,
+            host: HostId(2),
+            popup_for: None,
+        })
+        .unwrap();
+    e.take_calls();
+    // Hidden: no focus.
+    e.focus_view(a);
+    assert_eq!(e.focused_view(HOST), None);
+    e.set_visible(a, true);
+    e.focus_view(a);
+    assert_eq!(e.focused_view(HOST), Some(a));
+    // One focused view per window; other windows keep theirs.
+    e.set_visible(other_window, true);
+    e.focus_view(other_window);
+    e.set_visible(b, true);
+    e.focus_view(b);
+    assert_eq!(e.focused_view(HOST), Some(b));
+    assert!(!e.view(a).unwrap().focused);
+    assert_eq!(e.focused_view(HostId(2)), Some(other_window));
+    // Hiding or closing the focused view takes focus away; unknown views are ignored.
+    e.set_visible(b, false);
+    assert_eq!(e.focused_view(HOST), None);
+    e.focus_view(a);
+    e.close_view(a);
+    assert_eq!(e.focused_view(HOST), None);
+    e.focus_view(ViewId(99));
+    assert!(e.calls().contains(&Call::FocusView(a)));
+    assert!(e.calls().contains(&Call::FocusView(ViewId(99))));
+}
+
+#[test]
+fn reserved_shortcuts_are_reported_and_other_keys_reach_the_page() {
+    let mut e = SimEngine::new();
+    e.serve("https://example.com/", SimPage::titled("Example"));
+    let v = content(&mut e);
+    e.set_visible(v, true);
+    load(&mut e, v, "https://example.com/");
+    // Without focus the key goes elsewhere.
+    e.press_key(v, KeyPress::ctrl(Key::Char('t')));
+    assert!(e.take_events().is_empty());
+    e.focus_view(v);
+    e.press_key(v, KeyPress::plain(Key::Char('a')));
+    e.press_key(v, KeyPress::ctrl(Key::Char('t')));
+    e.press_key(v, KeyPress::plain(Key::F6).with_shift());
+    e.press_key(v, KeyPress::plain(Key::Escape));
+    assert_eq!(
+        e.take_events(),
+        [
+            EngineEvent::ShortcutPressed {
+                view: v,
+                shortcut: Shortcut::NewTab
+            },
+            EngineEvent::ShortcutPressed {
+                view: v,
+                shortcut: Shortcut::PreviousRegion
+            },
+        ]
+    );
+    assert_eq!(e.page_state(v, STATE_KEYS).as_deref(), Some("a,Escape"));
+    // A hung page receives nothing, but shortcuts are still taken before it.
+    e.hang(v);
+    e.take_events();
+    e.press_key(v, KeyPress::plain(Key::Char('b')));
+    e.press_key(v, KeyPress::ctrl(Key::Char('w')));
+    assert_eq!(
+        e.take_events(),
+        [EngineEvent::ShortcutPressed {
+            view: v,
+            shortcut: Shortcut::CloseTab
+        }]
+    );
+    assert_eq!(e.page_state(v, STATE_KEYS).as_deref(), Some("a,Escape"));
 }

@@ -8,9 +8,10 @@
 //!    own window, and the new-tab page may read only its subset of settings.
 //!
 //! Commands that the D5 table does not list (`fullscreen.*`, `dialog.*`, `interstitial.*`,
-//! `externalScheme.*`, `settings.reset`) follow the most restrictive reading: browser-owned UI
-//! answers are chrome-only, and `settings.reset` is a settings write (settings page only). The
-//! table is documented in `docs/architecture/trust-boundaries.md`; a test compares the two.
+//! `externalScheme.*`, `focus.*`, `app.*`, `settings.reset`) follow the most restrictive reading:
+//! browser-owned UI answers, moving focus into the web view and restarting the browser are
+//! chrome-only, and `settings.reset` is a settings write (settings page only). The table is
+//! documented in `docs/architecture/trust-boundaries.md`; a test compares the two.
 
 use crate::zone::{CallerContext, Grantee};
 use vb_protocol::{Command, CommandType};
@@ -25,6 +26,8 @@ pub fn is_granted(grantee: Grantee, command: CommandType) -> bool {
     match grantee {
         // Z3 web content: never.
         G::Content => false,
+        // Z1 chrome: everything but history and settings writes, including the chrome-only
+        // commands (`focus.content`, `app.restart`, answers to browser-owned UI).
         G::Chrome => !matches!(
             command,
             C::HistoryQuery
@@ -136,9 +139,11 @@ pub fn readable_settings(ctx: &CallerContext) -> Option<&'static [&'static str]>
 pub fn target_window(command: &Command) -> Option<vb_protocol::WindowId> {
     use Command as C;
     Some(match command {
-        C::WindowClose(p) | C::WindowSnapshot(p) | C::TabReopenClosed(p) | C::FullscreenExit(p) => {
-            p.window_id
-        }
+        C::WindowClose(p)
+        | C::WindowSnapshot(p)
+        | C::TabReopenClosed(p)
+        | C::FullscreenExit(p)
+        | C::FocusContent(p) => p.window_id,
         C::TabCreate(p) => p.window_id,
         C::TabClose(p)
         | C::TabActivate(p)
@@ -164,6 +169,7 @@ pub fn target_window(command: &Command) -> Option<vb_protocol::WindowId> {
         | C::SettingsGet(_)
         | C::SettingsSet(_)
         | C::SettingsReset(_)
-        | C::BrowsingDataClear(_) => return None,
+        | C::BrowsingDataClear(_)
+        | C::AppRestart(_) => return None,
     })
 }

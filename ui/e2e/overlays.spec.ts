@@ -15,8 +15,7 @@ async function openSecurity(page: Page) {
 // covers: connection-security/certificate-details#view-certificate
 test('the security popover shows the certificate of a valid HTTPS page', async ({ page }) => {
   await openChrome(page);
-  // A page loaded after start-up (`security.state` carries the certificate; the window snapshot
-  // has no certificate field).
+  // A page loaded after start-up (`security.state` carries the certificate).
   await page.evaluate(() => {
     const { server, sites } = window.__vbMock!;
     server.commitUrl(null, sites.wiki);
@@ -44,6 +43,27 @@ test('the security popover shows the certificate of a valid HTTPS page', async (
   await page.keyboard.press('Escape');
   await expect(popover).toBeHidden();
   await expect(page.getByTestId('security-indicator')).toBeFocused();
+});
+
+test('the certificate details of the committed page are restored from the window snapshot', async ({ page }) => {
+  await openChrome(page);
+  // The events of this commit come after a sequence gap, so the chrome drops them and rebuilds
+  // its state from `window.snapshot`, the only source of the new page's certificate here.
+  await page.evaluate(() => {
+    const { server, sites } = window.__vbMock!;
+    server.skipSeq(3);
+    server.commitUrl(server.activeTabId(), sites.wiki);
+  });
+  await expect(page.getByTestId('tab').first().getByTestId('tab-title')).toHaveText('Đà Nẵng – Wikipedia tiếng Việt');
+  const snapshots = await page.evaluate(
+    () => window.__vbMock!.server.log.filter((c) => c.caller === 'chrome' && c.type === 'window.snapshot').length,
+  );
+  expect(snapshots).toBe(2);
+  const cert = await page.evaluate(() => window.__vbMock!.server.certificate(window.__vbMock!.server.activeTabId()));
+  expect(cert).not.toBeNull();
+  const details = (await openSecurity(page)).getByTestId('certificate-details');
+  await expect(details).toContainText(cert!.subject);
+  await expect(details).toContainText(cert!.sha256Fingerprint);
 });
 
 // covers: connection-security/certificate-details#details-unavailable

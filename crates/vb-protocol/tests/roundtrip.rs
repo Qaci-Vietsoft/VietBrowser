@@ -77,6 +77,7 @@ fn sample_commands() -> Vec<Command> {
             left: 0.0,
             scale: 1.5,
         }),
+        Command::FocusContent(win),
         Command::FullscreenExit(win),
         Command::DialogRespond(DialogRespond {
             dialog_id: DialogId(2),
@@ -121,6 +122,7 @@ fn sample_commands() -> Vec<Command> {
             },
             range: TimeRange::AllTime,
         }),
+        Command::AppRestart(Empty {}),
     ]
 }
 
@@ -224,17 +226,32 @@ fn error_codes_use_the_design_names() {
     );
 }
 
+fn certificate() -> CertificateInfo {
+    CertificateInfo {
+        subject: "CN=example.com".into(),
+        issuer: "CN=Test CA".into(),
+        valid_from_ms: 1_700_000_000_000,
+        valid_to_ms: 1_800_000_000_000,
+        sha256_fingerprint: "AB:CD".into(),
+    }
+}
+
 fn tab_info() -> TabInfo {
     TabInfo {
         tab_id: t(),
         kind: TabKind::Web,
         url: "https://vnexpress.net/".into(),
+        display: Some(UrlDisplay {
+            host: "vnexpress.net".into(),
+            registrable_domain: Some("vnexpress.net".into()),
+        }),
         title: "Tin tức <b>mới</b>".into(),
         favicon_url: Some("https://vnexpress.net/favicon.ico".into()),
         load: LoadState::Idle,
         can_back: true,
         can_forward: false,
         security: SecurityState::Secure,
+        certificate: Some(certificate()),
         blocked: vec![BlockedPermission {
             kind: PermissionKind::Microphone,
             origin: "https://b.example".into(),
@@ -255,6 +272,15 @@ fn sample_events() -> Vec<Event> {
     set.title = Some("Trang chủ".into());
     set.load = Some(LoadState::Loading);
     set.kind = Some(TabKind::Internal(InternalPage::Settings));
+    let mut moved = TabUpdate::new(t());
+    moved.url = Some("https://xn--tnmin-hsa0954c.vn/".into());
+    moved.display = Some(Some(UrlDisplay {
+        host: "tênmiền.vn".into(),
+        registrable_domain: Some("tênmiền.vn".into()),
+    }));
+    let mut hostless = TabUpdate::new(t());
+    hostless.url = Some("about:blank".into());
+    hostless.display = Some(None);
     vec![
         Event::WindowSnapshot(WindowSnapshot {
             window_id: w(),
@@ -303,6 +329,8 @@ fn sample_events() -> Vec<Event> {
         }),
         Event::TabUpdated(set),
         Event::TabUpdated(clear),
+        Event::TabUpdated(moved),
+        Event::TabUpdated(hostless),
         Event::TabClosed(TabEvent { tab_id: t() }),
         Event::TabMoved(TabMovedEvent {
             tab_id: t(),
@@ -402,6 +430,16 @@ fn sample_events() -> Vec<Event> {
         Event::NoticeShow(NoticeShow {
             notice: NoticeKind::SettingsReset,
         }),
+        Event::FocusChrome(FocusChrome {
+            tab_id: t(),
+            region: ChromeFocusRegion::Omnibox,
+            select_all: true,
+        }),
+        Event::FocusChrome(FocusChrome {
+            tab_id: t(),
+            region: ChromeFocusRegion::TabStrip,
+            select_all: false,
+        }),
     ]
 }
 
@@ -471,4 +509,101 @@ fn snapshot_without_pending_ui_omits_the_optional_lists() {
     )
     .unwrap();
     assert_eq!(back, snap);
+}
+
+#[test]
+fn focus_and_restart_commands_have_the_ui_shapes() {
+    let focus = CommandEnvelope::new("c-1", Command::FocusContent(WindowRef { window_id: w() }));
+    assert_eq!(
+        serde_json::to_value(&focus).unwrap(),
+        json!({ "v": 1, "id": "c-1", "type": "focus.content", "payload": { "windowId": 1 } })
+    );
+    let restart = CommandEnvelope::new("c-2", Command::AppRestart(Empty {}));
+    assert_eq!(
+        serde_json::to_value(&restart).unwrap(),
+        json!({ "v": 1, "id": "c-2", "type": "app.restart", "payload": {} })
+    );
+}
+
+#[test]
+fn focus_chrome_event_has_the_ui_shape() {
+    let env = EventEnvelope::new(
+        w(),
+        5,
+        Event::FocusChrome(FocusChrome {
+            tab_id: t(),
+            region: ChromeFocusRegion::TabStrip,
+            select_all: false,
+        }),
+    );
+    let wire = json!({ "v": 1, "type": "focus.chrome", "windowId": 1, "seq": 5, "payload": { "tabId": 7, "region": "tabStrip", "selectAll": false } });
+    assert_eq!(serde_json::to_value(&env).unwrap(), wire);
+    assert_eq!(serde_json::from_value::<EventEnvelope>(wire).unwrap(), env);
+    for (region, name) in [
+        (ChromeFocusRegion::Toolbar, "toolbar"),
+        (ChromeFocusRegion::TabStrip, "tabStrip"),
+        (ChromeFocusRegion::Omnibox, "omnibox"),
+    ] {
+        assert_eq!(serde_json::to_value(region).unwrap(), name);
+    }
+}
+
+#[test]
+fn url_display_comes_with_the_url_and_null_clears_it() {
+    let mut up = TabUpdate::new(t());
+    up.url = Some("https://accounts.example.com.vn/login?x=1".into());
+    up.display = Some(Some(UrlDisplay {
+        host: "accounts.example.com.vn".into(),
+        registrable_domain: Some("example.com.vn".into()),
+    }));
+    assert_eq!(
+        serde_json::to_value(&up).unwrap(),
+        json!({ "tabId": 7, "url": "https://accounts.example.com.vn/login?x=1", "display": { "host": "accounts.example.com.vn", "registrableDomain": "example.com.vn" } })
+    );
+    // An IP address has no registrable domain; the field is omitted.
+    up.url = Some("http://192.168.1.1/".into());
+    up.display = Some(Some(UrlDisplay {
+        host: "192.168.1.1".into(),
+        registrable_domain: None,
+    }));
+    assert_eq!(
+        serde_json::to_value(&up).unwrap()["display"],
+        json!({ "host": "192.168.1.1" })
+    );
+    // A URL without a host clears the display form with `null`.
+    let cleared: TabUpdate =
+        serde_json::from_value(json!({ "tabId": 7, "url": "about:blank", "display": null }))
+            .unwrap();
+    assert_eq!(cleared.display, Some(None));
+    assert_eq!(
+        serde_json::to_value(&cleared).unwrap(),
+        json!({ "tabId": 7, "url": "about:blank", "display": null })
+    );
+    let absent: TabUpdate = serde_json::from_value(json!({ "tabId": 7, "title": "x" })).unwrap();
+    assert_eq!(absent.display, None);
+}
+
+#[test]
+fn tab_info_carries_display_and_certificate_details_for_the_snapshot() {
+    let v = serde_json::to_value(tab_info()).unwrap();
+    assert_eq!(
+        v["display"],
+        json!({ "host": "vnexpress.net", "registrableDomain": "vnexpress.net" })
+    );
+    assert_eq!(
+        v["certificate"],
+        json!({ "subject": "CN=example.com", "issuer": "CN=Test CA", "validFromMs": 1_700_000_000_000i64, "validToMs": 1_800_000_000_000i64, "sha256Fingerprint": "AB:CD" })
+    );
+    // Without details (not HTTPS, or the engine provides none) both fields are omitted.
+    let bare = TabInfo {
+        display: None,
+        certificate: None,
+        ..tab_info()
+    };
+    let v = serde_json::to_value(&bare).unwrap();
+    assert!(
+        v.get("display").is_none() && v.get("certificate").is_none(),
+        "{v}"
+    );
+    assert_eq!(serde_json::from_value::<TabInfo>(v).unwrap(), bare);
 }

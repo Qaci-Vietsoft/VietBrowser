@@ -262,6 +262,176 @@ pub enum RendererFailure {
     Unresponsive,
 }
 
+/// A key, as an adapter describes a native key press for [`Shortcut::for_key`]: the named keys
+/// that browser shortcuts use, or the character a key produces.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Key {
+    /// A key that produces a character: a letter (either case) or a digit. Adapters report the
+    /// key's Latin character when the keyboard layout has one.
+    Char(char),
+    /// F4.
+    F4,
+    /// F5.
+    F5,
+    /// F6.
+    F6,
+    /// Tab (including Shift+Tab, which some platforms report as a separate key).
+    Tab,
+    /// Page Up.
+    PageUp,
+    /// Page Down.
+    PageDown,
+    /// Left arrow.
+    ArrowLeft,
+    /// Right arrow.
+    ArrowRight,
+    /// Escape.
+    Escape,
+    /// Any other key.
+    Other,
+}
+
+/// A key press with its modifier state.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct KeyPress {
+    /// The key.
+    pub key: Key,
+    /// Control is held.
+    pub ctrl: bool,
+    /// Shift is held.
+    pub shift: bool,
+    /// Alt is held.
+    pub alt: bool,
+    /// The Super (Windows) key is held.
+    pub meta: bool,
+}
+
+impl KeyPress {
+    /// The key without modifiers.
+    pub fn plain(key: Key) -> Self {
+        KeyPress {
+            key,
+            ctrl: false,
+            shift: false,
+            alt: false,
+            meta: false,
+        }
+    }
+
+    /// The key with Control.
+    pub fn ctrl(key: Key) -> Self {
+        KeyPress {
+            ctrl: true,
+            ..Self::plain(key)
+        }
+    }
+
+    /// The key with Alt.
+    pub fn alt(key: Key) -> Self {
+        KeyPress {
+            alt: true,
+            ..Self::plain(key)
+        }
+    }
+
+    /// The same press with Shift held as well.
+    pub fn with_shift(self) -> Self {
+        KeyPress {
+            shift: true,
+            ..self
+        }
+    }
+}
+
+/// A browser keyboard shortcut that engine adapters reserve in web views (browser-shell
+/// "Keyboard shortcuts", design D2): pressed while a view has keyboard focus, the key is taken
+/// before the page receives it and reported as [`EngineEvent::ShortcutPressed`]. The core
+/// carries out the same action as the chrome does for the same key while the chrome has focus.
+///
+/// Escape (stop loading in the chrome) is not reserved: pages rely on it, and leaving fullscreen
+/// with Escape is the engine's own behavior.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Shortcut {
+    /// Ctrl+T.
+    NewTab,
+    /// Ctrl+W, Ctrl+F4.
+    CloseTab,
+    /// Ctrl+Shift+T.
+    ReopenClosedTab,
+    /// Ctrl+Tab, Ctrl+Page Down.
+    NextTab,
+    /// Ctrl+Shift+Tab, Ctrl+Page Up.
+    PreviousTab,
+    /// Ctrl+1 to Ctrl+8: the tab at this index (0 to 7), if there is one.
+    SelectTab(u8),
+    /// Ctrl+9.
+    LastTab,
+    /// Ctrl+N.
+    NewWindow,
+    /// Ctrl+L, Alt+D: the omnibox takes focus with its text selected.
+    FocusOmnibox,
+    /// F5, Ctrl+R.
+    Reload,
+    /// Ctrl+F5, Shift+F5, Ctrl+Shift+R.
+    HardReload,
+    /// Alt+Left.
+    Back,
+    /// Alt+Right.
+    Forward,
+    /// F6: focus moves to the chrome's toolbar.
+    NextRegion,
+    /// Shift+F6: focus moves to the chrome's tab strip.
+    PreviousRegion,
+}
+
+impl Shortcut {
+    /// The reserved shortcut bound to a key press, if any. The bindings are those of the chrome
+    /// (`ui/src/chrome/shortcuts.ts`), except that Escape is not reserved.
+    pub fn for_key(press: &KeyPress) -> Option<Shortcut> {
+        use Shortcut as S;
+        if press.meta {
+            return None;
+        }
+        let key = match press.key {
+            Key::Char(c) => Key::Char(c.to_ascii_lowercase()),
+            k => k,
+        };
+        let ctrl = press.ctrl && !press.alt;
+        let plain_ctrl = ctrl && !press.shift;
+        let ctrl_shift = ctrl && press.shift;
+        let none = !press.ctrl && !press.alt && !press.shift;
+        let alt_only = press.alt && !press.ctrl && !press.shift;
+        let shift_only = press.shift && !press.ctrl && !press.alt;
+        Some(match key {
+            Key::F6 if !press.ctrl && !press.alt => {
+                if press.shift {
+                    S::PreviousRegion
+                } else {
+                    S::NextRegion
+                }
+            }
+            Key::Char('t') if plain_ctrl => S::NewTab,
+            Key::Char('t') if ctrl_shift => S::ReopenClosedTab,
+            Key::Char('w') | Key::F4 if plain_ctrl => S::CloseTab,
+            Key::Char('n') if plain_ctrl => S::NewWindow,
+            Key::Tab | Key::PageDown if plain_ctrl => S::NextTab,
+            Key::Tab if ctrl_shift => S::PreviousTab,
+            Key::PageUp if plain_ctrl => S::PreviousTab,
+            Key::Char(c @ '1'..='8') if plain_ctrl => S::SelectTab(c as u8 - b'1'),
+            Key::Char('9') if plain_ctrl => S::LastTab,
+            Key::Char('l') if plain_ctrl => S::FocusOmnibox,
+            Key::Char('d') if alt_only => S::FocusOmnibox,
+            Key::F5 if plain_ctrl || shift_only => S::HardReload,
+            Key::Char('r') if ctrl_shift => S::HardReload,
+            Key::F5 if none => S::Reload,
+            Key::Char('r') if plain_ctrl => S::Reload,
+            Key::ArrowLeft if alt_only => S::Back,
+            Key::ArrowRight if alt_only => S::Forward,
+            _ => return None,
+        })
+    }
+}
+
 /// Why an engine call failed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EngineError {
@@ -492,6 +662,15 @@ pub enum EngineEvent {
         /// The view.
         view: ViewId,
     },
+    /// A reserved browser shortcut ([`Shortcut::for_key`]) was pressed while `view` had keyboard
+    /// focus. The adapter takes the key before the page receives it, so the page sees no key
+    /// event for it and cannot prevent the shortcut; every other key reaches the page.
+    ShortcutPressed {
+        /// The focused view.
+        view: ViewId,
+        /// The shortcut.
+        shortcut: Shortcut,
+    },
     /// A shared process of an environment (browser or network process) failed. Every view of
     /// that environment is gone; no further events are reported for them. Use
     /// [`EngineHost::recreate_environment`] before creating views in it again.
@@ -529,7 +708,8 @@ impl EngineEvent {
             | E::FullscreenChanged { view, .. }
             | E::DownloadStarting { view, .. }
             | E::RendererFailed { view, .. }
-            | E::RendererResponsive { view } => Some(*view),
+            | E::RendererResponsive { view }
+            | E::ShortcutPressed { view, .. } => Some(*view),
             E::EnvironmentFailed { .. } | E::BrowsingDataCleared { .. } => None,
         }
     }
@@ -583,8 +763,14 @@ pub trait EngineHost {
     /// Stops the current navigation; it completes as [`NavOutcome::Cancelled`].
     fn stop(&mut self, view: ViewId);
 
-    /// Shows or hides a view. Only a visible view receives input.
+    /// Shows or hides a view. Only a visible view receives input; a hidden view loses keyboard
+    /// focus.
     fn set_visible(&mut self, view: ViewId, visible: bool);
+
+    /// Moves keyboard focus in the view's window into a visible view (F6 from the chrome into web
+    /// content). Does nothing for a hidden, closed or unknown view. While a view has focus,
+    /// reserved shortcuts are reported as [`EngineEvent::ShortcutPressed`].
+    fn focus_view(&mut self, view: ViewId);
 
     /// Sets the content area of a host window; visible views fill it.
     fn set_bounds(&mut self, host: HostId, rect: Rect);
@@ -679,6 +865,72 @@ mod tests {
         assert!(accept_language(&many).ends_with("x11;q=0.1"));
     }
 
+    /// The reserved bindings are the chrome's (`ui/src/chrome/shortcuts.test.ts`), except Escape.
+    #[test]
+    fn reserved_shortcuts_follow_the_chrome_bindings() {
+        use Key::{ArrowLeft, ArrowRight, Char, F4, F5, F6, PageDown, PageUp, Tab};
+        use Shortcut as S;
+        let table = [
+            (KeyPress::ctrl(Char('t')), S::NewTab),
+            (KeyPress::ctrl(Char('T')).with_shift(), S::ReopenClosedTab),
+            (KeyPress::ctrl(Char('w')), S::CloseTab),
+            (KeyPress::ctrl(F4), S::CloseTab),
+            (KeyPress::ctrl(Char('n')), S::NewWindow),
+            (KeyPress::ctrl(Tab), S::NextTab),
+            (KeyPress::ctrl(PageDown), S::NextTab),
+            (KeyPress::ctrl(Tab).with_shift(), S::PreviousTab),
+            (KeyPress::ctrl(PageUp), S::PreviousTab),
+            (KeyPress::ctrl(Char('1')), S::SelectTab(0)),
+            (KeyPress::ctrl(Char('8')), S::SelectTab(7)),
+            (KeyPress::ctrl(Char('9')), S::LastTab),
+            (KeyPress::ctrl(Char('l')), S::FocusOmnibox),
+            (KeyPress::alt(Char('d')), S::FocusOmnibox),
+            (KeyPress::plain(F5), S::Reload),
+            (KeyPress::ctrl(Char('r')), S::Reload),
+            (KeyPress::ctrl(F5), S::HardReload),
+            (KeyPress::plain(F5).with_shift(), S::HardReload),
+            (KeyPress::ctrl(Char('R')).with_shift(), S::HardReload),
+            (KeyPress::alt(ArrowLeft), S::Back),
+            (KeyPress::alt(ArrowRight), S::Forward),
+            (KeyPress::plain(F6), S::NextRegion),
+            (KeyPress::plain(F6).with_shift(), S::PreviousRegion),
+        ];
+        for (press, want) in table {
+            assert_eq!(Shortcut::for_key(&press), Some(want), "{press:?}");
+        }
+    }
+
+    #[test]
+    fn typing_and_other_combinations_reach_the_page() {
+        use Key::{ArrowLeft, Char, Escape, F6, Other};
+        for press in [
+            KeyPress::plain(Char('t')),
+            KeyPress::plain(Char('l')),
+            KeyPress::plain(Char('T')).with_shift(),
+            KeyPress::plain(ArrowLeft),
+            KeyPress::alt(Char('t')),
+            KeyPress::ctrl(Char('a')),
+            KeyPress::ctrl(Char('c')),
+            KeyPress::ctrl(Char('v')),
+            KeyPress::plain(Other),
+            // Escape stops loading only from the chrome; in a page it belongs to the page.
+            KeyPress::plain(Escape),
+            KeyPress::ctrl(F6),
+            KeyPress::alt(F6),
+            KeyPress {
+                ctrl: true,
+                alt: true,
+                ..KeyPress::plain(Char('t'))
+            },
+            KeyPress {
+                meta: true,
+                ..KeyPress::ctrl(Char('t'))
+            },
+        ] {
+            assert_eq!(Shortcut::for_key(&press), None, "{press:?}");
+        }
+    }
+
     #[test]
     fn events_name_their_view_and_deferral() {
         let view = ViewId(3);
@@ -696,6 +948,11 @@ mod tests {
             kind: PermissionKind::Camera,
         };
         assert_eq!((e.view(), e.request()), (Some(view), Some(RequestId(9))));
+        let e = EngineEvent::ShortcutPressed {
+            view,
+            shortcut: Shortcut::NewTab,
+        };
+        assert_eq!((e.view(), e.request()), (Some(view), None));
         assert_eq!(
             EngineEvent::EnvironmentFailed {
                 env: EnvKind::Content

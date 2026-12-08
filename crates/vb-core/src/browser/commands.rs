@@ -1,7 +1,7 @@
 //! Command handling: the router has authenticated the caller, validated the payload and checked
 //! the grant matrix; these handlers check targets and carry the commands out.
 
-use super::{Core, not_found, storage_error};
+use super::{Core, Output, ShellRequest, not_found, storage_error};
 use crate::model::{Overlay, Renderer};
 use crate::router::CommandHandler;
 use crate::settings::PrefsBackend;
@@ -114,6 +114,19 @@ impl<E: EngineHost, B: PrefsBackend> CommandHandler for Core<E, B> {
                     .ok_or_else(|| not_found("window"))?
                     .insets = Some(p);
                 self.apply_bounds(window);
+                Ok(Value::Null)
+            }
+            C::FocusContent(r) => {
+                // The web view of the active tab; nothing to focus when it was lost with its
+                // environment (the chrome then shows a failure page of its own).
+                let tab = self.active_tab(r.window_id)?;
+                if let Some(v) = self.tabs.get(&tab).and_then(|t| t.view) {
+                    self.engine.focus_view(v);
+                }
+                Ok(Value::Null)
+            }
+            C::AppRestart(_) => {
+                self.outbox.push(Output::Shell(ShellRequest::Restart));
                 Ok(Value::Null)
             }
             C::FullscreenExit(r) => {

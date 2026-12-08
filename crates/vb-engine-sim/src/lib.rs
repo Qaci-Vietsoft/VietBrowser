@@ -4,7 +4,8 @@
 //! (load, network failure, certificate error, redirect, stalls), titles, favicons, certificate and
 //! mixed-content information, before-unload handlers, and the `Accept-Language` a page would see.
 //! Tests make pages act ([`SimEngine::click_link`], [`SimEngine::window_open`],
-//! [`SimEngine::request_permission`], [`SimEngine::confirm`], ...), make processes fail
+//! [`SimEngine::request_permission`], [`SimEngine::confirm`], ...), press keys
+//! ([`SimEngine::press_key`]), make processes fail
 //! ([`SimEngine::crash`], [`SimEngine::hang`], [`SimEngine::fail_environment`]), inject raw
 //! events ([`SimEngine::emit`]), and inspect what the core asked for ([`SimEngine::calls`],
 //! [`SimEngine::view`]).
@@ -20,9 +21,10 @@
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use vb_engine::{
     CertErrorKind, CertificateInfo, CreateView, DataKinds, DialogResponse, EngineError,
-    EngineEvent, EngineHost, EnvKind, Frame, HostId, MixedContent, NavCause, NavDecision, NavId,
-    NavOutcome, NetError, NewWindowResponse, PermissionDecision, PermissionKind, Rect,
-    RendererFailure, RequestId, ScriptDialogKind, SecurityInfo, Url, ViewId, accept_language,
+    EngineEvent, EngineHost, EnvKind, Frame, HostId, Key, KeyPress, MixedContent, NavCause,
+    NavDecision, NavId, NavOutcome, NetError, NewWindowResponse, PermissionDecision,
+    PermissionKind, Rect, RendererFailure, RequestId, ScriptDialogKind, SecurityInfo, Shortcut,
+    Url, ViewId, accept_language,
 };
 
 /// Page state key written after `window.open` (`opened` / `blocked`).
@@ -33,6 +35,8 @@ pub const STATE_DIALOG_RESULT: &str = "dialog.result";
 pub const STATE_MESSAGE: &str = "message";
 /// Page state key with the `Accept-Language` of the page's request.
 pub const STATE_ACCEPT_LANGUAGE: &str = "acceptLanguage";
+/// Page state key with the keys the page received, comma-separated ([`SimEngine::press_key`]).
+pub const STATE_KEYS: &str = "keys";
 
 /// Page state key for a permission request's result (`denied`).
 pub fn state_permission(kind: PermissionKind) -> String {
@@ -211,6 +215,8 @@ pub struct SimView {
     pub host: HostId,
     /// Whether it is visible (and receives input).
     pub visible: bool,
+    /// Whether it is the keyboard focus of its host window.
+    pub focused: bool,
     /// Released by [`EngineHost::close_view`].
     pub closed: bool,
     /// Lost with its environment ([`SimEngine::fail_environment`]).
@@ -283,6 +289,8 @@ pub enum Call {
     Stop(ViewId),
     /// `set_visible`.
     SetVisible(ViewId, bool),
+    /// `focus_view`.
+    FocusView(ViewId),
     /// `set_bounds`.
     SetBounds(HostId, Rect),
     /// `respond_new_window`.
@@ -664,6 +672,7 @@ impl SimEngine {
         for id in &lost {
             if let Some(v) = self.views.get_mut(id) {
                 v.dead = true;
+                v.focused = false;
                 v.nav = None;
             }
         }
@@ -703,6 +712,35 @@ impl SimEngine {
                 is_hsts: None,
                 top_level: false,
             });
+        }
+    }
+
+    /// The user presses a key while `view` has keyboard focus. A reserved shortcut
+    /// ([`Shortcut::for_key`]) is taken before the page and reported as
+    /// [`EngineEvent::ShortcutPressed`]; any other key reaches the page, which records it
+    /// ([`STATE_KEYS`]) while its renderer runs. Nothing happens when the view does not have
+    /// focus: the key goes elsewhere. This models the adapter contract; it does not show that a
+    /// real adapter takes keys before the page.
+    pub fn press_key(&mut self, view: ViewId, press: KeyPress) {
+        let Some(v) = self.views.get_mut(&view) else {
+            return;
+        };
+        if !v.alive() || !v.focused {
+            return;
+        }
+        if let Some(shortcut) = Shortcut::for_key(&press) {
+            self.events
+                .push_back(EngineEvent::ShortcutPressed { view, shortcut });
+        } else if v.renderer == Renderer::Alive {
+            let name = match press.key {
+                Key::Char(c) => c.to_string(),
+                other => format!("{other:?}"),
+            };
+            let keys = v.page_state.entry(STATE_KEYS.into()).or_default();
+            if !keys.is_empty() {
+                keys.push(',');
+            }
+            keys.push_str(&name);
         }
     }
 
@@ -822,6 +860,14 @@ impl SimEngine {
     /// The content area last set for `host`.
     pub fn bounds(&self, host: HostId) -> Option<Rect> {
         self.bounds.get(&host).copied()
+    }
+
+    /// The view that has keyboard focus in `host`, if any.
+    pub fn focused_view(&self, host: HostId) -> Option<ViewId> {
+        self.views
+            .iter()
+            .find(|(_, v)| v.host == host && v.focused)
+            .map(|(id, _)| *id)
     }
 
     /// Whether events are queued.
@@ -1217,6 +1263,7 @@ impl EngineHost for SimEngine {
                     env: req.env,
                     host: req.host,
                     visible: false,
+                    focused: false,
                     closed: false,
                     dead: false,
                     opener: None,
@@ -1248,6 +1295,7 @@ impl EngineHost for SimEngine {
         if let Some(v) = self.views.get_mut(&view) {
             v.closed = true;
             v.visible = false;
+            v.focused = false;
             v.nav = None;
         }
         self.requests.retain(|_, r| r.view() != view);
@@ -1365,6 +1413,24 @@ impl EngineHost for SimEngine {
             && v.alive()
         {
             v.visible = visible;
+            v.focused &= visible;
+        }
+    }
+
+    fn focus_view(&mut self, view: ViewId) {
+        self.calls.push(Call::FocusView(view));
+        let Some(host) = self
+            .views
+            .get(&view)
+            .filter(|v| v.alive() && v.visible)
+            .map(|v| v.host)
+        else {
+            return;
+        };
+        for (id, v) in &mut self.views {
+            if v.host == host {
+                v.focused = *id == view;
+            }
         }
     }
 

@@ -1,7 +1,7 @@
 //! The grant matrix (design D5) as an exhaustive table test.
 
-use vb_protocol::{CommandType, InternalPage, WindowId};
-use vb_security::grants::{Denial, authorize_type, is_granted};
+use vb_protocol::{Command, CommandType, Empty, InternalPage, TabId, WindowId, WindowRef};
+use vb_security::grants::{Denial, authorize_command, authorize_type, is_granted};
 use vb_security::views::{ViewKey, ViewRegistry, ViewRole};
 use vb_security::{CallerContext, Grantee, Zone};
 
@@ -36,6 +36,8 @@ fn expected(c: CommandType) -> [bool; 6] {
         | C::DialogRespond
         | C::InterstitialRespond
         | C::ExternalSchemeRespond => [Y, N, N, N, N, N],
+        // Focus into the web view and restarting the browser, not in the D5 table: chrome only.
+        C::FocusContent | C::AppRestart => [Y, N, N, N, N, N],
     }
 }
 
@@ -61,6 +63,66 @@ fn web_content_is_granted_nothing() {
         assert!(!is_granted(Grantee::Content, c));
         assert_eq!(authorize_type(&ctx, c), Err(Denial::NoGrants));
     }
+}
+
+#[test]
+fn focus_content_and_app_restart_are_chrome_only() {
+    let w = WindowId(1);
+    let mut reg = ViewRegistry::new();
+    let chrome = ViewKey::Webview("chrome-1".into());
+    reg.register(chrome.clone(), ViewRole::Chrome { window: w });
+    let overlay = ViewKey::EngineView(10);
+    reg.register(overlay.clone(), ViewRole::Overlay { window: w });
+    let mut others = vec![(overlay, Denial::NotGranted)];
+    for (i, page) in InternalPage::ALL.into_iter().enumerate() {
+        let key = ViewKey::EngineView(20 + i as u64);
+        reg.register(
+            key.clone(),
+            ViewRole::Internal {
+                window: w,
+                tab: TabId(2 + i as u32),
+                page: Some(page),
+            },
+        );
+        others.push((key, Denial::NotGranted));
+    }
+    let content = ViewKey::EngineView(30);
+    reg.register(
+        content.clone(),
+        ViewRole::Content {
+            window: w,
+            tab: TabId(9),
+            origin: "https://evil.example".into(),
+        },
+    );
+    others.push((content, Denial::NoGrants));
+
+    for c in [CommandType::FocusContent, CommandType::AppRestart] {
+        let ctx = reg.context_for(&chrome).unwrap();
+        assert_eq!(authorize_type(&ctx, c), Ok(()), "{}", c.as_str());
+        for (key, denial) in &others {
+            let ctx = reg.context_for(key).unwrap();
+            assert_eq!(
+                authorize_type(&ctx, c),
+                Err(*denial),
+                "{} from {key:?}",
+                c.as_str()
+            );
+        }
+    }
+
+    // focus.content names a window: the chrome may only name its own.
+    let ctx = reg.context_for(&chrome).unwrap();
+    let own = Command::FocusContent(WindowRef { window_id: w });
+    let other = Command::FocusContent(WindowRef {
+        window_id: WindowId(2),
+    });
+    assert_eq!(authorize_command(&ctx, &own), Ok(()));
+    assert_eq!(authorize_command(&ctx, &other), Err(Denial::OtherWindow));
+    assert_eq!(
+        authorize_command(&ctx, &Command::AppRestart(Empty {})),
+        Ok(())
+    );
 }
 
 #[test]
