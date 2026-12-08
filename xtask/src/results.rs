@@ -43,12 +43,13 @@ pub fn fingerprint(root: &Path) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+/// True inside the dev container (or any Docker container).
+pub fn in_container() -> bool {
+    std::env::var_os("VB_DEVENV").is_some() || Path::new("/.dockerenv").exists()
+}
+
 fn environment() -> &'static str {
-    if std::env::var_os("VB_DEVENV").is_some() || Path::new("/.dockerenv").exists() {
-        "container"
-    } else {
-        "host"
-    }
+    if in_container() { "container" } else { "host" }
 }
 
 fn platform() -> String {

@@ -89,7 +89,7 @@ impl Report {
             .filter(|(_, o, _)| matches!(o, Outcome::Skip(_)))
             .count();
         let verdict = match code {
-            0 if skipped > 0 => format!("PASS ({skipped} step(s) not configured yet, not counted)"),
+            0 if skipped > 0 => format!("PASS ({skipped} step(s) skipped, not counted)"),
             0 => "PASS".to_owned(),
             1 => "FAIL".to_owned(),
             3 => "DEFERRED (not a pass)".to_owned(),
@@ -208,6 +208,14 @@ pub fn doctor(r: &mut Report) {
         ("Xvfb", "sh", vec!["-c", "command -v Xvfb"]),
         ("docker", "docker", vec!["--version"]),
     ] {
+        if name == "docker" && results::in_container() {
+            // `devenv` runs on the host; the container needs no Docker of its own.
+            r.record(
+                name,
+                Outcome::Skip("not needed inside the dev container".into()),
+            );
+            continue;
+        }
         match output(prog, &args) {
             Some(v) => {
                 eprintln!("xtask: {name}: {}", v.lines().next().unwrap_or(""));
