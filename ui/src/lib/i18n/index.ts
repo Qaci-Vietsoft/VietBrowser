@@ -4,6 +4,7 @@
 //   t('omnibox.placeholder')           -> an attribute of a message
 //   t('error-timed-out.description', { host }) -> with arguments
 //   setLanguage('en'), getLanguage()
+//   formatDateLong(ms, getLanguage()), dayHeading(visitMs, nowMs, getLanguage())
 export {
   LANGS,
   LOCALES,
@@ -14,4 +15,5 @@ export {
   type Lang,
   type MessageArgs,
 } from './catalogs';
+export { dayHeading, formatDateLong, formatDateShort, formatNumber, formatTime } from './format';
 export { getLanguage, setLanguage, t } from './language.svelte';

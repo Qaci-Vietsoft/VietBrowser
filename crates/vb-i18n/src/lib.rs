@@ -19,12 +19,17 @@
 //! - **Raw literals**: user-visible text in UI sources must come from the catalogs. This is
 //!   the `vb/no-raw-literals` ESLint rule (`ui/eslint/`), which runs in the UI lint step,
 //!   because it needs the Svelte parser.
+//!
+//! The first-run language decision is [`initial_language`], fed by the platform's preferred
+//! language list (on Linux, [`linux_preferred_languages`]).
 #![forbid(unsafe_code)]
 
 mod catalog;
 pub mod check;
 mod lang;
+mod os_language;
 
 pub use catalog::{Catalog, CatalogError, isolate};
 pub use fluent_bundle::{FluentArgs, FluentValue};
 pub use lang::Lang;
+pub use os_language::{initial_language, linux_preferred_languages};
