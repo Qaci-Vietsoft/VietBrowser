@@ -1,10 +1,15 @@
 //! Diagnostics log, security event log and timing markers (tasks 2.7, 2.19).
 
+use serde_json::{Value, json};
 use std::fs;
 use vb_core::diagnostics::{
     DiagnosticsLog, Field, MAX_FILE_BYTES, MAX_FILES, Marker, Markers, RedactedUrl,
 };
+use vb_core::router::{CommandHandler, Input, route};
+use vb_protocol::{Command, ErrorBody, InternalPage, TabId, WindowId};
+use vb_security::CallerContext;
 use vb_security::events::{SecurityEvent, SecuritySink};
+use vb_security::views::{ViewKey, ViewRegistry, ViewRole};
 
 fn all_text(log: &DiagnosticsLog) -> String {
     log.files()
@@ -35,21 +40,84 @@ fn navigation_entries_keep_only_scheme_and_host() {
     }
 }
 
+/// A handler that must never run: every command sent below is rejected before dispatch.
+struct NoDispatch;
+
+impl CommandHandler for NoDispatch {
+    fn handle(&mut self, _: &CallerContext, c: Command) -> Result<Value, ErrorBody> {
+        panic!("rejected command dispatched: {:?}", c.command_type());
+    }
+}
+
 // covers: trust-boundaries/security-event-logging#log-contains-no-page-content
 #[test]
-fn security_events_are_logged_without_payloads() {
+fn rejected_commands_are_logged_without_page_content() {
     let dir = tempfile::tempdir().unwrap();
     let log = DiagnosticsLog::open(dir.path()).unwrap();
-    // The router builds this event from a rejected command whose payload carried form text; the
-    // event type has no field that could hold that text.
-    log.record(SecurityEvent::CommandRejected {
-        zone: "content",
-        origin: "https://evil.example".into(),
-        command: Some("settings.set"),
-        code: "UNAUTHORIZED",
-    });
+    let mut reg = ViewRegistry::new();
+    let content = ViewKey::EngineView(20);
+    reg.register(
+        content.clone(),
+        ViewRole::Content {
+            window: WindowId(1),
+            tab: TabId(4),
+            origin: "https://evil.example".into(),
+        },
+    );
+    let history = ViewKey::EngineView(12);
+    reg.register(
+        history.clone(),
+        ViewRole::Internal {
+            window: WindowId(1),
+            tab: TabId(3),
+            page: Some(InternalPage::History),
+        },
+    );
+    let secret = "ZqvUniquePageText7731 mật khẩu của tôi";
+    let sends = [
+        // Web content may send nothing: rejected by zone.
+        (
+            &content,
+            json!({ "v": 1, "id": "a", "type": "settings.set",
+                    "payload": { "key": "general.homePage", "value": secret } }),
+        ),
+        // An internal page exceeding its grant, with page text in a URL query.
+        (
+            &history,
+            json!({ "v": 1, "id": "b", "type": "nav.open",
+                    "payload": { "windowId": 1, "url": format!("https://mail.example/inbox?q={secret}") } }),
+        ),
+        // A malformed payload carrying page text in an unknown field.
+        (
+            &history,
+            json!({ "v": 1, "id": "c", "type": "history.query",
+                    "payload": { "text": "x", "formField": secret } }),
+        ),
+    ];
+    for (view, msg) in sends {
+        let r = route(&reg, &log, &mut NoDispatch, view, Input::Value(&msg));
+        assert!(!r.ok, "{msg}");
+    }
     let text = all_text(&log);
-    assert!(text.contains("security command_rejected zone=content origin=\"https://evil.example\" command=settings.set code=UNAUTHORIZED"), "{text}");
+    assert_eq!(
+        text.matches("security command_rejected").count(),
+        3,
+        "{text}"
+    );
+    for leak in [
+        "ZqvUniquePageText7731",
+        "mật khẩu",
+        "inbox",
+        "mail.example",
+        "formField",
+    ] {
+        assert!(!text.contains(leak), "log contains {leak}: {text}");
+    }
+    // The raw bytes too (no other encoding of the text).
+    for f in log.files() {
+        let bytes = fs::read(f).unwrap();
+        assert!(!bytes.windows(21).any(|w| w == b"ZqvUniquePageText7731"));
+    }
 }
 
 #[test]
