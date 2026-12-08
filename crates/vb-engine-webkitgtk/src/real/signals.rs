@@ -129,9 +129,15 @@ pub(super) fn connect_view(me: &Shared, id: ViewId, web: &WebView) {
         let loading = web.is_loading();
         let (back, forward) = (web.can_go_back(), web.can_go_forward());
         update_weak(&w, |i| {
-            i.uri_changed(id, uri, loading);
+            i.uri_changed(id, uri, loading, false);
             i.history_changed(id, back, forward);
         });
+    });
+
+    let w = me.clone();
+    web.connect_estimated_load_progress_notify(move |web| {
+        let progress = web.estimated_load_progress();
+        update_weak(&w, |i| i.progress_changed(id, progress));
     });
 
     let w = me.clone();
@@ -174,7 +180,13 @@ pub(super) fn connect_view(me: &Shared, id: ViewId, web: &WebView) {
         list.connect_local("changed", false, move |_| {
             let web = web_ref.upgrade()?;
             let (back, forward) = (web.can_go_back(), web.can_go_forward());
-            update_weak(&w, |i| i.history_changed(id, back, forward));
+            // A same-document history move the browser asked for changes no `uri`: WebKit set
+            // it when the move was requested. The history list tells.
+            let (uri, loading) = (s(web.uri()), web.is_loading());
+            update_weak(&w, |i| {
+                i.uri_changed(id, uri, loading, true);
+                i.history_changed(id, back, forward);
+            });
             None
         });
     }

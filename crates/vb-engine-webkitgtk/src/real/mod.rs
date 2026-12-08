@@ -56,9 +56,10 @@ use vb_security::events::{SecurityEvent, SecuritySink};
 use vb_security::forbidden::WEBKITGTK_MUST_BE_FALSE;
 use vb_security::url_policy::{Decision, Frame as PolicyFrame, Initiator, decide_url, redact};
 use webkit2gtk::{
-    CookieManagerExt, PolicyDecision, PolicyDecisionExt, SettingsExt, TLSErrorsPolicy,
-    UserContentManager, UserContentManagerExt, WebContext, WebContextExt, WebView, WebViewExt,
-    WebsiteDataManager, WebsiteDataManagerExt, WebsiteDataManagerExtManual, WebsiteDataTypes,
+    BackForwardListExt, BackForwardListItemExt, CookieManagerExt, PolicyDecision,
+    PolicyDecisionExt, SettingsExt, TLSErrorsPolicy, UserContentManager, UserContentManagerExt,
+    WebContext, WebContextExt, WebView, WebViewExt, WebsiteDataManager, WebsiteDataManagerExt,
+    WebsiteDataManagerExtManual, WebsiteDataTypes,
 };
 
 /// The chrome environment (zones Z1/Z2), owned by the shell: Tauri's `WebKitWebContext`, with
@@ -192,7 +193,18 @@ struct ActionRecord {
 enum BrowserNav {
     Load(Url),
     Reload,
-    History,
+    /// A history move, with the URL of the entry it goes to.
+    History(Option<Url>),
+}
+
+impl BrowserNav {
+    /// The URL WebKit shows as the view's `uri` once the navigation is requested.
+    fn target(&self) -> Option<&Url> {
+        match self {
+            BrowserNav::Load(u) | BrowserNav::History(Some(u)) => Some(u),
+            BrowserNav::Reload | BrowserNav::History(None) => None,
+        }
+    }
 }
 
 enum Phase {
@@ -246,6 +258,11 @@ struct ViewState {
     /// The web process ended (crash or termination) and no document committed since: WebKit
     /// then clears the title, which is not a change of the document's title.
     renderer_gone: bool,
+    /// One of our `load_uri`/history/reload calls on the view is running: WebKit sets the view's
+    /// `uri` to the requested URL at once, which is not a commit.
+    in_api_call: bool,
+    /// The load progress last reported for the current main-frame navigation.
+    progress: Option<f64>,
     unresponsive: bool,
     security: Option<(Url, SecurityInfo)>,
     /// Events held while a certificate error's HSTS state is looked up.
@@ -273,6 +290,8 @@ impl ViewState {
             close_requested: false,
             terminated_by_us: false,
             renderer_gone: false,
+            in_api_call: false,
+            progress: None,
             unresponsive: false,
             security: None,
             held_events: None,
@@ -620,6 +639,18 @@ fn deliver(web: &WebView, json: &str) {
 }
 
 /// The content rectangle of a host overlay.
+/// How long after the history list moved a history move the browser requested is taken to have
+/// stayed in the document (a cross-document move reaches `decide-policy` within milliseconds).
+const HISTORY_SETTLE: Duration = Duration::from_millis(250);
+
+/// Whether `a` and `b` name the same document (they differ at most in the fragment).
+fn same_document(a: &Url, b: &Url) -> bool {
+    let (mut a, mut b) = (a.clone(), b.clone());
+    a.set_fragment(None);
+    b.set_fragment(None);
+    a == b
+}
+
 fn content_rect(ov: &gtk::Overlay, l: &HostLayout) -> gtk::gdk::Rectangle {
     let (aw, ah) = (ov.allocated_width().max(1), ov.allocated_height().max(1));
     match (l.fullscreen, l.rect) {
@@ -761,6 +792,27 @@ impl Inner {
 
     fn op(&mut self, f: impl FnOnce() + 'static) {
         self.ops.push(Box::new(f));
+    }
+
+    /// Queues a navigation call on view `id`'s web view, marked so that the `uri` change WebKit
+    /// makes for the requested URL during the call is not taken for a commit.
+    fn api_call(&mut self, id: ViewId, f: impl FnOnce(&WebView) + 'static) {
+        let Some(web) = self.views.get(&id).map(|v| v.web.clone()) else {
+            return;
+        };
+        let me = self.me.clone();
+        let mark = move |on: bool| {
+            update_weak(&me, |i| {
+                if let Some(v) = i.views.get_mut(&id) {
+                    v.in_api_call = on;
+                }
+            });
+        };
+        self.op(move || {
+            mark(true);
+            f(&web);
+            mark(false);
+        });
     }
 
     /// Queues an event (or holds it while the view's certificate error is being reported).
@@ -1068,9 +1120,8 @@ impl Inner {
             return Err(EngineError::UnknownView(view));
         };
         v.browser_nav = Some(BrowserNav::Load(url.clone()));
-        let web = v.web.clone();
         let uri = url.to_string();
-        self.op(move || web.load_uri(&uri));
+        self.api_call(view, move |web| web.load_uri(&uri));
         Ok(())
     }
 
@@ -1086,6 +1137,7 @@ impl Inner {
         self.cancel_main(id);
         let nav = NavId(self.next());
         if let Some(v) = self.views.get_mut(&id) {
+            v.progress = None;
             v.main = Some(MainNav {
                 nav,
                 url: url.clone(),
@@ -1192,14 +1244,47 @@ impl Inner {
                 }
             };
         }
+        // A server redirect of the main-frame navigation the core allowed: the core decides
+        // again before the redirected request is sent.
+        if info.redirect
+            && matches!(policy::frame_agnostic(&url), policy::FrameAgnostic::Proceed)
+            && let Some(m) = v.main.as_mut()
+            && m.started
+            && !m.committed
+            && matches!(m.phase, Phase::Allowed)
+        {
+            m.url = url.clone();
+            m.phase = Phase::Deciding(decision.clone());
+            let (nav, cause, gesture) = (m.nav, m.cause, m.gesture);
+            self.emit(EngineEvent::NavigationStarting {
+                view: id,
+                nav,
+                url,
+                frame: Frame::Main,
+                cause,
+                user_gesture: gesture,
+                is_redirect: true,
+            });
+            return Verdict::Hold;
+        }
         let browser = match &v.browser_nav {
             Some(BrowserNav::Load(u)) if !info.redirect && *u == url => true,
             Some(BrowserNav::Reload) if info.nav_type == NavType::Reload => true,
-            Some(BrowserNav::History) if info.nav_type == NavType::BackForward => true,
+            Some(BrowserNav::History(_)) if info.nav_type == NavType::BackForward => true,
             _ => false,
         };
         if browser {
             v.browser_nav = None;
+            // A fragment of the current document: WebKit scrolls without loading, and the view's
+            // `uri` already shows the URL (set when the load was requested), so report the
+            // same-document commit here.
+            if info.nav_type != NavType::Reload
+                && url.fragment().is_some()
+                && v.committed.as_ref().is_some_and(|c| same_document(c, &url))
+            {
+                self.same_document_commit(id, url);
+                return Verdict::Use;
+            }
         }
         let fresh = v.committed.is_none() && v.main.is_none() && !info.redirect;
         let known_main = browser || fresh || (env == EnvKind::Chrome && !info.redirect);
@@ -1472,17 +1557,71 @@ impl Inner {
         });
     }
 
-    fn uri_changed(&mut self, id: ViewId, uri: Option<String>, loading: bool) {
+    /// The view's `uri` changed (`uri` notify), or its history list did (`from_history`): a
+    /// same-document navigation commits unless a load is in progress.
+    ///
+    /// WebKit shows the URL of a navigation the browser requested at once, before any decision:
+    /// that is not a commit. A history move the browser requested also moves the history list at
+    /// once, whether the entry is in the same document or not; the move is settled shortly after
+    /// ([`Self::settle_history_move`]): a cross-document move reaches `decide-policy` first.
+    fn uri_changed(&mut self, id: ViewId, uri: Option<String>, loading: bool, from_history: bool) {
         let Some(url) = uri.and_then(|u| Url::parse(&u).ok()) else {
             return;
         };
         let Some(v) = self.views.get_mut(&id) else {
             return;
         };
-        let provisional = v.main.as_ref().is_some_and(|m| !m.committed);
-        if loading && provisional || v.committed.is_none() || v.committed.as_ref() == Some(&url) {
+        let requested = v
+            .browser_nav
+            .as_ref()
+            .and_then(BrowserNav::target)
+            .is_some_and(|t| *t == url);
+        if requested
+            && from_history
+            && v.main.is_none()
+            && matches!(v.browser_nav, Some(BrowserNav::History(_)))
+        {
+            let me = self.me.clone();
+            glib::timeout_add_local_once(HISTORY_SETTLE, move || {
+                update_weak(&me, |i| i.settle_history_move(id, url));
+            });
             return;
         }
+        let provisional = v.main.as_ref().is_some_and(|m| !m.committed);
+        if v.in_api_call
+            || requested
+            || loading && provisional
+            || v.committed.is_none()
+            || v.committed.as_ref() == Some(&url)
+        {
+            return;
+        }
+        self.same_document_commit(id, url);
+    }
+
+    /// A history move the browser requested to `target` that has not reached `decide-policy` and
+    /// started no load: it stayed in the document.
+    fn settle_history_move(&mut self, id: ViewId, target: Url) {
+        let Some(v) = self.views.get_mut(&id) else {
+            return;
+        };
+        let pending = matches!(&v.browser_nav, Some(BrowserNav::History(Some(t))) if *t == target);
+        if !pending || v.main.is_some() || v.web.is_loading() {
+            return;
+        }
+        if v.web.uri().is_none_or(|u| u.as_str() != target.as_str()) {
+            return;
+        }
+        v.browser_nav = None;
+        if v.committed.as_ref() != Some(&target) {
+            self.same_document_commit(id, target);
+        }
+    }
+
+    fn same_document_commit(&mut self, id: ViewId, url: Url) {
+        let Some(v) = self.views.get_mut(&id) else {
+            return;
+        };
         v.committed = Some(url.clone());
         v.browser_nav = None;
         let uri = url.as_str().to_string();
@@ -1495,6 +1634,21 @@ impl Inner {
             frame: Frame::Main,
             is_same_document: true,
         });
+    }
+
+    /// WebKit's load estimate changed: reported for the current main-frame navigation, up to
+    /// its end (1.0).
+    fn progress_changed(&mut self, id: ViewId, progress: f64) {
+        let Some(v) = self.views.get_mut(&id) else {
+            return;
+        };
+        let progress = progress.clamp(0.0, 1.0);
+        let current = v.main.is_some() || v.progress.is_some_and(|p| p < 1.0);
+        if !current || v.progress == Some(progress) || v.progress.is_some_and(|p| p > progress) {
+            return;
+        }
+        v.progress = Some(progress);
+        self.emit(EngineEvent::LoadProgress { view: id, progress });
     }
 
     fn history_changed(&mut self, id: ViewId, can_back: bool, can_forward: bool) {
@@ -1668,7 +1822,11 @@ impl EngineHost for WebKitEngine {
                     let Some(m) = v.main.take() else { return };
                     let web = v.web.clone();
                     match m.phase {
-                        Phase::Deciding(d) => inner.op(move || d.ignore()),
+                        Phase::Deciding(d) => {
+                            // A refused redirect ends a running load, which then fails.
+                            v.suppress_failure = m.started;
+                            inner.op(move || d.ignore());
+                        }
                         Phase::Reported | Phase::Allowed => {
                             v.suppress_failure = true;
                             match m.held_response {
@@ -1689,28 +1847,34 @@ impl EngineHost for WebKitEngine {
 
     fn go_back(&mut self, view: ViewId) {
         self.with(|inner| {
-            if let Some(v) = inner.views.get_mut(&view) {
-                v.browser_nav = Some(BrowserNav::History);
-                let web = v.web.clone();
-                inner.op(move || {
-                    if web.can_go_back() {
-                        web.go_back();
-                    }
-                });
+            if let Some(v) = inner.views.get_mut(&view)
+                && v.web.can_go_back()
+            {
+                let target = v
+                    .web
+                    .back_forward_list()
+                    .and_then(|l| l.back_item())
+                    .and_then(|i| i.uri())
+                    .and_then(|u| Url::parse(&u).ok());
+                v.browser_nav = Some(BrowserNav::History(target));
+                inner.api_call(view, |web| web.go_back());
             }
         });
     }
 
     fn go_forward(&mut self, view: ViewId) {
         self.with(|inner| {
-            if let Some(v) = inner.views.get_mut(&view) {
-                v.browser_nav = Some(BrowserNav::History);
-                let web = v.web.clone();
-                inner.op(move || {
-                    if web.can_go_forward() {
-                        web.go_forward();
-                    }
-                });
+            if let Some(v) = inner.views.get_mut(&view)
+                && v.web.can_go_forward()
+            {
+                let target = v
+                    .web
+                    .back_forward_list()
+                    .and_then(|l| l.forward_item())
+                    .and_then(|i| i.uri())
+                    .and_then(|u| Url::parse(&u).ok());
+                v.browser_nav = Some(BrowserNav::History(target));
+                inner.api_call(view, |web| web.go_forward());
             }
         });
     }
@@ -1719,8 +1883,7 @@ impl EngineHost for WebKitEngine {
         self.with(|inner| {
             if let Some(v) = inner.views.get_mut(&view) {
                 v.browser_nav = Some(BrowserNav::Reload);
-                let web = v.web.clone();
-                inner.op(move || {
+                inner.api_call(view, move |web| {
                     if bypass_cache {
                         web.reload_bypass_cache();
                     } else {
