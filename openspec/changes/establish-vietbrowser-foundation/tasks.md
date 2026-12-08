@@ -26,11 +26,11 @@ flowchart LR
 
 | Group | Status now | Prerequisites | Gates used | Validation |
 |---|---|---|---|---|
-| 0 Dev environment | READY | none | produces G0 (0.1-0.7) | commands in each task; `cargo xtask check` from 0.7 |
+| 0 Dev environment | COMPLETED except 0.2 (host packages need sudo; the setup script is verified in the ubuntu:22.04 dev container) and 0.9 | none | produces G0 (0.1-0.7) | commands in each task; `cargo xtask check` from 0.7 |
 | 1 Linux feasibility | BLOCKED: 0.1-0.3 | 0.1-0.3 | produces L1-L14 | evidence per gate in the feasibility report |
-| 2 Shared foundation | BLOCKED: 0.1-0.7 | G0 | none | `cargo xtask check` |
-| 3 Core + abstraction | BLOCKED: 2.1-2.3 | 2.1-2.3 | none | `cargo xtask check` |
-| 4 UI on mock protocol | BLOCKED: 2.1, 2.17 | 2.1, 2.17 | none | `cargo xtask check` |
+| 2 Shared foundation | COMPLETED (2026-12-08; gate run in the dev container) | G0 | none | `cargo xtask check` |
+| 3 Core + abstraction | READY | 2.1-2.3 | none | `cargo xtask check` |
+| 4 UI on mock protocol | READY | 2.1, 2.17 | none | `cargo xtask check` |
 | 5 Linux integration | BLOCKED: Groups 3, 4 + gates | Groups 3, 4 | L1-L11, L14 per task | `cargo xtask test --all-linux` + M-linux |
 | 6 Windows + macOS | DEFERRED: Windows, macOS | Groups 3-5 (shared code) | W1-W12, M1 | `cargo xtask test --level l3-win\|l4-win` + M-win |
 | 7 Validation + release | BLOCKED (7.1-7.3) / DEFERRED (7.4-7.8) | Group 5 / Group 6 | C1 | full suites, trace `--strict` |
@@ -89,7 +89,7 @@ flowchart LR
 
 ## 2. Shared application foundation (platform-independent)
 
-- **Status:** BLOCKED: 0.1-0.7 (G0). **Prerequisites:** G0. No feasibility gate is needed.
+- **Status:** COMPLETED (2026-12-08). **Prerequisites:** G0. No feasibility gate is needed. Task 0.2 (host packages) still needs sudo; every gate run used the ubuntu:22.04 dev container, where the setup script completes (0.8).
 - **Acceptance criteria:** protocol, security policy, storage, omnibox classification, settings, localization catalogs, diagnostics and the trace tool, each with L1/L2 tests and the documentation its task names.
 - **Validation:** `cargo xtask check`.
 - **Completion:** all tasks checked; covered `platform-independent` scenarios show `verified` and engine-dependent ones `simulated-only` in `docs/quality/traceability.md`.
@@ -145,53 +145,53 @@ flowchart LR
 
 ## 3. Browser core and platform abstraction (platform-independent)
 
-- **Status:** BLOCKED: 2.1-2.3. **Prerequisites:** protocol, validation and router from Group 2; storage tasks (2.9-2.12) before 3.9-3.10. No feasibility gate is needed.
+- **Status:** READY (2.1-2.3 completed; 2.9-2.12 completed). **Prerequisites:** protocol, validation and router from Group 2; storage tasks (2.9-2.12) before 3.9-3.10. No feasibility gate is needed.
 - **Acceptance criteria:** engine interface, simulated engine, conformance suite, and every core reducer and policy with L2 tests on the simulator.
 - **Validation:** `cargo xtask check`.
 - **Completion:** all tasks checked; the conformance suite is green on the simulator, with `real-only` cases reported as skipped, never passed.
 
-- [ ] 3.1 `BLOCKED: 2.1-2.3` Define the `vb-engine` interface and `EngineEvent` types (design D4); verify the crate builds on Linux with no platform dependencies
-- [ ] 3.2 `BLOCKED: 2.1-2.3` Implement `vb-engine-sim` with scripted pages, navigation outcomes, failures, and permission, new-window and dialog requests; verify its own L1 tests, and that an L2 tab-management suite runs with no real engine (`engine-host/engine-abstraction-for-testing#tab-behavior-tested-without-the-real-engine`)
-- [ ] 3.3 `BLOCKED: 2.1-2.3` Implement the engine conformance suite, parameterized by adapter, with `real-only` cases; verify it passes on the simulator and reports `real-only` cases as skipped
-- [ ] 3.4 `BLOCKED: 2.1-2.3` Implement event normalization and late-event dropping in the core; verify L2 tests for `engine-host/engine-events-are-normalized#*` and `engine-host/web-view-per-tab#view-released-on-close` (simulated)
-- [ ] 3.5 `BLOCKED: 2.1-2.3` Implement the window and tab model and reducers: create, activate with the omnibox draft, move, close with the activation rule, last tab closes the window, missing-title fallback. Verify L2 tests for:
+- [ ] 3.1 `READY` Define the `vb-engine` interface and `EngineEvent` types (design D4); verify the crate builds on Linux with no platform dependencies
+- [ ] 3.2 `READY` Implement `vb-engine-sim` with scripted pages, navigation outcomes, failures, and permission, new-window and dialog requests; verify its own L1 tests, and that an L2 tab-management suite runs with no real engine (`engine-host/engine-abstraction-for-testing#tab-behavior-tested-without-the-real-engine`)
+- [ ] 3.3 `READY` Implement the engine conformance suite, parameterized by adapter, with `real-only` cases; verify it passes on the simulator and reports `real-only` cases as skipped
+- [ ] 3.4 `READY` Implement event normalization and late-event dropping in the core; verify L2 tests for `engine-host/engine-events-are-normalized#*` and `engine-host/web-view-per-tab#view-released-on-close` (simulated)
+- [ ] 3.5 `READY` Implement the window and tab model and reducers: create, activate with the omnibox draft, move, close with the activation rule, last tab closes the window, missing-title fallback. Verify L2 tests for:
   - `tab-management/create-tab#*`, `tab-management/activate-tab#*`, `tab-management/reorder-tabs#*`
   - `tab-management/close-tab#close-active-middle-tab`, `tab-management/close-tab#close-rightmost-active-tab`
   - `tab-management/tab-identity-and-state#*`, `browser-shell/browser-windows#*`
-- [ ] 3.6 `BLOCKED: 2.1-2.3` Implement the reopen-closed ring buffer (25 entries; internal pages reopen in the privileged environment) and the new-window policy (gesture check, adjacent placement, opener link, blocked-popup state); verify L2 tests for `tab-management/reopen-closed-tab#*` and `tab-management/new-window-requests-from-pages#*` (simulated)
-- [ ] 3.7 `BLOCKED: 2.1-2.3` Implement the navigation commands (open, back, forward, reload, hard reload, stop, home), button state, and load-state reporting including same-document navigations; verify L2 tests for `navigation/navigate-to-url#*`, `navigation/history-navigation-controls#*` and `navigation/load-state-reporting#*`
-- [ ] 3.8 `BLOCKED: 2.1-2.3` Implement core policies for error-page selection, external-protocol prompts (gesture, blocklist), tab-scoped script dialog queues, and before-unload handling; verify L2 tests for `navigation/navigation-error-pages#*`, `navigation/external-protocol-handling#*`, `navigation/browser-owned-script-dialogs#*` and `tab-management/close-tab#page-blocks-unload` (simulated)
-- [ ] 3.9 `BLOCKED: 2.9` Implement visit recording with exclusions, transition types, title updates, and batched flushing; verify L2 tests for `browsing-history/record-visits#*`, and the shutdown flush for `browser-shell/graceful-shutdown#exit-with-pending-writes` (simulated)
-- [ ] 3.10 `BLOCKED: 2.11-2.13` Implement history suggestions, frecency ranking, inline autocomplete, suggestion removal, and stale-query discarding; verify L2 tests for `omnibox/history-suggestions#*` and `browsing-history/delete-history#deleted-entry-not-suggested`, and record a 100k-entry suggestion benchmark (informational)
-- [ ] 3.11 `BLOCKED: 2.1-2.3` Implement security-state derivation from committed documents, the certificate-error bypass policy (session, per host, HSTS rule), and HTTPS-first decisions (exemptions, fallback warning, session exemption); verify L1/L2 tests for `connection-security/security-state-indicator#*`, `connection-security/certificate-error-interstitial#*` and `connection-security/https-first-upgrade#*` (simulated)
-- [ ] 3.12 `BLOCKED: 2.1-2.3` Implement the deny-by-default permission policy, origin-scoped records, and the blocked-indicator lifecycle; verify L2 tests for every `site-permissions` scenario (simulated)
-- [ ] 3.13 `BLOCKED: 2.16` Implement reputation availability: the setting is offered only where a provider exists, and an "unavailable" state is shown otherwise; verify L2 tests for `safe-browsing/platforms-without-a-reputation-service#*` (simulated)
-- [ ] 3.14 `BLOCKED: 2.1-2.3` Implement recovery orchestration: renderer failure page, reload, and environment recreation with the three-failures-in-five-minutes limit; verify L2 tests for `engine-host/renderer-failure-recovery#*` and `engine-host/browser-process-failure-recovery#*` (simulated)
-- [ ] 3.15 `BLOCKED: 2.15, 2.18` Implement settings change propagation to all windows, the language-switch event, and the `Accept-Language` value; verify L2 tests for `browser-settings/persistence-and-change-notification#language-change-applies-live` and `localization/content-language-preference#*` (simulated)
+- [ ] 3.6 `READY` Implement the reopen-closed ring buffer (25 entries; internal pages reopen in the privileged environment) and the new-window policy (gesture check, adjacent placement, opener link, blocked-popup state); verify L2 tests for `tab-management/reopen-closed-tab#*` and `tab-management/new-window-requests-from-pages#*` (simulated)
+- [ ] 3.7 `READY` Implement the navigation commands (open, back, forward, reload, hard reload, stop, home), button state, and load-state reporting including same-document navigations; verify L2 tests for `navigation/navigate-to-url#*`, `navigation/history-navigation-controls#*` and `navigation/load-state-reporting#*`
+- [ ] 3.8 `READY` Implement core policies for error-page selection, external-protocol prompts (gesture, blocklist), tab-scoped script dialog queues, and before-unload handling; verify L2 tests for `navigation/navigation-error-pages#*`, `navigation/external-protocol-handling#*`, `navigation/browser-owned-script-dialogs#*` and `tab-management/close-tab#page-blocks-unload` (simulated)
+- [ ] 3.9 `READY` Implement visit recording with exclusions, transition types, title updates, and batched flushing; verify L2 tests for `browsing-history/record-visits#*`, and the shutdown flush for `browser-shell/graceful-shutdown#exit-with-pending-writes` (simulated)
+- [ ] 3.10 `READY` Implement history suggestions, frecency ranking, inline autocomplete, suggestion removal, and stale-query discarding; verify L2 tests for `omnibox/history-suggestions#*` and `browsing-history/delete-history#deleted-entry-not-suggested`, and record a 100k-entry suggestion benchmark (informational)
+- [ ] 3.11 `READY` Implement security-state derivation from committed documents, the certificate-error bypass policy (session, per host, HSTS rule), and HTTPS-first decisions (exemptions, fallback warning, session exemption); verify L1/L2 tests for `connection-security/security-state-indicator#*`, `connection-security/certificate-error-interstitial#*` and `connection-security/https-first-upgrade#*` (simulated)
+- [ ] 3.12 `READY` Implement the deny-by-default permission policy, origin-scoped records, and the blocked-indicator lifecycle; verify L2 tests for every `site-permissions` scenario (simulated)
+- [ ] 3.13 `READY` Implement reputation availability: the setting is offered only where a provider exists, and an "unavailable" state is shown otherwise; verify L2 tests for `safe-browsing/platforms-without-a-reputation-service#*` (simulated)
+- [ ] 3.14 `READY` Implement recovery orchestration: renderer failure page, reload, and environment recreation with the three-failures-in-five-minutes limit; verify L2 tests for `engine-host/renderer-failure-recovery#*` and `engine-host/browser-process-failure-recovery#*` (simulated)
+- [ ] 3.15 `READY` Implement settings change propagation to all windows, the language-switch event, and the `Accept-Language` value; verify L2 tests for `browser-settings/persistence-and-change-notification#language-change-applies-live` and `localization/content-language-preference#*` (simulated)
 
 ## 4. Browser UI and internal pages (platform-independent frontend)
 
-- **Status:** BLOCKED: 2.1, 2.17. **Prerequisites:** generated protocol types and the localization catalogs. No feasibility gate is needed.
+- **Status:** READY (2.1, 2.17 completed). **Prerequisites:** generated protocol types and the localization catalogs. No feasibility gate is needed.
 - **Acceptance criteria:** chrome, overlays, dialogs, interstitials and internal pages built against the mock protocol server, tested in Chromium and WebKit with Vitest and Playwright, with zero critical/serious axe violations.
 - **Validation:** `cargo xtask check` (runs the UI suites and axe).
 - **Completion:** all tasks checked; this evidence is `simulated` and is completed by Group 5 on the real engine.
 
-- [ ] 4.1 `BLOCKED: 2.1, 2.17` Implement the mock protocol server and the UI protocol client (snapshot request on a sequence gap, stale `queryId` dropping); verify Vitest tests and a Playwright smoke test in both engines
-- [ ] 4.2 `BLOCKED: 2.1, 2.17` Implement the chrome layout (tab strip, navigation controls, omnibox, security indicator, menu), which reports content insets; verify Playwright tests that insets update on resize, and that page titles containing markup render as text (UI part of `trust-boundaries/browser-chrome-isolation#web-page-text-cannot-inject-into-chrome`)
-- [ ] 4.3 `BLOCKED: 2.1, 2.17` Implement the tab strip with drag and keyboard reorder and accessible tab semantics; verify Playwright tests for reorder and for `accessibility/keyboard-operability#tab-strip-by-keyboard` (mock)
-- [ ] 4.4 `BLOCKED: 2.1, 2.17` Implement the omnibox component: domain emphasis, committed URL only, suggestion list, keyboard interaction, and IME-safe submission. Verify Playwright tests in both engines for:
+- [ ] 4.1 `READY` Implement the mock protocol server and the UI protocol client (snapshot request on a sequence gap, stale `queryId` dropping); verify Vitest tests and a Playwright smoke test in both engines
+- [ ] 4.2 `READY` Implement the chrome layout (tab strip, navigation controls, omnibox, security indicator, menu), which reports content insets; verify Playwright tests that insets update on resize, and that page titles containing markup render as text (UI part of `trust-boundaries/browser-chrome-isolation#web-page-text-cannot-inject-into-chrome`)
+- [ ] 4.3 `READY` Implement the tab strip with drag and keyboard reorder and accessible tab semantics; verify Playwright tests for reorder and for `accessibility/keyboard-operability#tab-strip-by-keyboard` (mock)
+- [ ] 4.4 `READY` Implement the omnibox component: domain emphasis, committed URL only, suggestion list, keyboard interaction, and IME-safe submission. Verify Playwright tests in both engines for:
   - `omnibox/omnibox-display#*` and `omnibox/keyboard-interaction#*`
   - composition events (`localization/vietnamese-input-in-browser-ui#composition-not-submitted-early`, mock)
-- [ ] 4.5 `BLOCKED: 2.1, 2.17` Implement the overlay surfaces: suggestions, menu, security popover with certificate details or "details unavailable", permission indicator, blocked-popup indicator, fullscreen notice. Verify Playwright tests for the UI parts of:
+- [ ] 4.5 `READY` Implement the overlay surfaces: suggestions, menu, security popover with certificate details or "details unavailable", permission indicator, blocked-popup indicator, fullscreen notice. Verify Playwright tests for the UI parts of:
   - `connection-security/certificate-details#*`
   - `site-permissions/denied-permission-indicator#*`
   - `safe-browsing/platforms-without-a-reputation-service#no-check-is-implied`
-- [ ] 4.6 `BLOCKED: 2.1, 2.17` Implement browser-owned dialogs, the certificate interstitial, the HTTPS-first warning, the external-protocol prompt, and localized error and renderer-failure pages; verify Playwright tests that each names the origin or host and offers the specified actions, and that Vietnamese text renders for `localization/supported-ui-languages#error-page-language` (mock)
-- [ ] 4.7 `BLOCKED: 2.1, 2.17` Implement the history internal page (grouped by day, search, delete, clear-browsing-data option) and the new-tab page; verify Playwright tests for `browsing-history/history-page#grouped-listing` and Vietnamese date formatting (mock)
-- [ ] 4.8 `BLOCKED: 2.1, 2.17` Implement the settings internal page: bilingual search, per-section reset, confirmation for less-safe changes, and a "protection unavailable" notice. Verify Playwright tests for:
+- [ ] 4.6 `READY` Implement browser-owned dialogs, the certificate interstitial, the HTTPS-first warning, the external-protocol prompt, and localized error and renderer-failure pages; verify Playwright tests that each names the origin or host and offers the specified actions, and that Vietnamese text renders for `localization/supported-ui-languages#error-page-language` (mock)
+- [ ] 4.7 `READY` Implement the history internal page (grouped by day, search, delete, clear-browsing-data option) and the new-tab page; verify Playwright tests for `browsing-history/history-page#grouped-listing` and Vietnamese date formatting (mock)
+- [ ] 4.8 `READY` Implement the settings internal page: bilingual search, per-section reset, confirmation for less-safe changes, and a "protection unavailable" notice. Verify Playwright tests for:
   - `browser-settings/settings-page#*` and `browser-settings/security-sensitive-settings-require-confirmation#*`
   - `safe-browsing/platforms-without-a-reputation-service#protection-unavailable-notice` (mock)
-- [ ] 4.9 `BLOCKED: 2.1, 2.17` Implement F6 focus regions, visible focus, forced-colors and 200% text styles, and accessible names for every control, and add axe-core to `cargo xtask check`. Verify:
+- [ ] 4.9 `READY` Implement F6 focus regions, visible focus, forced-colors and 200% text styles, and accessible names for every control, and add axe-core to `cargo xtask check`. Verify:
   - zero critical/serious violations in both engines
   - a seeded unlabeled control fails the check (`accessibility/automated-accessibility-checks#missing-label-fails-build`)
   - forced-colors and 200% emulation screenshots show no clipped control
