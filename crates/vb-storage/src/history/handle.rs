@@ -1,7 +1,7 @@
 //! The public history interface: typed requests to the IO actor.
 
-use super::{DeleteSummary, HistoryDb, Transition, UrlMatch};
-use crate::actor::{Client, Reply, Request};
+use super::{DeleteSummary, HistoryDb, NewVisit, SuggestCandidate, Transition, UrlMatch};
+use crate::actor::{Client, Pending, Reply, Request};
 use crate::error::Result;
 use vb_protocol::{HistoryPage, TimeRange, TopSite, VisitId};
 
@@ -15,10 +15,23 @@ pub(crate) enum HistoryRequest {
         transition: Transition,
         reply: Reply<VisitId>,
     },
+    RecordVisits {
+        visits: Vec<NewVisit>,
+        reply: Reply<Vec<VisitId>>,
+    },
     UpdateTitle {
         url: String,
         title: String,
         reply: Reply<bool>,
+    },
+    Suggest {
+        text: String,
+        limit: u32,
+        reply: Reply<Vec<SuggestCandidate>>,
+    },
+    DeleteUrl {
+        url: String,
+        reply: Reply<DeleteSummary>,
     },
     Query {
         text: Option<String>,
@@ -61,7 +74,10 @@ pub(crate) fn dispatch(db: &mut HistoryDb, request: HistoryRequest) {
             transition,
             reply,
         } => drop(reply.send(db.record_visit(&url, &title, visit_ms, transition))),
+        R::RecordVisits { visits, reply } => drop(reply.send(db.record_visits(&visits))),
         R::UpdateTitle { url, title, reply } => drop(reply.send(db.update_title(&url, &title))),
+        R::Suggest { text, limit, reply } => drop(reply.send(db.suggest(&text, limit))),
+        R::DeleteUrl { url, reply } => drop(reply.send(db.delete_url(&url))),
         R::Query {
             text,
             before,
@@ -117,6 +133,18 @@ impl HistoryHandle {
         })
     }
 
+    /// Records several visits in one transaction (the core's batched flush, design D6) and returns
+    /// their ids in order. Each visit is recorded as by [`HistoryHandle::record_visit`]; if one
+    /// fails, none is recorded.
+    pub fn record_visits(&self, visits: &[NewVisit]) -> Result<Vec<VisitId>> {
+        self.client.call(|reply| {
+            Request::History(HistoryRequest::RecordVisits {
+                visits: visits.to_vec(),
+                reply,
+            })
+        })
+    }
+
     /// Sets the title of `url`. Returns `false` when the URL is not in history.
     pub fn update_title(&self, url: &str, title: &str) -> Result<bool> {
         self.client.call(|reply| {
@@ -158,6 +186,32 @@ impl HistoryHandle {
             Request::History(HistoryRequest::Search {
                 text: text.to_owned(),
                 limit,
+                reply,
+            })
+        })
+    }
+
+    /// Starts looking up omnibox suggestion candidates for `text` and returns without waiting
+    /// (the browser thread polls the answer). Candidates are the URLs that `text` is a prefix of
+    /// (after the scheme and an optional `www.`; most typed and visited first), then the URLs
+    /// [`HistoryHandle::search`] finds, without duplicates and at most `limit` in all, each with
+    /// its latest visits for ranking. Blank `text` finds nothing.
+    pub fn suggest(&self, text: &str, limit: u32) -> Pending<Vec<SuggestCandidate>> {
+        self.client.send(|reply| {
+            Request::History(HistoryRequest::Suggest {
+                text: text.to_owned(),
+                limit,
+                reply,
+            })
+        })
+    }
+
+    /// Deletes every visit to exactly `url` (omnibox suggestion removal) and the URL entry with
+    /// its search-index row. An unknown URL deletes nothing.
+    pub fn delete_url(&self, url: &str) -> Result<DeleteSummary> {
+        self.client.call(|reply| {
+            Request::History(HistoryRequest::DeleteUrl {
+                url: url.to_owned(),
                 reply,
             })
         })

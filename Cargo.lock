@@ -771,6 +771,8 @@ dependencies = [
  "serde_json",
  "tempfile",
  "url",
+ "vb-engine",
+ "vb-engine-sim",
  "vb-i18n",
  "vb-omnibox",
  "vb-protocol",
@@ -781,10 +783,17 @@ dependencies = [
 [[package]]
 name = "vb-engine"
 version = "0.1.0"
+dependencies = [
+ "url",
+ "vb-protocol",
+]
 
 [[package]]
 name = "vb-engine-sim"
 version = "0.1.0"
+dependencies = [
+ "vb-engine",
+]
 
 [[package]]
 name = "vb-engine-webkitgtk"

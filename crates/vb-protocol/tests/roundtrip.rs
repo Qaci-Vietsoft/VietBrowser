@@ -262,6 +262,39 @@ fn sample_events() -> Vec<Event> {
             active_tab_id: t(),
             fullscreen: false,
             seq: 41,
+            dialogs: vec![],
+            interstitials: vec![],
+            external_prompts: vec![],
+        }),
+        Event::WindowSnapshot(WindowSnapshot {
+            window_id: w(),
+            tabs: vec![tab_info()],
+            active_tab_id: t(),
+            fullscreen: true,
+            seq: 42,
+            dialogs: vec![DialogShow {
+                dialog_id: DialogId(2),
+                tab_id: t(),
+                kind: DialogKind::Alert,
+                origin: "https://a.example".into(),
+                message: "Xin chào".into(),
+                default_text: None,
+            }],
+            interstitials: vec![InterstitialShow {
+                interstitial_id: InterstitialId(4),
+                tab_id: t(),
+                kind: InterstitialKind::HttpsFirst,
+                host: "http-only.example".into(),
+                error: None,
+                can_proceed: true,
+            }],
+            external_prompts: vec![ExternalSchemePrompt {
+                prompt_id: PromptId(5),
+                tab_id: t(),
+                origin: "https://a.example".into(),
+                scheme: "mailto".into(),
+                app_name: None,
+            }],
         }),
         Event::WindowClosing(Empty {}),
         Event::TabCreated(TabCreatedEvent {
@@ -340,12 +373,18 @@ fn sample_events() -> Vec<Event> {
             error: Some(CertErrorKind::Expired),
             can_proceed: true,
         }),
+        Event::InterstitialDismissed(InterstitialDismissed {
+            interstitial_id: InterstitialId(4),
+        }),
         Event::ExternalSchemePrompt(ExternalSchemePrompt {
             prompt_id: PromptId(5),
             tab_id: t(),
             origin: "https://a.example".into(),
             scheme: "mailto".into(),
             app_name: None,
+        }),
+        Event::ExternalSchemeDismissed(ExternalSchemeDismissed {
+            prompt_id: PromptId(5),
         }),
         Event::HistoryChanged(Empty {}),
         Event::SettingsChanged(SettingsChanged {
@@ -409,4 +448,27 @@ fn page_supplied_text_is_carried_verbatim_as_data() {
     let info = tab_info();
     let v = serde_json::to_value(&info).unwrap();
     assert_eq!(v["title"], "Tin tức <b>mới</b>");
+}
+
+#[test]
+fn snapshot_without_pending_ui_omits_the_optional_lists() {
+    let snap = WindowSnapshot {
+        window_id: w(),
+        tabs: vec![],
+        active_tab_id: t(),
+        fullscreen: false,
+        seq: 3,
+        dialogs: vec![],
+        interstitials: vec![],
+        external_prompts: vec![],
+    };
+    assert_eq!(
+        serde_json::to_value(&snap).unwrap(),
+        json!({ "windowId": 1, "tabs": [], "activeTabId": 7, "fullscreen": false, "seq": 3 })
+    );
+    let back: WindowSnapshot = serde_json::from_value(
+        json!({ "windowId": 1, "tabs": [], "activeTabId": 7, "fullscreen": false, "seq": 3 }),
+    )
+    .unwrap();
+    assert_eq!(back, snap);
 }

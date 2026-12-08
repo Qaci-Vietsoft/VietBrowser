@@ -10,4 +10,12 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# The shared engine conformance suite (`vb_engine::conformance`): case functions parameterized by
+# an adapter harness. Enabled by the crates that run it (vb-engine-sim at L2, each real adapter at
+# L3), as a dev-dependency feature; never part of a shipped build.
+conformance = []
+
 [dependencies]
+url.workspace = true
+vb-protocol.workspace = true

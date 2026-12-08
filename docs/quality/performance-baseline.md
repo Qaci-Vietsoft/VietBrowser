@@ -50,3 +50,37 @@ before deletion and 0 after.
 The test asserts only a sanity bound (median under 1 s). The history-search budget for
 `browsing-history/search-history#search-performance` is set from the Windows reference-machine
 baseline (task 7.6); this Linux run is the informational reference until then.
+
+## Linux: omnibox suggestions, 100,000 entries (task 3.10)
+
+- **Command:** `cargo test -p vb-core --release -- --ignored --nocapture bench_`
+  (`crates/vb-core/tests/suggest_bench.rs`; also run by `cargo xtask perf`).
+- **Date:** 2026-12-08, commit 0fff555.
+- **Host:** as above (Ubuntu 22.04.5 LTS, Linux 6.8, AMD Ryzen 9 5900X, 62 GiB RAM, SATA SSD,
+  temporary profile directory). Simulated engine (it takes no part in suggestions).
+- **What is timed:** from the `omnibox.query` command entering the core to its
+  `omnibox.suggestions` event: the history store's candidate lookup on the IO actor (URL-prefix
+  matches, then diacritic-insensitive title/URL matches, 24 candidates with their latest visits)
+  plus frecency ranking and inline completion on the browser thread.
+- **Data:** 100,000 URLs on 15 Vietnamese and international sites, one visit each (every 20th
+  typed), 5 to 10 Vietnamese words per title, plus 30 typed visits to two home pages. Inserted
+  through `record_visits` in 20 transactions of 5,000 in 3,651 ms. Every prefix of each input was
+  queried 20 times.
+
+| Typed text | Median | p95 | Max |
+|---|---|---|---|
+| `v` | 89.95 ms | 97.07 ms | 98.84 ms |
+| `vn` | 43.07 ms | 44.73 ms | 47.56 ms |
+| `vne` … `vnexpress` (7 prefixes) | 11.88–25.53 ms | 12.02–30.75 ms | 12.10–36.49 ms |
+| `h` | 62.15 ms | 70.31 ms | 78.96 ms |
+| `hu` … `huong dan` (7 prefixes) | 9.61–27.21 ms | 11.31–33.76 ms | 11.33–35.27 ms |
+| `g` | 44.91 ms | 58.88 ms | 62.33 ms |
+| `gi` … `giá vàng` (6 prefixes) | 7.99–39.89 ms | 8.19–54.45 ms | 8.28–54.69 ms |
+| `z`, then no match (`zz`, `zzq`, `zzqx`) | 11.88 ms, then 0.11–0.12 ms | 12.38 ms, then ≤ 0.16 ms | 12.55 ms, then ≤ 0.21 ms |
+| All 28 keystrokes (560 queries) | 13.31 ms | 62.82 ms | 98.84 ms |
+
+Single-letter inputs are the slowest (most URL-prefix and word-prefix matches to rank in SQLite);
+from the second letter on, the median is between 8 and 45 ms. The test asserts only
+a sanity bound (every median under 1 s). The budget for
+`omnibox/history-suggestions#suggestion-latency` is set from the Windows reference-machine
+baseline (task 7.6); this Linux run is the informational reference until then.

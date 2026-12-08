@@ -42,6 +42,16 @@ impl Client {
         answer.recv().map_err(|_| StorageError::Closed)?
     }
 
+    /// Sends the request built by `make` without waiting; the answer is read from the returned
+    /// [`Pending`]. If the actor is gone, the request (and its reply channel) is dropped, so the
+    /// answer reads as [`StorageError::Closed`].
+    pub(crate) fn send<T>(&self, make: impl FnOnce(Reply<T>) -> Request) -> Pending<T> {
+        let (reply, answer) = mpsc::channel();
+        // A failed send drops the request with its reply sender; `answer` then reports Closed.
+        let _ = self.tx.send(make(reply));
+        Pending { answer }
+    }
+
     pub(crate) fn flush(&self) -> Result<()> {
         self.call(Request::Flush)
     }
@@ -61,6 +71,31 @@ impl Client {
             thread.join().map_err(|_| StorageError::Closed)?;
         }
         closed
+    }
+}
+
+/// The answer to a request sent without waiting (design D6: the IO actor replies on a one-shot
+/// channel). The browser thread polls it with [`Pending::try_take`] so that it never blocks on
+/// storage; tests may [`Pending::wait`].
+#[derive(Debug)]
+pub struct Pending<T> {
+    answer: Receiver<Result<T>>,
+}
+
+impl<T> Pending<T> {
+    /// The answer, if it has arrived; `None` while the request is still being served. Returns
+    /// the answer once: a later call reports [`StorageError::Closed`].
+    pub fn try_take(&mut self) -> Option<Result<T>> {
+        match self.answer.try_recv() {
+            Ok(r) => Some(r),
+            Err(mpsc::TryRecvError::Empty) => None,
+            Err(mpsc::TryRecvError::Disconnected) => Some(Err(StorageError::Closed)),
+        }
+    }
+
+    /// Blocks until the answer arrives.
+    pub fn wait(self) -> Result<T> {
+        self.answer.recv().map_err(|_| StorageError::Closed)?
     }
 }
 
