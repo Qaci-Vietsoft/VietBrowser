@@ -14,7 +14,7 @@ workspace = true
 # The real adapter on WebKitGTK. Off by default, so the workspace builds (and `cargo xtask check`
 # passes) on machines without the WebKitGTK development packages; the crate is then only its
 # engine-independent part (version rule, data layout, pre-flight, policies). L3-linux tests need it.
-real-engine = ["dep:webkit2gtk", "dep:gtk", "dep:glib", "dep:gio"]
+real-engine = ["dep:webkit2gtk", "dep:gtk", "dep:glib", "dep:gio", "dep:javascriptcore-rs"]
 # The end-to-end test build (never released, design D5): the startup check accepts the inspector
 # variable WebKitWebDriver needs for the chrome context. Enabled by `vb-app`'s `e2e` feature.
 e2e = []
@@ -33,10 +33,10 @@ gio = { workspace = true, optional = true }
 glib = { workspace = true, optional = true }
 gtk = { workspace = true, optional = true }
 webkit2gtk = { workspace = true, optional = true }
+# Values posted by internal pages on the per-view channel.
+javascriptcore-rs = { workspace = true, optional = true }
 
 [dev-dependencies]
-# Reads the values of evaluate_javascript in the L3 harness (the version webkit2gtk uses).
-javascriptcore-rs.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 vb-core.workspace = true

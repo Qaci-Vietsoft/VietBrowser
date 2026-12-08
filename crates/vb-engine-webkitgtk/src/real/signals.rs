@@ -262,8 +262,10 @@ pub(super) fn connect_view(me: &Shared, id: ViewId, web: &WebView) {
         true
     });
 
-    // navigator.permissions.query must agree with the denial (finding S7; not bound in
-    // webkit2gtk-rs).
+    // navigator.permissions.query is answered with the denial (finding S7; not bound in
+    // webkit2gtk-rs). WebKit 2.50 itself reports a "denied" answer to pages as "prompt" for most
+    // kinds (an anti-fingerprinting rule in the UI process), so pages see "prompt", never
+    // "granted" (checked at L3).
     web.connect_local("query-permission-state", false, |args| {
         let handled = args.get(1).is_some_and(super::ffi::deny_permission_query);
         Some(handled.to_value())

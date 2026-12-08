@@ -33,12 +33,14 @@ mod procs;
 mod signals;
 mod tls;
 
+use crate::channel::{VIEW_CHANNEL_HANDLER, VIEW_CHANNEL_RECEIVE, ViewMessage};
 use crate::config::{EngineConfig, SettingValue};
 use crate::layout::DataLayout;
 use crate::policy::{self, NavType};
-use crate::preflight::{RuntimeVersion, SandboxProbe, StartupError, check_version};
+use crate::preflight::{RuntimeVersion, StartupError};
 use glib::prelude::*;
 use gtk::prelude::*;
+use javascriptcore::ValueExt;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
@@ -55,24 +57,25 @@ use vb_security::forbidden::WEBKITGTK_MUST_BE_FALSE;
 use vb_security::url_policy::{Decision, Frame as PolicyFrame, Initiator, decide_url, redact};
 use webkit2gtk::{
     CookieManagerExt, PolicyDecision, PolicyDecisionExt, SettingsExt, TLSErrorsPolicy,
-    UserContentManager, WebContext, WebContextExt, WebView, WebViewExt, WebsiteDataManager,
-    WebsiteDataManagerExt, WebsiteDataManagerExtManual, WebsiteDataTypes,
+    UserContentManager, UserContentManagerExt, WebContext, WebContextExt, WebView, WebViewExt,
+    WebsiteDataManager, WebsiteDataManagerExt, WebsiteDataManagerExtManual, WebsiteDataTypes,
 };
 
-/// The chrome environment (zones Z1/Z2), owned by the shell: Tauri's `WebKitWebContext` with
-/// the internal scheme registered, and the user content managers of internal pages.
+/// The chrome environment (zones Z1/Z2), owned by the shell: Tauri's `WebKitWebContext`, with
+/// the internal scheme registered on it. Internal pages and overlay views are created in it,
+/// each with its own user content manager carrying the per-view channel ([`crate::channel`]).
+#[derive(Debug, Clone)]
 pub struct ChromeEnvironment {
     /// The chrome context (data in [`DataLayout::chrome_data`]).
     pub context: WebContext,
-    /// Makes the user content manager of a new internal-page view (the shell's channel).
-    pub user_content_manager: Box<dyn Fn() -> UserContentManager>,
 }
 
-impl std::fmt::Debug for ChromeEnvironment {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ChromeEnvironment")
-            .field("context", &self.context)
-            .finish_non_exhaustive()
+impl ChromeEnvironment {
+    /// The environment of the shell's chrome web view.
+    pub fn of_view(chrome: &WebView) -> Option<Self> {
+        chrome
+            .context()
+            .map(|context| ChromeEnvironment { context })
     }
 }
 
@@ -84,12 +87,14 @@ pub struct EngineOptions {
     pub content_languages: Vec<String>,
     /// Where downloads go (the XDG download directory by default). Downloads are never opened.
     pub downloads_dir: PathBuf,
-    /// The chrome environment; without it, chrome views cannot be created.
+    /// The chrome environment, when known before the first window. Otherwise the context of the
+    /// first chrome web view given to [`WebKitEngine::attach_window`] becomes it; chrome views
+    /// requested before then are created at that point.
     pub chrome: Option<ChromeEnvironment>,
     /// Security diagnostics.
     pub security_sink: Arc<dyn SecuritySink>,
-    /// Called on the GTK main thread whenever an event is queued: the shell schedules the
-    /// core's pump.
+    /// Called on the GTK main thread whenever an event or a channel message is queued: the shell
+    /// schedules the core's pump (also settable later with [`WebKitEngine::set_waker`]).
     pub wakeup: Option<Rc<dyn Fn()>>,
     /// Reads the installed WebKitGTK version (replaceable so tests can stub an old runtime).
     pub runtime_version: fn() -> RuntimeVersion,
@@ -306,6 +311,19 @@ pub(crate) struct Inner {
     wake: bool,
     /// Bounds given for hosts not attached yet.
     early_bounds: HashMap<HostId, Rect>,
+    /// Messages posted on the per-view channel, not yet taken.
+    view_messages: Vec<ViewMessage>,
+    /// Chrome views requested before any chrome context existed.
+    pending: HashMap<ViewId, PendingView>,
+}
+
+/// A chrome-environment view the core created before the chrome context existed: what the core
+/// asked of it so far, applied when it is created.
+#[derive(Debug, Clone)]
+struct PendingView {
+    host: HostId,
+    url: Option<Url>,
+    visible: bool,
 }
 
 /// Runs `f` on the engine state, then (with the state released) the GTK operations it queued
@@ -350,13 +368,11 @@ impl WebKitEngine {
             }
             return Err(StartupError::ForbiddenEnvironment { names: forbidden });
         }
-        // 2. Version, before any API newer than the version getters is used.
-        check_version((opts.runtime_version)())?;
-        // 3. The sandbox must be able to start (WebKit aborts the process otherwise, S4).
-        SandboxProbe::of_system().check()?;
-        // 4. Configuration and data directories.
+        // 2. The version (before any API newer than the version getters is used), the sandbox
+        //    (WebKit aborts the process if it cannot start, S4), the configuration and the data
+        //    directories.
+        crate::preflight::preflight(&opts.layout, (opts.runtime_version)())?;
         let config = EngineConfig::compiled_in()?;
-        opts.layout.ensure()?;
 
         let content_settings = make_settings(&config.content_settings, &*opts.security_sink)?;
         let chrome_settings = make_settings(&config.chrome_settings, &*opts.security_sink)?;
@@ -398,6 +414,8 @@ impl WebKitEngine {
                 ops: Vec::new(),
                 wake: false,
                 early_bounds: HashMap::new(),
+                view_messages: Vec::new(),
+                pending: HashMap::new(),
             })
         });
         signals::connect_context(&inner);
@@ -484,6 +502,82 @@ impl WebKitEngine {
         }
     }
 
+    /// Attaches the native window `host` (`ShellEngine::attach_window`): hosts its views in
+    /// `overlay` as [`Self::attach_host`] does, and makes the context of the shell's `chrome`
+    /// web view the chrome environment if none was given. Chrome views the core asked for before
+    /// then are created now. Returns the overlay views created for the window (none yet: the
+    /// overlay zone comes with task 5.8).
+    pub fn attach_window(
+        &mut self,
+        host: HostId,
+        overlay: &gtk::Overlay,
+        chrome: &WebView,
+    ) -> Result<Vec<ViewId>, EngineError> {
+        {
+            let mut inner = self.inner.borrow_mut();
+            if inner.chrome.is_none() {
+                inner.chrome = Some(ChromeEnvironment::of_view(chrome).ok_or(
+                    EngineError::CreateFailed("the chrome web view has no context".into()),
+                )?);
+            }
+        }
+        self.attach_host(host, overlay);
+        self.with(|inner| inner.realize_pending());
+        Ok(Vec::new())
+    }
+
+    /// The native window `host` is about to be destroyed (`ShellEngine::detach_window`); its
+    /// views are already closed.
+    pub fn detach_window(&mut self, host: HostId) {
+        self.detach_host(host);
+    }
+
+    /// Sets the callback run after events or channel messages are queued
+    /// (`ShellEngine::set_waker`).
+    pub fn set_waker(&mut self, waker: Rc<dyn Fn()>) {
+        self.inner.borrow_mut().wakeup = Some(waker);
+    }
+
+    /// Messages posted on the per-view channel since the last call, in order.
+    pub fn take_view_messages(&mut self) -> Vec<ViewMessage> {
+        std::mem::take(&mut self.inner.borrow_mut().view_messages)
+    }
+
+    /// Hands one message (JSON text) to the internal page or overlay `view` through its channel.
+    /// Content views never receive anything this way.
+    pub fn post_to_view(&mut self, view: ViewId, json: &str) {
+        let web = {
+            let inner = self.inner.borrow();
+            inner
+                .views
+                .get(&view)
+                .filter(|v| v.env == EnvKind::Chrome)
+                .map(|v| v.web.clone())
+        };
+        if let Some(web) = web {
+            deliver(&web, json);
+        }
+    }
+
+    /// Hands one event envelope (JSON text) of window `host` to each of its internal pages and
+    /// overlays.
+    pub fn deliver_event(&mut self, host: HostId, json: &str) {
+        let webs: Vec<WebView> = {
+            let inner = self.inner.borrow();
+            let mut v: Vec<(ViewId, WebView)> = inner
+                .views
+                .iter()
+                .filter(|(_, v)| v.env == EnvKind::Chrome && v.host == Some(host))
+                .map(|(id, v)| (*id, v.web.clone()))
+                .collect();
+            v.sort_by_key(|(id, _)| *id);
+            v.into_iter().map(|(_, w)| w).collect()
+        };
+        for web in webs {
+            deliver(&web, json);
+        }
+    }
+
     /// The WebKit view behind `view` (for the shell's accessibility and diagnostics, and tests).
     pub fn web_view(&self, view: ViewId) -> Option<WebView> {
         self.inner.borrow().views.get(&view).map(|v| v.web.clone())
@@ -505,6 +599,20 @@ impl WebKitEngine {
     fn with<R>(&mut self, f: impl FnOnce(&mut Inner) -> R) -> R {
         update(&self.inner, f)
     }
+}
+
+/// Calls the page's channel receiver in `web` with `m` = `json` (main world).
+fn deliver(web: &WebView, json: &str) {
+    let args = glib::VariantDict::new(None);
+    args.insert_value("m", &json.to_variant());
+    web.call_async_javascript_function(
+        VIEW_CHANNEL_RECEIVE,
+        Some(&args.end()),
+        None,
+        None,
+        None::<&gio::Cancellable>,
+        |_| {},
+    );
 }
 
 /// The content rectangle of a host overlay.
@@ -684,7 +792,8 @@ impl Inner {
     // -----------------------------------------------------------------------------------------
     // Views
 
-    fn new_web_view(&mut self, env: EnvKind) -> Result<WebView, EngineError> {
+    /// A new web view for view `id` in `env`.
+    fn new_web_view(&mut self, env: EnvKind, id: ViewId) -> Result<WebView, EngineError> {
         match env {
             EnvKind::Content => {
                 if self.content.failed {
@@ -701,20 +810,73 @@ impl Inner {
                 let Some(chrome) = &self.chrome else {
                     return Err(EngineError::Unsupported("no chrome environment"));
                 };
+                // Internal pages and overlays get the per-view channel, and nothing else.
+                let ucm = UserContentManager::new();
+                let me = self.me.clone();
+                ucm.connect_script_message_received(Some(VIEW_CHANNEL_HANDLER), move |_, r| {
+                    let text = r
+                        .js_value()
+                        .filter(|v| v.is_string())
+                        .map(|v| v.to_str().to_string());
+                    if let Some(text) = text {
+                        update_weak(&me, |i| {
+                            if i.views.contains_key(&id) {
+                                i.view_messages.push(ViewMessage { view: id, text });
+                                i.wake = true;
+                            }
+                        });
+                    }
+                });
+                if !ucm.register_script_message_handler(VIEW_CHANNEL_HANDLER) {
+                    return Err(EngineError::CreateFailed(
+                        "cannot register the per-view channel".into(),
+                    ));
+                }
                 Ok(WebView::builder()
                     .web_context(&chrome.context)
-                    .user_content_manager(&(chrome.user_content_manager)())
+                    .user_content_manager(&ucm)
                     .settings(&self.chrome_settings)
                     .build())
             }
         }
     }
 
+    /// Registers a view with a new id (popups).
     fn register_view(&mut self, web: WebView, env: EnvKind) -> ViewId {
         let id = ViewId(self.next());
+        self.register_view_as(id, web, env);
+        id
+    }
+
+    fn register_view_as(&mut self, id: ViewId, web: WebView, env: EnvKind) {
         signals::connect_view(&self.me, id, &web);
         self.views.insert(id, ViewState::new(web, env));
-        id
+    }
+
+    /// Creates the chrome views requested before the chrome context existed, and applies what
+    /// the core asked of them meanwhile.
+    fn realize_pending(&mut self) {
+        if self.chrome.is_none() {
+            return;
+        }
+        let mut pending: Vec<(ViewId, PendingView)> = self.pending.drain().collect();
+        pending.sort_by_key(|(id, _)| *id);
+        for (id, p) in pending {
+            let web = match self.new_web_view(EnvKind::Chrome, id) {
+                Ok(w) => w,
+                Err(_) => continue,
+            };
+            self.register_view_as(id, web, EnvKind::Chrome);
+            if self.place(id, p.host).is_err() {
+                continue;
+            }
+            if p.visible {
+                self.show(id, true);
+            }
+            if let Some(url) = p.url {
+                let _ = self.navigate(id, &url);
+            }
+        }
     }
 
     /// Assigns view `id` to window `host`; it is added to the window's container now if the host
@@ -788,6 +950,7 @@ impl Inner {
             .filter_map(|r| self.permissions.remove(&r).map(|(_, p)| p))
             .collect();
         self.externals.retain(|_, (vid, _)| *vid != id);
+        self.view_messages.retain(|m| m.view != id);
         let stack = v
             .host
             .and_then(|h| self.hosts.get(&h))
@@ -816,6 +979,22 @@ impl Inner {
         });
     }
 
+    /// Hides every view of window `host` (a pending view of it is about to become visible).
+    fn hide_all_of(&mut self, host: HostId) {
+        let shown: Vec<ViewId> = self
+            .views
+            .iter()
+            .filter(|(_, v)| v.host == Some(host) && v.visible)
+            .map(|(id, _)| *id)
+            .collect();
+        for id in shown {
+            self.show(id, false);
+        }
+        for p in self.pending.values_mut().filter(|p| p.host == host) {
+            p.visible = false;
+        }
+    }
+
     fn show(&mut self, id: ViewId, visible: bool) {
         let Some(v) = self.views.get_mut(&id) else {
             return;
@@ -825,9 +1004,6 @@ impl Inner {
         let Some(host) = v.host else {
             return;
         };
-        let Some(stack) = self.hosts.get(&host).map(|h| h.stack.clone()) else {
-            return;
-        };
         if visible {
             // One visible view per window.
             for (oid, o) in self.views.iter_mut() {
@@ -835,6 +1011,14 @@ impl Inner {
                     o.visible = false;
                 }
             }
+            for p in self.pending.values_mut().filter(|p| p.host == host) {
+                p.visible = false;
+            }
+        }
+        let Some(stack) = self.hosts.get(&host).map(|h| h.stack.clone()) else {
+            return;
+        };
+        if visible {
             self.op(move || {
                 stack.set_visible_child(&web);
                 stack.show();
@@ -855,6 +1039,36 @@ impl Inner {
 
     // -----------------------------------------------------------------------------------------
     // Navigation
+
+    /// A browser-initiated navigation ([`EngineHost::navigate`]).
+    fn navigate(&mut self, view: ViewId, url: &Url) -> Result<(), EngineError> {
+        let Some(v) = self.views.get_mut(&view) else {
+            return Err(EngineError::UnknownView(view));
+        };
+        let env = v.env;
+        let loadable = match decide_url(url, Initiator::User, PolicyFrame::TopLevel) {
+            Decision::Allow => Ok(()),
+            Decision::Internal(_) if env == EnvKind::Chrome => Ok(()),
+            Decision::External { .. } => {
+                self.report_external(view, url.as_str(), true);
+                return Ok(());
+            }
+            Decision::Internal(_) => Err("internal_in_content"),
+            Decision::Block(r) => Err(r.as_str()),
+        };
+        if let Err(reason) = loadable {
+            self.log_blocked(env, url.as_str(), reason);
+            return Err(EngineError::Unsupported("URL not loadable in this view"));
+        }
+        let Some(v) = self.views.get_mut(&view) else {
+            return Err(EngineError::UnknownView(view));
+        };
+        v.browser_nav = Some(BrowserNav::Load(url.clone()));
+        let web = v.web.clone();
+        let uri = url.to_string();
+        self.op(move || web.load_uri(&uri));
+        Ok(())
+    }
 
     fn new_main(
         &mut self,
@@ -1360,19 +1574,41 @@ impl EngineHost for WebKitEngine {
                 }
                 return Ok(id);
             }
-            let web = inner.new_web_view(req.env)?;
-            let id = inner.register_view(web, req.env);
+            if req.env == EnvKind::Chrome && inner.chrome.is_none() {
+                // The chrome context arrives with the first window (attach_window).
+                let id = ViewId(inner.next());
+                inner.pending.insert(
+                    id,
+                    PendingView {
+                        host: req.host,
+                        url: None,
+                        visible: false,
+                    },
+                );
+                return Ok(id);
+            }
+            let id = ViewId(inner.next());
+            let web = inner.new_web_view(req.env, id)?;
+            inner.register_view_as(id, web, req.env);
             inner.place(id, req.host)?;
             Ok(id)
         })
     }
 
     fn close_view(&mut self, view: ViewId) {
-        self.with(|inner| inner.drop_view(view));
+        self.with(|inner| {
+            inner.pending.remove(&view);
+            inner.drop_view(view);
+        });
     }
 
     fn request_close(&mut self, view: ViewId) {
         self.with(|inner| {
+            if inner.pending.contains_key(&view) {
+                // No page yet, so no before-unload handler.
+                inner.emit(EngineEvent::CloseApproved { view });
+                return;
+            }
             let Some(v) = inner.views.get_mut(&view) else {
                 return;
             };
@@ -1384,32 +1620,11 @@ impl EngineHost for WebKitEngine {
 
     fn navigate(&mut self, view: ViewId, url: &Url) -> Result<(), EngineError> {
         self.with(|inner| {
-            let Some(v) = inner.views.get_mut(&view) else {
-                return Err(EngineError::UnknownView(view));
-            };
-            let env = v.env;
-            let loadable = match decide_url(url, Initiator::User, PolicyFrame::TopLevel) {
-                Decision::Allow => Ok(()),
-                Decision::Internal(_) if env == EnvKind::Chrome => Ok(()),
-                Decision::External { .. } => {
-                    inner.report_external(view, url.as_str(), true);
-                    return Ok(());
-                }
-                Decision::Internal(_) => Err("internal_in_content"),
-                Decision::Block(r) => Err(r.as_str()),
-            };
-            if let Err(reason) = loadable {
-                inner.log_blocked(env, url.as_str(), reason);
-                return Err(EngineError::Unsupported("URL not loadable in this view"));
+            if let Some(p) = inner.pending.get_mut(&view) {
+                p.url = Some(url.clone());
+                return Ok(());
             }
-            let Some(v) = inner.views.get_mut(&view) else {
-                return Err(EngineError::UnknownView(view));
-            };
-            v.browser_nav = Some(BrowserNav::Load(url.clone()));
-            let web = v.web.clone();
-            let uri = url.to_string();
-            inner.op(move || web.load_uri(&uri));
-            Ok(())
+            inner.navigate(view, url)
         })
     }
 
@@ -1524,7 +1739,18 @@ impl EngineHost for WebKitEngine {
     }
 
     fn set_visible(&mut self, view: ViewId, visible: bool) {
-        self.with(|inner| inner.show(view, visible));
+        self.with(|inner| {
+            if let Some(host) = inner.pending.get(&view).map(|p| p.host) {
+                if visible {
+                    inner.hide_all_of(host);
+                }
+                if let Some(p) = inner.pending.get_mut(&view) {
+                    p.visible = visible;
+                }
+                return;
+            }
+            inner.show(view, visible);
+        });
     }
 
     fn focus_view(&mut self, view: ViewId) {

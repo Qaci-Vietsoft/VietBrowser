@@ -25,9 +25,9 @@ use vb_engine::{
     CertErrorKind, EngineEvent, EngineHost, EnvKind, Frame, HostId, KeyPress, NavOutcome,
     PermissionKind, Rect, Url, ViewId,
 };
-use vb_engine_webkitgtk::{ChromeEnvironment, DataLayout, EngineOptions, WebKitEngine};
+use vb_engine_webkitgtk::{DataLayout, EngineOptions, WebKitEngine};
 use vb_security::events::MemorySink;
-use webkit2gtk::{URISchemeRequestExt, UserContentManagerExt, WebContextExt, WebViewExt};
+use webkit2gtk::{URISchemeRequestExt, WebContextExt, WebViewExt};
 
 /// The window's host id.
 pub const HOST: HostId = HostId(1);
@@ -81,14 +81,16 @@ pub fn spin_until(timeout: Duration, mut f: impl FnMut() -> bool) -> bool {
     }
 }
 
-/// A window shaped like the shell's: a toplevel with a `gtk::Overlay` whose main child stands in
-/// for the chrome web view.
-pub fn shell_like_window() -> (gtk::Window, gtk::Overlay) {
+/// A window shaped like the shell's: a toplevel with a `gtk::Overlay` whose main child is the
+/// chrome web view (`chrome`), or a label standing in for it.
+pub fn shell_like_window(chrome: Option<&webkit2gtk::WebView>) -> (gtk::Window, gtk::Overlay) {
     let window = gtk::Window::new(gtk::WindowType::Toplevel);
     window.set_default_size(1024, 768);
     let overlay = gtk::Overlay::new();
-    let chrome = gtk::Label::new(Some("chrome"));
-    overlay.add(&chrome);
+    match chrome {
+        Some(c) => overlay.add(c),
+        None => overlay.add(&gtk::Label::new(Some("chrome"))),
+    }
     window.add(&overlay);
     window.move_(0, 0);
     window.show_all();
@@ -98,17 +100,16 @@ pub fn shell_like_window() -> (gtk::Window, gtk::Overlay) {
     (window, overlay)
 }
 
-/// A chrome environment for tests: its own context and data directories, the internal scheme
-/// registered (requests counted), and a script message handler on each chrome view's user
-/// content manager (messages counted).
+/// A chrome environment built like the shell's: its own context and data directory, the
+/// internal scheme registered on it (requests counted), and the chrome web view.
 #[derive(Clone)]
 pub struct TestChrome {
     /// The chrome context.
     pub context: webkit2gtk::WebContext,
+    /// The chrome web view (the overlay's main child).
+    pub view: webkit2gtk::WebView,
     /// Internal-scheme requests seen.
     pub scheme_requests: Rc<RefCell<Vec<String>>>,
-    /// Script messages received on `vbInternal`.
-    pub messages: Rc<RefCell<Vec<String>>>,
 }
 
 impl std::fmt::Debug for TestChrome {
@@ -122,7 +123,7 @@ pub const INTERNAL_PAGE: &str = "<!doctype html><html><head><meta charset=\"utf-
 
 impl TestChrome {
     /// Builds the chrome environment in the layout's chrome directories.
-    pub fn new(layout: &DataLayout) -> (TestChrome, ChromeEnvironment) {
+    pub fn new(layout: &DataLayout) -> TestChrome {
         let data = webkit2gtk::WebsiteDataManager::builder()
             .base_data_directory(layout.chrome_data.to_string_lossy().as_ref())
             .base_cache_directory(layout.chrome_cache.to_string_lossy().as_ref())
@@ -145,33 +146,12 @@ impl TestChrome {
             sec.register_uri_scheme_as_secure("vietbrowser");
             sec.register_uri_scheme_as_cors_enabled("vietbrowser");
         }
-        let messages = Rc::new(RefCell::new(Vec::new()));
-        let got = messages.clone();
-        let ucm = move || {
-            let m = webkit2gtk::UserContentManager::new();
-            let got = got.clone();
-            m.connect_script_message_received(Some("vbInternal"), move |_, v| {
-                got.borrow_mut().push(
-                    v.js_value()
-                        .map(|j| j.to_str().to_string())
-                        .unwrap_or_default(),
-                );
-            });
-            m.register_script_message_handler("vbInternal");
-            m
-        };
-        let env = ChromeEnvironment {
-            context: context.clone(),
-            user_content_manager: Box::new(ucm),
-        };
-        (
-            TestChrome {
-                context,
-                scheme_requests,
-                messages,
-            },
-            env,
-        )
+        let view = webkit2gtk::WebView::builder().web_context(&context).build();
+        TestChrome {
+            context,
+            view,
+            scheme_requests,
+        }
     }
 }
 
@@ -219,16 +199,19 @@ impl GtkHarness {
         let sink = MemorySink::new();
         let mut opts = EngineOptions::new(layout.clone(), Arc::new(sink.clone()));
         opts.downloads_dir = child::scratch().join("downloads");
-        let mut test_chrome = None;
-        if chrome {
-            let (tc, env) = TestChrome::new(&layout);
-            opts.chrome = Some(env);
-            test_chrome = Some(tc);
-        }
         f(&mut opts);
         let mut engine = WebKitEngine::new(opts).expect("the adapter starts");
-        let (window, overlay) = shell_like_window();
-        engine.attach_host(HOST, &overlay);
+        // As the shell: the chrome environment arrives with the window.
+        let test_chrome = chrome.then(|| TestChrome::new(&layout));
+        let (window, overlay) = shell_like_window(test_chrome.as_ref().map(|c| &c.view));
+        match &test_chrome {
+            Some(c) => {
+                engine
+                    .attach_window(HOST, &overlay, &c.view)
+                    .expect("attach the window");
+            }
+            None => engine.attach_host(HOST, &overlay),
+        }
         engine.set_bounds(HOST, BOUNDS);
         spin(Duration::from_millis(100));
         GtkHarness {
@@ -330,6 +313,11 @@ impl GtkHarness {
     ) -> Result<Option<String>, String> {
         let web = self.engine.web_view(view).ok_or("unknown view")?;
         eval_in(&web, script, None, timeout)
+    }
+
+    /// A value the page of `view` recorded (`window.vbState[key]`).
+    pub fn page_state_of(&mut self, view: ViewId, key: &str) -> Option<String> {
+        Harness::page_state(self, view, key)
     }
 
     /// Clicks the middle of `view` with a native button event.

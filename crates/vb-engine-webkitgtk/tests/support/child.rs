@@ -247,10 +247,33 @@ fn set_mode(path: &Path, mode: u32) {
     let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode));
 }
 
+/// Copies the child's `VB-L3:` lines to this process's standard error (opened as a file, so
+/// libtest's output capture does not hold them back) and, when `VB_L3_REPORT` names a file,
+/// appends them there.
 fn copy_reports(output: &str) {
-    let mut err = std::io::stderr();
-    for line in output.lines().filter(|l| l.starts_with("VB-L3:")) {
-        let _ = writeln!(err, "{line}");
+    let lines: Vec<&str> = output
+        .lines()
+        .filter_map(|l| l.find("VB-L3:").map(|i| &l[i..]))
+        .collect();
+    if lines.is_empty() {
+        return;
+    }
+    let mut targets: Vec<std::fs::File> = Vec::new();
+    if let Ok(f) = std::fs::OpenOptions::new().append(true).open("/dev/stderr") {
+        targets.push(f);
+    }
+    if let Some(path) = std::env::var_os("VB_L3_REPORT")
+        && let Ok(f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+    {
+        targets.push(f);
+    }
+    for t in &mut targets {
+        for line in &lines {
+            let _ = writeln!(t, "{line}");
+        }
     }
 }
 

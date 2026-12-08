@@ -183,6 +183,29 @@ pub fn check_version(installed: RuntimeVersion) -> Result<(), StartupError> {
     }
 }
 
+/// The start-up checks that need neither GTK nor an engine context, in order: no engine
+/// variable is left in the environment (the shell scrubs them first), the runtime is recent
+/// enough (`installed`, normally [`crate::installed_version`]), the web process sandbox can
+/// start, the compiled-in engine configuration passes the forbidden-setting check, and the data
+/// directories of `layout` exist and are writable (created if missing, reused otherwise).
+///
+/// The shell runs this before GTK starts (`EngineProvider::preflight`); [`crate::WebKitEngine`]
+/// runs it again when it is created. A failure is the message the shell shows; nothing falls back
+/// to an unsandboxed engine or to another directory.
+pub fn preflight(
+    layout: &crate::layout::DataLayout,
+    installed: RuntimeVersion,
+) -> Result<(), StartupError> {
+    let forbidden = crate::environment::forbidden_present();
+    if !forbidden.is_empty() {
+        return Err(StartupError::ForbiddenEnvironment { names: forbidden });
+    }
+    check_version(installed)?;
+    SandboxProbe::of_system().check()?;
+    crate::config::EngineConfig::compiled_in()?;
+    layout.ensure()
+}
+
 /// What the system offers the web process sandbox.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SandboxProbe {
