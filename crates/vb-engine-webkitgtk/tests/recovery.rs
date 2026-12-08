@@ -143,7 +143,12 @@ fn reload_after_crash() {
         let reloaded = t.elapsed();
         // It navigated again to the last committed URL: a new request, a live page.
         assert_eq!(rig.servers.requests_to("/titled/Bai-viet").len(), loads + 1);
-        assert_eq!(rig.tab(tab).title, "Bai-viet");
+        // WebKit may report the document's title after the load completed.
+        assert!(
+            rig.pump_until(Duration::from_secs(5), |r| r.tab(tab).title == "Bai-viet"),
+            "the reloaded page's title: {:?}",
+            rig.tab(tab)
+        );
         let web = rig.web(tab).unwrap();
         assert_eq!(web.uri().as_deref(), Some(last.as_str()));
         assert_eq!(

@@ -25,19 +25,33 @@ gcc -shared -fPIC -O2 -o "$WORK/passwd-shim.so" "$HERE/passwd-shim.c" -ldl
 mkdir -p "$WORK/bin" "$WORK/run"
 chmod 700 "$WORK/run"
 DAEMON="$(command -v dbus-daemon)"
+# The daemon's standard output goes to standard error: services it activates (WebKit asks for the
+# accessibility bus, whose registry prints a line on start) inherit it, and the l3-linux level
+# reads test outcomes from the test binaries' standard output, line by line. dbus-run-session
+# reads the bus address from its own pipe, not from standard output.
 cat > "$WORK/bin/dbus-daemon" <<EOF
 #!/bin/sh
-LD_PRELOAD="$WORK/passwd-shim.so" exec "$DAEMON" "\$@"
+LD_PRELOAD="$WORK/passwd-shim.so" exec "$DAEMON" "\$@" 1>&2
 EOF
 chmod +x "$WORK/bin/dbus-daemon"
 export PATH="$WORK/bin:$PATH"
 export XDG_RUNTIME_DIR="$WORK/run"
 
+# The tests' `VB-L3:` measurement lines are collected here and printed after the run (under
+# xvfb-run they cannot go to standard error during it: it is merged into standard output).
+export VB_L3_REPORT="$WORK/l3-reports.log"
+
 cd "$ROOT"
+status=0
 if [ "${1:-}" = "--direct" ]; then
   shift
   xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- \
-    cargo test -p vb-engine-webkitgtk --features real-engine "$@"
+    cargo test -p vb-engine-webkitgtk --features real-engine "$@" || status=$?
 else
-  cargo xtask test --level l3-linux "$@"
+  cargo xtask test --level l3-linux "$@" || status=$?
 fi
+if [ -s "$VB_L3_REPORT" ]; then
+  echo "---- VB-L3 measurements ----" >&2
+  cat "$VB_L3_REPORT" >&2
+fi
+exit "$status"

@@ -92,6 +92,39 @@ fn load_progress_is_reported_between_zero_and_one() {
     );
 }
 
+/// The core starts every committed document without a title, so a document with the same title
+/// as the last one still reports it, after its commit.
+#[test]
+fn each_document_reports_its_title() {
+    child::run(
+        "each_document_reports_its_title",
+        ChildOpts::default(),
+        || {
+            let mut h = GtkHarness::new();
+            let view = h.content_view();
+            for url in [
+                h.servers.https_url("vb-a.test", "/titled/Giong-nhau"),
+                h.servers.https_url("vb-a.test", "/titled/Giong-nhau?lan=2"),
+            ] {
+                let mut events = h.load_ok(view, &url);
+                events.extend(h.pump_for(Duration::from_millis(500)));
+                let commit = events
+                    .iter()
+                    .position(|e| matches!(e, EngineEvent::NavigationCommitted { .. }))
+                    .expect("a commit");
+                let titles: Vec<&str> = events[commit..]
+                    .iter()
+                    .filter_map(|e| match e {
+                        EngineEvent::TitleChanged { title, .. } => Some(title.as_str()),
+                        _ => None,
+                    })
+                    .collect();
+                assert_eq!(titles.last(), Some(&"Giong-nhau"), "{url}: {events:?}");
+            }
+        },
+    );
+}
+
 #[test]
 fn favicon_is_reported() {
     child::run("favicon_is_reported", ChildOpts::default(), || {

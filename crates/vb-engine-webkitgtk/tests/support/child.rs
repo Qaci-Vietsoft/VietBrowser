@@ -12,9 +12,14 @@
 //! test CA. WebKit's own sandbox nests inside it unchanged. Tests never reach the network beyond
 //! localhost.
 //!
+//! Each child also gets its own D-Bus session (`dbus-run-session`), so that the services the
+//! engine has the bus start (the accessibility bus) belong to the child and write into its
+//! captured output, not into the test binary's.
+//!
 //! The parent passes only if the child exits successfully having run exactly one passing test.
-//! Lines the child prints starting with `VB-L3:` (measurements) are copied to the parent's
-//! standard error, uncaptured, so they appear in the run log.
+//! Lines the child prints starting with `VB-L3:` (measurements) are copied to the file named by
+//! `VB_L3_REPORT`, and to the parent's standard error unless that is the same file as its standard
+//! output (`xvfb-run` merges them, and test runners read outcomes from standard output).
 
 use super::certs;
 use std::io::{Read, Write};
@@ -149,6 +154,9 @@ fn spawn(name: &str, opts: &ChildOpts) -> ChildOutput {
         }
         argv.push("--".into());
     }
+    if let Some(dbus) = in_path("dbus-run-session") {
+        argv.extend([dbus.display().to_string(), "--".into()]);
+    }
     argv.push(exe.display().to_string());
     argv.extend([name, "--exact", "--test-threads=1", "--nocapture"].map(String::from));
 
@@ -259,7 +267,9 @@ pub fn copy_reports(output: &str) {
         return;
     }
     let mut targets: Vec<std::fs::File> = Vec::new();
-    if let Ok(f) = std::fs::OpenOptions::new().append(true).open("/dev/stderr") {
+    if !stderr_is_stdout()
+        && let Ok(f) = std::fs::OpenOptions::new().append(true).open("/dev/stderr")
+    {
         targets.push(f);
     }
     if let Some(path) = std::env::var_os("VB_L3_REPORT")
@@ -275,6 +285,26 @@ pub fn copy_reports(output: &str) {
             let _ = writeln!(t, "{line}");
         }
     }
+}
+
+/// Whether this process's standard error is the same file as its standard output.
+fn stderr_is_stdout() -> bool {
+    let id = |fd: libc::c_int| {
+        // SAFETY: libc FFI; fstat(2) on a standard descriptor into a zeroed, owned stat buffer.
+        let mut st: libc::stat = unsafe { std::mem::zeroed() };
+        // SAFETY: as above; `st` is valid for writes.
+        (unsafe { libc::fstat(fd, &mut st) } == 0).then_some((st.st_dev, st.st_ino))
+    };
+    matches!((id(1), id(2)), (Some(a), Some(b)) if a == b)
+}
+
+/// The first `name` in `PATH`.
+fn in_path(name: &str) -> Option<PathBuf> {
+    std::env::var_os("PATH").and_then(|p| {
+        std::env::split_paths(&p)
+            .map(|d| d.join(name))
+            .find(|f| f.is_file())
+    })
 }
 
 fn tail(text: &str, lines: usize) -> String {
