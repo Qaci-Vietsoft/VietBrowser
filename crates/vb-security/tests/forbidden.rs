@@ -168,6 +168,11 @@ fn config_scan_binary_fails_on_a_seeded_workspace() {
             "crates/vb-app/src/e2e.rs",
             "fn g(s: &Settings) { s.set_enable_developer_extras(true); }\n".to_owned(),
         ),
+        (
+            "crates/vb-app/tests/env.rs",
+            "const V: &str = \"WEBKIT_INSPECTOR_SERVER\";\n".to_owned(),
+        ),
+        ("crates/vb-app/build.rs", "fn main() {}\n".to_owned()),
     ] {
         let p = root.join(rel);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
@@ -184,6 +189,26 @@ fn config_scan_binary_fails_on_a_seeded_workspace() {
         !stderr.contains("e2e.rs"),
         "e2e-only code is skipped: {stderr}"
     );
+    assert!(
+        !stderr.contains("tests/env.rs"),
+        "integration tests are not shipped: {stderr}"
+    );
+
+    // A forbidden call in build.rs is found.
+    std::fs::write(
+        root.join("crates/vb-app/build.rs"),
+        "fn main() { println!(\"WEBKIT_INSPECTOR_SERVER\"); }\n",
+    )
+    .unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_config-scan"))
+        .arg(root)
+        .output()
+        .unwrap();
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("crates/vb-app/build.rs"),
+        "build.rs is scanned"
+    );
+    std::fs::write(root.join("crates/vb-app/build.rs"), "fn main() {}\n").unwrap();
 
     // Fixing the configuration makes the scan pass (the e2e-only file is still skipped).
     std::fs::write(

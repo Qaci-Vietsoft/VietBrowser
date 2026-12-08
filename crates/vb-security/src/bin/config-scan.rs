@@ -2,8 +2,10 @@
 //! `cargo xtask release-verify`.
 //!
 //! Usage: `config-scan [ROOT]` (default: the workspace root). Checks each adapter's
-//! `engine-config.toml` and searches adapter and application sources for forbidden calls. Files
-//! named `e2e.rs` and directories named `e2e` hold test-build-only code and are skipped; the `e2e`
+//! `engine-config.toml` and searches the shipped sources of the adapters and the application
+//! (`src/` and `build.rs`) for forbidden calls. Integration tests (`tests/`), benches and examples
+//! are never linked into release artifacts and are not scanned. Inside `src/`, files named
+//! `e2e.rs` and directories named `e2e` hold test-build-only code and are skipped; the `e2e`
 //! feature is excluded from release artifacts. Exit code 1 names every violation.
 
 use std::path::{Path, PathBuf};
@@ -69,7 +71,11 @@ fn main() -> ExitCode {
         "crates/vb-engine-webview2",
         "crates/vb-app",
     ] {
-        rust_files(&root.join(dir), &mut files);
+        let krate = root.join(dir);
+        rust_files(&krate.join("src"), &mut files);
+        if krate.join("build.rs").is_file() {
+            files.push(krate.join("build.rs"));
+        }
     }
     files.sort();
     for f in &files {

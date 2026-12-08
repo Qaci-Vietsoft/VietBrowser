@@ -430,6 +430,7 @@ fn config_scan(root: &Path) -> Outcome {
     {
         return Outcome::Skip("not configured yet (task 2.6)".into());
     }
+    let root_arg = root.to_string_lossy();
     run_in(
         root,
         &cargo(),
@@ -440,6 +441,8 @@ fn config_scan(root: &Path) -> Outcome {
             "vb-security",
             "--bin",
             "config-scan",
+            "--",
+            &root_arg,
         ],
     )
 }
