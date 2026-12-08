@@ -770,8 +770,12 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "tempfile",
+ "url",
+ "vb-i18n",
+ "vb-omnibox",
  "vb-protocol",
  "vb-security",
+ "vb-storage",
 ]
 
 [[package]]

@@ -22,7 +22,7 @@ pub use classification::{Classification, classify};
 pub use display::{display_host, registrable_domain};
 pub use search::{
     BING, BUILTIN_ENGINES, BuiltinEngine, COC_COC, GOOGLE, SEARCH_TERMS, SearchTemplate,
-    TemplateError,
+    TemplateError, USER_PLACEHOLDER,
 };
 
 /// Unicode NFC normalization, so that text typed with decomposed diacritics (for example a

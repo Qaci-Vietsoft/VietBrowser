@@ -17,6 +17,10 @@ use crate::nfc;
 /// The placeholder replaced by the encoded query (OpenSearch 1.1 syntax).
 pub const SEARCH_TERMS: &str = "{searchTerms}";
 
+/// The placeholder users type in the settings page; [`SearchTemplate::parse`] maps it to
+/// [`SEARCH_TERMS`].
+pub const USER_PLACEHOLDER: &str = "%s";
+
 /// Bytes escaped in the query: everything except the unreserved characters of RFC 3986.
 const QUERY_ESCAPES: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'-')
@@ -86,7 +90,10 @@ impl SearchTemplate {
     /// Validates a template such as `https://www.google.com/search?q={searchTerms}`. Surrounding
     /// whitespace is ignored.
     pub fn parse(template: &str) -> Result<SearchTemplate, TemplateError> {
-        let template = template.trim();
+        // `%s` (the form the settings page asks for) is an alias of the placeholder; it is never
+        // a valid percent-escape, so no real address contains it.
+        let normalized = template.trim().replace(USER_PLACEHOLDER, SEARCH_TERMS);
+        let template = normalized.as_str();
         if !template.contains(SEARCH_TERMS) {
             return Err(TemplateError::MissingPlaceholder);
         }

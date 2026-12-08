@@ -11,9 +11,13 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+serde_json.workspace = true
+url.workspace = true
+vb-i18n.workspace = true
+vb-omnibox.workspace = true
 vb-protocol.workspace = true
 vb-security.workspace = true
-serde_json.workspace = true
+vb-storage.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

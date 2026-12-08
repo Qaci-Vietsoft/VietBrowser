@@ -189,3 +189,19 @@ fn valid_templates() {
     assert_eq!(ids, ["google", "bing", "coccoc"]);
     assert_eq!(BuiltinEngine::by_id("duckduckgo"), None);
 }
+
+#[test]
+fn percent_s_is_an_alias_of_the_placeholder() {
+    let a = SearchTemplate::parse("https://search.example/?q=%s").unwrap();
+    let b = SearchTemplate::parse("https://search.example/?q={searchTerms}").unwrap();
+    assert_eq!(a, b);
+    assert_eq!(a.as_str(), "https://search.example/?q={searchTerms}");
+    assert_eq!(
+        a.url_for("phở bò").as_str(),
+        "https://search.example/?q=ph%E1%BB%9F%20b%C3%B2"
+    );
+    assert_eq!(
+        SearchTemplate::parse("http://search.example/?q=%s"),
+        Err(E::NotHttps)
+    );
+}
