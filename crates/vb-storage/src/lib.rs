@@ -1,5 +1,24 @@
 //! Local storage: IO actor, migrations, history and preferences (design D8).
+//!
+//! [`Storage::open`] starts the IO actor thread (design D6), which owns the SQLite connections
+//! of `history.sqlite` and `prefs.sqlite`. The core talks to it through the cloneable
+//! [`HistoryHandle`] and [`PrefsHandle`]. A database whose file is unusable is kept under a
+//! backup name and replaced by an empty one; [`OpenReport`] says so, so that the user can be
+//! notified.
 #![forbid(unsafe_code)]
+
+mod actor;
+mod error;
+mod history;
+mod migrate;
+mod open;
+mod prefs;
+
+pub use actor::{OpenReport, Storage, StoragePaths};
+pub use error::{Result, StorageError};
+pub use history::{DeleteSummary, HistoryHandle, Transition, UrlMatch};
+pub use open::{ResetInfo, ResetReason};
+pub use prefs::PrefsHandle;
 
 #[cfg(test)]
 mod tests {

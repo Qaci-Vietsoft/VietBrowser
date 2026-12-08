@@ -26,10 +26,12 @@
 
 mod catalog;
 pub mod check;
+mod fold;
 mod lang;
 mod os_language;
 
 pub use catalog::{Catalog, CatalogError, isolate};
 pub use fluent_bundle::{FluentArgs, FluentValue};
+pub use fold::{fold, nfc};
 pub use lang::Lang;
 pub use os_language::{initial_language, linux_preferred_languages};

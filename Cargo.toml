@@ -26,7 +26,9 @@ serde_path_to_error = "0.1.20"
 url = "2.5.9"
 tempfile = "3.27.0"
 toml = "1.2.3"
+unicode-normalization = "0.1.26"
 ts-rs = { version = "12.0.1", features = ["serde-json-impl", "no-serde-warnings"] }
+vb-i18n = { path = "crates/vb-i18n" }
 vb-protocol = { path = "crates/vb-protocol" }
 vb-security = { path = "crates/vb-security" }
 
