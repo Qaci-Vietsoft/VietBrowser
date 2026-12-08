@@ -17,22 +17,22 @@ Statuses per platform:
 | Suite | OS | Platform | Environment | Tests | Counted |
 |---|---|---|---|---|---|
 | perf | linux | Ubuntu 22.04.5 LTS | host | 1 | yes |
-| playwright | linux | Ubuntu 22.04.5 LTS | container | 1 | yes |
-| python | linux | Ubuntu 22.04.5 LTS | container | 18 | yes |
+| playwright | linux | Ubuntu 22.04.5 LTS | container | 88 | yes |
+| python | linux | Ubuntu 22.04.5 LTS | container | 19 | yes |
 | rust-l1 | linux | Ubuntu 22.04.5 LTS | host | 146 | no: recorded for other sources; not counted |
 | rust-l2 | linux | Ubuntu 22.04.5 LTS | host | 33 | no: recorded for other sources; not counted |
 | rust | linux | Ubuntu 22.04.5 LTS | container | 180 | yes |
-| vitest | linux | Ubuntu 22.04.5 LTS | container | 23 | yes |
+| vitest | linux | Ubuntu 22.04.5 LTS | container | 64 | yes |
 
 ## Summary
 
 | Platform | verified | simulated-only | deferred | missing | n/a |
 |---|---|---|---|---|---|
-| Linux | 44 | 6 | 0 | 118 | 10 |
+| Linux | 52 | 36 | 0 | 80 | 10 |
 | Windows | 0 | 0 | 178 | 0 | 0 |
 
 - Scenarios: 178 (71 platform-independent, 97 engine-dependent, 10 windows-only).
-- Without an automated test or a manual procedure: 128 (10 windows-only, checked by `--strict --include-windows`).
+- Without an automated test or a manual procedure: 88 (8 windows-only, checked by `--strict --include-windows`).
 - Windows acceptance (M1-W): **deferred**. No Windows validation has run, so nothing is reported as passed on Windows.
 
 ## accessibility
@@ -42,8 +42,8 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Tab strip by keyboard<br>`#tab-strip-by-keyboard` | engine-dependent | - | - | missing | deferred |
-| Focus to content and back<br>`#focus-to-content-and-back` | engine-dependent | - | - | missing | deferred |
+| Tab strip by keyboard<br>`#tab-strip-by-keyboard` | engine-dependent | L2 `ui/e2e/tabs.spec.ts::the tab strip is operable with the keyboard` (passed on linux) | - | simulated-only | deferred |
+| Focus to content and back<br>`#focus-to-content-and-back` | engine-dependent | L2 `ui/e2e/a11y.spec.ts::F6 cycles focus between the toolbar, the tab strip and the content` (passed on linux) | - | simulated-only | deferred |
 
 ### Assistive technology exposure
 
@@ -63,7 +63,7 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Missing label fails build<br>`#missing-label-fails-build` | platform-independent | - | - | missing | deferred |
+| Missing label fails build<br>`#missing-label-fails-build` | platform-independent | L2 `ui/e2e/a11y.spec.ts::the accessibility check fails on an unlabeled chrome button and names it` (passed on linux) | - | verified | deferred |
 
 ## browser-settings
 
@@ -99,20 +99,20 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Built-in search engines<br>`#built-in-search-engines` | platform-independent | L2 `crates/vb-core/tests/settings.rs::search_engine_setting_offers_google_bing_coc_coc_and_custom` (passed on linux) | - | verified | deferred |
+| Built-in search engines<br>`#built-in-search-engines` | platform-independent | L2 `crates/vb-core/tests/settings.rs::search_engine_setting_offers_google_bing_coc_coc_and_custom` (passed on linux)<br>L2 `ui/e2e/settings.spec.ts::the search engine setting offers Google, Bing, Cốc Cốc and a custom option` (passed on linux) | - | verified | deferred |
 
 ### Settings page
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Find setting by Vietnamese name<br>`#find-setting-by-vietnamese-name` | engine-dependent | - | - | missing | deferred |
-| Reset section<br>`#reset-section` | engine-dependent | - | - | missing | deferred |
+| Find setting by Vietnamese name<br>`#find-setting-by-vietnamese-name` | engine-dependent | L2 `ui/e2e/settings.spec.ts::searching "tìm kiếm" shows the search engine setting` (passed on linux) | - | simulated-only | deferred |
+| Reset section<br>`#reset-section` | engine-dependent | L2 `ui/e2e/settings.spec.ts::resetting the search section restores its defaults` (passed on linux) | - | simulated-only | deferred |
 
 ### Security-sensitive settings require confirmation
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Disable SmartScreen<br>`#disable-smartscreen` | windows-only | - | - | n/a | deferred |
+| Disable SmartScreen<br>`#disable-smartscreen` | windows-only | L2 `ui/e2e/settings.spec.ts::turning SmartScreen off needs confirmation before it is saved` (passed on linux) | - | n/a | deferred |
 
 ## browser-shell
 
@@ -137,21 +137,21 @@ Statuses per platform:
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
 | Content cannot cover chrome<br>`#content-cannot-cover-chrome` | engine-dependent | - | - | missing | deferred |
-| Overlay UI above content<br>`#overlay-ui-above-content` | engine-dependent | - | - | missing | deferred |
-| Window resize<br>`#window-resize` | engine-dependent | - | - | missing | deferred |
+| Overlay UI above content<br>`#overlay-ui-above-content` | engine-dependent | L2 `ui/e2e/layout.spec.ts::suggestions and the menu are drawn above the content area` (passed on linux) | - | simulated-only | deferred |
+| Window resize<br>`#window-resize` | engine-dependent | L2 `ui/e2e/layout.spec.ts::content insets follow the chrome on resize` (passed on linux) | - | simulated-only | deferred |
 
 ### Fullscreen exit affordance
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Page enters fullscreen<br>`#page-enters-fullscreen` | engine-dependent | - | - | missing | deferred |
+| Page enters fullscreen<br>`#page-enters-fullscreen` | engine-dependent | L2 `ui/e2e/overlays.spec.ts::entering fullscreen shows the origin and the exit key for at least three seconds` (passed on linux) | - | simulated-only | deferred |
 | Exit with Escape<br>`#exit-with-escape` | engine-dependent | - | - | missing | deferred |
 
 ### Keyboard shortcuts
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Focus omnibox<br>`#focus-omnibox` | engine-dependent | - | - | missing | deferred |
+| Focus omnibox<br>`#focus-omnibox` | engine-dependent | L2 `ui/e2e/a11y.spec.ts::Ctrl+L in the content focuses the omnibox with its text selected` (passed on linux) | - | simulated-only | deferred |
 | Shortcut while page captures keys<br>`#shortcut-while-page-captures-keys` | engine-dependent | - | - | missing | deferred |
 
 ### Graceful shutdown
@@ -197,7 +197,7 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Grouped listing<br>`#grouped-listing` | engine-dependent | - | - | missing | deferred |
+| Grouped listing<br>`#grouped-listing` | engine-dependent | L2 `ui/e2e/history-newtab.spec.ts::visits are grouped under Today and Yesterday in the UI language` (passed on linux) | - | simulated-only | deferred |
 
 ### Search history
 
@@ -239,8 +239,8 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| View certificate<br>`#view-certificate` | engine-dependent | - | - | missing | deferred |
-| Details unavailable<br>`#details-unavailable` | engine-dependent | - | - | missing | deferred |
+| View certificate<br>`#view-certificate` | engine-dependent | L2 `ui/e2e/overlays.spec.ts::the security popover shows the certificate of a valid HTTPS page` (passed on linux) | - | simulated-only | deferred |
+| Details unavailable<br>`#details-unavailable` | engine-dependent | L2 `ui/e2e/overlays.spec.ts::without certificate details the popover says so and shows no certificate data` (passed on linux) | - | simulated-only | deferred |
 
 ### Certificate error interstitial
 
@@ -249,7 +249,7 @@ Statuses per platform:
 | Expired certificate<br>`#expired-certificate` | engine-dependent | - | - | missing | deferred |
 | Proceed anyway<br>`#proceed-anyway` | engine-dependent | - | - | missing | deferred |
 | Subresource certificate error<br>`#subresource-certificate-error` | engine-dependent | - | - | missing | deferred |
-| HSTS host<br>`#hsts-host` | engine-dependent | - | - | missing | deferred |
+| HSTS host<br>`#hsts-host` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::the interstitial for an HSTS host offers no way to proceed` (passed on linux) | - | simulated-only | deferred |
 
 ### HTTPS-first upgrade
 
@@ -328,7 +328,7 @@ Statuses per platform:
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
 | Catalog completeness<br>`#catalog-completeness` | platform-independent | L1 `crates/vb-i18n/src/check.rs::missing_message_and_attribute_are_reported_with_location` (passed on linux)<br>L1 `crates/vb-i18n/tests/i18n_check.rs::real_catalogs_pass` (passed on linux)<br>L1 `crates/vb-i18n/tests/i18n_check.rs::seeded_missing_attribute_fails` (passed on linux)<br>L1 `crates/vb-i18n/tests/i18n_check.rs::seeded_missing_key_fails` (passed on linux)<br>L1 `crates/vb-i18n/tests/i18n_check.rs::unmodified_copy_passes_with_root_argument` (passed on linux)<br>L1 `ui/tests/lint-rules.test.ts::accepts text that comes from the catalogs` (passed on linux)<br>L1 `ui/tests/lint-rules.test.ts::rejects raw strings written to user-visible DOM properties and attributes` (passed on linux)<br>L1 `ui/tests/lint-rules.test.ts::rejects raw text, attributes and markup expressions in Svelte components` (passed on linux) | - | verified | deferred |
-| Error page language<br>`#error-page-language` | engine-dependent | - | - | missing | deferred |
+| Error page language<br>`#error-page-language` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::an unknown host shows a Vietnamese error page with retry` (passed on linux) | - | simulated-only | deferred |
 
 ### Initial language selection
 
@@ -348,7 +348,7 @@ Statuses per platform:
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
 | Telex in omnibox<br>`#telex-in-omnibox` | engine-dependent | - | - | missing | deferred |
-| Composition not submitted early<br>`#composition-not-submitted-early` | engine-dependent | - | - | missing | deferred |
+| Composition not submitted early<br>`#composition-not-submitted-early` | engine-dependent | L2 `ui/e2e/omnibox.spec.ts::the Enter that confirms an IME composition does not submit` (passed on linux) | - | simulated-only | deferred |
 
 ### Unicode normalization
 
@@ -360,7 +360,7 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Vietnamese date<br>`#vietnamese-date` | engine-dependent | L1 `ui/src/lib/i18n/format.test.ts::formats dates the Vietnamese way when the UI language is Vietnamese` (passed on linux)<br>L1 `ui/src/lib/i18n/format.test.ts::shows Today, Yesterday, then a Vietnamese date` (passed on linux) | - | simulated-only | deferred |
+| Vietnamese date<br>`#vietnamese-date` | engine-dependent | L1 `ui/src/lib/i18n/format.test.ts::formats dates the Vietnamese way when the UI language is Vietnamese` (passed on linux)<br>L1 `ui/src/lib/i18n/format.test.ts::shows Today, Yesterday, then a Vietnamese date` (passed on linux)<br>L2 `ui/e2e/history-newtab.spec.ts::older visits are headed with a Vietnamese date` (passed on linux) | - | simulated-only | deferred |
 
 ## navigation
 
@@ -393,15 +393,15 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Unknown host<br>`#unknown-host` | engine-dependent | - | - | missing | deferred |
-| Offline<br>`#offline` | engine-dependent | - | - | missing | deferred |
-| Error page cannot be spoofed as success<br>`#error-page-cannot-be-spoofed-as-success` | engine-dependent | - | - | missing | deferred |
+| Unknown host<br>`#unknown-host` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::an unknown host shows a Vietnamese error page with retry` (passed on linux) | - | simulated-only | deferred |
+| Offline<br>`#offline` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::offline shows the offline page and retry works once back online` (passed on linux) | - | simulated-only | deferred |
+| Error page cannot be spoofed as success<br>`#error-page-cannot-be-spoofed-as-success` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::an error page shows the attempted URL and never a secure state` (passed on linux) | - | simulated-only | deferred |
 
 ### External protocol handling
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| mailto link clicked<br>`#mailto-link-clicked` | engine-dependent | - | - | missing | deferred |
+| mailto link clicked<br>`#mailto-link-clicked` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::a mailto link asks before opening the default mail application` (passed on linux) | - | simulated-only | deferred |
 | Scheme launch without gesture<br>`#scheme-launch-without-gesture` | engine-dependent | - | - | missing | deferred |
 | Dangerous scheme<br>`#dangerous-scheme` | platform-independent | L1 `crates/vb-security/tests/url_policy.rs::navigation_policy_table` (passed on linux) | - | verified | deferred |
 
@@ -415,8 +415,8 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Alert in background tab<br>`#alert-in-background-tab` | engine-dependent | - | - | missing | deferred |
-| Dialog shows origin<br>`#dialog-shows-origin` | engine-dependent | - | - | missing | deferred |
+| Alert in background tab<br>`#alert-in-background-tab` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::an alert in a background tab waits for that tab and blocks nothing else` (passed on linux) | - | simulated-only | deferred |
+| Dialog shows origin<br>`#dialog-shows-origin` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::a confirm dialog names the page origin and answers the page` (passed on linux) | - | simulated-only | deferred |
 
 ## omnibox
 
@@ -453,24 +453,24 @@ Statuses per platform:
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
 | Diacritic-insensitive match<br>`#diacritic-insensitive-match` | platform-independent | - | - | missing | deferred |
-| Inline autocomplete<br>`#inline-autocomplete` | platform-independent | - | - | missing | deferred |
-| Backspace cancels autocomplete<br>`#backspace-cancels-autocomplete` | platform-independent | - | - | missing | deferred |
-| Suggestions stay local<br>`#suggestions-stay-local` | engine-dependent | - | - | missing | deferred |
+| Inline autocomplete<br>`#inline-autocomplete` | platform-independent | L2 `ui/e2e/omnibox.spec.ts::typing a frequent site inline-completes it with the completion selected` (passed on linux) | - | verified | deferred |
+| Backspace cancels autocomplete<br>`#backspace-cancels-autocomplete` | platform-independent | L2 `ui/e2e/omnibox.spec.ts::Backspace removes the inline completion for good` (passed on linux) | - | verified | deferred |
+| Suggestions stay local<br>`#suggestions-stay-local` | engine-dependent | L2 `ui/e2e/omnibox.spec.ts::typing in the omnibox makes no network request with the typed text` (passed on linux) | - | simulated-only | deferred |
 | Suggestion latency<br>`#suggestion-latency` | platform-independent | - | - | missing | deferred |
 
 ### Omnibox display
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Display emphasis<br>`#display-emphasis` | engine-dependent | - | - | missing | deferred |
-| Pending navigation does not spoof<br>`#pending-navigation-does-not-spoof` | engine-dependent | - | - | missing | deferred |
+| Display emphasis<br>`#display-emphasis` | engine-dependent | L2 `ui/e2e/omnibox.spec.ts::the registrable domain is emphasized when the omnibox is not focused` (passed on linux) | - | simulated-only | deferred |
+| Pending navigation does not spoof<br>`#pending-navigation-does-not-spoof` | engine-dependent | L2 `ui/e2e/omnibox.spec.ts::a pending navigation does not change the omnibox` (passed on linux) | - | simulated-only | deferred |
 
 ### Keyboard interaction
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Escape restores<br>`#escape-restores` | engine-dependent | - | - | missing | deferred |
-| Remove suggestion<br>`#remove-suggestion` | engine-dependent | - | - | missing | deferred |
+| Escape restores<br>`#escape-restores` | engine-dependent | L2 `ui/e2e/omnibox.spec.ts::Escape restores the committed URL, a second Escape returns focus to the page` (passed on linux) | - | simulated-only | deferred |
+| Remove suggestion<br>`#remove-suggestion` | engine-dependent | L2 `ui/e2e/omnibox.spec.ts::Shift+Delete removes the highlighted history suggestion` (passed on linux) | - | simulated-only | deferred |
 
 ## safe-browsing
 
@@ -499,14 +499,14 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Disclosure shown<br>`#disclosure-shown` | windows-only | - | - | n/a | deferred |
+| Disclosure shown<br>`#disclosure-shown` | windows-only | L2 `ui/e2e/settings.spec.ts::with SmartScreen the security section shows the disclosure and the privacy statement link` (passed on linux) | - | n/a | deferred |
 
 ### Platforms without a reputation service
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Protection unavailable notice<br>`#protection-unavailable-notice` | engine-dependent | - | - | missing | deferred |
-| No check is implied<br>`#no-check-is-implied` | engine-dependent | - | - | missing | deferred |
+| Protection unavailable notice<br>`#protection-unavailable-notice` | engine-dependent | L2 `ui/e2e/settings.spec.ts::without a reputation service the security section says protection is unavailable` (passed on linux) | - | simulated-only | deferred |
+| No check is implied<br>`#no-check-is-implied` | engine-dependent | L2 `ui/e2e/overlays.spec.ts::without a reputation service the security popover claims no phishing check (${lang})` (passed on linux) | - | simulated-only | deferred |
 
 ## site-permissions
 
@@ -523,8 +523,8 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Indicator after denial<br>`#indicator-after-denial` | platform-independent | - | - | missing | deferred |
-| Indicator cleared on navigation<br>`#indicator-cleared-on-navigation` | platform-independent | - | - | missing | deferred |
+| Indicator after denial<br>`#indicator-after-denial` | platform-independent | L2 `ui/e2e/overlays.spec.ts::a denied location request shows the blocked indicator for that tab` (passed on linux) | - | verified | deferred |
+| Indicator cleared on navigation<br>`#indicator-cleared-on-navigation` | platform-independent | L2 `ui/e2e/overlays.spec.ts::the blocked indicator is removed when the tab navigates to another site` (passed on linux) | - | verified | deferred |
 
 ### Permissions never granted by web content
 
@@ -545,8 +545,8 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| New tab command<br>`#new-tab-command` | platform-independent | - | - | missing | deferred |
-| New tab creation fails<br>`#new-tab-creation-fails` | platform-independent | - | - | missing | deferred |
+| New tab command<br>`#new-tab-command` | platform-independent | L2 `ui/e2e/tabs.spec.ts::the new tab command opens a tab after the active one and focuses the omnibox` (passed on linux) | - | verified | deferred |
+| New tab creation fails<br>`#new-tab-creation-fails` | platform-independent | L2 `ui/e2e/tabs.spec.ts::a failed tab creation leaves no tab and shows a notice` (passed on linux) | - | verified | deferred |
 
 ### Tab identity and state
 
@@ -559,13 +559,13 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Switch tab preserves omnibox edits<br>`#switch-tab-preserves-omnibox-edits` | platform-independent | - | - | missing | deferred |
+| Switch tab preserves omnibox edits<br>`#switch-tab-preserves-omnibox-edits` | platform-independent | L2 `ui/e2e/tabs.spec.ts::switching tabs keeps unsubmitted omnibox text` (passed on linux) | - | verified | deferred |
 
 ### Reorder tabs
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Drag reorder<br>`#drag-reorder` | engine-dependent | - | - | missing | deferred |
+| Drag reorder<br>`#drag-reorder` | engine-dependent | L2 `ui/e2e/tabs.spec.ts::dragging a tab before the first one reorders the strip` (passed on linux) | - | simulated-only | deferred |
 
 ### Close tab
 
@@ -573,7 +573,7 @@ Statuses per platform:
 |---|---|---|---|---|---|
 | Close active middle tab<br>`#close-active-middle-tab` | platform-independent | - | - | missing | deferred |
 | Close rightmost active tab<br>`#close-rightmost-active-tab` | platform-independent | - | - | missing | deferred |
-| Page blocks unload<br>`#page-blocks-unload` | engine-dependent | - | - | missing | deferred |
+| Page blocks unload<br>`#page-blocks-unload` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::closing a tab whose page blocks unload asks first` (passed on linux) | - | simulated-only | deferred |
 
 ### New window requests from pages
 
@@ -619,7 +619,7 @@ Statuses per platform:
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
 | Chrome navigation to remote URL is blocked<br>`#chrome-navigation-to-remote-url-is-blocked` | engine-dependent | - | - | missing | deferred |
-| Web page text cannot inject into chrome<br>`#web-page-text-cannot-inject-into-chrome` | engine-dependent | - | - | missing | deferred |
+| Web page text cannot inject into chrome<br>`#web-page-text-cannot-inject-into-chrome` | engine-dependent | L2 `ui/e2e/layout.spec.ts::a page title with markup is shown as text` (passed on linux) | - | simulated-only | deferred |
 
 ### Separate engine environments
 

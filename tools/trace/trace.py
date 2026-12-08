@@ -413,9 +413,22 @@ def _rust_package(root: Path, file: str) -> str:
     return ""
 
 
+TEMPLATE_PART = re.compile(r"\$\{[^}]*\}")
+
+
+def _title_matches(title: str, name: str) -> bool:
+    """A test title, where a template-literal part (`${lang}`) matches any text."""
+    if "${" not in title:
+        return name == title
+    parts = TEMPLATE_PART.split(title)
+    return re.fullmatch(".+?".join(re.escape(p) for p in parts), name) is not None
+
+
 def _matches(root: Path, test: Test, result_id: str) -> bool:
     src, _, name = result_id.partition("::")
-    if test.lang in ("ts", "py"):
+    if test.lang == "ts":
+        return src == test.file and _title_matches(test.name, name)
+    if test.lang == "py":
         return src == test.file and name == test.name
     if name.rsplit("::", 1)[-1] != test.name:
         return False

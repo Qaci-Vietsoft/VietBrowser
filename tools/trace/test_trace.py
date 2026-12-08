@@ -317,6 +317,24 @@ class TraceTests(unittest.TestCase):
         self.assertTrue(tests["later"].skipped)
         self.assertEqual(self.repo.rows()["demo/thing-works#pure-logic"].linux, "verified")
 
+    def test_templated_test_titles_need_every_instance_to_pass(self):
+        self.repo.write(
+            "ui/src/a.test.ts",
+            "for (const l of ['vi', 'en']) {\n"
+            "  // covers: demo/thing-works#pure-logic\n"
+            "  test(`works (${l})`, () => {});\n}\n",
+        )
+        ok = {"ui/src/a.test.ts::works (vi)": "passed", "ui/src/a.test.ts::works (en)": "passed"}
+        self.repo.results("vitest", ok)
+        self.assertEqual(self.repo.rows()["demo/thing-works#pure-logic"].linux, "verified")
+        self.repo.results("vitest", {**ok, "ui/src/a.test.ts::works (en)": "failed"})
+        self.assertEqual(self.repo.rows()["demo/thing-works#pure-logic"].linux, "missing")
+        code, _, out = self.repo.run(strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("ui/src/a.test.ts::works (${l}) failed", out)
+        self.repo.results("vitest", {"ui/src/a.test.ts::other (vi)": "passed"})
+        self.assertEqual(self.repo.rows()["demo/thing-works#pure-logic"].linux, "missing")
+
     def test_report_is_deterministic(self):
         self.repo.results("rust", SIM_PASSED)
         _, first, _ = self.repo.run()
