@@ -1,5 +1,5 @@
 // Shared start-up of the internal pages (settings.html, history.html, newtab.html). Each page is
-// its own Vite entry point, served from the internal scheme in Group 5 (zone Z2, design D5).
+// its own Vite entry point, served from the internal scheme (zone Z2, design D5).
 //
 // Internal pages may not request `window.snapshot`; on an event `seq` gap the protocol client
 // asks the page model to re-read its own state (`load()`).

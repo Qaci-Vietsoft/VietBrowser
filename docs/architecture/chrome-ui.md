@@ -63,9 +63,24 @@ Every Playwright test fails on a CSP violation, an uncaught page error or a cons
   `seq` order, drops duplicates, and recovers from gaps: the chrome requests `window.snapshot`
   and replays newer buffered events; internal pages (not granted `window.snapshot`) re-read their
   own state. It drops `omnibox.suggestions` for superseded `queryId`s.
-- `src/lib/bootstrap.ts`: picks the transport. Only the `mock` build mode has one today; the
-  production build throws `NoTransportError` until Group 5 adds the Tauri IPC transport (chrome)
-  and the per-view engine channel (overlays and internal pages on Linux).
+- `src/lib/bootstrap.ts`: picks the transport. The production build connects the chrome through
+  Tauri IPC and internal pages and overlays through the per-view engine channel; the `mock` build
+  mode uses the mock protocol server.
+- `src/lib/protocol/tauri.ts`: `TauriTransport` (chrome). Commands go through the one Tauri
+  command `vb_dispatch`; the shell takes the caller from the delivering webview's label
+  (`chrome-<windowId>`), which is also where the transport takes the window id from. Events arrive
+  on the Tauri event `vb://event`, which the shell emits to that window's chrome webview; the
+  listener is registered for the chrome's own webview window as target, and before the first
+  command is sent. The page has no Tauri package: it uses the `window.__TAURI_INTERNALS__` calls
+  that Tauri injects into the chrome webview. The chrome capability
+  (`crates/vb-app/capabilities/chrome.json`) allows `vb_dispatch` and event listening, nothing
+  else.
+- `src/lib/protocol/engine-channel.ts`: `EngineChannelTransport` (internal pages and overlays,
+  Linux). These views belong to the engine adapter, not to Tauri. The page posts strings to the
+  `vbView` script message handler and receives strings through `window.__vbView.receive`: first a
+  hello and its answer (the view's window and tab), then command envelopes and their responses in
+  order, and the window's events. The contract with the adapter is documented in
+  `crates/vb-app/src/shell/engine.rs`.
 
 ## Mock mode
 
@@ -99,12 +114,12 @@ declarations (`src/lib/protocol/local.ts`) are gone:
 | `app.restart {}` | command, chrome only | The `recoveryStopped` notice offers a restart. | Queues `ShellRequest::Restart` for the shell. |
 | `certificate` on `TabInfo` | field | After a (re)start or a resynchronization, the security popover shows the certificate details from `window.snapshot`. | The committed page's certificate details; absent on error pages and interstitials. |
 
-Still UI-local, to be provided by the transport or the scheme handler in Group 5:
+Still UI-local, and now provided by the transport or the scheme handler (Linux shell):
 
-| Item | Kind | Why |
-|---|---|---|
-| `ViewContext { kind, windowId, tabId? }` (`src/lib/protocol/transport.ts`) | transport | A view must know its window (and an internal page its tab) to fill payloads; the core still checks them against the delivering view. |
-| `<html lang>` of internal pages | scheme handler | The history page may not read settings; it takes the UI language from the document and follows `settings.changed`. |
+| Item | Kind | Why | Provided by |
+|---|---|---|---|
+| `ViewContext { kind, windowId, tabId? }` (`src/lib/protocol/transport.ts`) | transport | A view must know its window (and an internal page its tab) to fill payloads; the core still checks them against the delivering view. | Chrome: the Tauri webview label. Internal pages and overlays: the answer to the channel hello, from the core's view registry. |
+| `<html lang>` of internal pages | scheme handler | The history page may not read settings; it takes the UI language from the document and follows `settings.changed`. | The `vietbrowser:` handler sets it from `general.language` (`crates/vb-app/src/shell/scheme.rs`). |
 
 Other gaps found while building the UI:
 
