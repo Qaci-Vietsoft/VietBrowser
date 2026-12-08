@@ -737,6 +737,7 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "url",
+ "vb-engine",
  "vb-i18n",
  "vb-omnibox",
  "vb-protocol",
@@ -753,6 +754,14 @@ dependencies = [
  "vb-core",
  "vb-protocol",
  "vb-security",
+]
+
+[[package]]
+name = "vb-engine"
+version = "0.1.0"
+dependencies = [
+ "url",
+ "vb-protocol",
 ]
 
 [[package]]
