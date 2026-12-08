@@ -41,6 +41,8 @@ runtime-update-required = { -brand-name } needs a newer version of its web engin
     .description = { $engine } { $required } or later is required, but { $installed } is installed. Update it, then start { -brand-name } again.
 runtime-missing = { -brand-name } cannot find its web engine
     .description = Install { $engine }, then start { -brand-name } again.
+startup-failed = { -brand-name } could not start
+    .description = Its profile data or its web engine could not be opened. Start { -brand-name } again; if this keeps happening, the diagnostics log has the details.
 
 ## Certificate error interstitial
 ## $host (String) - the host whose certificate is not valid.

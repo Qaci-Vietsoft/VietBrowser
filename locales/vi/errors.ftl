@@ -41,6 +41,8 @@ runtime-update-required = { -brand-name } cần phiên bản mới hơn của c�
     .description = Cần { $engine } { $required } trở lên nhưng máy đang cài { $installed }. Hãy cập nhật rồi khởi động lại { -brand-name }.
 runtime-missing = { -brand-name } không tìm thấy công cụ hiển thị web
     .description = Hãy cài đặt { $engine } rồi khởi động lại { -brand-name }.
+startup-failed = { -brand-name } không khởi động được
+    .description = Không mở được dữ liệu hồ sơ hoặc công cụ hiển thị web. Hãy khởi động lại { -brand-name }; nếu lỗi vẫn lặp lại, xem chi tiết trong nhật ký chẩn đoán.
 
 ## Trang cảnh báo lỗi chứng chỉ
 ## $host (String) - tên máy chủ có chứng chỉ không hợp lệ.

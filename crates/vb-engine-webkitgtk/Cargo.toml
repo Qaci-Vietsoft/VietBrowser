@@ -26,20 +26,20 @@ toml.workspace = true
 url.workspace = true
 vb-engine.workspace = true
 vb-security.workspace = true
-# The GTK stack, pinned to exactly the versions Tauri 2.13 / wry 0.58 resolve to
-# (spikes/linux-webkitgtk-host/Cargo.lock): the shell hands this crate GTK widgets taken from the
+# The GTK stack: the workspace pins the exact versions of the Linux feasibility prototype, the
+# same ones Tauri 2.13 / wry 0.58 use. The shell hands this crate GTK widgets taken from the
 # Tauri window, so both sides must use one set of GTK types.
-gio = { version = "=0.22.11", optional = true }
-glib = { version = "=0.22.11", optional = true }
-gtk = { version = "=0.19.0", optional = true }
-webkit2gtk = { version = "=3.1.0", features = ["v2_40"], optional = true }
+gio = { workspace = true, optional = true }
+glib = { workspace = true, optional = true }
+gtk = { workspace = true, optional = true }
+webkit2gtk = { workspace = true, optional = true }
 
 [dev-dependencies]
 # Reads the values of evaluate_javascript in the L3 harness (the version webkit2gtk uses).
-javascriptcore-rs = "=2.1.0"
+javascriptcore-rs.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
-vb-core = { path = "../vb-core" }
+vb-core.workspace = true
 vb-engine = { workspace = true, features = ["conformance"] }
 vb-i18n.workspace = true
 vb-protocol.workspace = true

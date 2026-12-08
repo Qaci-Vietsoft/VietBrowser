@@ -1,9 +1,13 @@
-// Chooses the transport for a view (design D7). The `mock` build mode (`npm run dev`, the
-// Playwright suite) uses the in-page mock protocol server; the dynamic import keeps the mock out
-// of the production bundle. The Tauri IPC transport (chrome) and the per-view engine channel
-// (overlays and internal pages on Linux) are added in Group 5.
+// Chooses the transport for a view (design D7).
+//
+// - Production build: the chrome uses Tauri IPC (`./protocol/tauri.ts`); internal pages and
+//   overlays use the per-view engine channel (`./protocol/engine-channel.ts`).
+// - `mock` build mode (`npm run dev`, the Playwright suite): the in-page mock protocol server. The
+//   dynamic import keeps the mock out of the production bundle.
 import type { Component } from 'svelte';
 import { setLanguage, type Lang } from './i18n';
+import { EngineChannelTransport } from './protocol/engine-channel';
+import { TauriTransport } from './protocol/tauri';
 import type { Transport, ViewKind } from './protocol/transport';
 
 export interface Connection {
@@ -12,20 +16,14 @@ export interface Connection {
   contentView?: Component<{ windowId: number }>;
 }
 
-export class NoTransportError extends Error {
-  constructor() {
-    super('no transport for this build: the Tauri transport is added in Group 5 (use the mock build mode)');
-    this.name = 'NoTransportError';
-  }
-}
-
 export async function connect(kind: ViewKind): Promise<Connection> {
   if (import.meta.env.MODE === 'mock') {
     const { connectMock } = await import('./mock');
     const c = connectMock(kind);
     return { transport: c.transport, contentView: c.contentView };
   }
-  throw new NoTransportError();
+  const transport = kind === 'chrome' ? await TauriTransport.connect() : await EngineChannelTransport.connect(kind);
+  return { transport };
 }
 
 /** The UI language from `<html lang>` (set by the internal-scheme handler, UI-local). */

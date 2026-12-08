@@ -78,6 +78,9 @@ pub const ENGINE_ENV_VARS: &[&str] = &[
     "WEBKIT_INJECTED_BUNDLE_PATH",
     "WEBKIT_EXEC_PATH",
     "WEBKIT_DEBUG",
+    // tauri-runtime-wry enables WebKit automation on the chrome context when it is `true`
+    // (feasibility finding S5); only the `e2e` test build keeps it, for WebDriver.
+    "TAURI_WEBVIEW_AUTOMATION",
     "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
     "WEBVIEW2_PIPE_FOR_SCRIPT_DEBUGGER",
     "WEBVIEW2_BROWSER_EXECUTABLE_FOLDER",

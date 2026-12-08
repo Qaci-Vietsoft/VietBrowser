@@ -251,4 +251,39 @@ mod tests {
         assert_eq!(t["tools/trace/test_trace.py::test_b"], "failed");
         assert_eq!(t["tools/trace/test_trace.py::test_c"], "skipped");
     }
+
+    #[test]
+    fn suite_report_never_turns_a_missing_outcome_into_a_pass() {
+        let report = serde_json::json!({"tests": {
+            "tests/e2e-linux/test_a.py::test_ok": "passed",
+            "tests/e2e-linux/test_a.py::test_not_run": "skipped",
+            "tests/e2e-linux/test_a.py::test_bad": "failed",
+            "tests/e2e-linux/test_a.py::test_odd": null,
+        }, "blocked": null});
+        let t = results::parse_suite_report(&report);
+        assert_eq!(t["tests/e2e-linux/test_a.py::test_ok"], "passed");
+        assert_eq!(t["tests/e2e-linux/test_a.py::test_not_run"], "skipped");
+        assert_eq!(t["tests/e2e-linux/test_a.py::test_bad"], "failed");
+        assert_eq!(t["tests/e2e-linux/test_a.py::test_odd"], "failed");
+        assert!(results::parse_suite_report(&serde_json::json!({})).is_empty());
+    }
+
+    #[test]
+    fn feature_declarations_are_read_from_the_features_table_only() {
+        let manifest = "[package]\nname = \"x\"\nshell = 1\n\n[features]\n# a comment\nshell = [\"dep:tauri\"]\ne2e = [\"shell\"]\n\n[dependencies]\nreal-engine = \"1\"\n";
+        assert!(steps::declares_feature(manifest, "shell"));
+        assert!(steps::declares_feature(manifest, "e2e"));
+        assert!(!steps::declares_feature(manifest, "real-engine"));
+        assert!(!steps::declares_feature("", "shell"));
+        let f = steps::NativeFeatures {
+            shell: true,
+            e2e: true,
+            real_engine: true,
+        };
+        assert_eq!(
+            f.deny_features(),
+            ["vb-app/shell", "vb-engine-webkitgtk/real-engine"]
+        );
+        assert!(steps::NativeFeatures::default().deny_features().is_empty());
+    }
 }
