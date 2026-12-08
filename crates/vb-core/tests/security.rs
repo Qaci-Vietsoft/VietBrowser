@@ -78,6 +78,49 @@ fn valid_https_page_is_secure_with_its_certificate() {
     assert_eq!(last.certificate, Some(certificate()));
 }
 
+#[test]
+fn snapshot_restores_the_certificate_details_of_the_committed_page() {
+    let mut fx = Fx::new();
+    fx.serve(
+        "https://example.com/",
+        SimPage::titled("Example").with_certificate(certificate()),
+    );
+    fx.serve("https://no-details.example/", SimPage::titled("No details"));
+    let tab = fx.go("https://example.com/");
+    // A chrome that missed `security.state` (restart, sequence gap) gets them from the snapshot.
+    let snap = fx.cmd("window.snapshot", json!({ "windowId": fx.w.0 }));
+    assert_eq!(
+        snap.result.unwrap()["tabs"][0]["certificate"],
+        json!({ "subject": "example.com", "issuer": "Example CA", "validFromMs": 1_700_000_000_000i64, "validToMs": 1_900_000_000_000i64, "sha256Fingerprint": "AB:CD" })
+    );
+    // `tab.updated` never carries them; only `security.state` does.
+    for e in fx.payloads() {
+        if let Event::TabUpdated(u) = e {
+            assert!(
+                serde_json::to_value(&u)
+                    .unwrap()
+                    .get("certificate")
+                    .is_none(),
+                "{u:?}"
+            );
+        }
+    }
+    // The engine provides no details: none in the snapshot, never placeholder data.
+    fx.go("https://no-details.example/");
+    assert_eq!(fx.tab(tab).security, SecurityState::Secure);
+    assert_eq!(fx.tab(tab).certificate, None);
+    // An error page shows no details of the previous page.
+    fx.go("https://example.com/");
+    assert_eq!(fx.tab(tab).certificate, Some(certificate()));
+    fx.serve(
+        "https://down.example/",
+        SimPage::failing(NetError::TimedOut),
+    );
+    fx.go("https://down.example/");
+    assert_eq!(fx.tab(tab).load, LoadState::Failed);
+    assert_eq!(fx.tab(tab).certificate, None);
+}
+
 // covers: connection-security/security-state-indicator#plain-http
 #[test]
 fn plain_http_page_is_not_secure() {

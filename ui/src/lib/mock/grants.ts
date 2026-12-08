@@ -1,6 +1,6 @@
 // Mirror of the grant matrix (docs/architecture/trust-boundaries.md, implemented in
 // crates/vb-security/src/grants.rs), used only by the mock protocol server so that UI tests fail
-// when a view sends a command its zone is not granted. `grants.test.ts` compares this table with
+// when a view sends a command its zone is not granted. `drift.test.ts` compares this table with
 // the documented one. Web content (Z3) has no channel at all and is not a caller here.
 import type { CommandType } from '../protocol/types';
 
@@ -30,6 +30,7 @@ export const GRANTS: Readonly<Record<string, readonly [Grant, Grant, Grant, Gran
   'omnibox.revert': ['yes', 'yes', 'no', 'no', 'yes'],
   'omnibox.removeSuggestion': ['yes', 'yes', 'no', 'no', 'yes'],
   'layout.setContentInsets': ['yes', 'no', 'no', 'no', 'no'],
+  'focus.content': ['yes', 'no', 'no', 'no', 'no'],
   'fullscreen.exit': ['yes', 'no', 'no', 'no', 'no'],
   'dialog.respond': ['yes', 'no', 'no', 'no', 'no'],
   'interstitial.respond': ['yes', 'no', 'no', 'no', 'no'],
@@ -41,17 +42,12 @@ export const GRANTS: Readonly<Record<string, readonly [Grant, Grant, Grant, Gran
   'settings.set': ['no', 'no', 'yes', 'no', 'no'],
   'settings.reset': ['no', 'no', 'yes', 'no', 'no'],
   'browsingData.clear': ['no', 'no', 'yes', 'yes', 'no'],
-};
-
-/** UI-LOCAL commands (src/lib/protocol/local.ts): proposed grants, chrome only. */
-export const LOCAL_GRANTS: Readonly<Record<string, readonly [Grant, Grant, Grant, Grant, Grant]>> = {
-  'focus.content': ['yes', 'no', 'no', 'no', 'no'],
   'app.restart': ['yes', 'no', 'no', 'no', 'no'],
 };
 
 /** The grant of `type` for `caller`; unknown types are refused. */
 export function grantOf(caller: Caller, type: CommandType | string): Grant {
-  const row = GRANTS[type] ?? LOCAL_GRANTS[type];
+  const row = GRANTS[type];
   if (!row) return 'no';
   return row[CALLERS.indexOf(caller)] ?? 'no';
 }

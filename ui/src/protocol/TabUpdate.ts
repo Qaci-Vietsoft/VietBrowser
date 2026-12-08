@@ -4,6 +4,7 @@ import type { LoadState } from "./LoadState";
 import type { SecurityState } from "./SecurityState";
 import type { TabId } from "./TabId";
 import type { TabKind } from "./TabKind";
+import type { UrlDisplay } from "./UrlDisplay";
 
 /**
  * Payload of `tab.updated`: only the fields that changed are present. Nullable fields use
@@ -18,6 +19,11 @@ tabId: TabId,
  * New committed URL.
  */
 url?: string, 
+/**
+ * How the omnibox shows the host of the new `url`, or `null` when it has none. Present
+ * exactly when `url` is: a display form belongs to one URL.
+ */
+display?: UrlDisplay | null, 
 /**
  * New title.
  */

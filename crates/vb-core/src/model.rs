@@ -8,7 +8,7 @@ use vb_engine::{CertificateInfo, EnvKind, HostId, NavId, ViewId};
 use vb_protocol::{
     BlockedPermission, ContentInsets, DialogId, InternalPage, InterstitialId, InterstitialKind,
     LoadState, NavErrorClass, PromptId, QueryId, SecurityState, TabId, TabInfo, TabKind, TabUpdate,
-    WindowId,
+    UrlDisplay, WindowId,
 };
 use vb_security::views::ViewKey;
 use vb_storage::Transition;
@@ -206,10 +206,12 @@ impl Tab {
 
     /// The chrome's view of the tab.
     pub fn info(&self) -> TabInfo {
+        let url = self.shown_url();
         TabInfo {
             tab_id: self.id,
             kind: self.kind(),
-            url: self.shown_url(),
+            display: url_display(&url),
+            url,
             title: self.title(),
             favicon_url: match &self.overlay {
                 None => self.committed.as_ref().and_then(|c| c.favicon.clone()),
@@ -220,6 +222,11 @@ impl Tab {
             can_back: self.can_back || (self.overlay.is_some() && self.committed.is_some()),
             can_forward: self.can_forward,
             security: self.security(),
+            // Shown only with the committed document, like its security state.
+            certificate: match &self.overlay {
+                None => self.committed.as_ref().and_then(|c| c.certificate.clone()),
+                Some(_) => None,
+            },
             blocked: self.blocked.clone(),
             popup_blocked: self.popup_blocked,
             omnibox_draft: self.draft.clone(),
@@ -228,7 +235,22 @@ impl Tab {
     }
 }
 
-/// The fields of `after` that differ from `before`.
+/// How the omnibox shows the host of `url`, from the host display policy of `vb-omnibox`
+/// (Unicode unless confusable, and the registrable domain to emphasize); `None` for URLs
+/// without a host (`about:blank`, `data:`, local files).
+pub(crate) fn url_display(url: &str) -> Option<UrlDisplay> {
+    let parsed = Url::parse(url).ok()?;
+    let host = parsed.host_str().filter(|h| !h.is_empty())?;
+    Some(UrlDisplay {
+        host: vb_omnibox::display_host(host),
+        registrable_domain: vb_omnibox::registrable_domain(host),
+    })
+}
+
+/// The fields of `after` that differ from `before`. `display` is sent with every change of
+/// `url` (`null` when the new URL has none), so that the UI never keeps the display form of
+/// another URL. Certificate details are not part of `tab.updated` (`security.state` carries
+/// them).
 pub(crate) fn diff(before: &TabInfo, after: &TabInfo) -> TabUpdate {
     fn changed<T: Clone + PartialEq>(a: &T, b: &T) -> Option<T> {
         (a != b).then(|| b.clone())
@@ -236,6 +258,8 @@ pub(crate) fn diff(before: &TabInfo, after: &TabInfo) -> TabUpdate {
     TabUpdate {
         tab_id: after.tab_id,
         url: changed(&before.url, &after.url),
+        display: (before.url != after.url || before.display != after.display)
+            .then(|| after.display.clone()),
         title: changed(&before.title, &after.title),
         favicon_url: changed(&before.favicon_url, &after.favicon_url),
         kind: changed(&before.kind, &after.kind),
@@ -376,6 +400,88 @@ mod tests {
         assert_eq!(d.load, Some(LoadState::Loading));
         assert_eq!(d.omnibox_draft, Some(Some("abc".into())));
         assert_eq!(d.url, None);
+        assert_eq!(d.display, None);
         assert!(diff(&t.info(), &t.info()).is_empty());
+    }
+
+    #[test]
+    fn display_comes_with_every_url_change() {
+        let mut t = Tab::new(
+            TabId(1),
+            WindowId(1),
+            EnvKind::Content,
+            InternalPage::NewTab,
+        );
+        let commit = |t: &mut Tab, u: &str| {
+            t.committed = Some(Committed {
+                url: Url::parse(u).unwrap(),
+                title: String::new(),
+                favicon: None,
+                security: SecurityState::Secure,
+                certificate: None,
+            });
+        };
+        let before = t.info();
+        assert_eq!(before.display, None);
+        commit(&mut t, "https://accounts.example.com.vn/login?x=1");
+        let display = UrlDisplay {
+            host: "accounts.example.com.vn".into(),
+            registrable_domain: Some("example.com.vn".into()),
+        };
+        assert_eq!(
+            diff(&before, &t.info()).display,
+            Some(Some(display.clone()))
+        );
+        // Same host, another path: the display form is sent again with the new URL.
+        let before = t.info();
+        commit(&mut t, "https://accounts.example.com.vn/other");
+        let d = diff(&before, &t.info());
+        assert!(d.url.is_some());
+        assert_eq!(d.display, Some(Some(display)));
+        // A URL without a host clears it.
+        let before = t.info();
+        commit(&mut t, "about:blank");
+        assert_eq!(diff(&before, &t.info()).display, Some(None));
+        // Other changes do not carry it.
+        let before = t.info();
+        t.loading = true;
+        assert_eq!(diff(&before, &t.info()).display, None);
+    }
+
+    #[test]
+    fn certificate_is_shown_only_with_the_committed_document() {
+        let mut t = Tab::new(
+            TabId(1),
+            WindowId(1),
+            EnvKind::Content,
+            InternalPage::NewTab,
+        );
+        let cert = CertificateInfo {
+            subject: "CN=example.com".into(),
+            issuer: "CN=Test CA".into(),
+            valid_from_ms: 0,
+            valid_to_ms: 1,
+            sha256_fingerprint: "AA:BB".into(),
+        };
+        t.committed = Some(Committed {
+            url: Url::parse("https://example.com/").unwrap(),
+            title: String::new(),
+            favicon: None,
+            security: SecurityState::Secure,
+            certificate: Some(cert.clone()),
+        });
+        let before = t.info();
+        assert_eq!(before.certificate, Some(cert));
+        t.overlay = Some(Overlay::Error {
+            url: "https://example.com/missing".into(),
+            class: NavErrorClass::TimedOut,
+        });
+        let after = t.info();
+        assert_eq!(after.certificate, None);
+        // `tab.updated` never carries certificate details.
+        let d = diff(&before, &after);
+        assert_eq!(d.security, Some(SecurityState::Neutral));
+        let json = serde_json::to_value(&d).unwrap();
+        assert!(json.get("certificate").is_none(), "{json}");
     }
 }

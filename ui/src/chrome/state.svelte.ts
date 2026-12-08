@@ -2,7 +2,7 @@
 // never derives truth on its own"). Commands go out through the protocol client; the state
 // changes when the core's events come back.
 import type {
-  CertificateInfo,
+  ChromeFocusRegion,
   DialogShow,
   Disposition,
   ExternalSchemePrompt,
@@ -11,16 +11,19 @@ import type {
   NavError,
   NoticeKind,
   OmniboxSuggestions,
+  TabInfo,
+  TabUpdate,
   WindowSnapshot,
 } from '../protocol';
 import { applyLanguage } from '../lib/bootstrap';
 import { ProtocolError, type ProtocolClient } from '../lib/protocol/client';
-import type { ChromeFocusRegion } from '../lib/protocol/local';
-import type { TabChange, TabState } from '../lib/protocol/types';
 
-export interface TabUi extends TabState {
+/**
+ * A tab as the chrome shows it: the core's `TabInfo` (with `display` and, from snapshots,
+ * `certificate`) plus what other events add.
+ */
+export interface TabUi extends TabInfo {
   progress: number;
-  certificate: CertificateInfo | undefined;
   /** The failed navigation shown as an error page. */
   error: NavError | undefined;
   interstitial: InterstitialShow | undefined;
@@ -38,11 +41,10 @@ export interface FocusRequest {
   n: number;
 }
 
-function toUi(tab: TabState, previous?: TabUi): TabUi {
+function toUi(tab: TabInfo, previous?: TabUi): TabUi {
   return {
     ...tab,
     progress: previous?.progress ?? (tab.load === 'loading' ? 0.1 : 1),
-    certificate: previous?.certificate,
     error: tab.load === 'failed' ? previous?.error : undefined,
     interstitial: previous?.interstitial,
     dialogs: previous?.dialogs ?? [],
@@ -93,19 +95,21 @@ export class ChromeState {
   // Events
 
   applySnapshot(s: WindowSnapshot): void {
-    this.tabs = s.tabs.map((t) => toUi(t as TabState, this.tab(t.tabId)));
+    this.tabs = s.tabs.map((t) => toUi(t, this.tab(t.tabId)));
     this.activeTabId = s.activeTabId;
     this.fullscreen = s.fullscreen;
   }
 
-  private update(change: TabChange): void {
+  private update(change: TabUpdate): void {
     const tab = this.tab(change.tabId);
     if (!tab) return;
     // `rest` still holds `tabId`, which is the tab's own id.
-    const { faviconUrl, omniboxDraft, openerTabId, ...rest } = change;
+    const { display, faviconUrl, omniboxDraft, openerTabId, ...rest } = change;
     Object.assign(tab, rest);
-    // The display form belongs to one URL: a new URL without one must not keep the old host's.
-    if (change.url !== undefined && change.display === undefined) delete tab.display;
+    // The display form belongs to one URL and comes with it; `null` when the URL has no host. A
+    // new URL without one must not keep the old host's.
+    if (display) tab.display = display;
+    else if (display === null || change.url !== undefined) delete tab.display;
     if (faviconUrl === null) delete tab.faviconUrl;
     else if (faviconUrl !== undefined) tab.faviconUrl = faviconUrl;
     if (omniboxDraft === null) delete tab.omniboxDraft;
@@ -131,9 +135,9 @@ export class ChromeState {
     c.on('window.closing', () => (this.closing = true));
     c.on('tab.created', ({ tab, index }) => {
       if (this.tab(tab.tabId)) return;
-      this.tabs.splice(Math.min(index, this.tabs.length), 0, toUi(tab as TabState));
+      this.tabs.splice(Math.min(index, this.tabs.length), 0, toUi(tab));
     });
-    c.on('tab.updated', (u) => this.update(u as TabChange));
+    c.on('tab.updated', (u) => this.update(u));
     c.on('tab.closed', ({ tabId }) => {
       this.tabs = this.tabs.filter((t) => t.tabId !== tabId);
     });
@@ -156,7 +160,8 @@ export class ChromeState {
       const tab = this.tab(tabId);
       if (!tab) return;
       tab.security = state;
-      tab.certificate = certificate;
+      if (certificate) tab.certificate = certificate;
+      else delete tab.certificate;
     });
     c.on('permission.blocked', ({ tabId, permission }) => {
       const tab = this.tab(tabId);

@@ -7,14 +7,17 @@
 //!   events, and at [`Browser::next_deadline`]). Events for views the core no longer knows
 //!   (closed tabs, lost environments) are dropped without touching any tab.
 //! - Everything for the UI is queued as [`Output`]: per-window events with a strictly increasing
-//!   `seq`, and requests to open or close native windows. The shell takes them with
-//!   [`Browser::take_outputs`].
+//!   `seq`, and requests to open or close native windows or to restart the application. The
+//!   shell takes them with [`Browser::take_outputs`].
+//! - Browser shortcuts pressed in a tab's web view arrive as engine events and run the same
+//!   commands as the chrome's shortcuts (`shortcuts`).
 //! - Time comes from the injected [`Clock`]; storage work goes to the IO actor. Suggestion lookups
 //!   are polled without blocking; visit batches and deletions are written synchronously.
 
 mod commands;
 mod events;
 mod omnibox;
+pub mod shortcuts;
 mod tabs;
 
 use crate::clock::Clock;
@@ -39,11 +42,14 @@ use vb_security::views::{ViewKey, ViewRegistry, ViewRole};
 use vb_storage::{HistoryHandle, StorageError, Transition};
 
 /// Something for the shell to do.
+// Nearly every output is an event; boxing it would allocate once per event to save space on
+// the rare shell request.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum Output {
     /// Deliver this event to the window's chrome and the views that show its tabs.
     Event(EventEnvelope),
-    /// Open or close a native window.
+    /// Open or close a native window, or restart the application.
     Shell(ShellRequest),
 }
 
@@ -55,6 +61,9 @@ pub enum ShellRequest {
     OpenWindow(WindowId),
     /// Destroy the native window (its last tab closed, or it was closed).
     CloseWindow(WindowId),
+    /// Restart the application (`app.restart`, offered after automatic recovery stopped): shut
+    /// down as on exit ([`Browser::shutdown`], then storage and the engine), and start again.
+    Restart,
 }
 
 /// Problems found at startup that the user is told about.

@@ -143,6 +143,9 @@ commands! {
     "omnibox.removeSuggestion" => OmniboxRemoveSuggestion(OmniboxRemoveSuggestion),
     /// The chrome's layout changed: the content area is the window minus these insets.
     "layout.setContentInsets" => LayoutSetContentInsets(ContentInsets),
+    /// Move keyboard focus into the active tab's web view (F6 from the tab strip, the second
+    /// Escape in the omnibox): a native view that the chrome document cannot focus itself.
+    "focus.content" => FocusContent(WindowRef),
     /// Leave web-content fullscreen.
     "fullscreen.exit" => FullscreenExit(WindowRef),
     /// Answer a browser-owned script dialog.
@@ -165,6 +168,9 @@ commands! {
     "settings.reset" => SettingsReset(SettingsReset),
     /// Clear browsing data for a time range.
     "browsingData.clear" => BrowsingDataClear(BrowsingDataClear),
+    /// Restart the browser, offered after automatic recovery stopped (notice
+    /// `recoveryStopped`). The core asks the shell for a graceful restart.
+    "app.restart" => AppRestart(Empty),
 }
 
 /// A command with its envelope: `{ "v": 1, "id": "c-1", "type": "...", "payload": {...} }`.
