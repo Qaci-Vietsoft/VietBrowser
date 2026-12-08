@@ -375,14 +375,16 @@ fn dir_contains(dir: &Path, needle: &[u8]) -> bool {
 // covers: trust-boundaries/forbidden-engine-configuration#engine-debugging-enabled-through-the-environment
 #[test]
 fn engine_debugging_enabled_through_the_environment() {
-    let free = || {
-        std::net::TcpListener::bind("127.0.0.1:0")
-            .unwrap()
-            .local_addr()
-            .unwrap()
-            .port()
-    };
-    let (p1, p2) = (free(), free());
+    // Two distinct free ports: both listeners are held while the ports are read.
+    let (l1, l2) = (
+        std::net::TcpListener::bind("127.0.0.1:0").unwrap(),
+        std::net::TcpListener::bind("127.0.0.1:0").unwrap(),
+    );
+    let (p1, p2) = (
+        l1.local_addr().unwrap().port(),
+        l2.local_addr().unwrap().port(),
+    );
+    drop((l1, l2));
     let opts = ChildOpts {
         env: vec![
             ("WEBKIT_INSPECTOR_SERVER".into(), format!("127.0.0.1:{p1}")),

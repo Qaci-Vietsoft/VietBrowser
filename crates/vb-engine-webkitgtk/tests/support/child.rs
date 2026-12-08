@@ -4,7 +4,8 @@
 //! directory, environment read once), so every test runs its body in a child process of the test
 //! binary: `<binary> <test name> --exact`, with the variable [`CHILD_VAR`] naming the test. The
 //! child gets fresh XDG directories (`HOME`, data, cache, config, state and a short runtime
-//! directory) under a new directory in `/tmp`, and no inherited `WEBKIT_*`/`JSC_*` variables.
+//! directory) under a new directory in `/tmp`, no inherited `WEBKIT_*`/`JSC_*` variables, and
+//! `WEBKIT_FORCE_SANDBOX=1` as the shell sets it.
 //!
 //! In hermetic mode (the default) the child runs inside an outer `bwrap` that changes nothing but
 //! name resolution and the trust store: `/etc/hosts` maps the test host names to 127.0.0.1, other
@@ -184,6 +185,8 @@ fn spawn(name: &str, opts: &ChildOpts) -> ChildOutput {
         .env("GDK_BACKEND", "x11")
         .env("NO_AT_BRIDGE", "1")
         .env("RUST_BACKTRACE", "1")
+        // As the shell sets it before GTK starts.
+        .env("WEBKIT_FORCE_SANDBOX", "1")
         .env_remove("GTK_MODULES")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
