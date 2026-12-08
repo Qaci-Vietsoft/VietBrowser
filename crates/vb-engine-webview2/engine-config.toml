@@ -1,0 +1,15 @@
+# Engine configuration applied by the WebView2 adapter (design D5, task 2.6). Deferred with the
+# Windows adapter (task 6.4); scanned now so the forbidden list is enforced from the start.
+
+[environment]
+# Extra Chromium switches passed to the content environment. Allowlisted by the scan.
+additional-browser-arguments = []
+are-browser-extensions-enabled = false
+
+# CoreWebView2Settings for content views (zone Z3).
+[content.settings]
+are-dev-tools-enabled = false
+is-web-message-enabled = false
+is-password-autosave-enabled = false
+is-general-autofill-enabled = false
+are-default-script-dialogs-enabled = false
