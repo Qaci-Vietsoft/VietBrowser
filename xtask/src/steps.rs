@@ -269,9 +269,18 @@ pub fn check(r: &mut Report) {
 
 fn ui_steps(r: &mut Report, root: &Path) {
     let ui = root.join("ui");
-    if !ui.join("node_modules").exists() {
+    // Reinstall when node_modules is missing or was installed from a different lockfile.
+    let lock = std::fs::read(ui.join("package-lock.json")).unwrap_or_default();
+    let stamp = ui.join("node_modules/.vb-installed-package-lock.json");
+    if std::fs::read(&stamp).ok().as_deref() != Some(lock.as_slice()) {
         r.step("npm ci", || {
-            run_in(&ui, "npm", &["ci", "--no-audit", "--no-fund"])
+            match run_in(&ui, "npm", &["ci", "--no-audit", "--no-fund"]) {
+                Outcome::Pass => match std::fs::write(&stamp, &lock) {
+                    Ok(()) => Outcome::Pass,
+                    Err(e) => Outcome::Fail(format!("cannot write {}: {e}", stamp.display())),
+                },
+                o => o,
+            }
         });
     }
     r.step("UI lint", || {

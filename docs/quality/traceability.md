@@ -16,20 +16,19 @@ Statuses per platform:
 
 | Suite | OS | Platform | Environment | Tests | Counted |
 |---|---|---|---|---|---|
-| playwright | linux | Ubuntu 22.04.5 LTS | container | 1 | yes |
-| python | linux | Ubuntu 22.04.5 LTS | container | 17 | yes |
-| rust | linux | Ubuntu 22.04.5 LTS | container | 86 | yes |
-| vitest | linux | Ubuntu 22.04.5 LTS | container | 3 | yes |
+| python | linux | Ubuntu 22.04.5 LTS | host | 17 | yes |
+| rust | linux | Ubuntu 22.04.5 LTS | host | 163 | yes |
+| vitest | linux | Ubuntu 22.04.5 LTS | host | 23 | yes |
 
 ## Summary
 
 | Platform | verified | simulated-only | deferred | missing | n/a |
 |---|---|---|---|---|---|
-| Linux | 27 | 3 | 0 | 138 | 10 |
+| Linux | 36 | 6 | 0 | 126 | 10 |
 | Windows | 0 | 0 | 178 | 0 | 0 |
 
 - Scenarios: 178 (71 platform-independent, 97 engine-dependent, 10 windows-only).
-- Without an automated test or a manual procedure: 148 (10 windows-only, checked by `--strict --include-windows`).
+- Without an automated test or a manual procedure: 136 (10 windows-only, checked by `--strict --include-windows`).
 - Windows acceptance (M1-W): **deferred**. No Windows validation has run, so nothing is reported as passed on Windows.
 
 ## accessibility
@@ -188,7 +187,7 @@ Statuses per platform:
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
 | Crash durability<br>`#crash-durability` | engine-dependent | - | - | missing | deferred |
-| Corrupted database<br>`#corrupted-database` | platform-independent | - | - | missing | deferred |
+| Corrupted database<br>`#corrupted-database` | platform-independent | L1 `crates/vb-storage/tests/storage.rs::corrupted_history_is_backed_up_and_replaced` (passed on linux) | - | verified | deferred |
 
 ### History page
 
@@ -200,19 +199,19 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Diacritics ignored<br>`#diacritics-ignored` | platform-independent | - | - | missing | deferred |
-| Letter đ folded<br>`#letter-đ-folded` | platform-independent | - | - | missing | deferred |
-| Accented query matches unaccented title<br>`#accented-query-matches-unaccented-title` | platform-independent | - | - | missing | deferred |
-| Search performance<br>`#search-performance` | platform-independent | - | - | missing | deferred |
-| Query syntax is not interpreted<br>`#query-syntax-is-not-interpreted` | platform-independent | - | - | missing | deferred |
+| Diacritics ignored<br>`#diacritics-ignored` | platform-independent | L1 `crates/vb-storage/tests/history.rs::search_ignores_diacritics` (passed on linux) | - | verified | deferred |
+| Letter đ folded<br>`#letter-đ-folded` | platform-independent | L1 `crates/vb-storage/tests/history.rs::search_folds_letter_d_with_stroke` (passed on linux) | - | verified | deferred |
+| Accented query matches unaccented title<br>`#accented-query-matches-unaccented-title` | platform-independent | L1 `crates/vb-storage/tests/history.rs::accented_query_matches_unaccented_title` (passed on linux) | - | verified | deferred |
+| Search performance<br>`#search-performance` | platform-independent | L1 `crates/vb-storage/src/history/bench.rs::bench_history_search_100k` (skipped in code) | - | missing | deferred |
+| Query syntax is not interpreted<br>`#query-syntax-is-not-interpreted` | platform-independent | L1 `crates/vb-storage/tests/history.rs::query_syntax_is_matched_literally` (passed on linux) | - | verified | deferred |
 
 ### Delete history
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Delete last hour<br>`#delete-last-hour` | platform-independent | - | - | missing | deferred |
+| Delete last hour<br>`#delete-last-hour` | platform-independent | L1 `crates/vb-storage/tests/history.rs::delete_last_hour_keeps_yesterday` (passed on linux) | - | verified | deferred |
 | Deleted entry not suggested<br>`#deleted-entry-not-suggested` | platform-independent | - | - | missing | deferred |
-| Deleted text not recoverable from search index<br>`#deleted-text-not-recoverable-from-search-index` | platform-independent | - | - | missing | deferred |
+| Deleted text not recoverable from search index<br>`#deleted-text-not-recoverable-from-search-index` | platform-independent | L1 `crates/vb-storage/tests/history.rs::deleted_text_is_gone_from_search_and_database_files` (passed on linux) | - | verified | deferred |
 
 ### Engine browsing data cleared with history
 
@@ -324,15 +323,15 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Catalog completeness<br>`#catalog-completeness` | platform-independent | - | - | missing | deferred |
+| Catalog completeness<br>`#catalog-completeness` | platform-independent | L1 `crates/vb-i18n/src/check.rs::missing_message_and_attribute_are_reported_with_location` (passed on linux)<br>L1 `crates/vb-i18n/tests/i18n_check.rs::real_catalogs_pass` (passed on linux)<br>L1 `crates/vb-i18n/tests/i18n_check.rs::seeded_missing_attribute_fails` (passed on linux)<br>L1 `crates/vb-i18n/tests/i18n_check.rs::seeded_missing_key_fails` (passed on linux)<br>L1 `crates/vb-i18n/tests/i18n_check.rs::unmodified_copy_passes_with_root_argument` (passed on linux)<br>L1 `ui/tests/lint-rules.test.ts::accepts text that comes from the catalogs` (passed on linux)<br>L1 `ui/tests/lint-rules.test.ts::rejects raw strings written to user-visible DOM properties and attributes` (passed on linux)<br>L1 `ui/tests/lint-rules.test.ts::rejects raw text, attributes and markup expressions in Svelte components` (passed on linux) | - | verified | deferred |
 | Error page language<br>`#error-page-language` | engine-dependent | - | - | missing | deferred |
 
 ### Initial language selection
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Vietnamese operating-system language<br>`#vietnamese-operating-system-language` | engine-dependent | - | - | missing | deferred |
-| Unsupported OS language<br>`#unsupported-os-language` | engine-dependent | - | - | missing | deferred |
+| Vietnamese operating-system language<br>`#vietnamese-operating-system-language` | engine-dependent | L1 `crates/vb-i18n/src/os_language.rs::linux_vietnamese_locale_selects_vietnamese` (passed on linux)<br>L1 `crates/vb-i18n/src/os_language.rs::vietnamese_before_english_selects_vietnamese` (passed on linux) | - | simulated-only | deferred |
+| Unsupported OS language<br>`#unsupported-os-language` | engine-dependent | L1 `crates/vb-i18n/src/os_language.rs::linux_french_locale_selects_english` (passed on linux)<br>L1 `crates/vb-i18n/src/os_language.rs::unsupported_or_english_first_selects_english` (passed on linux) | - | simulated-only | deferred |
 
 ### Content language preference
 
@@ -351,13 +350,13 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Decomposed input matches<br>`#decomposed-input-matches` | platform-independent | - | - | missing | deferred |
+| Decomposed input matches<br>`#decomposed-input-matches` | platform-independent | L1 `crates/vb-i18n/src/fold.rs::decomposed_input_matches_precomposed` (passed on linux)<br>L1 `crates/vb-storage/tests/history.rs::decomposed_query_matches_precomposed_title` (passed on linux) | - | verified | deferred |
 
 ### Locale-aware formatting
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Vietnamese date<br>`#vietnamese-date` | engine-dependent | - | - | missing | deferred |
+| Vietnamese date<br>`#vietnamese-date` | engine-dependent | L1 `ui/src/lib/i18n/format.test.ts::formats dates the Vietnamese way when the UI language is Vietnamese` (passed on linux)<br>L1 `ui/src/lib/i18n/format.test.ts::shows Today, Yesterday, then a Vietnamese date` (passed on linux) | - | simulated-only | deferred |
 
 ## navigation
 
