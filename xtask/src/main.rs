@@ -15,6 +15,7 @@
 //! A deferred or blocked level is never reported as passed.
 #![forbid(unsafe_code)]
 
+mod results;
 mod steps;
 
 use std::process::ExitCode;
@@ -170,5 +171,71 @@ mod tests {
         let args = vec!["--level".to_string(), "l4-win".to_string()];
         assert_eq!(parse_level(&args).as_deref(), Some("l4-win"));
         assert_eq!(parse_level(&[]), None);
+    }
+
+    #[test]
+    fn libtest_output_is_parsed_per_test() {
+        let out = "running 3 tests\ntest a::b ... ok\ntest c ... FAILED\ntest d ... ignored, needs X\ntest result: FAILED.\n";
+        assert_eq!(
+            results::parse_libtest(out),
+            vec![
+                ("a::b".to_owned(), "passed"),
+                ("c".to_owned(), "failed"),
+                ("d".to_owned(), "skipped")
+            ]
+        );
+    }
+
+    #[test]
+    fn cargo_messages_name_test_executables() {
+        let msgs = concat!(
+            r#"{"reason":"compiler-artifact","package_id":"path+file:///w/crates/a#0.1.0","manifest_path":"/w/crates/a/Cargo.toml","target":{"name":"t","src_path":"/w/crates/a/tests/t.rs"},"profile":{"test":true},"executable":"/w/target/debug/deps/t-1"}"#,
+            "\n",
+            r#"{"reason":"compiler-artifact","manifest_path":"/w/crates/a/Cargo.toml","target":{"name":"a","src_path":"/w/crates/a/src/lib.rs"},"profile":{"test":false},"executable":null}"#,
+            "\n",
+            r#"{"reason":"build-finished","success":true}"#,
+        );
+        let b = results::test_binaries(msgs);
+        assert_eq!(b.len(), 1);
+        assert_eq!(
+            b[0].src_path,
+            std::path::Path::new("/w/crates/a/tests/t.rs")
+        );
+        assert_eq!(b[0].package_dir, std::path::Path::new("/w/crates/a"));
+    }
+
+    #[test]
+    fn vitest_and_playwright_reports_are_parsed() {
+        let root = std::path::Path::new("/w");
+        let vitest = serde_json::json!({"testResults": [{"name": "/w/ui/src/a.test.ts", "assertionResults": [
+            {"title": "works", "status": "passed"},
+            {"title": "later", "status": "skipped"},
+            {"title": "broken", "status": "failed"}]}]});
+        let t = results::parse_vitest(root, &vitest);
+        assert_eq!(t["ui/src/a.test.ts::works"], "passed");
+        assert_eq!(t["ui/src/a.test.ts::later"], "skipped");
+        assert_eq!(t["ui/src/a.test.ts::broken"], "failed");
+
+        // A Playwright test passes only if it passed in every project.
+        let pw = serde_json::json!({"config": {"rootDir": "/w/ui/e2e"}, "suites": [{"title": "a.spec.ts", "file": "a.spec.ts",
+            "specs": [
+                {"title": "both", "file": "a.spec.ts", "tests": [{"projectName": "chromium", "status": "expected"}, {"projectName": "webkit", "status": "expected"}]},
+                {"title": "one fails", "file": "a.spec.ts", "tests": [{"projectName": "chromium", "status": "expected"}, {"projectName": "webkit", "status": "unexpected"}]},
+                {"title": "skipped", "file": "a.spec.ts", "tests": [{"projectName": "chromium", "status": "skipped"}]}],
+            "suites": [{"title": "group", "specs": [{"title": "nested", "file": "a.spec.ts", "tests": [{"status": "expected"}]}]}]}]});
+        let t = results::parse_playwright(root, &pw);
+        assert_eq!(t["ui/e2e/a.spec.ts::both"], "passed");
+        assert_eq!(t["ui/e2e/a.spec.ts::one fails"], "failed");
+        assert_eq!(t["ui/e2e/a.spec.ts::skipped"], "skipped");
+        assert_eq!(t["ui/e2e/a.spec.ts::nested"], "passed");
+    }
+
+    #[test]
+    fn unittest_output_is_parsed() {
+        let out = "test_a (test_trace.T) ... ok\ntest_b (test_trace.T.test_b) ... FAIL\ntest_c (test_trace.T) ... skipped 'x'\nRan 3 tests\n";
+        let t = results::parse_unittest("tools/trace", out);
+        assert_eq!(t["tools/trace/test_trace.py::test_a"], "passed");
+        assert_eq!(t["tools/trace/test_trace.py::test_b"], "failed");
+        assert_eq!(t["tools/trace/test_trace.py::test_c"], "skipped");
     }
 }

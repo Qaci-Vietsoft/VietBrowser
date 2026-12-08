@@ -11,3 +11,4 @@ spikes/**/target
 **/.DS_Store
 .env
 .env.*
+.vb-results

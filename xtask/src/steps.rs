@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Instant;
 
+use crate::results;
+
 /// Result of one step. Only `Pass` and `Skip` allow a successful exit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
@@ -120,6 +122,11 @@ pub fn root() -> PathBuf {
 
 fn run_in(dir: &Path, program: &str, args: &[&str]) -> Outcome {
     run_env(dir, program, args, &[])
+}
+
+/// Runs `program args` in `dir` (for other modules).
+pub fn run(dir: &Path, program: &str, args: &[&str]) -> Outcome {
+    run_in(dir, program, args)
 }
 
 fn run_env(dir: &Path, program: &str, args: &[&str], env: &[(&str, &str)]) -> Outcome {
@@ -241,7 +248,7 @@ pub fn check(r: &mut Report) {
         run_in(&root, &c, &["deny", "--log-level", "error", "check"])
     });
     r.step("rust tests (L1 + L2)", || {
-        run_in(&root, &c, &["test", "--workspace", "--quiet"])
+        results::rust_tests(&root, &c, &["--workspace"], &[], &[], true, "rust")
     });
     ui_steps(r, &root);
     r.step(
@@ -251,6 +258,11 @@ pub fn check(r: &mut Report) {
     r.step("protocol drift (ts-rs)", || protocol_drift(&root));
     r.step("localization parity + raw literals", || i18n_check(&root));
     r.step("forbidden engine configuration scan", || config_scan(&root));
+    if root.join("tools/trace/test_trace.py").exists() {
+        r.step("trace tool tests (python)", || {
+            results::python_tests(&root, "tools/trace", "python")
+        });
+    }
     r.step("traceability (report mode)", || trace_run(&root, false));
 }
 
@@ -267,15 +279,14 @@ fn ui_steps(r: &mut Report, root: &Path) {
     r.step("UI typecheck", || {
         run_in(&ui, "npm", &["run", "--silent", "typecheck"])
     });
-    r.step("UI unit tests (vitest)", || {
-        run_in(&ui, "npm", &["test", "--silent"])
-    });
+    r.step("UI unit tests (vitest)", || vitest(root));
     r.step("UI build", || {
         run_in(&ui, "npm", &["run", "--silent", "build"])
     });
 }
 
 fn playwright(root: &Path) -> Outcome {
+    results::clear(root, "playwright");
     let ui = root.join("ui");
     let pw = ui.join("node_modules/.bin/playwright");
     if !pw.exists() {
@@ -317,7 +328,52 @@ fn playwright(root: &Path) -> Outcome {
         Outcome::Pass => {}
         o => return o,
     }
-    run_in(&ui, "npx", &["playwright", "test"])
+    let fp = results::fingerprint(root);
+    let report = results::dir(root).join("playwright.report.json");
+    let _ = std::fs::create_dir_all(results::dir(root));
+    let report_s = report.to_string_lossy().to_string();
+    let outcome = run_env(
+        &ui,
+        "npx",
+        &["playwright", "test", "--reporter=list,json"],
+        &[("PLAYWRIGHT_JSON_OUTPUT_FILE", &report_s)],
+    );
+    results::record_report(
+        root,
+        "playwright",
+        fp.as_deref(),
+        &report,
+        results::parse_playwright,
+    );
+    outcome
+}
+
+fn vitest(root: &Path) -> Outcome {
+    results::clear(root, "vitest");
+    let ui = root.join("ui");
+    let fp = results::fingerprint(root);
+    let report = results::dir(root).join("vitest.report.json");
+    let _ = std::fs::create_dir_all(results::dir(root));
+    let out_arg = format!("--outputFile.json={}", report.to_string_lossy());
+    let outcome = run_in(
+        &ui,
+        "npx",
+        &[
+            "vitest",
+            "run",
+            "--reporter=default",
+            "--reporter=json",
+            &out_arg,
+        ],
+    );
+    results::record_report(
+        root,
+        "vitest",
+        fp.as_deref(),
+        &report,
+        results::parse_vitest,
+    );
+    outcome
 }
 
 /// Packages named by `playwright install-deps --dry-run`, in either output format.
@@ -474,26 +530,32 @@ pub fn trace(r: &mut Report, strict: bool) {
 // ---------------------------------------------------------------------------------------------
 // test levels
 
+/// Crates whose tests are L2 (core, simulator, application); the other crates are L1, except the
+/// engine adapters' `tests/` directories (L3). Keep in step with `LEVEL_RULES` in tools/trace.
+pub const L2_PACKAGES: [&str; 4] = ["vb-core", "vb-engine", "vb-engine-sim", "vb-app"];
+
 pub fn test_level(r: &mut Report, level: &str) {
     let root = root();
     let c = cargo();
     match level {
         "l1" => {
-            r.step("L1 rust unit tests", || {
-                run_in(
-                    &root,
-                    &c,
-                    &["test", "--workspace", "--lib", "--bins", "--quiet"],
-                )
+            // Level membership follows tools/trace (LEVEL_RULES): the L2 crates are excluded.
+            let mut args = vec!["--workspace"];
+            for p in L2_PACKAGES {
+                args.extend(["--exclude", p]);
+            }
+            r.step("L1 rust tests (pure crates)", || {
+                results::rust_tests(&root, &c, &args, &[], &[], true, "rust-l1")
             });
-            let ui = root.join("ui");
-            r.step("L1 UI unit tests (vitest)", || {
-                run_in(&ui, "npm", &["test", "--silent"])
-            });
+            r.step("L1 UI unit tests (vitest)", || vitest(&root));
         }
         "l2" => {
-            r.step("L2 rust behavior tests", || {
-                run_in(&root, &c, &["test", "--workspace", "--tests", "--quiet"])
+            let mut args = Vec::new();
+            for p in L2_PACKAGES {
+                args.extend(["-p", p]);
+            }
+            r.step("L2 rust tests (core, simulator, app)", || {
+                results::rust_tests(&root, &c, &args, &[], &[], true, "rust-l2")
             });
             r.step("L2 UI on mock protocol (Playwright)", || playwright(&root));
         }
@@ -555,24 +617,21 @@ fn l3_linux(r: &mut Report, root: &Path) {
         if !manifest.contains("real-engine") {
             return Outcome::Skip("no L3-linux tests yet (Group 5)".into());
         }
-        run_in(
+        results::rust_tests(
             root,
-            "xvfb-run",
+            &cargo(),
+            &["-p", "vb-engine-webkitgtk", "--features", "real-engine"],
             &[
+                "xvfb-run",
                 "-a",
                 "-s",
                 "-screen 0 1600x1000x24",
                 "dbus-run-session",
                 "--",
-                &cargo(),
-                "test",
-                "-p",
-                "vb-engine-webkitgtk",
-                "--features",
-                "real-engine",
-                "--",
-                "--test-threads=1",
             ],
+            &["--test-threads=1"],
+            false,
+            "l3-linux",
         )
     });
 }

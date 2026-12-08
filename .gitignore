@@ -14,6 +14,7 @@ dist/
 /spikes/**/dist/
 /tmp/
 *.profraw
+/.vb-results/
 /fuzz/artifacts/
 /fuzz/corpus/
 /crates/*/fuzz/artifacts/
