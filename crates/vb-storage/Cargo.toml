@@ -12,3 +12,10 @@ workspace = true
 
 [dependencies]
 rusqlite.workspace = true
+serde_json.workspace = true
+url.workspace = true
+vb-i18n.workspace = true
+vb-protocol.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

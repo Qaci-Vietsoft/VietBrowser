@@ -714,6 +714,11 @@ name = "vb-storage"
 version = "0.1.0"
 dependencies = [
  "rusqlite",
+ "serde_json",
+ "tempfile",
+ "url",
+ "vb-i18n",
+ "vb-protocol",
 ]
 
 [[package]]
