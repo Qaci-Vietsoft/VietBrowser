@@ -203,6 +203,13 @@ class TraceTests(unittest.TestCase):
         self.repo.write("crates/vb-core/src/lib.rs", "// changed\n")
         self.assertEqual(self.repo.rows()["demo/thing-works#pure-logic"].linux, "missing")
 
+    def test_build_outputs_do_not_invalidate_results(self):
+        self.repo.results("rust", SIM_PASSED)
+        for rel in ("ui/dist/index.html", "ui/dist-mock/index.html", "ui/test-results/x.json",
+                    "crates/vb-core/target/debug/x", "tools/trace/__pycache__/x.pyc"):
+            self.repo.write(rel, "built\n")
+        self.assertEqual(self.repo.rows()["demo/thing-works#pure-logic"].linux, "verified")
+
     def test_tests_without_results_are_not_run(self):
         rows = self.repo.rows()
         self.assertEqual(rows["demo/thing-works#pure-logic"].linux, "missing")

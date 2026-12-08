@@ -5,6 +5,7 @@ envs
 target
 **/node_modules
 ui/dist
+ui/dist-mock
 ui/test-results
 ui/playwright-report
 spikes/**/target
