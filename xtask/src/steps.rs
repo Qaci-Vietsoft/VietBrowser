@@ -603,6 +603,9 @@ pub fn fuzz(r: &mut Report, runs: u64) {
             return Outcome::Skip("not configured yet (task 2.5)".into());
         }
         let runs_arg = format!("-runs={runs}");
+        // New inputs go to the (ignored) corpus directory; committed seeds and the dictionary
+        // give the fuzzer the protocol's shape from the start.
+        let _ = std::fs::create_dir_all(fuzz_dir.join("corpus/command_router"));
         run_in(
             &root.join("crates/vb-core"),
             "cargo",
@@ -612,9 +615,12 @@ pub fn fuzz(r: &mut Report, runs: u64) {
                 "run",
                 "command_router",
                 "--release",
+                "fuzz/corpus/command_router",
+                "fuzz/seeds/command_router",
                 "--",
                 &runs_arg,
                 "-max_len=4096",
+                "-dict=fuzz/command_router.dict",
             ],
         )
     });

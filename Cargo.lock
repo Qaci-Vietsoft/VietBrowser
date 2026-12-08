@@ -642,6 +642,7 @@ name = "vb-core"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "tempfile",
  "vb-protocol",
  "vb-security",
 ]
