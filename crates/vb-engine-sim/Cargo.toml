@@ -11,3 +11,9 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+vb-engine.workspace = true
+
+[dev-dependencies]
+# The conformance suite is owned by vb-engine and enabled only for this crate's tests, so there
+# is no dependency cycle: vb-engine never depends on the simulator.
+vb-engine = { workspace = true, features = ["conformance"] }
