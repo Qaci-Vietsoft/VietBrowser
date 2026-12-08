@@ -24,7 +24,7 @@ const noMarkupSinks = {
 };
 
 export default ts.config(
-  { ignores: ['dist/', 'node_modules/', 'test-results/', 'playwright-report/', 'tests/lint-fixtures/'] },
+  { ignores: ['dist/', 'dist-mock/', 'node_modules/', 'test-results/', 'playwright-report/', 'tests/lint-fixtures/'] },
   js.configs.recommended,
   ...ts.configs.recommended,
   ...svelte.configs.recommended,

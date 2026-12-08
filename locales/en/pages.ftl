@@ -44,6 +44,7 @@ clear-data-cookies = Cookies and other site data
 clear-data-cache = Cached images and files
 clear-data-confirm = Clear data
 clear-data-done = Browsing data cleared.
+clear-data-cancel = Cancel
 
 ## Settings page: common
 
@@ -54,10 +55,14 @@ settings-search =
 # $query (String) - the search text.
 settings-no-results = No settings match “{ $query }”.
 settings-reset-section = Reset to defaults
+# $section (String) - the name of the settings section.
+settings-reset-section-named =
+    .aria-label = Reset to defaults: { $section }
 settings-reset-confirm = Reset the settings in this section to their defaults?
 settings-reset = Reset
 settings-cancel = Cancel
 settings-restart-required = Restart { -brand-name } to apply this change.
+settings-error-generic = This setting could not be saved. Try again.
 
 ## Settings page: sections
 
@@ -94,6 +99,9 @@ settings-ui-language = Display language
     .description = The language of menus, settings and browser pages.
 settings-content-languages = Preferred languages for websites
     .description = Websites that offer several languages use the first one they support.
+settings-content-languages-auto = Same as the display language
+settings-content-languages-vi-en = Tiếng Việt, then English
+settings-content-languages-en-vi = English, then Tiếng Việt
 # Language names are written in their own language in both catalogs.
 language-vi = Tiếng Việt
 language-en = English

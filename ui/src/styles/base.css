@@ -1,0 +1,214 @@
+/* Shared styles of the chrome, overlays and internal pages (design D11, accessibility spec).
+ *
+ * - Sizes are in rem/em so that the UI follows the text size (200% text keeps every control
+ *   whole; tests check it with the root font size at 200%).
+ * - Colors meet WCAG 2.2 AA; in forced-colors mode the system colors take over, and borders and
+ *   focus outlines use system color keywords so that controls stay visible.
+ * - Icons are inline SVG with `fill: currentColor`, so they follow the text color in every mode.
+ * - No inline styles or style elements are needed at run time (strict CSP, design D5).
+ */
+
+:root {
+  --vb-text: #1b1b1f;
+  --vb-text-muted: #545a61;
+  --vb-page-bg: #ffffff;
+  --vb-chrome-bg: #dee1e6;
+  --vb-toolbar-bg: #ffffff;
+  --vb-field-bg: #eef0f2;
+  --vb-hover: rgb(0 0 0 / 8%);
+  --vb-active: rgb(0 0 0 / 14%);
+  --vb-border: #747775;
+  --vb-divider: #c4c7c5;
+  --vb-focus: #0b57d0;
+  --vb-accent: #0b57d0;
+  --vb-on-accent: #ffffff;
+  --vb-danger: #b3261e;
+  --vb-surface: #ffffff;
+  --vb-shadow: 0 0.25rem 1rem rgb(0 0 0 / 22%);
+  --vb-radius: 0.5rem;
+  color-scheme: light;
+  font-family: system-ui, 'Noto Sans', 'Segoe UI', 'Ubuntu', sans-serif;
+  font-size: 100%;
+  line-height: 1.4;
+  color: var(--vb-text);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--vb-page-bg);
+  color: var(--vb-text);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 0.1875rem solid var(--vb-focus);
+  outline-offset: 0.125rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.vb-icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  fill: currentColor;
+}
+
+/* Buttons used across the chrome and pages. */
+.vb-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 2.25rem;
+  padding: 0.375rem 1rem;
+  border: 1px solid var(--vb-border);
+  border-radius: 1.25rem;
+  background: var(--vb-surface);
+  color: var(--vb-accent);
+  font-weight: 600;
+  text-align: center;
+}
+.vb-button:hover {
+  background: #e8effd;
+}
+.vb-button.primary {
+  background: var(--vb-accent);
+  border-color: var(--vb-accent);
+  color: var(--vb-on-accent);
+}
+.vb-button.primary:hover {
+  background: #0842a0;
+}
+.vb-button.danger {
+  background: var(--vb-danger);
+  border-color: var(--vb-danger);
+  color: #ffffff;
+}
+.vb-button.link {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  padding-inline: 0.25rem;
+}
+
+.vb-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0.375rem;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--vb-text);
+}
+.vb-icon-button:hover:not(:disabled) {
+  background: var(--vb-hover);
+}
+.vb-icon-button:active:not(:disabled) {
+  background: var(--vb-active);
+}
+.vb-icon-button:disabled {
+  color: #8a8f94;
+  cursor: default;
+}
+
+/* Floating surfaces: suggestions, menus, popovers. */
+.vb-surface {
+  background: var(--vb-surface);
+  color: var(--vb-text);
+  border: 1px solid var(--vb-divider);
+  border-radius: var(--vb-radius);
+  box-shadow: var(--vb-shadow);
+}
+
+/* Browser-owned dialogs and pages shown in the content area. */
+.vb-dialog {
+  max-width: min(32rem, calc(100vw - 2rem));
+  padding: 1.25rem 1.5rem;
+}
+.vb-dialog h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+.vb-dialog p {
+  margin: 0 0 1rem;
+}
+.vb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.vb-input {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--vb-border);
+  border-radius: 0.375rem;
+  background: var(--vb-page-bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --vb-focus: Highlight;
+    --vb-border: ButtonText;
+    --vb-divider: CanvasText;
+  }
+  :focus-visible {
+    outline-color: Highlight;
+  }
+  .vb-button,
+  .vb-icon-button {
+    border: 1px solid ButtonText;
+  }
+  .vb-icon-button:disabled {
+    color: GrayText;
+    border-color: GrayText;
+  }
+  .vb-surface {
+    border: 1px solid CanvasText;
+  }
+}

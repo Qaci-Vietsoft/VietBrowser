@@ -56,10 +56,22 @@ omnibox-suggestion-history = Từ lịch sử
 omnibox-suggestion-url = Đi tới địa chỉ
 omnibox-remove-suggestion = Xóa khỏi lịch sử
 
+## Công cụ tìm kiếm (tên riêng, giữ nguyên trong cả hai danh mục)
+
+search-engine-google = Google
+search-engine-bing = Bing
+search-engine-coccoc = Cốc Cốc
+search-engine-custom = công cụ tìm kiếm tùy chỉnh
+
 ## Chỉ báo bảo mật và thông tin trang web
 
 security-indicator =
     .aria-label = Xem thông tin trang web
+# $state (String) - tên trạng thái bảo mật hiện tại, ví dụ “Bảo mật”.
+security-indicator-named =
+    .aria-label = { $state }. Xem thông tin trang web
+security-neutral = Thông tin trang web
+    .description = { -brand-name } chưa có thông tin về bảo mật của trang này.
 security-secure = Bảo mật
     .description = Kết nối của bạn tới trang web này được bảo mật.
 security-not-secure = Không bảo mật
@@ -84,6 +96,8 @@ cert-details-unavailable = Không có thông tin chi tiết về chứng chỉ c
 permission-blocked-indicator =
     .aria-label = Các quyền đã bị chặn đối với { $origin }
 permission-blocked-title = Đã chặn trên trang web này
+# $permissions (String) - danh sách tên các quyền bị chặn, ngăn cách bằng dấu phẩy.
+permission-blocked-summary = Đã chặn: { $permissions }
 # $origin (String) - nguồn được nhúng; $embedder (String) - nguồn cấp cao nhất.
 permission-blocked-embedded = { $origin } được nhúng trong { $embedder }
 
@@ -105,6 +119,8 @@ menu-exit = Thoát
 # $origin (String) - nguồn của trang; $key (String) - phím để thoát toàn màn hình.
 fullscreen-notice = { $origin } đang hiển thị toàn màn hình. Nhấn { $key } để thoát.
 fullscreen-exit = Thoát chế độ toàn màn hình
+# Tên phím Escape trong thông báo toàn màn hình.
+fullscreen-key-escape = Esc
 popup-blocked = Đã chặn cửa sổ bật lên
     .description = Trang web này đã cố mở một cửa sổ bật lên.
 # $file (String) - tên tệp đã tải xuống.
