@@ -763,6 +763,17 @@ pub fn release_verify(r: &mut Report) {
 
 const IMAGE: &str = "vietbrowser-devenv:local";
 
+/// Name of the container target volume for the checkout at `root`: stable for a path, distinct
+/// across paths (FNV-1a over the path bytes).
+pub(crate) fn target_volume(root: &Path) -> String {
+    let mut h: u32 = 0x811c_9dc5;
+    for b in root.as_os_str().as_encoded_bytes() {
+        h ^= u32::from(*b);
+        h = h.wrapping_mul(0x0100_0193);
+    }
+    format!("vietbrowser-devenv-target-{h:08x}")
+}
+
 pub fn devenv(r: &mut Report, rest: &[String]) {
     let root = root();
     let dockerfile = root.join("tools/devenv/Dockerfile");
@@ -799,6 +810,9 @@ pub fn devenv(r: &mut Report, rest: &[String]) {
             let gid = output("id", &["-g"]).unwrap_or_else(|| "1000".into());
             let user = format!("{uid}:{gid}");
             let work = format!("{}:/work", root.display());
+            // One target volume per checkout: cargo keys workspace members by relative path, so
+            // two checkouts sharing a target directory reuse each other's stale artifacts.
+            let target = format!("{}:/cache/target", target_volume(&root));
             let joined = rest[1..].join(" ");
             r.step(&format!("devenv run: {joined}"), || {
                 // The engine sandbox (bubblewrap) needs user namespaces and an unmasked /proc inside
@@ -823,7 +837,7 @@ pub fn devenv(r: &mut Report, rest: &[String]) {
                     "-v",
                     "vietbrowser-devenv-home:/cache/home",
                     "-v",
-                    "vietbrowser-devenv-target:/cache/target",
+                    &target,
                     "-e",
                     "HOME=/cache/home",
                     "-e",

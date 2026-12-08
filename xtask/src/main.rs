@@ -79,6 +79,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn devenv_target_volume_is_per_checkout() {
+        use std::path::Path;
+        let a = steps::target_volume(Path::new("/home/u/wb"));
+        assert_eq!(a, steps::target_volume(Path::new("/home/u/wb")));
+        assert_ne!(
+            a,
+            steps::target_volume(Path::new("/home/u/wb/.claude/worktrees/g3"))
+        );
+        assert!(a.starts_with("vietbrowser-devenv-target-"));
+        assert_eq!(a.len(), "vietbrowser-devenv-target-".len() + 8);
+    }
+
+    #[test]
     fn deferred_is_never_success() {
         let mut r = Report::new("t");
         r.record("x", Outcome::Deferred("needs Windows".into()));

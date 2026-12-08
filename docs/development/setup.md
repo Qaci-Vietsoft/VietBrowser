@@ -177,8 +177,11 @@ cargo xtask devenv check --no-cache            # host: AC9, a no-cache build who
 ```
 
 `devenv run` mounts the repository at `/work`, runs as your user id, and keeps the cargo home
-and target directory in the named volumes `vietbrowser-devenv-home` and
-`vietbrowser-devenv-target`. It passes `--security-opt seccomp=unconfined`,
+in the named volume `vietbrowser-devenv-home` and the target directory in a volume named
+`vietbrowser-devenv-target-<hash>`, where the hash is of the checkout's path. Each checkout or
+worktree therefore gets its own target directory: cargo identifies workspace members by
+relative path, so two checkouts sharing one target directory would reuse each other's stale
+build artifacts. Remove volumes of deleted worktrees with `docker volume rm`. It passes `--security-opt seccomp=unconfined`,
 `apparmor=unconfined` and `systempaths=unconfined` so that WebKitGTK's bubblewrap sandbox can
 create its namespaces inside the container; this relaxes the container's confinement, never the
 browser's sandbox, and the image is for development only.
