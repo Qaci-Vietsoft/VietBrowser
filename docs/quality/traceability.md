@@ -16,19 +16,21 @@ Statuses per platform:
 
 | Suite | OS | Platform | Environment | Tests | Counted |
 |---|---|---|---|---|---|
-| python | linux | Ubuntu 22.04.5 LTS | host | 17 | yes |
-| rust | linux | Ubuntu 22.04.5 LTS | host | 163 | yes |
-| vitest | linux | Ubuntu 22.04.5 LTS | host | 23 | yes |
+| perf | linux | Ubuntu 22.04.5 LTS | host | 1 | yes |
+| playwright | linux | Ubuntu 22.04.5 LTS | container | 1 | yes |
+| python | linux | Ubuntu 22.04.5 LTS | container | 18 | yes |
+| rust | linux | Ubuntu 22.04.5 LTS | container | 163 | yes |
+| vitest | linux | Ubuntu 22.04.5 LTS | container | 23 | yes |
 
 ## Summary
 
 | Platform | verified | simulated-only | deferred | missing | n/a |
 |---|---|---|---|---|---|
-| Linux | 36 | 6 | 0 | 126 | 10 |
+| Linux | 37 | 6 | 0 | 125 | 10 |
 | Windows | 0 | 0 | 178 | 0 | 0 |
 
 - Scenarios: 178 (71 platform-independent, 97 engine-dependent, 10 windows-only).
-- Without an automated test or a manual procedure: 136 (10 windows-only, checked by `--strict --include-windows`).
+- Without an automated test or a manual procedure: 135 (10 windows-only, checked by `--strict --include-windows`).
 - Windows acceptance (M1-W): **deferred**. No Windows validation has run, so nothing is reported as passed on Windows.
 
 ## accessibility
@@ -202,7 +204,7 @@ Statuses per platform:
 | Diacritics ignored<br>`#diacritics-ignored` | platform-independent | L1 `crates/vb-storage/tests/history.rs::search_ignores_diacritics` (passed on linux) | - | verified | deferred |
 | Letter đ folded<br>`#letter-đ-folded` | platform-independent | L1 `crates/vb-storage/tests/history.rs::search_folds_letter_d_with_stroke` (passed on linux) | - | verified | deferred |
 | Accented query matches unaccented title<br>`#accented-query-matches-unaccented-title` | platform-independent | L1 `crates/vb-storage/tests/history.rs::accented_query_matches_unaccented_title` (passed on linux) | - | verified | deferred |
-| Search performance<br>`#search-performance` | platform-independent | L1 `crates/vb-storage/src/history/bench.rs::bench_history_search_100k` (skipped in code) | - | missing | deferred |
+| Search performance<br>`#search-performance` | platform-independent | L1 `crates/vb-storage/src/history/bench.rs::bench_history_search_100k` (ignored by default; passed on linux) | - | verified | deferred |
 | Query syntax is not interpreted<br>`#query-syntax-is-not-interpreted` | platform-independent | L1 `crates/vb-storage/tests/history.rs::query_syntax_is_matched_literally` (passed on linux) | - | verified | deferred |
 
 ### Delete history
