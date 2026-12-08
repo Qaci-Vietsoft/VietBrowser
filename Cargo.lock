@@ -1295,6 +1295,7 @@ dependencies = [
  "gio",
  "glib",
  "gtk",
+ "javascriptcore-rs",
  "libc",
  "serde",
  "serde_json",
