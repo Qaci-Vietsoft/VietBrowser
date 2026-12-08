@@ -311,7 +311,7 @@ fn mailto_link_asks_and_launches_only_on_confirmation() {
     assert_eq!(prompt.scheme, "mailto");
     assert_eq!(prompt.origin, "https://contact.example.com");
     assert!(fx.sim().launched().is_empty());
-    assert_eq!(fx.snapshot().external_prompts, [prompt.clone()]);
+    assert_eq!(fx.snapshot().external_prompts, std::slice::from_ref(&prompt));
     // Declining launches nothing.
     fx.ok(
         "externalScheme.respond",

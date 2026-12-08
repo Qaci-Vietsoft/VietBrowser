@@ -717,12 +717,12 @@ pub fn perf(r: &mut Report) {
     // Benchmarks are #[ignore]d unit tests named `bench_*`, run in release mode; their results
     // are recorded for tools/trace (suite `perf`).
     r.step(
-        "benchmarks: history search, 100k entries (informational)",
+        "benchmarks: history search and omnibox suggestions, 100k entries (informational)",
         || {
             results::rust_tests(
                 &root,
                 &cargo(),
-                &["-p", "vb-storage", "--release"],
+                &["-p", "vb-storage", "-p", "vb-core", "--release"],
                 &[],
                 &["--ignored", "--nocapture", "bench_"],
                 false,
