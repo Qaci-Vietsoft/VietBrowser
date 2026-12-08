@@ -27,7 +27,7 @@ flowchart LR
 | Group | Status now | Prerequisites | Gates used | Validation |
 |---|---|---|---|---|
 | 0 Dev environment | COMPLETED except 0.2 (host packages need sudo; the setup script is verified in the ubuntu:22.04 dev container) and 0.9 | none | produces G0 (0.1-0.7) | commands in each task; `cargo xtask check` from 0.7 |
-| 1 Linux feasibility | BLOCKED: 0.1-0.3 | 0.1-0.3 | produces L1-L14 | evidence per gate in the feasibility report |
+| 1 Linux feasibility | READY (dev container) | 0.1-0.3 | produces L1-L14 | evidence per gate in the feasibility report |
 | 2 Shared foundation | COMPLETED (2026-12-08; gate run in the dev container) | G0 | none | `cargo xtask check` |
 | 3 Core + abstraction | READY | 2.1-2.3 | none | `cargo xtask check` |
 | 4 UI on mock protocol | READY | 2.1, 2.17 | none | `cargo xtask check` |
@@ -61,22 +61,22 @@ flowchart LR
 
 ## 1. Linux feasibility investigation (gates L1-L14)
 
-- **Status:** BLOCKED: 0.1-0.3 (READY once they are completed). Runs in parallel with Groups 2-4. **Prerequisites:** Git, system packages, Rust and `tauri-cli`.
+- **Status:** READY in the ubuntu:22.04 dev container (0.1 and 0.3 completed; the 0.2 packages are installed in the container by `scripts/setup-ubuntu.sh`, 0.8). Runs in parallel with Groups 3-4. **Prerequisites:** Git, system packages, Rust and `tauri-cli`.
 - **Acceptance criteria:** design D15 Linux feasibility matrix. Each gate is recorded as `PASSED` or `FAILED` with evidence (commands, logs, screenshots, WebKitGTK and tool versions). Informational gates are recorded as measured.
 - **Validation:** evidence per gate in `docs/architecture/feasibility-report.md`; the prototype lives in `spikes/linux-webkitgtk-host/`, outside the workspace.
 - **Completion:** report reviewed by the owner (AC1-L); task tags updated for passed gates; an update-change started for every component covered by a failed security-, architecture- or spec-affecting gate.
 
-- [ ] 1.1 `BLOCKED: 0.1-0.3` Build the throwaway prototype: a Tauri 2 window with a bundled chrome page, plus a raw `webkit2gtk-4.1` content view in a separate context placed in the content rectangle; verify L1 and L2 under Xvfb, recording results with screenshots and logs
-- [ ] 1.2 `BLOCKED: 0.1-0.3` Add a chrome-context overlay view above the content view; verify L3 (placement, focus, dismissal, IBus Unikey composition, overlay item names read through AT-SPI by a script) and record results
-- [ ] 1.3 `BLOCKED: 0.1-0.3` Load isolation and storage probe pages in the content context; verify L4 (no application globals or handlers; `ipc:`, `tauri:` and `vietbrowser:` targets unreachable by navigation, iframe, popup and fetch; chrome storage not observable) and record the probe output
-- [ ] 1.4 `BLOCKED: 0.1-0.3` Verify L5: content web processes are sandboxed (checked from `/proc/<pid>/ns`); inspector environment variables are ignored and no inspector port is listening; forbidden settings are off; TLS errors are enforced. Record how cross-site iframes are isolated
-- [ ] 1.5 `BLOCKED: 0.1-0.3` Verify and record three gates:
+- [ ] 1.1 `READY` Build the throwaway prototype: a Tauri 2 window with a bundled chrome page, plus a raw `webkit2gtk-4.1` content view in a separate context placed in the content rectangle; verify L1 and L2 under Xvfb, recording results with screenshots and logs
+- [ ] 1.2 `READY` Add a chrome-context overlay view above the content view; verify L3 (placement, focus, dismissal, IBus Unikey composition, overlay item names read through AT-SPI by a script) and record results
+- [ ] 1.3 `READY` Load isolation and storage probe pages in the content context; verify L4 (no application globals or handlers; `ipc:`, `tauri:` and `vietbrowser:` targets unreachable by navigation, iframe, popup and fetch; chrome storage not observable) and record the probe output
+- [ ] 1.4 `READY` Verify L5: content web processes are sandboxed (checked from `/proc/<pid>/ns`); inspector environment variables are ignored and no inspector port is listening; forbidden settings are off; TLS errors are enforced. Record how cross-site iframes are isolated
+- [ ] 1.5 `READY` Verify and record three gates:
   - L6: camera, microphone, geolocation, notification, clipboard and every other reported permission kind is denied explicitly with no engine UI, and pages receive the standard denied result
   - L7: a new window becomes a related view with a working opener `postMessage` and a gesture flag
   - L8: web-process crash, termination and unresponsiveness, and network-process failure, with recovery time
-- [ ] 1.6 `BLOCKED: 0.1-0.3` Verify L9 (asynchronous script and before-unload dialogs, external-scheme interception with gesture information, downloads saved without auto-open, fullscreen signals, mixed-content detection) and L10 (certificate fields and SHA-256 fingerprint, TLS-error signal, per-host session allowance, subresource blocking, HSTS detectability); use local HTTP/HTTPS test servers with a throwaway test CA, and record results
-- [ ] 1.7 `BLOCKED: 0.1-0.3` Verify L11: `tauri-driver` with WebKitWebDriver drives the prototype's chrome page under Xvfb, and a test-only command channel drives the content view; run the smoke suite 20 times in a row and record the pass count and timings
-- [ ] 1.8 `BLOCKED: 0.1-0.3` Record the informational gates:
+- [ ] 1.6 `READY` Verify L9 (asynchronous script and before-unload dialogs, external-scheme interception with gesture information, downloads saved without auto-open, fullscreen signals, mixed-content detection) and L10 (certificate fields and SHA-256 fingerprint, TLS-error signal, per-host session allowance, subresource blocking, HSTS detectability); use local HTTP/HTTPS test servers with a throwaway test CA, and record results
+- [ ] 1.7 `READY` Verify L11: `tauri-driver` with WebKitWebDriver drives the prototype's chrome page under Xvfb, and a test-only command channel drives the content view; run the smoke suite 20 times in a row and record the pass count and timings
+- [ ] 1.8 `READY` Record the informational gates:
   - L12: cold start, new tab, 10-page memory and recovery time against GNOME Web on the host, with the machine specification and raw numbers
   - L13: the Google sign-in outcome with the default user agent, no spoofing
   - L14: no integrated reputation service
