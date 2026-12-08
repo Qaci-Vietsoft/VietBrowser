@@ -1,0 +1,4 @@
+html, body { margin: 0; padding: 0; background: #fff8e1; font: 14px sans-serif; overflow: hidden; }
+ul { list-style: none; margin: 0; padding: 4px 0; border: 2px solid #ff6f00; box-sizing: border-box; min-height: 100vh; }
+li { height: 34px; line-height: 34px; padding: 0 10px; cursor: default; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+li[aria-selected="true"] { background: #ffcc80; }

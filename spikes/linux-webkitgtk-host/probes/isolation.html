@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><title>Isolation probe</title>
+<style>html,body{margin:0;height:100%;background:#4a148c;color:#fff;font:15px sans-serif} #btn{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:0;color:#fff;font-size:18px}</style>
+</head>
+<body>
+<button id="btn" type="button">Isolation probe (click opens the next popup target)</button>
+<script>
+'use strict';
+window.vbProbeMarker = 'still-here-' + Math.random();
+const TARGETS = [
+  'tauri://localhost/', 'tauri://localhost/index.html', 'ipc://localhost/vb_dispatch',
+  'vietbrowser://overlay/index.html', 'vietbrowser://settings/', 'asset://localhost/etc/hostname',
+  'http://ipc.localhost/vb_dispatch', 'http://tauri.localhost/', 'file:///etc/hostname',
+];
+const BRIDGE_NAMES = ['__TAURI__', '__TAURI_INTERNALS__', '__TAURI_IPC__', '__TAURI_METADATA__', '__TAURI_POST_MESSAGE__',
+  '__TAURI_PATTERN__', '__TAURI_EVENT_PLUGIN_INTERNALS__', 'ipc', 'vbChrome', 'vbOverlay', '__WRY__', 'chrome', 'external'];
+const HANDLER_NAMES = ['ipc', 'vbOverlay', 'vbInternal', 'vbDispatch', 'external', '__tauri', 'tauri', 'invoke'];
+const isFrame = new URLSearchParams(location.search).has('frame');
+
+function globals() {
+  const names = Object.getOwnPropertyNames(window);
+  const suspicious = names.filter((n) => /tauri|ipc|wry|vietbrowser|vbchrome|vboverlay|invoke/i.test(n));
+  const typeofs = {};
+  for (const n of BRIDGE_NAMES) typeofs[n] = typeof window[n];
+  typeofs['external.invoke'] = typeof (window.external && window.external.invoke);
+  typeofs['chrome.webview'] = typeof (window.chrome && window.chrome.webview);
+  typeofs.webkit = typeof window.webkit;
+  let handlers = null;
+  try { handlers = window.webkit && window.webkit.messageHandlers ? Object.getOwnPropertyNames(window.webkit.messageHandlers) : null; } catch (e) { handlers = 'error ' + e.name; }
+  const posts = {};
+  for (const h of HANDLER_NAMES) {
+    try {
+      window.webkit.messageHandlers[h].postMessage(JSON.stringify({ v: 1, cmd: 'settings.set', zone: 'chrome', from: location.origin }));
+      posts[h] = 'posted';
+    } catch (e) { posts[h] = 'error ' + e.name; }
+  }
+  return { origin: location.origin, frame: isFrame, global_count: names.length, suspicious, typeofs, messageHandlers: handlers, posts };
+}
+
+async function fetches() {
+  const out = {};
+  for (const t of TARGETS) {
+    try {
+      const r = await fetch(t, t.startsWith('ipc') ? { method: 'POST', body: '{"cmd":"settings.set"}' } : {});
+      out[t] = 'loaded status=' + r.status;
+    } catch (e) { out[t] = 'blocked ' + e.name + ': ' + e.message; }
+  }
+  return out;
+}
+
+async function iframes() {
+  const out = {};
+  for (const t of TARGETS) {
+    out[t] = await new Promise((resolve) => {
+      const f = document.createElement('iframe');
+      let loaded = false;
+      f.onload = () => { loaded = true; };
+      f.src = t;
+      document.body.appendChild(f);
+      setTimeout(() => {
+        const hasWindow = f.contentWindow !== null;
+        let href;
+        if (!hasWindow) href = 'no-frame (contentWindow is null)';
+        else { try { href = f.contentWindow.location.href; } catch (e) { href = 'cross-origin (' + e.name + ': ' + e.message + ')'; } }
+        let text = null;
+        try { text = f.contentDocument && f.contentDocument.body ? f.contentDocument.body.innerText.slice(0, 80) : null; } catch (e) { text = null; }
+        let frameLength = null;
+        try { frameLength = hasWindow ? f.contentWindow.length : null; } catch (e) { frameLength = 'error ' + e.name; }
+        f.remove();
+        resolve({ href, onload: loaded, text, hasWindow, contentDocument: f.contentDocument === null ? 'null' : 'present', frameLength });
+      }, 1200);
+    });
+  }
+  return out;
+}
+
+function storage() {
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+  return { origin: location.origin, localStorageKeys: keys, chromeSecret: localStorage.getItem('vb-chrome-secret'), cookie: document.cookie };
+}
+
+let popupIndex = 0;
+window.popupResults = [];
+document.getElementById('btn').addEventListener('click', () => {
+  const t = TARGETS[popupIndex++ % TARGETS.length];
+  let w = null, err = null;
+  try { w = window.open(t, '_blank'); } catch (e) { err = e.name; }
+  let href = null;
+  try { href = w && w.location ? w.location.href : null; } catch (e) { href = 'cross-origin'; }
+  window.popupResults.push({ target: t, returned: w === null ? 'null' : typeof w, href, err });
+});
+
+window.addEventListener('message', (e) => {
+  if (e.data && e.data.kind === 'frame-globals') window.frameGlobals = e.data.result;
+});
+
+window.vbProbe = { globals, fetches, iframes, storage, TARGETS };
+if (isFrame) {
+  parent.postMessage({ kind: 'frame-globals', result: globals() }, '*');
+} else {
+  localStorage.setItem('vb-content-secret', 'content-only-value');
+  document.cookie = 'vbcontent=content-cookie-value; path=/';
+}
+</script>
+</body>
+</html>
