@@ -26,9 +26,10 @@ RUN cd /setup/ui && npm ci --ignore-scripts --no-audit --no-fund \
  && grep -q "no changes" /tmp/second-run.txt \
  && rm -rf /var/lib/apt/lists/*
 
-# Playwright browsers (Chromium + WebKit) in a shared, read-only location
+# Playwright browsers (Chromium + WebKit) in a shared location; writable because `playwright install`
+# (run by `cargo xtask check`) takes a lock there even when the browsers are present
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
-RUN cd /setup/ui && npx playwright install chromium webkit && chmod -R a+rX /opt/ms-playwright
+RUN cd /setup/ui && npx playwright install chromium webkit && chmod -R a+rwX /opt/ms-playwright
 
 # Rust toolchains and pinned cargo tools (same script as on the host)
 ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/cargo/bin:$PATH
