@@ -714,6 +714,22 @@ pub fn fuzz(r: &mut Report, runs: u64) {
 
 pub fn perf(r: &mut Report) {
     let root = root();
+    // Benchmarks are #[ignore]d unit tests named `bench_*`, run in release mode; their results
+    // are recorded for tools/trace (suite `perf`).
+    r.step(
+        "benchmarks: history search, 100k entries (informational)",
+        || {
+            results::rust_tests(
+                &root,
+                &cargo(),
+                &["-p", "vb-storage", "--release"],
+                &[],
+                &["--ignored", "--nocapture", "bench_"],
+                false,
+                "perf",
+            )
+        },
+    );
     r.step("perf (informational, AC8-L)", || {
         let runner = root.join("tools/perf/run.sh");
         if !runner.exists() {

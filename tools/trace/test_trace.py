@@ -220,6 +220,17 @@ class TraceTests(unittest.TestCase):
         code, _, out = self.repo.run(strict=True, include_windows=True)
         self.assertIn("demo/thing-works#windows-feature: no automated test", out)
 
+    def test_ignored_test_counts_only_when_a_recorded_run_passed_it(self):
+        self.repo.results("rust", SIM_PASSED)
+        row = self.repo.rows()["demo/thing-works#letter-đ-folded"]
+        self.assertFalse(row.traced)
+        self.repo.results("perf", {"crates/vb-core/tests/sim.rs::ignored": "passed"})
+        row = self.repo.rows()["demo/thing-works#letter-đ-folded"]
+        self.assertTrue(row.traced)
+        self.assertEqual(row.linux, "simulated-only")
+        _, report, _ = self.repo.run()
+        self.assertIn("`crates/vb-core/tests/sim.rs::ignored` (ignored by default; passed on linux)", report)
+
     def test_manual_procedure_traces_and_verifies_on_its_platform(self):
         self.repo.results("rust", SIM_PASSED)
         self.repo.write(

@@ -529,7 +529,10 @@ class Row:
 
     @property
     def traced(self) -> bool:
-        return any(not t.skipped for t in self.tests) or bool(self.procs)
+        # An ignored test (for example a benchmark) traces only if a recorded run passed it.
+        return any(
+            not t.skipped or "passed" in t.outcomes.values() for t in self.tests
+        ) or bool(self.procs)
 
 
 def evaluate(scenarios, tests, procs) -> tuple[list[Row], list[str]]:
@@ -577,9 +580,11 @@ STATUS_COLUMNS = ["verified", "simulated-only", "deferred", "missing", "n/a"]
 
 
 def _test_cell(t: Test) -> str:
-    outcome = "skipped in code" if t.skipped else ", ".join(
-        f"{o} on {os_}" for os_, o in sorted(t.outcomes.items())
-    ) or "not run"
+    recorded = ", ".join(f"{o} on {os_}" for os_, o in sorted(t.outcomes.items()))
+    if t.skipped:
+        outcome = f"ignored by default; {recorded}" if recorded else "skipped in code"
+    else:
+        outcome = recorded or "not run"
     return f"{t.level.upper()} `{t.label}` ({outcome})"
 
 
