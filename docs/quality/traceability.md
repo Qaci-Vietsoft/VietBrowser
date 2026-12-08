@@ -19,18 +19,18 @@ Statuses per platform:
 | perf | linux | Ubuntu 22.04.5 LTS | host | 1 | yes |
 | playwright | linux | Ubuntu 22.04.5 LTS | container | 1 | yes |
 | python | linux | Ubuntu 22.04.5 LTS | container | 18 | yes |
-| rust | linux | Ubuntu 22.04.5 LTS | container | 163 | yes |
+| rust | linux | Ubuntu 22.04.5 LTS | container | 179 | yes |
 | vitest | linux | Ubuntu 22.04.5 LTS | container | 23 | yes |
 
 ## Summary
 
 | Platform | verified | simulated-only | deferred | missing | n/a |
 |---|---|---|---|---|---|
-| Linux | 37 | 6 | 0 | 125 | 10 |
+| Linux | 44 | 6 | 0 | 118 | 10 |
 | Windows | 0 | 0 | 178 | 0 | 0 |
 
 - Scenarios: 178 (71 platform-independent, 97 engine-dependent, 10 windows-only).
-- Without an automated test or a manual procedure: 135 (10 windows-only, checked by `--strict --include-windows`).
+- Without an automated test or a manual procedure: 128 (10 windows-only, checked by `--strict --include-windows`).
 - Windows acceptance (M1-W): **deferred**. No Windows validation has run, so nothing is reported as passed on Windows.
 
 ## accessibility
@@ -70,34 +70,34 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Default on first run<br>`#default-on-first-run` | platform-independent | - | - | missing | deferred |
+| Default on first run<br>`#default-on-first-run` | platform-independent | L2 `crates/vb-core/tests/settings.rs::unset_settings_read_their_declared_defaults` (passed on linux) | - | verified | deferred |
 
 ### Validation on write
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Invalid home page<br>`#invalid-home-page` | platform-independent | - | - | missing | deferred |
-| Invalid search template<br>`#invalid-search-template` | platform-independent | - | - | missing | deferred |
+| Invalid home page<br>`#invalid-home-page` | platform-independent | L2 `crates/vb-core/tests/settings.rs::invalid_home_page_is_rejected_and_the_previous_value_remains` (passed on linux) | - | verified | deferred |
+| Invalid search template<br>`#invalid-search-template` | platform-independent | L2 `crates/vb-core/tests/settings.rs::invalid_search_template_is_rejected_with_an_explanation` (passed on linux) | - | verified | deferred |
 
 ### Persistence and change notification
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
 | Language change applies live<br>`#language-change-applies-live` | engine-dependent | - | - | missing | deferred |
-| Survives restart<br>`#survives-restart` | platform-independent | - | - | missing | deferred |
+| Survives restart<br>`#survives-restart` | platform-independent | L2 `crates/vb-core/tests/settings.rs::accepted_changes_are_persisted_and_survive_restart` (passed on linux) | - | verified | deferred |
 
 ### Settings file resilience
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Corrupted settings<br>`#corrupted-settings` | platform-independent | - | - | missing | deferred |
-| Settings from newer version<br>`#settings-from-newer-version` | platform-independent | - | - | missing | deferred |
+| Corrupted settings<br>`#corrupted-settings` | platform-independent | L2 `crates/vb-core/tests/settings.rs::corrupted_settings_storage_starts_with_defaults_and_a_notice` (passed on linux) | - | verified | deferred |
+| Settings from newer version<br>`#settings-from-newer-version` | platform-independent | L2 `crates/vb-core/tests/settings.rs::unknown_keys_from_a_newer_version_are_preserved_and_ignored` (passed on linux) | - | verified | deferred |
 
 ### Foundation settings
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Built-in search engines<br>`#built-in-search-engines` | platform-independent | - | - | missing | deferred |
+| Built-in search engines<br>`#built-in-search-engines` | platform-independent | L2 `crates/vb-core/tests/settings.rs::search_engine_setting_offers_google_bing_coc_coc_and_custom` (passed on linux) | - | verified | deferred |
 
 ### Settings page
 
