@@ -688,6 +688,7 @@ dependencies = [
  "icu_normalizer",
  "icu_properties",
  "idna",
+ "percent-encoding",
  "psl",
  "url",
  "vb-protocol",
