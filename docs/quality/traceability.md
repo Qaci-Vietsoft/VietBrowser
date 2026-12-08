@@ -16,23 +16,26 @@ Statuses per platform:
 
 | Suite | OS | Platform | Environment | Tests | Counted |
 |---|---|---|---|---|---|
-| perf | linux | Ubuntu 22.04.5 LTS | host | 2 | yes |
-| playwright | linux | Ubuntu 22.04.5 LTS | container | 88 | yes |
+| l3-linux | linux | Ubuntu 22.04.5 LTS | container | 84 | yes |
+| l4-linux | linux | Ubuntu 22.04.5 LTS | container | 11 | yes |
+| perf | linux | Ubuntu 22.04.5 LTS | host | 2 | no: recorded for other sources; not counted |
+| playwright | linux | Ubuntu 22.04.5 LTS | container | 89 | yes |
 | python | linux | Ubuntu 22.04.5 LTS | container | 20 | yes |
 | rust-l1 | linux | Ubuntu 22.04.5 LTS | host | 146 | no: recorded for other sources; not counted |
 | rust-l2 | linux | Ubuntu 22.04.5 LTS | host | 33 | no: recorded for other sources; not counted |
-| rust | linux | Ubuntu 22.04.5 LTS | container | 362 | yes |
-| vitest | linux | Ubuntu 22.04.5 LTS | container | 64 | yes |
+| rust-shell | linux | Ubuntu 22.04.5 LTS | container | 13 | yes |
+| rust | linux | Ubuntu 22.04.5 LTS | container | 431 | yes |
+| vitest | linux | Ubuntu 22.04.5 LTS | container | 78 | yes |
 
 ## Summary
 
 | Platform | verified | simulated-only | deferred | missing | n/a |
 |---|---|---|---|---|---|
-| Linux | 71 | 71 | 0 | 26 | 10 |
+| Linux | 86 | 63 | 0 | 19 | 10 |
 | Windows | 0 | 0 | 178 | 0 | 0 |
 
 - Scenarios: 178 (71 platform-independent, 97 engine-dependent, 10 windows-only).
-- Without an automated test or a manual procedure: 34 (8 windows-only, checked by `--strict --include-windows`).
+- Without an automated test or a manual procedure: 27 (8 windows-only, checked by `--strict --include-windows`).
 - Windows acceptance (M1-W): **deferred**. No Windows validation has run, so nothing is reported as passed on Windows.
 
 ## accessibility
@@ -206,7 +209,7 @@ Statuses per platform:
 | Diacritics ignored<br>`#diacritics-ignored` | platform-independent | L1 `crates/vb-storage/tests/history.rs::search_ignores_diacritics` (passed on linux) | - | verified | deferred |
 | Letter đ folded<br>`#letter-đ-folded` | platform-independent | L1 `crates/vb-storage/tests/history.rs::search_folds_letter_d_with_stroke` (passed on linux) | - | verified | deferred |
 | Accented query matches unaccented title<br>`#accented-query-matches-unaccented-title` | platform-independent | L1 `crates/vb-storage/tests/history.rs::accented_query_matches_unaccented_title` (passed on linux) | - | verified | deferred |
-| Search performance<br>`#search-performance` | platform-independent | L1 `crates/vb-storage/src/history/bench.rs::bench_history_search_100k` (ignored by default; passed on linux) | - | verified | deferred |
+| Search performance<br>`#search-performance` | platform-independent | L1 `crates/vb-storage/src/history/bench.rs::bench_history_search_100k` (ignored by default; skipped on linux) | - | missing | deferred |
 | Query syntax is not interpreted<br>`#query-syntax-is-not-interpreted` | platform-independent | L1 `crates/vb-storage/tests/history.rs::query_syntax_is_matched_literally` (passed on linux) | - | verified | deferred |
 
 ### Delete history
@@ -266,23 +269,23 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Runtime present<br>`#runtime-present` | engine-dependent | - | - | missing | deferred |
+| Runtime present<br>`#runtime-present` | engine-dependent | L3-LINUX `crates/vb-engine-webkitgtk/tests/startup.rs::runtime_present` (passed on linux) | - | verified | deferred |
 | Runtime missing<br>`#runtime-missing` | windows-only | - | - | n/a | deferred |
-| Runtime below minimum version<br>`#runtime-below-minimum-version` | engine-dependent | - | - | missing | deferred |
+| Runtime below minimum version<br>`#runtime-below-minimum-version` | engine-dependent | L3-LINUX `crates/vb-engine-webkitgtk/tests/startup.rs::runtime_below_minimum_version` (passed on linux) | - | verified | deferred |
 
 ### Engine environments
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| First launch creates data directories<br>`#first-launch-creates-data-directories` | engine-dependent | - | - | missing | deferred |
-| Data directory not writable<br>`#data-directory-not-writable` | engine-dependent | - | - | missing | deferred |
+| First launch creates data directories<br>`#first-launch-creates-data-directories` | engine-dependent | L3-LINUX `crates/vb-engine-webkitgtk/tests/startup.rs::first_launch_creates_data_directories` (passed on linux) | - | verified | deferred |
+| Data directory not writable<br>`#data-directory-not-writable` | engine-dependent | L3-LINUX `crates/vb-engine-webkitgtk/tests/startup.rs::data_directory_not_writable` (passed on linux) | - | verified | deferred |
 
 ### Web view per tab
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| View released on close<br>`#view-released-on-close` | engine-dependent | L2 `crates/vb-core/tests/tabs.rs::closing_a_tab_releases_its_view` (passed on linux) | - | simulated-only | deferred |
-| Only active tab is visible<br>`#only-active-tab-is-visible` | engine-dependent | L2 `crates/vb-core/tests/tabs.rs::only_the_active_tab_view_is_visible` (passed on linux) | - | simulated-only | deferred |
+| View released on close<br>`#view-released-on-close` | engine-dependent | L2 `crates/vb-core/tests/tabs.rs::closing_a_tab_releases_its_view` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/views.rs::view_released_on_close` (passed on linux) | - | verified | deferred |
+| Only active tab is visible<br>`#only-active-tab-is-visible` | engine-dependent | L2 `crates/vb-core/tests/tabs.rs::only_the_active_tab_view_is_visible` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/views.rs::only_active_tab_is_visible` (passed on linux) | - | verified | deferred |
 
 ### Engine events are normalized
 
@@ -295,16 +298,16 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Renderer crash<br>`#renderer-crash` | engine-dependent | L2 `crates/vb-core/tests/recovery.rs::crashed_renderer_shows_a_failure_page_and_other_tabs_keep_working` (passed on linux) | - | simulated-only | deferred |
-| Reload after crash<br>`#reload-after-crash` | engine-dependent | L2 `crates/vb-core/tests/recovery.rs::reload_after_a_crash_navigates_to_the_last_committed_url` (passed on linux) | - | simulated-only | deferred |
-| Unresponsive renderer<br>`#unresponsive-renderer` | engine-dependent | L2 `crates/vb-core/tests/recovery.rs::unresponsive_renderer_offers_to_wait_or_reload` (passed on linux) | - | simulated-only | deferred |
+| Renderer crash<br>`#renderer-crash` | engine-dependent | L2 `crates/vb-core/tests/recovery.rs::crashed_renderer_shows_a_failure_page_and_other_tabs_keep_working` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/recovery.rs::renderer_crash` (passed on linux) | - | verified | deferred |
+| Reload after crash<br>`#reload-after-crash` | engine-dependent | L2 `crates/vb-core/tests/recovery.rs::reload_after_a_crash_navigates_to_the_last_committed_url` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/recovery.rs::reload_after_crash` (passed on linux) | - | verified | deferred |
+| Unresponsive renderer<br>`#unresponsive-renderer` | engine-dependent | L2 `crates/vb-core/tests/recovery.rs::unresponsive_renderer_offers_to_wait_or_reload` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/recovery.rs::unresponsive_renderer` (passed on linux) | - | verified | deferred |
 
 ### Browser process failure recovery
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Content browser process exits<br>`#content-browser-process-exits` | engine-dependent | L2 `crates/vb-core/tests/recovery.rs::content_environment_failure_recreates_and_reloads_every_tab` (passed on linux) | - | simulated-only | deferred |
-| Repeated failure<br>`#repeated-failure` | platform-independent | L2 `crates/vb-core/tests/recovery.rs::fourth_failure_within_five_minutes_stops_recovery_and_offers_a_restart` (passed on linux) | - | verified | deferred |
+| Content browser process exits<br>`#content-browser-process-exits` | engine-dependent | L2 `crates/vb-core/tests/recovery.rs::content_environment_failure_recreates_and_reloads_every_tab` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/recovery.rs::content_browser_process_exits` (passed on linux) | - | verified | deferred |
+| Repeated failure<br>`#repeated-failure` | platform-independent | L2 `crates/vb-core/tests/recovery.rs::fourth_failure_within_five_minutes_stops_recovery_and_offers_a_restart` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/recovery.rs::repeated_failure` (passed on linux) | - | verified | deferred |
 
 ### Engine abstraction for testing
 
@@ -317,7 +320,7 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Conformance on each real adapter<br>`#conformance-on-each-real-adapter` | engine-dependent | - | - | missing | deferred |
+| Conformance on each real adapter<br>`#conformance-on-each-real-adapter` | engine-dependent | L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::before_unload_confirmation_gates_close` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::cancelled_navigation_commits_nothing` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::certificate_error_blocks_until_host_allowed` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::close_without_handler_is_approved` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::content_languages_reach_requests` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::environment_failure_is_reported_and_recreated` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::external_scheme_is_reported_not_loaded` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::focus_view_moves_keyboard_focus_into_a_visible_view` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::history_availability_follows_navigation` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::mixed_content_is_reported` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::navigation_waits_for_decision_then_commits_and_completes` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::new_window_can_be_denied` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::new_window_with_gesture_opens_related_view_after_deferral` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::no_events_after_close_view` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::opener_receives_message_from_popup` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::permission_request_waits_and_is_denied_with_standard_result` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::refused_connection_fails_with_connection_refused` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::renderer_crash_is_reported_and_navigation_recovers` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::reserved_shortcut_is_reported_and_not_delivered_to_the_page` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::same_document_navigation_commits_without_start` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::script_dialog_waits_for_the_answer` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::stop_cancels_the_current_navigation` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::subresource_certificate_error_does_not_fail_the_page` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::terminated_renderer_is_not_reported` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::title_is_reported_and_follows_the_page` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::unresolvable_host_fails_with_name_not_resolved` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::unresponsive_renderer_is_reported` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::untitled_page_reports_no_title` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::valid_https_reports_certificate_details` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/conformance.rs::views_have_distinct_ids_and_close_silently` (passed on linux) | - | verified | deferred |
 | Deferred platform not reported as passed<br>`#deferred-platform-not-reported-as-passed` | platform-independent | L1 `tools/trace/test_trace.py::test_windows_only_scenarios_and_windows_acceptance_are_deferred` (passed on linux) | - | verified | deferred |
 
 ## localization
@@ -432,8 +435,8 @@ Statuses per platform:
 | Localhost with port<br>`#localhost-with-port` | platform-independent | L1 `crates/vb-omnibox/tests/classify.rs::localhost_uses_http` (passed on linux) | - | verified | deferred |
 | IPv4 address<br>`#ipv4-address` | platform-independent | L1 `crates/vb-omnibox/tests/classify.rs::ip_addresses_are_urls` (passed on linux) | - | verified | deferred |
 | Explicit scheme with spaces<br>`#explicit-scheme-with-spaces` | platform-independent | L1 `crates/vb-omnibox/tests/classify.rs::explicit_schemes_are_urls` (passed on linux) | - | verified | deferred |
-| Internationalized domain<br>`#internationalized-domain` | platform-independent | L1 `crates/vb-omnibox/tests/classify.rs::internationalized_domain_navigates_to_punycode_and_displays_unicode` (passed on linux) | - | verified | deferred |
-| Confusable mixed-script domain<br>`#confusable-mixed-script-domain` | platform-independent | L1 `crates/vb-omnibox/tests/display.rs::mixed_script_hosts_display_as_punycode` (passed on linux) | - | verified | deferred |
+| Internationalized domain<br>`#internationalized-domain` | platform-independent | L1 `crates/vb-omnibox/tests/classify.rs::internationalized_domain_navigates_to_punycode_and_displays_unicode` (passed on linux)<br>L2 `crates/vb-core/tests/omnibox_display.rs::internationalized_domain_navigates_in_punycode_and_displays_in_unicode` (passed on linux) | - | verified | deferred |
+| Confusable mixed-script domain<br>`#confusable-mixed-script-domain` | platform-independent | L1 `crates/vb-omnibox/tests/display.rs::mixed_script_hosts_display_as_punycode` (passed on linux)<br>L2 `crates/vb-core/tests/omnibox_display.rs::mixed_script_host_displays_in_punycode` (passed on linux) | - | verified | deferred |
 
 ### Default scheme is HTTPS
 
@@ -456,7 +459,7 @@ Statuses per platform:
 | Inline autocomplete<br>`#inline-autocomplete` | platform-independent | L2 `crates/vb-core/tests/history.rs::frequently_visited_site_is_inline_completed` (passed on linux)<br>L2 `ui/e2e/omnibox.spec.ts::typing a frequent site inline-completes it with the completion selected` (passed on linux) | - | verified | deferred |
 | Backspace cancels autocomplete<br>`#backspace-cancels-autocomplete` | platform-independent | L2 `crates/vb-core/tests/history.rs::removed_completion_is_not_reapplied_to_the_same_input` (passed on linux)<br>L2 `ui/e2e/omnibox.spec.ts::Backspace removes the inline completion for good` (passed on linux) | - | verified | deferred |
 | Suggestions stay local<br>`#suggestions-stay-local` | engine-dependent | L2 `crates/vb-core/tests/history.rs::typing_makes_no_engine_requests` (passed on linux)<br>L2 `ui/e2e/omnibox.spec.ts::typing in the omnibox makes no network request with the typed text` (passed on linux) | - | simulated-only | deferred |
-| Suggestion latency<br>`#suggestion-latency` | platform-independent | L2 `crates/vb-core/tests/suggest_bench.rs::bench_omnibox_suggestions_100k` (ignored by default; passed on linux) | - | verified | deferred |
+| Suggestion latency<br>`#suggestion-latency` | platform-independent | L2 `crates/vb-core/tests/suggest_bench.rs::bench_omnibox_suggestions_100k` (ignored by default; skipped on linux) | - | missing | deferred |
 
 ### Omnibox display
 
@@ -611,27 +614,27 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Content page probes for IPC<br>`#content-page-probes-for-ipc` | engine-dependent | - | - | missing | deferred |
-| Content iframe probes for IPC<br>`#content-iframe-probes-for-ipc` | engine-dependent | - | - | missing | deferred |
+| Content page probes for IPC<br>`#content-page-probes-for-ipc` | engine-dependent | L3-LINUX `crates/vb-engine-webkitgtk/tests/isolation.rs::content_page_probes_for_ipc` (passed on linux) | - | verified | deferred |
+| Content iframe probes for IPC<br>`#content-iframe-probes-for-ipc` | engine-dependent | L3-LINUX `crates/vb-engine-webkitgtk/tests/isolation.rs::content_iframe_probes_for_ipc` (passed on linux) | - | verified | deferred |
 
 ### Browser chrome isolation
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Chrome navigation to remote URL is blocked<br>`#chrome-navigation-to-remote-url-is-blocked` | engine-dependent | - | - | missing | deferred |
+| Chrome navigation to remote URL is blocked<br>`#chrome-navigation-to-remote-url-is-blocked` | engine-dependent | L4-LINUX `tests/e2e-linux/test_chrome_isolation.py::test_chrome_navigation_to_remote_url_is_blocked` (passed on linux) | - | verified | deferred |
 | Web page text cannot inject into chrome<br>`#web-page-text-cannot-inject-into-chrome` | engine-dependent | L2 `ui/e2e/layout.spec.ts::a page title with markup is shown as text` (passed on linux) | - | simulated-only | deferred |
 
 ### Separate engine environments
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Storage is not shared<br>`#storage-is-not-shared` | engine-dependent | - | - | missing | deferred |
+| Storage is not shared<br>`#storage-is-not-shared` | engine-dependent | L3-LINUX `crates/vb-engine-webkitgtk/tests/startup.rs::storage_is_not_shared` (passed on linux) | - | verified | deferred |
 
 ### Internal pages are scoped
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Web content navigates to internal scheme<br>`#web-content-navigates-to-internal-scheme` | engine-dependent | L1 `crates/vb-security/tests/url_policy.rs::navigation_policy_table` (passed on linux) | - | simulated-only | deferred |
+| Web content navigates to internal scheme<br>`#web-content-navigates-to-internal-scheme` | engine-dependent | L1 `crates/vb-security/tests/url_policy.rs::navigation_policy_table` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/isolation.rs::web_content_navigates_to_internal_scheme` (passed on linux) | - | verified | deferred |
 | Internal page exceeds its grant<br>`#internal-page-exceeds-its-grant` | platform-independent | L2 `crates/vb-core/tests/router.rs::history_page_cannot_write_settings` (passed on linux) | - | verified | deferred |
 | User opens an internal page<br>`#user-opens-an-internal-page` | engine-dependent | - | - | missing | deferred |
 
@@ -648,7 +651,7 @@ Statuses per platform:
 |---|---|---|---|---|---|
 | Forbidden switch in release configuration<br>`#forbidden-switch-in-release-configuration` | platform-independent | L1 `crates/vb-security/tests/forbidden.rs::remote_debugging_switch_fails_and_is_named` (passed on linux) | - | verified | deferred |
 | Remote debugging port probe<br>`#remote-debugging-port-probe` | engine-dependent | - | - | missing | deferred |
-| Engine debugging enabled through the environment<br>`#engine-debugging-enabled-through-the-environment` | engine-dependent | L1 `crates/vb-security/tests/forbidden.rs::startup_scrub_selects_engine_variables_only` (passed on linux)<br>L2 `crates/vb-app/tests/env_scrub.rs::engine_debugging_variables_are_removed_and_logged_without_values` (passed on linux) | - | simulated-only | deferred |
+| Engine debugging enabled through the environment<br>`#engine-debugging-enabled-through-the-environment` | engine-dependent | L1 `crates/vb-security/tests/forbidden.rs::startup_scrub_selects_engine_variables_only` (passed on linux)<br>L2 `crates/vb-app/tests/env_scrub.rs::engine_debugging_variables_are_removed_and_logged_without_values` (passed on linux)<br>L3-LINUX `crates/vb-engine-webkitgtk/tests/startup.rs::engine_debugging_enabled_through_the_environment` (passed on linux)<br>L4-LINUX `tests/e2e-linux/test_release_build.py::test_release_build_ignores_engine_debugging_environment` (passed on linux) | - | verified | deferred |
 
 ### In-process protocol access is core-only
 
