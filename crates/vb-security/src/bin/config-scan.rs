@@ -8,6 +8,8 @@
 //! `e2e.rs` and directories named `e2e` hold test-build-only code and are skipped; the `e2e`
 //! feature is excluded from release artifacts. Exit code 1 names every violation.
 
+#![forbid(unsafe_code)]
+
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use vb_security::forbidden::{Violation, check_webkitgtk, check_webview2, scan_source};

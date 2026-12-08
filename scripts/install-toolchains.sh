@@ -32,7 +32,8 @@ install_tool() { # crate version binary-check-command...
 install_tool cargo-deny "$CARGO_DENY" cargo deny --version
 install_tool cargo-fuzz "$CARGO_FUZZ" cargo fuzz --version
 install_tool tauri-cli "$TAURI_CLI" cargo tauri --version
-install_tool tauri-driver "$TAURI_DRIVER" tauri-driver --version
+# tauri-driver has no --version flag; ask cargo which version it installed.
+install_tool tauri-driver "$TAURI_DRIVER" sh -c "cargo +$STABLE install --list | grep '^tauri-driver v'"
 
 WANT_NODE="$(cat "$ROOT/.nvmrc")"
 HAVE_NODE="$(node --version 2>/dev/null || echo none)"
