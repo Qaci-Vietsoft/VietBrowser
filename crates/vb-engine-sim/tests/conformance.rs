@@ -10,7 +10,8 @@
 use std::time::Duration;
 use vb_engine::conformance::{self, CASES, Harness, PageAction, Pumped, TestPage};
 use vb_engine::{
-    CertificateInfo, EngineEvent, EngineHost, EnvKind, HostId, MixedContent, NetError, Url, ViewId,
+    CertificateInfo, EngineEvent, EngineHost, EnvKind, HostId, KeyPress, MixedContent, NetError,
+    Url, ViewId,
 };
 use vb_engine_sim::{SimEngine, SimPage, Stall};
 
@@ -102,6 +103,10 @@ impl Harness for SimHarness {
                 "https://conformance.test/echo-language",
                 SimPage::titled("echo").echoing_accept_language(),
             ),
+            // Every simulated page records the keys it receives.
+            TestPage::KeyRecorder => {
+                self.serve("https://conformance.test/keys", SimPage::titled("keys"))
+            }
         }
     }
 
@@ -164,6 +169,15 @@ impl Harness for SimHarness {
 
     fn fail_environment(&mut self, env: EnvKind) -> Result<(), String> {
         self.engine.fail_environment(env);
+        Ok(())
+    }
+
+    fn has_focus(&mut self, view: ViewId) -> bool {
+        self.engine.view(view).is_some_and(|v| v.focused)
+    }
+
+    fn press_key(&mut self, view: ViewId, key: KeyPress) -> Result<(), String> {
+        self.engine.press_key(view, key);
         Ok(())
     }
 }
@@ -237,6 +251,11 @@ const TESTS: &[(&str, bool)] = &[
     ("unresponsive_renderer_is_reported", true),
     ("environment_failure_is_reported_and_recreated", false),
     ("content_languages_reach_requests", false),
+    ("focus_view_moves_keyboard_focus_into_a_visible_view", false),
+    (
+        "reserved_shortcut_is_reported_and_not_delivered_to_the_page",
+        true,
+    ),
 ];
 
 #[test]
@@ -395,6 +414,17 @@ fn environment_failure_is_reported_and_recreated() {
 #[test]
 fn content_languages_reach_requests() {
     run("content_languages_reach_requests");
+}
+
+#[test]
+fn focus_view_moves_keyboard_focus_into_a_visible_view() {
+    run("focus_view_moves_keyboard_focus_into_a_visible_view");
+}
+
+#[test]
+#[ignore = "real-only: taking a key before the page's own handlers needs real native key dispatch"]
+fn reserved_shortcut_is_reported_and_not_delivered_to_the_page() {
+    real_only("reserved_shortcut_is_reported_and_not_delivered_to_the_page");
 }
 
 /// The harness itself: a case that fails reports a failure instead of passing.

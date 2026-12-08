@@ -3,8 +3,8 @@
 //! One set of cases checks that an [`EngineHost`] keeps the contract the core relies on: view
 //! lifecycle, navigation events and decisions, failures, titles, history availability, new windows
 //! with opener, permission denial, dialogs and before-unload, external schemes, certificate errors,
-//! renderer and environment failures, content languages, and that nothing is reported for a view
-//! after it is closed.
+//! renderer and environment failures, content languages, keyboard focus and reserved shortcuts,
+//! and that nothing is reported for a view after it is closed.
 //!
 //! Each case is a function generic over a [`Harness`], so the same cases run against the
 //! simulated engine (L2, `crates/vb-engine-sim/tests/conformance.rs`) and against each real
@@ -19,8 +19,8 @@
 
 use crate::{
     CertErrorKind, CreateView, DialogResponse, EngineEvent, EngineHost, EnvKind, Frame, HostId,
-    MixedContent, NavCause, NavDecision, NavId, NavOutcome, NetError, NewWindowResponse,
-    PermissionDecision, PermissionKind, RendererFailure, Url, ViewId,
+    Key, KeyPress, MixedContent, NavCause, NavDecision, NavId, NavOutcome, NetError,
+    NewWindowResponse, PermissionDecision, PermissionKind, RendererFailure, Shortcut, Url, ViewId,
 };
 use std::time::Duration;
 
@@ -58,6 +58,10 @@ pub enum TestPage {
     /// A page that records the `Accept-Language` header it was requested with as the page state
     /// [`STATE_ACCEPT_LANGUAGE`].
     EchoAcceptLanguage,
+    /// A page that handles every key: its `keydown` handler cancels the event
+    /// (`preventDefault`) and appends `KeyboardEvent.key` to the page state [`STATE_KEYS`]
+    /// (comma-separated).
+    KeyRecorder,
 }
 
 /// Something a page does, performed by the harness inside the page (test pages and the `e2e`
@@ -118,6 +122,8 @@ pub const STATE_DIALOG_RESULT: &str = "dialog.result";
 pub const STATE_MESSAGE: &str = "message";
 /// Page state key: the `Accept-Language` header of the page's request.
 pub const STATE_ACCEPT_LANGUAGE: &str = "acceptLanguage";
+/// Page state key: the keys the page received, comma-separated ([`TestPage::KeyRecorder`]).
+pub const STATE_KEYS: &str = "keys";
 
 /// Page state key for the result of a permission request (`denied`, `granted` or `prompt`).
 pub fn state_permission(kind: PermissionKind) -> String {
@@ -167,6 +173,13 @@ pub trait Harness {
 
     /// Makes a shared process of `env` fail.
     fn fail_environment(&mut self, env: EnvKind) -> Result<(), String>;
+
+    /// Whether `view` is the keyboard focus of its window.
+    fn has_focus(&mut self, view: ViewId) -> bool;
+
+    /// Presses a key in the window of `view` as the user would (a native key event, not a DOM
+    /// event), while `view` has keyboard focus.
+    fn press_key(&mut self, view: ViewId, key: KeyPress) -> Result<(), String>;
 }
 
 /// Why a case failed.
@@ -250,6 +263,11 @@ pub const CASES: &[CaseInfo] = &[
     ),
     case("environment_failure_is_reported_and_recreated"),
     case("content_languages_reach_requests"),
+    case("focus_view_moves_keyboard_focus_into_a_visible_view"),
+    real_only(
+        "reserved_shortcut_is_reported_and_not_delivered_to_the_page",
+        "taking a key before the page's own handlers needs real native key dispatch",
+    ),
 ];
 
 /// Runs the case called `name`.
@@ -305,6 +323,12 @@ pub fn run<H: Harness>(name: &str, h: &mut H) -> CaseResult {
             environment_failure_is_reported_and_recreated(h)
         }
         "content_languages_reach_requests" => content_languages_reach_requests(h),
+        "focus_view_moves_keyboard_focus_into_a_visible_view" => {
+            focus_view_moves_keyboard_focus_into_a_visible_view(h)
+        }
+        "reserved_shortcut_is_reported_and_not_delivered_to_the_page" => {
+            reserved_shortcut_is_reported_and_not_delivered_to_the_page(h)
+        }
         other => Err(Failure(format!("unknown conformance case {other:?}"))),
     }
 }
@@ -1416,6 +1440,83 @@ pub fn content_languages_reach_requests<H: Harness>(h: &mut H) -> CaseResult {
         check(
             header.starts_with(first) && pos("vi").is_some() && pos("en").is_some(),
             format!("Accept-Language {header:?} for {tags:?}"),
+        )?;
+    }
+    Ok(())
+}
+
+/// `focus_view` gives keyboard focus to a visible view only; hiding the view takes focus away.
+pub fn focus_view_moves_keyboard_focus_into_a_visible_view<H: Harness>(h: &mut H) -> CaseResult {
+    let shown = content_view(h)?;
+    let url = h.url(TestPage::Titled("focus"));
+    load_ok(h, shown, &url)?;
+    let host = h.host();
+    let hidden = h
+        .engine()
+        .create_view(CreateView {
+            env: EnvKind::Content,
+            host,
+            popup_for: None,
+        })
+        .or_else(|e| fail(format!("create_view failed: {e}")))?;
+    h.engine().focus_view(shown);
+    check(
+        h.has_focus(shown),
+        "focus_view did not focus the visible view",
+    )?;
+    h.engine().focus_view(hidden);
+    check(!h.has_focus(hidden), "a hidden view took focus")?;
+    check(
+        h.has_focus(shown),
+        "focusing a hidden view moved focus away",
+    )?;
+    h.engine().set_visible(shown, false);
+    check(!h.has_focus(shown), "a hidden view kept focus")?;
+    h.engine().close_view(hidden);
+    h.engine().close_view(shown);
+    Ok(())
+}
+
+/// In a focused view, a reserved shortcut is reported and never reaches the page, even a page
+/// that handles every key; other keys reach the page and are not reported.
+pub fn reserved_shortcut_is_reported_and_not_delivered_to_the_page<H: Harness>(
+    h: &mut H,
+) -> CaseResult {
+    let view = content_view(h)?;
+    let url = h.url(TestPage::KeyRecorder);
+    load_ok(h, view, &url)?;
+    h.engine().focus_view(view);
+    let is_shortcut = |e: &EngineEvent| matches!(e, EngineEvent::ShortcutPressed { .. });
+
+    h.press_key(view, KeyPress::plain(Key::Char('a')))
+        .or_else(|e| fail(format!("cannot press a key: {e}")))?;
+    expect_quiet(h, "shortcut for a plain key", &is_shortcut)?;
+    let keys = h.page_state(view, STATE_KEYS).unwrap_or_default();
+    check(
+        keys.split(',').any(|k| k == "a"),
+        format!("the page did not receive a plain key: {keys:?}"),
+    )?;
+
+    for (press, shortcut, name) in [
+        (KeyPress::ctrl(Key::Char('t')), Shortcut::NewTab, "t"),
+        (KeyPress::plain(Key::F6), Shortcut::NextRegion, "F6"),
+        (KeyPress::ctrl(Key::Char('l')), Shortcut::FocusOmnibox, "l"),
+    ] {
+        h.press_key(view, press)
+            .or_else(|e| fail(format!("cannot press {press:?}: {e}")))?;
+        let events = pump_for(h, "ShortcutPressed", &is_shortcut)?;
+        let reported = events.iter().find_map(|e| match e {
+            EngineEvent::ShortcutPressed { view: v, shortcut } => Some((*v, *shortcut)),
+            _ => None,
+        });
+        check(
+            reported == Some((view, shortcut)),
+            format!("{press:?} reported as {reported:?}"),
+        )?;
+        let keys = h.page_state(view, STATE_KEYS).unwrap_or_default();
+        check(
+            !keys.split(',').any(|k| k.eq_ignore_ascii_case(name)),
+            format!("the page received the reserved key {press:?}: {keys:?}"),
         )?;
     }
     Ok(())

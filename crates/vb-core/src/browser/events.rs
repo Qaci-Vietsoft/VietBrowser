@@ -182,7 +182,9 @@ impl<E: EngineHost, B: PrefsBackend> Core<E, B> {
                     t.renderer = Renderer::Running;
                 }
             }),
-            EngineEvent::EnvironmentFailed { .. } | EngineEvent::BrowsingDataCleared { .. } => {}
+            EngineEvent::EnvironmentFailed { .. }
+            | EngineEvent::BrowsingDataCleared { .. }
+            | EngineEvent::ShortcutPressed { .. } => {}
         }
     }
 
