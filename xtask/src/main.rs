@@ -138,11 +138,19 @@ mod tests {
     }
 
     #[test]
-    fn skips_alone_pass() {
+    fn passes_with_unconfigured_steps_still_pass() {
         let mut r = Report::new("t");
         r.record("a", Outcome::Pass);
         r.record("b", Outcome::Skip("not configured yet".into()));
         assert_eq!(r.finish(), 0);
+    }
+
+    #[test]
+    fn nothing_ran_is_not_a_pass() {
+        let mut r = Report::new("t");
+        r.record("a", Outcome::Skip("not configured yet".into()));
+        assert_eq!(r.finish(), 4);
+        assert_eq!(Report::new("empty").finish(), 4);
     }
 
     #[test]

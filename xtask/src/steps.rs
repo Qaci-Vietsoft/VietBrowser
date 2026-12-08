@@ -75,14 +75,26 @@ impl Report {
             4
         } else if any(|o| matches!(o, Outcome::Deferred(_))) {
             3
+        } else if !any(|o| matches!(o, Outcome::Pass)) {
+            // Nothing ran (every step is not configured yet): not a pass.
+            4
         } else {
             0
         };
+        let skipped = self
+            .rows
+            .iter()
+            .filter(|(_, o, _)| matches!(o, Outcome::Skip(_)))
+            .count();
         let verdict = match code {
-            0 => "PASS",
-            1 => "FAIL",
-            3 => "DEFERRED (not a pass)",
-            _ => "BLOCKED (not a pass)",
+            0 if skipped > 0 => format!("PASS ({skipped} step(s) not configured yet, not counted)"),
+            0 => "PASS".to_owned(),
+            1 => "FAIL".to_owned(),
+            3 => "DEFERRED (not a pass)".to_owned(),
+            _ if !any(|o| matches!(o, Outcome::Pass | Outcome::Blocked(_))) => {
+                "NOT RUN: not configured yet (not a pass)".to_owned()
+            }
+            _ => "BLOCKED (not a pass)".to_owned(),
         };
         eprintln!("xtask {}: {verdict}", self.command);
         code
