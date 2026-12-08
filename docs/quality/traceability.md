@@ -16,23 +16,23 @@ Statuses per platform:
 
 | Suite | OS | Platform | Environment | Tests | Counted |
 |---|---|---|---|---|---|
-| perf | linux | Ubuntu 22.04.5 LTS | host | 1 | yes |
+| perf | linux | Ubuntu 22.04.5 LTS | host | 2 | yes |
 | playwright | linux | Ubuntu 22.04.5 LTS | container | 88 | yes |
-| python | linux | Ubuntu 22.04.5 LTS | container | 19 | yes |
+| python | linux | Ubuntu 22.04.5 LTS | container | 20 | yes |
 | rust-l1 | linux | Ubuntu 22.04.5 LTS | host | 146 | no: recorded for other sources; not counted |
 | rust-l2 | linux | Ubuntu 22.04.5 LTS | host | 33 | no: recorded for other sources; not counted |
-| rust | linux | Ubuntu 22.04.5 LTS | container | 180 | yes |
+| rust | linux | Ubuntu 22.04.5 LTS | container | 362 | yes |
 | vitest | linux | Ubuntu 22.04.5 LTS | container | 64 | yes |
 
 ## Summary
 
 | Platform | verified | simulated-only | deferred | missing | n/a |
 |---|---|---|---|---|---|
-| Linux | 52 | 36 | 0 | 80 | 10 |
+| Linux | 71 | 71 | 0 | 26 | 10 |
 | Windows | 0 | 0 | 178 | 0 | 0 |
 
 - Scenarios: 178 (71 platform-independent, 97 engine-dependent, 10 windows-only).
-- Without an automated test or a manual procedure: 88 (8 windows-only, checked by `--strict --include-windows`).
+- Without an automated test or a manual procedure: 34 (8 windows-only, checked by `--strict --include-windows`).
 - Windows acceptance (M1-W): **deferred**. No Windows validation has run, so nothing is reported as passed on Windows.
 
 ## accessibility
@@ -85,7 +85,7 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Language change applies live<br>`#language-change-applies-live` | engine-dependent | - | - | missing | deferred |
+| Language change applies live<br>`#language-change-applies-live` | engine-dependent | L2 `crates/vb-core/tests/preferences.rs::language_switch_reaches_every_window_without_a_restart` (passed on linux) | - | simulated-only | deferred |
 | Survives restart<br>`#survives-restart` | platform-independent | L2 `crates/vb-core/tests/settings.rs::accepted_changes_are_persisted_and_survive_restart` (passed on linux) | - | verified | deferred |
 
 ### Settings file resilience
@@ -129,8 +129,8 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Open new window<br>`#open-new-window` | engine-dependent | - | - | missing | deferred |
-| Close last tab<br>`#close-last-tab` | engine-dependent | - | - | missing | deferred |
+| Open new window<br>`#open-new-window` | engine-dependent | L2 `crates/vb-core/tests/tabs.rs::new_window_command_opens_a_window_with_a_new_tab_page` (passed on linux) | - | simulated-only | deferred |
+| Close last tab<br>`#close-last-tab` | engine-dependent | L2 `crates/vb-core/tests/tabs.rs::closing_the_last_tab_closes_the_window` (passed on linux) | - | simulated-only | deferred |
 
 ### Browser chrome layout
 
@@ -158,7 +158,7 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Exit with pending writes<br>`#exit-with-pending-writes` | engine-dependent | - | - | missing | deferred |
+| Exit with pending writes<br>`#exit-with-pending-writes` | engine-dependent | L2 `crates/vb-core/tests/history.rs::visits_buffered_at_exit_are_in_history_after_the_next_launch` (passed on linux) | - | simulated-only | deferred |
 | Engine processes terminated<br>`#engine-processes-terminated` | engine-dependent | - | - | missing | deferred |
 
 ### Performance instrumentation
@@ -181,10 +181,10 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Visit recorded<br>`#visit-recorded` | engine-dependent | - | - | missing | deferred |
-| Title updated after load<br>`#title-updated-after-load` | engine-dependent | - | - | missing | deferred |
-| Excluded navigations<br>`#excluded-navigations` | engine-dependent | - | - | missing | deferred |
-| Reload does not inflate count<br>`#reload-does-not-inflate-count` | engine-dependent | - | - | missing | deferred |
+| Visit recorded<br>`#visit-recorded` | engine-dependent | L2 `crates/vb-core/tests/history.rs::committed_navigation_records_a_visit_at_the_current_time` (passed on linux) | - | simulated-only | deferred |
+| Title updated after load<br>`#title-updated-after-load` | engine-dependent | L2 `crates/vb-core/tests/history.rs::title_set_after_load_updates_the_history_entry` (passed on linux) | - | simulated-only | deferred |
+| Excluded navigations<br>`#excluded-navigations` | engine-dependent | L2 `crates/vb-core/tests/history.rs::failed_subframe_internal_data_and_about_navigations_are_not_recorded` (passed on linux) | - | simulated-only | deferred |
+| Reload does not inflate count<br>`#reload-does-not-inflate-count` | engine-dependent | L2 `crates/vb-core/tests/history.rs::reload_is_recorded_as_a_reload_without_counting_as_typed` (passed on linux) | - | simulated-only | deferred |
 
 ### Durable local storage
 
@@ -214,7 +214,7 @@ Statuses per platform:
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
 | Delete last hour<br>`#delete-last-hour` | platform-independent | L1 `crates/vb-storage/tests/history.rs::delete_last_hour_keeps_yesterday` (passed on linux) | - | verified | deferred |
-| Deleted entry not suggested<br>`#deleted-entry-not-suggested` | platform-independent | - | - | missing | deferred |
+| Deleted entry not suggested<br>`#deleted-entry-not-suggested` | platform-independent | L2 `crates/vb-core/tests/history.rs::deleted_site_is_no_longer_suggested` (passed on linux) | - | verified | deferred |
 | Deleted text not recoverable from search index<br>`#deleted-text-not-recoverable-from-search-index` | platform-independent | L1 `crates/vb-storage/tests/history.rs::deleted_text_is_gone_from_search_and_database_files` (passed on linux) | - | verified | deferred |
 
 ### Engine browsing data cleared with history
@@ -230,10 +230,10 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Valid HTTPS<br>`#valid-https` | engine-dependent | - | - | missing | deferred |
-| Plain HTTP<br>`#plain-http` | engine-dependent | - | - | missing | deferred |
-| Mixed content downgrade<br>`#mixed-content-downgrade` | engine-dependent | - | - | missing | deferred |
-| Pending navigation<br>`#pending-navigation` | engine-dependent | - | - | missing | deferred |
+| Valid HTTPS<br>`#valid-https` | engine-dependent | L2 `crates/vb-core/tests/security.rs::valid_https_page_is_secure_with_its_certificate` (passed on linux) | - | simulated-only | deferred |
+| Plain HTTP<br>`#plain-http` | engine-dependent | L2 `crates/vb-core/tests/security.rs::plain_http_page_is_not_secure` (passed on linux) | - | simulated-only | deferred |
+| Mixed content downgrade<br>`#mixed-content-downgrade` | engine-dependent | L2 `crates/vb-core/tests/security.rs::passive_mixed_content_removes_the_secure_state` (passed on linux) | - | simulated-only | deferred |
+| Pending navigation<br>`#pending-navigation` | engine-dependent | L2 `crates/vb-core/tests/security.rs::pending_navigation_keeps_the_committed_url_and_state_until_commit` (passed on linux) | - | simulated-only | deferred |
 
 ### Certificate details
 
@@ -246,18 +246,18 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Expired certificate<br>`#expired-certificate` | engine-dependent | - | - | missing | deferred |
-| Proceed anyway<br>`#proceed-anyway` | engine-dependent | - | - | missing | deferred |
-| Subresource certificate error<br>`#subresource-certificate-error` | engine-dependent | - | - | missing | deferred |
-| HSTS host<br>`#hsts-host` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::the interstitial for an HSTS host offers no way to proceed` (passed on linux) | - | simulated-only | deferred |
+| Expired certificate<br>`#expired-certificate` | engine-dependent | L2 `crates/vb-core/tests/security.rs::expired_certificate_shows_an_interstitial_and_no_page_content` (passed on linux) | - | simulated-only | deferred |
+| Proceed anyway<br>`#proceed-anyway` | engine-dependent | L2 `crates/vb-core/tests/security.rs::proceeding_loads_the_host_as_not_secure_for_this_session_only` (passed on linux) | - | simulated-only | deferred |
+| Subresource certificate error<br>`#subresource-certificate-error` | engine-dependent | L2 `crates/vb-core/tests/security.rs::subresource_certificate_error_shows_no_interstitial` (passed on linux) | - | simulated-only | deferred |
+| HSTS host<br>`#hsts-host` | engine-dependent | L2 `crates/vb-core/tests/security.rs::hsts_host_interstitial_offers_no_proceed` (passed on linux)<br>L2 `ui/e2e/content-surfaces.spec.ts::the interstitial for an HSTS host offers no way to proceed` (passed on linux) | - | simulated-only | deferred |
 
 ### HTTPS-first upgrade
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Upgrade succeeds<br>`#upgrade-succeeds` | engine-dependent | - | - | missing | deferred |
-| Upgrade fails<br>`#upgrade-fails` | engine-dependent | - | - | missing | deferred |
-| Local network exempt<br>`#local-network-exempt` | platform-independent | - | - | missing | deferred |
+| Upgrade succeeds<br>`#upgrade-succeeds` | engine-dependent | L2 `crates/vb-core/tests/security.rs::http_url_of_a_public_host_loads_over_https` (passed on linux) | - | simulated-only | deferred |
+| Upgrade fails<br>`#upgrade-fails` | engine-dependent | L2 `crates/vb-core/tests/security.rs::failed_upgrade_warns_and_continuing_exempts_the_host_for_the_session` (passed on linux) | - | simulated-only | deferred |
+| Local network exempt<br>`#local-network-exempt` | platform-independent | L2 `crates/vb-core/tests/security.rs::local_network_and_single_label_hosts_are_not_upgraded` (passed on linux) | - | verified | deferred |
 
 ## engine-host
 
@@ -281,36 +281,36 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| View released on close<br>`#view-released-on-close` | engine-dependent | - | - | missing | deferred |
-| Only active tab is visible<br>`#only-active-tab-is-visible` | engine-dependent | - | - | missing | deferred |
+| View released on close<br>`#view-released-on-close` | engine-dependent | L2 `crates/vb-core/tests/tabs.rs::closing_a_tab_releases_its_view` (passed on linux) | - | simulated-only | deferred |
+| Only active tab is visible<br>`#only-active-tab-is-visible` | engine-dependent | L2 `crates/vb-core/tests/tabs.rs::only_the_active_tab_view_is_visible` (passed on linux) | - | simulated-only | deferred |
 
 ### Engine events are normalized
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Title change reaches the tab model<br>`#title-change-reaches-the-tab-model` | platform-independent | - | - | missing | deferred |
-| Event after tab closure is dropped<br>`#event-after-tab-closure-is-dropped` | platform-independent | - | - | missing | deferred |
+| Title change reaches the tab model<br>`#title-change-reaches-the-tab-model` | platform-independent | L2 `crates/vb-core/tests/tabs.rs::title_change_reaches_the_tab_model` (passed on linux) | - | verified | deferred |
+| Event after tab closure is dropped<br>`#event-after-tab-closure-is-dropped` | platform-independent | L2 `crates/vb-core/tests/tabs.rs::late_event_after_tab_closure_is_dropped` (passed on linux) | - | verified | deferred |
 
 ### Renderer failure recovery
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Renderer crash<br>`#renderer-crash` | engine-dependent | - | - | missing | deferred |
-| Reload after crash<br>`#reload-after-crash` | engine-dependent | - | - | missing | deferred |
-| Unresponsive renderer<br>`#unresponsive-renderer` | engine-dependent | - | - | missing | deferred |
+| Renderer crash<br>`#renderer-crash` | engine-dependent | L2 `crates/vb-core/tests/recovery.rs::crashed_renderer_shows_a_failure_page_and_other_tabs_keep_working` (passed on linux) | - | simulated-only | deferred |
+| Reload after crash<br>`#reload-after-crash` | engine-dependent | L2 `crates/vb-core/tests/recovery.rs::reload_after_a_crash_navigates_to_the_last_committed_url` (passed on linux) | - | simulated-only | deferred |
+| Unresponsive renderer<br>`#unresponsive-renderer` | engine-dependent | L2 `crates/vb-core/tests/recovery.rs::unresponsive_renderer_offers_to_wait_or_reload` (passed on linux) | - | simulated-only | deferred |
 
 ### Browser process failure recovery
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Content browser process exits<br>`#content-browser-process-exits` | engine-dependent | - | - | missing | deferred |
-| Repeated failure<br>`#repeated-failure` | platform-independent | - | - | missing | deferred |
+| Content browser process exits<br>`#content-browser-process-exits` | engine-dependent | L2 `crates/vb-core/tests/recovery.rs::content_environment_failure_recreates_and_reloads_every_tab` (passed on linux) | - | simulated-only | deferred |
+| Repeated failure<br>`#repeated-failure` | platform-independent | L2 `crates/vb-core/tests/recovery.rs::fourth_failure_within_five_minutes_stops_recovery_and_offers_a_restart` (passed on linux) | - | verified | deferred |
 
 ### Engine abstraction for testing
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Tab behavior tested without the real engine<br>`#tab-behavior-tested-without-the-real-engine` | platform-independent | - | - | missing | deferred |
+| Tab behavior tested without the real engine<br>`#tab-behavior-tested-without-the-real-engine` | platform-independent | L2 `crates/vb-core/tests/tabs.rs::new_tab_opens_after_the_active_tab_and_is_activated` (passed on linux) | - | verified | deferred |
 | Simulated evidence is labelled<br>`#simulated-evidence-is-labelled` | platform-independent | L1 `tools/trace/test_trace.py::test_engine_dependent_scenario_covered_only_at_l2_is_simulated_only` (passed on linux) | - | verified | deferred |
 
 ### Platform engine adapters
@@ -341,7 +341,7 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Vietnamese preference<br>`#vietnamese-preference` | engine-dependent | - | - | missing | deferred |
+| Vietnamese preference<br>`#vietnamese-preference` | engine-dependent | L2 `crates/vb-core/tests/preferences.rs::vietnamese_ui_requests_pages_in_vietnamese_then_english` (passed on linux) | - | simulated-only | deferred |
 
 ### Vietnamese input in browser UI
 
@@ -369,41 +369,41 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Navigate to https URL<br>`#navigate-to-https-url` | engine-dependent | L1 `crates/vb-security/tests/url_policy.rs::navigation_policy_table` (passed on linux) | - | simulated-only | deferred |
-| Script URL from omnibox<br>`#script-url-from-omnibox` | platform-independent | L1 `crates/vb-omnibox/tests/classify.rs::script_urls_are_searches` (passed on linux) | - | verified | deferred |
-| Top-level data URL with HTML<br>`#top-level-data-url-with-html` | platform-independent | L1 `crates/vb-security/tests/url_policy.rs::navigation_policy_table` (passed on linux) | - | verified | deferred |
+| Navigate to https URL<br>`#navigate-to-https-url` | engine-dependent | L1 `crates/vb-security/tests/url_policy.rs::navigation_policy_table` (passed on linux)<br>L2 `crates/vb-core/tests/navigation.rs::submitted_https_url_loads_and_shows_after_commit` (passed on linux) | - | simulated-only | deferred |
+| Script URL from omnibox<br>`#script-url-from-omnibox` | platform-independent | L1 `crates/vb-omnibox/tests/classify.rs::script_urls_are_searches` (passed on linux)<br>L2 `crates/vb-core/tests/navigation.rs::script_url_from_the_omnibox_is_searched` (passed on linux) | - | verified | deferred |
+| Top-level data URL with HTML<br>`#top-level-data-url-with-html` | platform-independent | L1 `crates/vb-security/tests/url_policy.rs::navigation_policy_table` (passed on linux)<br>L2 `crates/vb-core/tests/navigation.rs::page_navigation_to_an_html_data_url_is_blocked` (passed on linux) | - | verified | deferred |
 
 ### History navigation controls
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Back and forward<br>`#back-and-forward` | engine-dependent | - | - | missing | deferred |
-| Fresh tab<br>`#fresh-tab` | platform-independent | - | - | missing | deferred |
-| Stop loading<br>`#stop-loading` | engine-dependent | - | - | missing | deferred |
-| Home<br>`#home` | platform-independent | - | - | missing | deferred |
+| Back and forward<br>`#back-and-forward` | engine-dependent | L2 `crates/vb-core/tests/navigation.rs::back_shows_page_one_and_enables_forward` (passed on linux) | - | simulated-only | deferred |
+| Fresh tab<br>`#fresh-tab` | platform-independent | L2 `crates/vb-core/tests/navigation.rs::a_new_tab_has_back_and_forward_disabled` (passed on linux) | - | verified | deferred |
+| Stop loading<br>`#stop-loading` | engine-dependent | L2 `crates/vb-core/tests/navigation.rs::stop_halts_loading` (passed on linux) | - | simulated-only | deferred |
+| Home<br>`#home` | platform-independent | L2 `crates/vb-core/tests/navigation.rs::home_navigates_to_the_home_page_setting` (passed on linux) | - | verified | deferred |
 
 ### Load state reporting
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Loading indicator<br>`#loading-indicator` | engine-dependent | - | - | missing | deferred |
-| Same-document navigation<br>`#same-document-navigation` | engine-dependent | - | - | missing | deferred |
+| Loading indicator<br>`#loading-indicator` | engine-dependent | L2 `crates/vb-core/tests/navigation.rs::loading_lasts_until_the_navigation_completes_or_fails` (passed on linux) | - | simulated-only | deferred |
+| Same-document navigation<br>`#same-document-navigation` | engine-dependent | L2 `crates/vb-core/tests/navigation.rs::same_document_navigation_updates_the_url_and_back_without_loading` (passed on linux) | - | simulated-only | deferred |
 
 ### Navigation error pages
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Unknown host<br>`#unknown-host` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::an unknown host shows a Vietnamese error page with retry` (passed on linux) | - | simulated-only | deferred |
-| Offline<br>`#offline` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::offline shows the offline page and retry works once back online` (passed on linux) | - | simulated-only | deferred |
-| Error page cannot be spoofed as success<br>`#error-page-cannot-be-spoofed-as-success` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::an error page shows the attempted URL and never a secure state` (passed on linux) | - | simulated-only | deferred |
+| Unknown host<br>`#unknown-host` | engine-dependent | L2 `crates/vb-core/tests/navigation.rs::unknown_host_shows_the_not_found_error_page` (passed on linux)<br>L2 `ui/e2e/content-surfaces.spec.ts::an unknown host shows a Vietnamese error page with retry` (passed on linux) | - | simulated-only | deferred |
+| Offline<br>`#offline` | engine-dependent | L2 `crates/vb-core/tests/navigation.rs::offline_error_page_and_retry_after_reconnecting` (passed on linux)<br>L2 `ui/e2e/content-surfaces.spec.ts::offline shows the offline page and retry works once back online` (passed on linux) | - | simulated-only | deferred |
+| Error page cannot be spoofed as success<br>`#error-page-cannot-be-spoofed-as-success` | engine-dependent | L2 `crates/vb-core/tests/navigation.rs::error_page_keeps_the_attempted_url_and_is_not_secure` (passed on linux)<br>L2 `ui/e2e/content-surfaces.spec.ts::an error page shows the attempted URL and never a secure state` (passed on linux) | - | simulated-only | deferred |
 
 ### External protocol handling
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| mailto link clicked<br>`#mailto-link-clicked` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::a mailto link asks before opening the default mail application` (passed on linux) | - | simulated-only | deferred |
-| Scheme launch without gesture<br>`#scheme-launch-without-gesture` | engine-dependent | - | - | missing | deferred |
-| Dangerous scheme<br>`#dangerous-scheme` | platform-independent | L1 `crates/vb-security/tests/url_policy.rs::navigation_policy_table` (passed on linux) | - | verified | deferred |
+| mailto link clicked<br>`#mailto-link-clicked` | engine-dependent | L2 `crates/vb-core/tests/navigation.rs::mailto_link_asks_and_launches_only_on_confirmation` (passed on linux)<br>L2 `ui/e2e/content-surfaces.spec.ts::a mailto link asks before opening the default mail application` (passed on linux) | - | simulated-only | deferred |
+| Scheme launch without gesture<br>`#scheme-launch-without-gesture` | engine-dependent | L2 `crates/vb-core/tests/navigation.rs::external_scheme_without_a_gesture_is_dropped_silently` (passed on linux) | - | simulated-only | deferred |
+| Dangerous scheme<br>`#dangerous-scheme` | platform-independent | L1 `crates/vb-security/tests/url_policy.rs::navigation_policy_table` (passed on linux)<br>L2 `crates/vb-core/tests/navigation.rs::dangerous_schemes_are_blocked_without_a_prompt` (passed on linux) | - | verified | deferred |
 
 ### Downloads before download management
 
@@ -415,8 +415,8 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Alert in background tab<br>`#alert-in-background-tab` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::an alert in a background tab waits for that tab and blocks nothing else` (passed on linux) | - | simulated-only | deferred |
-| Dialog shows origin<br>`#dialog-shows-origin` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::a confirm dialog names the page origin and answers the page` (passed on linux) | - | simulated-only | deferred |
+| Alert in background tab<br>`#alert-in-background-tab` | engine-dependent | L2 `crates/vb-core/tests/navigation.rs::alert_in_a_background_tab_waits_for_that_tab` (passed on linux)<br>L2 `ui/e2e/content-surfaces.spec.ts::an alert in a background tab waits for that tab and blocks nothing else` (passed on linux) | - | simulated-only | deferred |
+| Dialog shows origin<br>`#dialog-shows-origin` | engine-dependent | L2 `crates/vb-core/tests/navigation.rs::confirm_dialog_names_the_page_origin` (passed on linux)<br>L2 `ui/e2e/content-surfaces.spec.ts::a confirm dialog names the page origin and answers the page` (passed on linux) | - | simulated-only | deferred |
 
 ## omnibox
 
@@ -452,18 +452,18 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Diacritic-insensitive match<br>`#diacritic-insensitive-match` | platform-independent | - | - | missing | deferred |
-| Inline autocomplete<br>`#inline-autocomplete` | platform-independent | L2 `ui/e2e/omnibox.spec.ts::typing a frequent site inline-completes it with the completion selected` (passed on linux) | - | verified | deferred |
-| Backspace cancels autocomplete<br>`#backspace-cancels-autocomplete` | platform-independent | L2 `ui/e2e/omnibox.spec.ts::Backspace removes the inline completion for good` (passed on linux) | - | verified | deferred |
-| Suggestions stay local<br>`#suggestions-stay-local` | engine-dependent | L2 `ui/e2e/omnibox.spec.ts::typing in the omnibox makes no network request with the typed text` (passed on linux) | - | simulated-only | deferred |
-| Suggestion latency<br>`#suggestion-latency` | platform-independent | - | - | missing | deferred |
+| Diacritic-insensitive match<br>`#diacritic-insensitive-match` | platform-independent | L2 `crates/vb-core/tests/history.rs::typing_without_diacritics_finds_a_vietnamese_title` (passed on linux) | - | verified | deferred |
+| Inline autocomplete<br>`#inline-autocomplete` | platform-independent | L2 `crates/vb-core/tests/history.rs::frequently_visited_site_is_inline_completed` (passed on linux)<br>L2 `ui/e2e/omnibox.spec.ts::typing a frequent site inline-completes it with the completion selected` (passed on linux) | - | verified | deferred |
+| Backspace cancels autocomplete<br>`#backspace-cancels-autocomplete` | platform-independent | L2 `crates/vb-core/tests/history.rs::removed_completion_is_not_reapplied_to_the_same_input` (passed on linux)<br>L2 `ui/e2e/omnibox.spec.ts::Backspace removes the inline completion for good` (passed on linux) | - | verified | deferred |
+| Suggestions stay local<br>`#suggestions-stay-local` | engine-dependent | L2 `crates/vb-core/tests/history.rs::typing_makes_no_engine_requests` (passed on linux)<br>L2 `ui/e2e/omnibox.spec.ts::typing in the omnibox makes no network request with the typed text` (passed on linux) | - | simulated-only | deferred |
+| Suggestion latency<br>`#suggestion-latency` | platform-independent | L2 `crates/vb-core/tests/suggest_bench.rs::bench_omnibox_suggestions_100k` (ignored by default; passed on linux) | - | verified | deferred |
 
 ### Omnibox display
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
 | Display emphasis<br>`#display-emphasis` | engine-dependent | L2 `ui/e2e/omnibox.spec.ts::the registrable domain is emphasized when the omnibox is not focused` (passed on linux) | - | simulated-only | deferred |
-| Pending navigation does not spoof<br>`#pending-navigation-does-not-spoof` | engine-dependent | L2 `ui/e2e/omnibox.spec.ts::a pending navigation does not change the omnibox` (passed on linux) | - | simulated-only | deferred |
+| Pending navigation does not spoof<br>`#pending-navigation-does-not-spoof` | engine-dependent | L2 `crates/vb-core/tests/security.rs::pending_navigation_keeps_the_committed_url_and_state_until_commit` (passed on linux)<br>L2 `ui/e2e/omnibox.spec.ts::a pending navigation does not change the omnibox` (passed on linux) | - | simulated-only | deferred |
 
 ### Keyboard interaction
 
@@ -505,8 +505,8 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Protection unavailable notice<br>`#protection-unavailable-notice` | engine-dependent | L2 `ui/e2e/settings.spec.ts::without a reputation service the security section says protection is unavailable` (passed on linux) | - | simulated-only | deferred |
-| No check is implied<br>`#no-check-is-implied` | engine-dependent | L2 `ui/e2e/overlays.spec.ts::without a reputation service the security popover claims no phishing check (${lang})` (passed on linux) | - | simulated-only | deferred |
+| Protection unavailable notice<br>`#protection-unavailable-notice` | engine-dependent | L2 `crates/vb-core/tests/preferences.rs::linux_reports_reputation_checking_as_unavailable_and_off` (passed on linux)<br>L2 `ui/e2e/settings.spec.ts::without a reputation service the security section says protection is unavailable` (passed on linux) | - | simulated-only | deferred |
+| No check is implied<br>`#no-check-is-implied` | engine-dependent | L2 `crates/vb-core/tests/preferences.rs::security_state_on_linux_carries_no_reputation_verdict` (passed on linux)<br>L2 `ui/e2e/overlays.spec.ts::without a reputation service the security popover claims no phishing check (${lang})` (passed on linux) | - | simulated-only | deferred |
 
 ## site-permissions
 
@@ -515,28 +515,28 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Camera request<br>`#camera-request` | engine-dependent | - | - | missing | deferred |
-| Unknown permission kind<br>`#unknown-permission-kind` | platform-independent | - | - | missing | deferred |
-| No engine-default prompt<br>`#no-engine-default-prompt` | engine-dependent | - | - | missing | deferred |
+| Camera request<br>`#camera-request` | engine-dependent | L2 `crates/vb-core/tests/permissions.rs::camera_request_is_denied_with_the_standard_result` (passed on linux) | - | simulated-only | deferred |
+| Unknown permission kind<br>`#unknown-permission-kind` | platform-independent | L2 `crates/vb-core/tests/permissions.rs::unrecognized_permission_kind_is_denied` (passed on linux) | - | verified | deferred |
+| No engine-default prompt<br>`#no-engine-default-prompt` | engine-dependent | L2 `crates/vb-core/tests/permissions.rs::every_request_is_answered_by_the_browser_so_no_engine_prompt_appears` (passed on linux) | - | simulated-only | deferred |
 
 ### Denied permission indicator
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Indicator after denial<br>`#indicator-after-denial` | platform-independent | L2 `ui/e2e/overlays.spec.ts::a denied location request shows the blocked indicator for that tab` (passed on linux) | - | verified | deferred |
-| Indicator cleared on navigation<br>`#indicator-cleared-on-navigation` | platform-independent | L2 `ui/e2e/overlays.spec.ts::the blocked indicator is removed when the tab navigates to another site` (passed on linux) | - | verified | deferred |
+| Indicator after denial<br>`#indicator-after-denial` | platform-independent | L2 `crates/vb-core/tests/permissions.rs::denied_geolocation_shows_a_blocked_indicator_for_the_tab` (passed on linux)<br>L2 `ui/e2e/overlays.spec.ts::a denied location request shows the blocked indicator for that tab` (passed on linux) | - | verified | deferred |
+| Indicator cleared on navigation<br>`#indicator-cleared-on-navigation` | platform-independent | L2 `crates/vb-core/tests/permissions.rs::navigating_to_another_site_removes_the_indicator` (passed on linux)<br>L2 `ui/e2e/overlays.spec.ts::the blocked indicator is removed when the tab navigates to another site` (passed on linux) | - | verified | deferred |
 
 ### Permissions never granted by web content
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Page simulates click on prompt<br>`#page-simulates-click-on-prompt` | engine-dependent | - | - | missing | deferred |
+| Page simulates click on prompt<br>`#page-simulates-click-on-prompt` | engine-dependent | L2 `crates/vb-core/tests/permissions.rs::nothing_the_page_does_grants_a_denied_permission` (passed on linux) | - | simulated-only | deferred |
 
 ### Permission decisions are origin-scoped
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Embedded iframe request<br>`#embedded-iframe-request` | platform-independent | - | - | missing | deferred |
+| Embedded iframe request<br>`#embedded-iframe-request` | platform-independent | L2 `crates/vb-core/tests/permissions.rs::iframe_request_names_its_origin_and_the_embedding_origin` (passed on linux) | - | verified | deferred |
 
 ## tab-management
 
@@ -545,51 +545,51 @@ Statuses per platform:
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| New tab command<br>`#new-tab-command` | platform-independent | L2 `ui/e2e/tabs.spec.ts::the new tab command opens a tab after the active one and focuses the omnibox` (passed on linux) | - | verified | deferred |
-| New tab creation fails<br>`#new-tab-creation-fails` | platform-independent | L2 `ui/e2e/tabs.spec.ts::a failed tab creation leaves no tab and shows a notice` (passed on linux) | - | verified | deferred |
+| New tab command<br>`#new-tab-command` | platform-independent | L2 `crates/vb-core/tests/tabs.rs::new_tab_opens_after_the_active_tab_and_is_activated` (passed on linux)<br>L2 `ui/e2e/tabs.spec.ts::the new tab command opens a tab after the active one and focuses the omnibox` (passed on linux) | - | verified | deferred |
+| New tab creation fails<br>`#new-tab-creation-fails` | platform-independent | L2 `crates/vb-core/tests/tabs.rs::failed_view_creation_leaves_no_tab_and_shows_a_notice` (passed on linux)<br>L2 `ui/e2e/tabs.spec.ts::a failed tab creation leaves no tab and shows a notice` (passed on linux) | - | verified | deferred |
 
 ### Tab identity and state
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| State updates on navigation<br>`#state-updates-on-navigation` | engine-dependent | - | - | missing | deferred |
-| Missing title<br>`#missing-title` | platform-independent | - | - | missing | deferred |
+| State updates on navigation<br>`#state-updates-on-navigation` | engine-dependent | L2 `crates/vb-core/tests/tabs.rs::finished_load_updates_title_favicon_url_and_security` (passed on linux) | - | simulated-only | deferred |
+| Missing title<br>`#missing-title` | platform-independent | L2 `crates/vb-core/tests/tabs.rs::page_without_title_shows_its_host` (passed on linux) | - | verified | deferred |
 
 ### Activate tab
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Switch tab preserves omnibox edits<br>`#switch-tab-preserves-omnibox-edits` | platform-independent | L2 `ui/e2e/tabs.spec.ts::switching tabs keeps unsubmitted omnibox text` (passed on linux) | - | verified | deferred |
+| Switch tab preserves omnibox edits<br>`#switch-tab-preserves-omnibox-edits` | platform-independent | L2 `crates/vb-core/tests/tabs.rs::omnibox_draft_survives_switching_tabs` (passed on linux)<br>L2 `ui/e2e/tabs.spec.ts::switching tabs keeps unsubmitted omnibox text` (passed on linux) | - | verified | deferred |
 
 ### Reorder tabs
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Drag reorder<br>`#drag-reorder` | engine-dependent | L2 `ui/e2e/tabs.spec.ts::dragging a tab before the first one reorders the strip` (passed on linux) | - | simulated-only | deferred |
+| Drag reorder<br>`#drag-reorder` | engine-dependent | L2 `crates/vb-core/tests/tabs.rs::moving_a_tab_keeps_the_active_tab` (passed on linux)<br>L2 `ui/e2e/tabs.spec.ts::dragging a tab before the first one reorders the strip` (passed on linux) | - | simulated-only | deferred |
 
 ### Close tab
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Close active middle tab<br>`#close-active-middle-tab` | platform-independent | - | - | missing | deferred |
-| Close rightmost active tab<br>`#close-rightmost-active-tab` | platform-independent | - | - | missing | deferred |
-| Page blocks unload<br>`#page-blocks-unload` | engine-dependent | L2 `ui/e2e/content-surfaces.spec.ts::closing a tab whose page blocks unload asks first` (passed on linux) | - | simulated-only | deferred |
+| Close active middle tab<br>`#close-active-middle-tab` | platform-independent | L2 `crates/vb-core/tests/tabs.rs::closing_the_active_middle_tab_activates_its_right_neighbour` (passed on linux) | - | verified | deferred |
+| Close rightmost active tab<br>`#close-rightmost-active-tab` | platform-independent | L2 `crates/vb-core/tests/tabs.rs::closing_the_rightmost_active_tab_activates_its_left_neighbour` (passed on linux) | - | verified | deferred |
+| Page blocks unload<br>`#page-blocks-unload` | engine-dependent | L2 `crates/vb-core/tests/tabs.rs::before_unload_confirmation_gates_closing` (passed on linux)<br>L2 `ui/e2e/content-surfaces.spec.ts::closing a tab whose page blocks unload asks first` (passed on linux) | - | simulated-only | deferred |
 
 ### New window requests from pages
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Link with new-window target<br>`#link-with-new-window-target` | engine-dependent | - | - | missing | deferred |
-| Opener relationship preserved<br>`#opener-relationship-preserved` | engine-dependent | - | - | missing | deferred |
-| Popup without user gesture<br>`#popup-without-user-gesture` | platform-independent | - | - | missing | deferred |
+| Link with new-window target<br>`#link-with-new-window-target` | engine-dependent | L2 `crates/vb-core/tests/tabs.rs::link_with_new_window_target_opens_a_tab_to_the_right` (passed on linux) | - | simulated-only | deferred |
+| Opener relationship preserved<br>`#opener-relationship-preserved` | engine-dependent | L2 `crates/vb-core/tests/tabs.rs::popup_keeps_its_opener_relationship` (passed on linux) | - | simulated-only | deferred |
+| Popup without user gesture<br>`#popup-without-user-gesture` | platform-independent | L2 `crates/vb-core/tests/tabs.rs::popup_without_gesture_is_blocked_with_an_indicator` (passed on linux) | - | verified | deferred |
 
 ### Reopen closed tab
 
 | Scenario | Scope | Tests | Manual | Linux | Windows |
 |---|---|---|---|---|---|
-| Reopen<br>`#reopen` | platform-independent | - | - | missing | deferred |
-| Nothing to reopen<br>`#nothing-to-reopen` | platform-independent | - | - | missing | deferred |
-| Internal page in closed list<br>`#internal-page-in-closed-list` | platform-independent | - | - | missing | deferred |
+| Reopen<br>`#reopen` | platform-independent | L2 `crates/vb-core/tests/tabs.rs::closed_tab_reopens_at_its_page_and_position` (passed on linux) | - | verified | deferred |
+| Nothing to reopen<br>`#nothing-to-reopen` | platform-independent | L2 `crates/vb-core/tests/tabs.rs::reopen_with_nothing_closed_does_nothing` (passed on linux) | - | verified | deferred |
+| Internal page in closed list<br>`#internal-page-in-closed-list` | platform-independent | L2 `crates/vb-core/tests/tabs.rs::closed_settings_page_reopens_in_the_privileged_environment` (passed on linux) | - | verified | deferred |
 
 ### Responsiveness with many tabs
 
