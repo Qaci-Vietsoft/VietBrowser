@@ -250,7 +250,7 @@ fn set_mode(path: &Path, mode: u32) {
 /// Copies the child's `VB-L3:` lines to this process's standard error (opened as a file, so
 /// libtest's output capture does not hold them back) and, when `VB_L3_REPORT` names a file,
 /// appends them there.
-fn copy_reports(output: &str) {
+pub fn copy_reports(output: &str) {
     let lines: Vec<&str> = output
         .lines()
         .filter_map(|l| l.find("VB-L3:").map(|i| &l[i..]))
