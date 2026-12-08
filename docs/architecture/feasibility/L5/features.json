@@ -1,0 +1,3257 @@
+[
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "AcceleratedCompositing",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AcceleratedCompositingForFixedPosition",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AggressiveTileRetention",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AllowContentSecurityPolicySourceStarToMatchAnyProtocol",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AllowDisplayOfInsecureContent",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AllowFileAccessFromFileURLs",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AllowMultiElementImplicitSubmission",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AllowRunningOfInsecureContent",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AllowTestOnlyIPC",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "AllowsInlineMediaPlayback",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AllowsInlineMediaPlaybackAfterFullscreen",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AllowsPictureInPictureMediaPlayback",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "AnimatedImageAsyncDecoding",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AppleMailPaginationQuirk",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AsynchronousSpellChecking",
+    "status": "embedder"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "AudioControlsScaleWithPageZoom",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "AuthorAndUserStyles",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "BackspaceKeyNavigation",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "CaretBrowsing",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ColorFilter",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ContentDispositionAttachmentSandbox",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "DOMPasteAllowed",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "Databases",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "DeveloperExtras",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "DisabledAdaptationsMetaTag",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "DownloadAttribute",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "EnableInheritURIQueryComponent",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": true,
+    "id": "ForceCompositingMode",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ForceFTPDirectoryListings",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ForceWebGLUsesLowPower",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "GStreamer",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "HiddenPageCSSAnimationSuspension",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "IncompleteImageBorder",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "InlineMediaPlaybackRequiresPlaysInlineAttribute",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "InspectorStartsAttached",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "InspectorSupportsShowingCertificate",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "InterruptAudioOnPageVisibilityChange",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "InterruptVideoOnPageVisibilityChange",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "InvisibleAutoplayNotPermitted",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "JavaScriptCanAccessClipboard",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "JavaScriptCanOpenWindowsAutomatically",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "JavaScriptMarkup",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "LargeImageAsyncDecoding",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "LinkPreconnect",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "LinkPreload",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "LoadDeferring",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "LoadsImagesAutomatically",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "LowPowerVideoAudioBufferSize",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "MathML",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "MediaCapabilities",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "MediaControlsContextMenus",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "MediaControlsScaleWithPageZoom",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "MediaDataLoadsAutomatically",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "MediaPreloading",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "MediaUserGestureInheritsFromDocument",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "MockCaptureDevicesPrompt",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "MockScrollbarsController",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "MockScrollbars",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "NeedsAdobeFrameReloadingQuirk",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "NeedsFrameNameFallbackToIdQuirk",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "NeedsKeyboardEventDisambiguationQuirks",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "PassiveTouchListenersAsDefaultOnDocument",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "PasswordEcho",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "PunchOutWhiteBackgroundsInDarkMode",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "RequiresPageVisibilityToPlayAudio",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "RequiresUserGestureForAudioPlayback",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "RequiresUserGestureForMediaPlayback",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "RequiresUserGestureForVideoPlayback",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "RequiresUserGestureToLoadVideo",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "SelectTrailingWhitespace",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ServiceWorkerEntitlementDisabledForTesting",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "ShouldAllowUserInstalledFonts",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "ShouldConvertInvalidURLsToBlank",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ShouldConvertPositionStyleOnCopy",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ShouldDecidePolicyBeforeLoadingQuickLookPreview",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ShouldDisplayCaptions",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ShouldDisplaySubtitles",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ShouldDisplayTextDescriptions",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ShouldIgnoreMetaViewport",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "ShouldPrintBackgrounds",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "ShouldRespectImageOrientation",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ShouldRestrictBaseURLSchemes",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ShouldSuppressTextInputFromEditingDuringProvisionalNavigation",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ShouldUseServiceWorkerShortTimeout",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ShowsToolTipOverTruncatedText",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ShowsURLsInToolTips",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "ShrinksStandaloneImagesToFit",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "SmartInsertDelete",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "SourceBufferChangeType",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "SpatialNavigation",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "Standalone",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "SuppressesIncrementalRendering",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "TabsToLinks",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "TelephoneNumberParsing",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "TemporaryTileCohortRetention",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "TextAreasAreResizable",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "TextExtraction",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "TextInteraction",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "ThreadedScrolling",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "TreatsAnyTextCSSLinkAsStylesheet",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "UseImageDocumentForSubframePDF",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "UsePreHTML5ParserQuirks",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "UseSystemAppearance",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "UsesBackForwardCache",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "UsesEncodingDetector",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "UsesSingleWebProcess",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "VideoFullscreenRequiresElementFullscreen",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "VideoPresentationManager",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "VideoPresentationModeAPI",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "VideoQualityIncludesDisplayCompositing",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "VisualViewport",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "WantsBalancedSetDefersLoadingBehavior",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "WebAudio",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "WebSecurity",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "WebSocket",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "WindowFocusRestricted",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "WirelessPlaybackTargetAPI",
+    "status": "embedder"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "TargetTextPseudoElement",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "ThumbAndTrackPseudoElements",
+    "status": "testable"
+  },
+  {
+    "category": "Network",
+    "default": true,
+    "enabled": true,
+    "id": "LinkDNSPrefetch",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "SelectShowPicker",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "PageAtRuleMarginDescriptors",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "AccessHandle",
+    "status": "mature"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "DOMTestingAPIs",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AllowMediaContentTypesRequiringHardwareSupportAsFallback",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AllowPrivacySensitiveOperationsInNonPersistentDataStores",
+    "status": "embedder"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "AllowWebGLInWorkers",
+    "status": "stable"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "PerElementSpeakerSelection",
+    "status": "internal"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "ExposeSpeakersWithoutMicrophone",
+    "status": "internal"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "ExposeSpeakers",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AllowTopNavigationToDataURLs",
+    "status": "embedder"
+  },
+  {
+    "category": "Security",
+    "default": false,
+    "enabled": false,
+    "id": "AllowUniversalAccessFromFileURLs",
+    "status": "developer"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "AppBadge",
+    "status": "unstable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "AsyncFrameScrolling",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "AsyncOverflowScrolling",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "AsyncClipboardAPI",
+    "status": "mature"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "ExtendedAudioDescriptions",
+    "status": "preview"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "AudioDescriptions",
+    "status": "preview"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "AutomaticallyAdjustsViewScaleUsingMinimumEffectiveDeviceWidth",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "BeaconAPI",
+    "status": "mature"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "BidiContentAwarePaste",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "BroadcastChannel",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSS3DTransformBackfaceVisibilityInteroperability",
+    "status": "preview"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSCounterStyleAtRuleImageSymbols",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "AccentColor",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSAnchorPositioning",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSAnchorPositioningPositionVisibility",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "DevolvableWidgets",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSInputSecurity",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "Masonry",
+    "status": "preview"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "OverscrollBehavior",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSPaintingAPI",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSRhythmicSizing",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSScrollAnchoring",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "SpringTimingFunction",
+    "status": "unstable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSTreeCountingFunctions",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSTypedOMColor",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSURLModifiers",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSURLIntegrityModifier",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSUnprefixedBackdropFilter",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSAppearanceBase",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSAxisRelativePositionKeywords",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSBackgroundClipBorderArea",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSColorLayers",
+    "status": "preview"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSContrastColor",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSCornerShape",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSDProperty",
+    "status": "preview"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSDynamicRangeLimitMix",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSConstrainedDynamicRangeLimit",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSFieldSizing",
+    "status": "preview"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSFontVariantEmoji",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSLineClamp",
+    "status": "preview"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSLineFitEdge",
+    "status": "unstable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSProgressFunction",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSRandomFunction",
+    "status": "preview"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSRubyAlign",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSRubyOverhang",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSScrollbarColor",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSScrollbarGutter",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSScrollbarWidth",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSShapeFunction",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSTextAutospace",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSTextBoxTrim",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSTextGroupAlign",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSTextJustify",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSTextSpacingTrim",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSTextUnderlinePositionLeftRight",
+    "status": "stable"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CSSTextWrapPretty",
+    "status": "stable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "CacheAPI",
+    "status": "embedder"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "CanvasColorSpace",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "CanvasFilters",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "CanvasLayers",
+    "status": "testable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "CanvasUsesAcceleratedDrawing",
+    "status": "embedder"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "CanvasPixelFormat",
+    "status": "unstable"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ChildProcessDebuggability",
+    "status": "internal"
+  },
+  {
+    "category": "Network",
+    "default": true,
+    "enabled": true,
+    "id": "ClearSiteDataHTTPHeader",
+    "status": "stable"
+  },
+  {
+    "category": "Network",
+    "default": false,
+    "enabled": false,
+    "id": "ClearSiteDataExecutionContextsSupport",
+    "status": "testable"
+  },
+  {
+    "category": "HTML",
+    "default": false,
+    "enabled": false,
+    "id": "CloseWatcher",
+    "status": "testable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "InputTypeColor",
+    "status": "mature"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "CompositingBordersVisible",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "CompositingRepaintCountersVisible",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "CompressionStream",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "ContactPickerAPI",
+    "status": "testable"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ContentInsetBackgroundFill",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "CookieConsentAPI",
+    "status": "unstable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "CookieStoreManager",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "CookieStoreAPIExtendedAttributes",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "CookieStoreAPI",
+    "status": "stable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "Cookie",
+    "status": "embedder"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "CrossDocumentViewTransitions",
+    "status": "stable"
+  },
+  {
+    "category": "Security",
+    "default": true,
+    "enabled": true,
+    "id": "CrossOriginEmbedderPolicy",
+    "status": "stable"
+  },
+  {
+    "category": "Security",
+    "default": true,
+    "enabled": true,
+    "id": "CrossOriginOpenerPolicy",
+    "status": "stable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "CustomPasteboardData",
+    "status": "embedder"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "DOMPasteAccessRequests",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "MutationEvents",
+    "status": "testable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "DOMTimersThrottling",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "DataTransferItems",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "DataListElement",
+    "status": "mature"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "InputTypeDate",
+    "status": "mature"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "DateTimeInputsEditableComponents",
+    "status": "embedder"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "ShouldDeferAsynchronousScriptsUntilAfterDocumentLoadOrFirstPaint",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "DeprecationReporting",
+    "status": "testable"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "DetachableMediaSource",
+    "status": "developer"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "UAVisualTransitionDetection",
+    "status": "stable"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "DiagnosticLogging",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "DirectoryUpload",
+    "status": "embedder"
+  },
+  {
+    "category": "Privacy",
+    "default": false,
+    "enabled": false,
+    "id": "IsThirdPartyCookieBlockingDisabled",
+    "status": "developer"
+  },
+  {
+    "category": "Privacy",
+    "default": false,
+    "enabled": false,
+    "id": "IsFirstPartyWebsiteDataRemovalDisabled",
+    "status": "developer"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ShouldDropNearSuspendedAssertionAfterDelay",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "DynamicSiteInterventions",
+    "status": "unstable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "EmbedElement",
+    "status": "mature"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "CanvasFingerprintingQuirk",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "EnableElementCurrentCSSZoom",
+    "status": "preview"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "EnumeratingAllNetworkInterfaces",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "EnumeratingVisibleNetworkInterfaces",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "ICECandidateFiltering",
+    "status": "internal"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "MockCaptureDevices",
+    "status": "internal"
+  },
+  {
+    "category": "HTML",
+    "default": true,
+    "enabled": true,
+    "id": "PDFJSViewer",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "AuxclickEvent",
+    "status": "stable"
+  },
+  {
+    "category": "Network",
+    "default": false,
+    "enabled": false,
+    "id": "BackgroundFetchAPI",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "NavigatorUserAgentDataJavaScriptAPI",
+    "status": "unstable"
+  },
+  {
+    "category": "Security",
+    "default": false,
+    "enabled": false,
+    "id": "BlobFileAccessEnforcement",
+    "status": "embedder"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "EnterKeyHint",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "EventTiming",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "EventHandlerDrivenSmoothKeyboardScrolling",
+    "status": "internal"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "ExposeCaptureDevicesAfterCapture",
+    "status": "internal"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "ExposeDefaultSpeakerAsSpecificDevice",
+    "status": "internal"
+  },
+  {
+    "category": "Network",
+    "default": false,
+    "enabled": false,
+    "id": "FTP",
+    "status": "developer"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "FileSystem",
+    "status": "mature"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "FileSystemWritableStream",
+    "status": "stable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "FileReaderAPI",
+    "status": "embedder"
+  },
+  {
+    "category": "Network",
+    "default": false,
+    "enabled": false,
+    "id": "FilterLinkDecorationByDefault",
+    "status": "preview"
+  },
+  {
+    "category": "Security",
+    "default": false,
+    "enabled": false,
+    "id": "ForceLockdownFontParser",
+    "status": "internal"
+  },
+  {
+    "category": "Network",
+    "default": false,
+    "enabled": false,
+    "id": "IFrameResourceMonitoringTestingSettings",
+    "status": "internal"
+  },
+  {
+    "category": "Network",
+    "default": false,
+    "enabled": false,
+    "id": "IFrameResourceMonitoring",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "FullScreenKeyboardLock",
+    "status": "testable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "FullScreen",
+    "status": "embedder"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "CaptureAudioInGPUProcess",
+    "status": "internal"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "BlockMediaLayerRehostingInWebContentProcess",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "UseGPUProcessForDOMRendering",
+    "status": "stable"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "UseGPUProcessForMedia",
+    "status": "embedder"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "CaptureVideoInGPUProcess",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "UseGPUProcessForWebGL",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "GamepadTriggerRumble",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "GamepadVibrationActuator",
+    "status": "stable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "Gamepads",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "GenericCueAPI",
+    "status": "mature"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "GeolocationAPI",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "AcceleratedDrawing",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "InteractiveFormValidation",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "Media",
+    "status": "embedder"
+  },
+  {
+    "category": "HTML",
+    "default": false,
+    "enabled": false,
+    "id": "InputTypeColorEnhancements",
+    "status": "stable"
+  },
+  {
+    "category": "HTML",
+    "default": true,
+    "enabled": true,
+    "id": "DetailsAutoExpand",
+    "status": "stable"
+  },
+  {
+    "category": "HTML",
+    "default": false,
+    "enabled": false,
+    "id": "CommandAttributes",
+    "status": "preview"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "HTMLLegacyAttributeValueSerialization",
+    "status": "internal"
+  },
+  {
+    "category": "HTML",
+    "default": true,
+    "enabled": true,
+    "id": "PopoverAttribute",
+    "status": "stable"
+  },
+  {
+    "category": "HTML",
+    "default": false,
+    "enabled": false,
+    "id": "SwitchControl",
+    "status": "stable"
+  },
+  {
+    "category": "Security",
+    "default": false,
+    "enabled": false,
+    "id": "HTTPSByDefault",
+    "status": "testable"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "HiddenPageDOMTimerThrottlingAutoIncreases",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "HiddenPageDOMTimerThrottling",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "IOSurfaceLosslessCompression",
+    "status": "internal"
+  },
+  {
+    "category": "Privacy",
+    "default": false,
+    "enabled": false,
+    "id": "ItpDebugMode",
+    "status": "developer"
+  },
+  {
+    "category": "Security",
+    "default": false,
+    "enabled": false,
+    "id": "IgnoreIframeEmbeddingProtections",
+    "status": "internal"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "ImageCapture",
+    "status": "stable"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "InWindowFullscreen",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "IndexedDBAPI",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "JavaScript",
+    "status": "mature"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "LayerBasedSVGEngine",
+    "status": "unstable"
+  },
+  {
+    "category": "HTML",
+    "default": true,
+    "enabled": true,
+    "id": "LazyIframeLoading",
+    "status": "mature"
+  },
+  {
+    "category": "HTML",
+    "default": true,
+    "enabled": true,
+    "id": "LazyImageLoading",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "LegacyLineLayoutVisualCoverage",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "ShowModalDialog",
+    "status": "developer"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "MediaCaptureRequiresSecureConnection",
+    "status": "internal"
+  },
+  {
+    "category": "Network",
+    "default": false,
+    "enabled": false,
+    "id": "LinkSanitizer",
+    "status": "unstable"
+  },
+  {
+    "category": "Network",
+    "default": true,
+    "enabled": true,
+    "id": "LinkPreconnectEarlyHints",
+    "status": "stable"
+  },
+  {
+    "category": "Network",
+    "default": false,
+    "enabled": false,
+    "id": "LinkPrefetch",
+    "status": "testable"
+  },
+  {
+    "category": "Network",
+    "default": false,
+    "enabled": false,
+    "id": "LocalFileContentSniffing",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "LocalNetworkAccess",
+    "status": "unstable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "LocalStorage",
+    "status": "mature"
+  },
+  {
+    "category": "Security",
+    "default": true,
+    "enabled": true,
+    "id": "LockdownFontParser",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "LogsPageMessagesToSystemConsole",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "LoginStatusAPI",
+    "status": "testable"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "MainContentUserGestureOverride",
+    "status": "embedder"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "ManagedMediaSource",
+    "status": "mature"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "CoreMathML",
+    "status": "unstable"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "MediaCapabilitiesExtensions",
+    "status": "mature"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "MediaPlayback",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "MediaSession",
+    "status": "mature"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "MediaSource",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "MediaDevices",
+    "status": "embedder"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "MediaRecorder",
+    "status": "mature"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "MediaSessionCaptureToggleAPI",
+    "status": "stable"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "MediaStreamTrackProcessing",
+    "status": "mature"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "MetaViewportInteractiveWidget",
+    "status": "testable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "MomentumScrollingAnimator",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "InputTypeMonth",
+    "status": "embedder"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "MouseEventsSimulation",
+    "status": "internal"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "MuteCameraOnMicrophoneInterruption",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "NavigationAPI",
+    "status": "testable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "NeedsSiteSpecificQuirks",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "NeedsStorageAccessFromFileURLsQuirk",
+    "status": "embedder"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "FlexFormattingContextIntegration",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "NotificationEvent",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "Notifications",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "Observable",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "OffscreenCanvasInWorkers",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "OffscreenCanvas",
+    "status": "stable"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "EnableOpaqueLoadingForMedia",
+    "status": "internal"
+  },
+  {
+    "category": "JavaScript",
+    "default": true,
+    "enabled": true,
+    "id": "OpportunisticSweepingAndGarbageCollection",
+    "status": "internal"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "OverlappingBackingStoreProviders",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "PageVisibilityBasedProcessSuppression",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "PermissionsAPI",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "GetCoalescedEvents",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "GetPredictedEvents",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "PointerLock",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "PointerLockOptions",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "PreferPageRenderingUpdatesNear60FPS",
+    "status": "stable"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "VideoFullsceenPrefersMostVisibleHeuristic",
+    "status": "testable"
+  },
+  {
+    "category": "Privacy",
+    "default": false,
+    "enabled": false,
+    "id": "PrivateClickMeasurementDebugMode",
+    "status": "developer"
+  },
+  {
+    "category": "Privacy",
+    "default": false,
+    "enabled": false,
+    "id": "PrivateClickMeasurementFraudPrevention",
+    "status": "stable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "PrivateClickMeasurement",
+    "status": "embedder"
+  },
+  {
+    "category": "Privacy",
+    "default": true,
+    "enabled": true,
+    "id": "PrivateTokenUsageByThirdParty",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "PropagateDamagingInformation",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "PushAPI",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "LegacyPluginQuirkForMailSignatures",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "GoogleAntiFlickerOptimizationQuirk",
+    "status": "mature"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "ReadableByteStreamAPI",
+    "status": "testable"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "RemoteMediaSessionManager",
+    "status": "unstable"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "RemoteSnapshotting",
+    "status": "testable"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "RequestVideoFrameCallback",
+    "status": "mature"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "LoginStatusAPIRequiresWebAuthn",
+    "status": "internal"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "SpeakerSelectionRequiresUserGesture",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "FullscreenRequirementForScreenOrientationLocking",
+    "status": "embedder"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "GetUserMediaRequiresFocus",
+    "status": "internal"
+  },
+  {
+    "category": "Network",
+    "default": true,
+    "enabled": true,
+    "id": "ResourceLoadScheduling",
+    "status": "internal"
+  },
+  {
+    "category": "Network",
+    "default": false,
+    "enabled": false,
+    "id": "ResourceUsageOverlayVisible",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "RespondToThermalPressureAggressively",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "SKAttribution",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "SafeBrowsing",
+    "status": "embedder"
+  },
+  {
+    "category": "Privacy",
+    "default": false,
+    "enabled": false,
+    "id": "IsSameSiteStrictEnforcement",
+    "status": "unstable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "ScopedCustomElementRegistry",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "ScreenOrientationLockingAPI",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "ScreenOrientationAPI",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "ScreenWakeLockAPI",
+    "status": "stable"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "ScreenCapture",
+    "status": "mature"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ScriptTrackingPrivacyLogging",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "ScriptTrackingPrivacyProtections",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ScrollingPerformanceTesting",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "ScrollToTextFragmentFeatureDetection",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "ScrollToTextFragmentGeneration",
+    "status": "stable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "ScrollToTextFragmentIndicator",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "ScrollToTextFragmentMarking",
+    "status": "embedder"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "ScrollToTextFragment",
+    "status": "stable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "ScrollAnimator",
+    "status": "embedder"
+  },
+  {
+    "category": "Animation",
+    "default": true,
+    "enabled": true,
+    "id": "ScrollDrivenAnimations",
+    "status": "stable"
+  },
+  {
+    "category": "Security",
+    "default": true,
+    "enabled": true,
+    "id": "SecureContextChecks",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "SelectionFlipping",
+    "status": "embedder"
+  },
+  {
+    "category": "Network",
+    "default": false,
+    "enabled": false,
+    "id": "ServiceWorkerInstallEvent",
+    "status": "testable"
+  },
+  {
+    "category": "Network",
+    "default": true,
+    "enabled": true,
+    "id": "ServiceWorkerNavigationPreload",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "ServiceWorkers",
+    "status": "stable"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "ShapeDetection",
+    "status": "testable"
+  },
+  {
+    "category": "Security",
+    "default": false,
+    "enabled": false,
+    "id": "SiteIsolationSharedProcess",
+    "status": "unstable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "SharedWorker",
+    "status": "stable"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "ShowMediaStatsContextMenuItem",
+    "status": "developer"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ShowFrameProcessBorders",
+    "status": "internal"
+  },
+  {
+    "category": "CSS",
+    "default": true,
+    "enabled": true,
+    "id": "SidewaysWritingModes",
+    "status": "stable"
+  },
+  {
+    "category": "Security",
+    "default": false,
+    "enabled": false,
+    "id": "SiteIsolation",
+    "status": "unstable"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "SpeechRecognition",
+    "status": "mature"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "SpeechSynthesisAPI",
+    "status": "embedder"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "StorageAPIEstimate",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "StorageAPI",
+    "status": "stable"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "SupportHDRCompositorTonemapping",
+    "status": "testable"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "SupportHDRDisplay",
+    "status": "testable"
+  },
+  {
+    "category": "Network",
+    "default": true,
+    "enabled": true,
+    "id": "ProcessSwapOnCrossSiteNavigation",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "ShouldTakeNearSuspendedAssertions",
+    "status": "internal"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "TextTracksInMSE",
+    "status": "testable"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "TiledScrollingIndicatorVisible",
+    "status": "internal"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "InputTypeTime",
+    "status": "mature"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "TopContentInsetBackgroundCanChangeAfterScrolling",
+    "status": "internal"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "TrackConfiguration",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "TrustedTypes",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "URLPatternAPI",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "UndoManagerAPI",
+    "status": "unstable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "UnifyDamagedRegions",
+    "status": "unstable"
+  },
+  {
+    "category": "Security",
+    "default": false,
+    "enabled": false,
+    "id": "IPAddressAndLocalhostMixedContentUpgradeTesting",
+    "status": "testable"
+  },
+  {
+    "category": "Network",
+    "default": true,
+    "enabled": true,
+    "id": "UpgradeKnownHostsToHTTPS",
+    "status": "internal"
+  },
+  {
+    "category": "Network",
+    "default": true,
+    "enabled": true,
+    "id": "UpgradeMixedContent",
+    "status": "stable"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "UseIFCForSVGText",
+    "status": "internal"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "UseMicrophoneMuteStatusAPI",
+    "status": "testable"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "UseGiantTiles",
+    "status": "embedder"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "UseDamagingInformationForCompositing",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "UserActivationAPI",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "UserGesturePromisePropagation",
+    "status": "internal"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "ServiceWorkersUserGesture",
+    "status": "internal"
+  },
+  {
+    "category": "Security",
+    "default": false,
+    "enabled": false,
+    "id": "VerifyWindowOpenUserGestureFromUIProcess",
+    "status": "testable"
+  },
+  {
+    "category": "HTML",
+    "default": false,
+    "enabled": false,
+    "id": "VerticalFormControls",
+    "status": "stable"
+  },
+  {
+    "category": "Animation",
+    "default": true,
+    "enabled": true,
+    "id": "ViewTransitionClasses",
+    "status": "stable"
+  },
+  {
+    "category": "Animation",
+    "default": true,
+    "enabled": true,
+    "id": "ViewTransitionTypes",
+    "status": "stable"
+  },
+  {
+    "category": "Animation",
+    "default": true,
+    "enabled": true,
+    "id": "ViewTransitions",
+    "status": "stable"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "ViewGestureDebugging",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "VisualViewportAPI",
+    "status": "mature"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "WebAPIStatistics",
+    "status": "unstable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "WebAPIsInShadowRealm",
+    "status": "unstable"
+  },
+  {
+    "category": "Animation",
+    "default": true,
+    "enabled": true,
+    "id": "WebAnimationsOverallProgressProperty",
+    "status": "stable"
+  },
+  {
+    "category": "Animation",
+    "default": false,
+    "enabled": false,
+    "id": "WebAnimationsCustomEffects",
+    "status": "testable"
+  },
+  {
+    "category": "Animation",
+    "default": false,
+    "enabled": false,
+    "id": "WebAnimationsCustomFrameRate",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "WebCryptoSafeCurves",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "WebCryptoX25519",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": true,
+    "enabled": true,
+    "id": "WebLocksAPI",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "WebShareFileAPI",
+    "status": "stable"
+  },
+  {
+    "category": "Other",
+    "default": false,
+    "enabled": false,
+    "id": "WebShare",
+    "status": "embedder"
+  },
+  {
+    "category": "JavaScript",
+    "default": false,
+    "enabled": false,
+    "id": "WebAssemblyESMIntegration",
+    "status": "testable"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "WebCodecsAV1",
+    "status": "preview"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "WebCodecsAudio",
+    "status": "stable"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "WebCodecsHEVC",
+    "status": "mature"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "WebCodecsVideo",
+    "status": "mature"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "WebGLDraftExtensions",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "WebGLTimerQueries",
+    "status": "developer"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "WebGL",
+    "status": "mature"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "WebGPUHDR",
+    "status": "preview"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "WebXRWebGPUBindings",
+    "status": "unstable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "WebGPU",
+    "status": "preview"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "WebInspectorEngineeringSettingsAllowed",
+    "status": "internal"
+  },
+  {
+    "category": "Media",
+    "default": true,
+    "enabled": true,
+    "id": "WebRTCAudioLatencyAdaptation",
+    "status": "internal"
+  },
+  {
+    "category": "Media",
+    "default": false,
+    "enabled": false,
+    "id": "WebRTCMediaPipelineAdditionalLogging",
+    "status": "internal"
+  },
+  {
+    "category": "Network",
+    "default": false,
+    "enabled": false,
+    "id": "WebTransport",
+    "status": "testable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "InputTypeWeek",
+    "status": "embedder"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "WheelEventGesturesBecomeNonBlocking",
+    "status": "mature"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "PassiveWheelListenersAsDefaultOnDocument",
+    "status": "embedder"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "WorkerAsynchronousURLErrorHandling",
+    "status": "preview"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "XSLT",
+    "status": "internal"
+  },
+  {
+    "category": "Privacy",
+    "default": false,
+    "enabled": false,
+    "id": "IsFirstPartyWebsiteDataRemovalLiveOnTesting",
+    "status": "developer"
+  },
+  {
+    "category": "Privacy",
+    "default": false,
+    "enabled": false,
+    "id": "IsFirstPartyWebsiteDataRemovalReproTesting",
+    "status": "developer"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "AltitudeAngle",
+    "status": "stable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "AzimuthAngle",
+    "status": "stable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "InputTypeDateTimeLocal",
+    "status": "mature"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "CaretPositionFromPoint",
+    "status": "testable"
+  },
+  {
+    "category": "HTML",
+    "default": true,
+    "enabled": true,
+    "id": "HiddenUntilFound",
+    "status": "stable"
+  },
+  {
+    "category": "Other",
+    "default": true,
+    "enabled": true,
+    "id": "HTTPEquiv",
+    "status": "mature"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "ShadowRootReferenceTargetEnabledForAriaOwns",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "ShadowRootReferenceTarget",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "RequestIdleCallback",
+    "status": "testable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "RequestStorageAccessThrowsExceptionUntilReload",
+    "status": "unstable"
+  },
+  {
+    "category": "DOM",
+    "default": false,
+    "enabled": false,
+    "id": "ScrollendEvent",
+    "status": "testable"
+  },
+  {
+    "category": "CSS",
+    "default": false,
+    "enabled": false,
+    "id": "CSSWordBreakAutoPhrase",
+    "status": "testable"
+  }
+]

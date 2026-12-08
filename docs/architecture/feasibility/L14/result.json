@@ -1,0 +1,130 @@
+{
+  "gate": "L14",
+  "run_at": "2026-12-08T09:37:06+0000",
+  "duration_s": 10.0,
+  "all_checks_passed": true,
+  "checks": [
+    {
+      "check": "no public API for a reputation service (function, type, property, signal, exported symbol or settings property)",
+      "pass": true,
+      "matches": {}
+    },
+    {
+      "check": "no reputation-service endpoint compiled into libwebkit2gtk (no lookup URL in its strings)",
+      "pass": true,
+      "endpoints": []
+    },
+    {
+      "check": "logging proxy positive control: a non-local navigation went through the proxy",
+      "pass": true,
+      "control": [
+        "reputation-probe.invalid:80"
+      ]
+    },
+    {
+      "check": "with the SafeBrowsing flag at its default, local navigations made the engine contact no other host",
+      "pass": true,
+      "other_requests": [],
+      "safebrowsing_flag": [
+        {
+          "id": "SafeBrowsing",
+          "status": "embedder",
+          "default": true,
+          "enabled": true
+        }
+      ],
+      "session_s": 8.2
+    }
+  ],
+  "notes": [
+    "Runtime feature flag 'SafeBrowsing' exists (category Other, status embedder, default True, enabled True). The library carries WebKit's cross-platform Safe Browsing plumbing (5 strings such as ['Enable Safe Browsing', 'MESSAGE=%p - [pageProxyID=%lu, webPageID=%lu, PID=%i] WebPageProxy::decidePolicyForNavigationAction: Ignoring request to load subframe resource because Safe Browsing found a match.', 'MESSAGE=%p - [pageProxyID=%lu, webPageID=%lu, PID=%i] WebPageProxy::decidePolicyForResponseShared: Ignoring request to load subframe resource because Safe Browsing found a match.']) but no lookup endpoint, no API to configure a provider and no warning signal; with the flag enabled the engine contacted no service. The flag is not a usable reputation service for the adapter.",
+    "doc mention, not API (WebKit2-4.1.gir): and phishing attacks. In contrast, a scenario where it could be enabled could be an app that"
+  ],
+  "data": {
+    "searched": {
+      "headers": 220,
+      "gir_files": 2,
+      "exported_symbols_total": 2258,
+      "settings_properties": 63,
+      "feature_flags": 465,
+      "library_strings": 237123,
+      "pattern": "safe.?browsing|reputation|phishing|malware|fraudulent|unsafe.?(site|web)|smartscreen"
+    },
+    "api_matches": {
+      "exported_symbols": [],
+      "settings_properties": []
+    },
+    "doc_mentions": {
+      "WebKit2-4.1.gir": [
+        "and phishing attacks. In contrast, a scenario where it could be enabled could be an app that"
+      ]
+    },
+    "feature_flags_matching": [
+      {
+        "category": "Other",
+        "default": true,
+        "enabled": true,
+        "id": "SafeBrowsing",
+        "status": "embedder"
+      }
+    ],
+    "library": {
+      "endpoint_strings": [],
+      "plumbing_strings": [
+        "Enable Safe Browsing",
+        "MESSAGE=%p - [pageProxyID=%lu, webPageID=%lu, PID=%i] WebPageProxy::decidePolicyForNavigationAction: Ignoring request to load subframe resource because Safe Browsing found a match.",
+        "MESSAGE=%p - [pageProxyID=%lu, webPageID=%lu, PID=%i] WebPageProxy::decidePolicyForResponseShared: Ignoring request to load subframe resource because Safe Browsing found a match.",
+        "SafeBrowsingEnabled",
+        "constexpr _Tp& std::_Optional_base_impl<_Tp, _Dp>::_M_get() [with _Tp = WebKit::SafeBrowsingCheckOngoing; _Dp = std::_Optional_base<WebKit::SafeBrowsingCheckOngoing, true, true>]"
+      ]
+    },
+    "proxy": {
+      "requests": [
+        {
+          "method": "CONNECT",
+          "target": "reputation-probe.invalid:80",
+          "host": "reputation-probe.invalid:80"
+        }
+      ],
+      "session_s": 8.2,
+      "local_pages_loaded": [
+        true,
+        true,
+        true
+      ],
+      "positive_control_loaded": true
+    }
+  },
+  "versions": {
+    "pkg_config": {
+      "webkit2gtk-4.1": "2.50.4",
+      "gtk+-3.0": "3.24.33",
+      "glib-2.0": "2.72.4",
+      "libsoup-3.0": "3.0.7"
+    },
+    "dpkg": [
+      "at-spi2-core 2.44.0-3",
+      "bubblewrap 0.6.1-1ubuntu0.3",
+      "epiphany-browser 42.4-0ubuntu1",
+      "glib-networking 2.72.0-1",
+      "gstreamer1.0-plugins-base 1.20.1-1ubuntu0.9",
+      "ibus 1.5.26-4",
+      "ibus-unikey 0.7.0~beta1-1build2",
+      "libglib2.0-0 2.72.4-0ubuntu2.11",
+      "libgstreamer1.0-0 1.20.3-0ubuntu1.2",
+      "libgtk-3-0 3.24.33-1ubuntu2.2",
+      "libsoup-3.0-0 3.0.7-0ubuntu1",
+      "libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1",
+      "webkit2gtk-driver 2.50.4-0ubuntu0.22.04.1",
+      "xdg-dbus-proxy 0.1.3-1ubuntu0.1",
+      "xvfb 2:21.1.4-2ubuntu1.7~22.04.16"
+    ],
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo_tauri": "tauri-cli 2.13.0",
+    "tauri_driver": "tauri-driver (no --version output)",
+    "kernel": "6.8.0-149-generic",
+    "os": "Ubuntu 22.04.5 LTS",
+    "container": true,
+    "userns_clone": "1"
+  }
+}

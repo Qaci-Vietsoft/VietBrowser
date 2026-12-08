@@ -1,0 +1,902 @@
+{
+  "gate": "L6",
+  "run_at": "2026-12-08T09:31:23+0000",
+  "duration_s": 16.5,
+  "all_checks_passed": true,
+  "checks": [
+    {
+      "check": "[no devices] every permission request the engine reported was denied explicitly by the handler",
+      "pass": true,
+      "types": [
+        "WebKitClipboardPermissionRequest",
+        "WebKitGeolocationPermissionRequest",
+        "WebKitNotificationPermissionRequest",
+        "WebKitPointerLockPermissionRequest"
+      ],
+      "count": 5
+    },
+    {
+      "check": "[no devices] no engine UI appeared (no new visible GTK toplevel at any step; no notification shown; no launcher invoked)",
+      "pass": true,
+      "engine_ui": [],
+      "base": [
+        [
+          "GtkApplicationWindow",
+          "Toplevel"
+        ]
+      ]
+    },
+    {
+      "check": "[no devices] geolocation: standard denied result (PositionError code 1, PERMISSION_DENIED)",
+      "pass": true,
+      "result": "error code 1 (User denied Geolocation)"
+    },
+    {
+      "check": "[no devices] notifications: Notification.requestPermission() resolves \"denied\"",
+      "pass": true,
+      "result": "requestPermission -> denied; Notification.permission = denied"
+    },
+    {
+      "check": "[mock capture] every permission request the engine reported was denied explicitly by the handler",
+      "pass": true,
+      "types": [
+        "WebKitClipboardPermissionRequest",
+        "WebKitGeolocationPermissionRequest",
+        "WebKitNotificationPermissionRequest",
+        "WebKitPointerLockPermissionRequest",
+        "WebKitUserMediaPermissionRequest"
+      ],
+      "count": 10
+    },
+    {
+      "check": "[mock capture] no engine UI appeared (no new visible GTK toplevel at any step; no notification shown; no launcher invoked)",
+      "pass": true,
+      "engine_ui": [],
+      "base": [
+        [
+          "GtkApplicationWindow",
+          "Toplevel"
+        ]
+      ]
+    },
+    {
+      "check": "[mock capture] geolocation: standard denied result (PositionError code 1, PERMISSION_DENIED)",
+      "pass": true,
+      "result": "error code 1 (User denied Geolocation)"
+    },
+    {
+      "check": "[mock capture] notifications: Notification.requestPermission() resolves \"denied\"",
+      "pass": true,
+      "result": "requestPermission -> denied; Notification.permission = denied"
+    },
+    {
+      "check": "[mock capture] camera: getUserMedia rejects with NotAllowedError after the handler denies",
+      "pass": true,
+      "result": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission."
+    },
+    {
+      "check": "[mock capture] microphone: getUserMedia rejects with NotAllowedError after the handler denies",
+      "pass": true,
+      "result": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission."
+    },
+    {
+      "check": "[mock capture] camera+microphone: getUserMedia rejects with NotAllowedError after the handler denies",
+      "pass": true,
+      "result": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission."
+    },
+    {
+      "check": "[mock capture] cross-site iframe camera and geolocation requests reach the handler and are denied with the standard result",
+      "pass": true,
+      "rows": [
+        {
+          "test": "iframe camera",
+          "result": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+          "frame_origin": "http://localhost:43905",
+          "permission_requests": [
+            {
+              "type": "WebKitUserMediaPermissionRequest",
+              "decision": "deny",
+              "origin": "http://127.0.0.1:35641"
+            }
+          ]
+        },
+        {
+          "test": "iframe geolocation",
+          "result": "error code 1 (User denied Geolocation)",
+          "frame_origin": "http://localhost:43905",
+          "permission_requests": [
+            {
+              "type": "WebKitGeolocationPermissionRequest",
+              "decision": "deny",
+              "origin": "http://127.0.0.1:35641"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "FINDING: WebKitPermissionRequest (geolocation, user media, notification, clipboard, pointer lock, device info, media key system) has no requesting-origin accessor in WebKitGTK 2.50; the handler only knows the view URI. For the iframe requests above the handler saw ['http://127.0.0.1:35641'] (the top-level origin), not the requesting frame origin http://localhost:43905. Only WebKitWebsiteDataAccessPermissionRequest (requesting domain) and WebKitPermissionStateQuery (security origin) carry origins.",
+    "without capture devices (container): camera: rejected OverconstrainedError: Invalid constraint; microphone: rejected OverconstrainedError: Invalid constraint; camera+microphone: rejected OverconstrainedError: Invalid constraint; display-capture: rejected OverconstrainedError: Invalid constraint",
+    "permission request classes in WebKitGTK 2.50 (gir): 9; observed and denied: ['WebKitClipboardPermissionRequest', 'WebKitGeolocationPermissionRequest', 'WebKitNotificationPermissionRequest', 'WebKitPointerLockPermissionRequest', 'WebKitUserMediaPermissionRequest']; not triggered by any probe: ['WebKitDeviceInfoPermissionRequest', 'WebKitMediaKeySystemPermissionRequest', 'WebKitWebsiteDataAccessPermissionRequest', 'WebKitInstallMissingMediaPluginsPermissionRequest']",
+    "unsupported in this engine build (API absent): ['eme-clearkey', 'eme-widevine', 'idle-detection', 'local-fonts', 'midi-sysex', 'persistent-storage', 'web-share', 'window-management']",
+    "FINDING: navigator.wakeLock.request(\"screen\") is GRANTED by the engine without any permission request reaching the embedder. Screen wake lock is not in the site-permissions deny list; if it should be denied, the ScreenWakeLockAPI feature flag (webkit_settings_set_feature_enabled, 2.42) can turn the API off.",
+    "navigator.permissions.query after the denials: geolocation=denied, notifications=prompt, camera=prompt, microphone=prompt, push=prompt, midi:NotSupportedError, clipboard-read:TypeError, persistent-storage:TypeError, screen-wake-lock=prompt, storage-access:TypeError (notifications stays 'prompt' although Notification.permission is 'denied'; the adapter can answer WebKitWebView::query-permission-state, 2.40, to report 'denied').",
+    "without any capture device, getUserMedia rejects with OverconstrainedError before the permission stage (no request reaches the handler); with devices present it reaches the handler and rejects with NotAllowedError."
+  ],
+  "data": {
+    "no_devices": {
+      "rows": [
+        {
+          "test": "geolocation",
+          "result": "error code 1 (User denied Geolocation)",
+          "ms": 1,
+          "permission_requests": [
+            {
+              "type": "WebKitGeolocationPermissionRequest",
+              "decision": "deny"
+            }
+          ]
+        },
+        {
+          "test": "camera",
+          "result": "rejected OverconstrainedError: Invalid constraint",
+          "ms": 280,
+          "permission_requests": []
+        },
+        {
+          "test": "microphone",
+          "result": "rejected OverconstrainedError: Invalid constraint",
+          "ms": 5,
+          "permission_requests": []
+        },
+        {
+          "test": "camera+microphone",
+          "result": "rejected OverconstrainedError: Invalid constraint",
+          "ms": 1,
+          "permission_requests": []
+        },
+        {
+          "test": "display-capture",
+          "result": "rejected OverconstrainedError: Invalid constraint",
+          "ms": 3,
+          "permission_requests": []
+        },
+        {
+          "test": "notifications",
+          "result": "requestPermission -> denied; Notification.permission = denied",
+          "ms": 0,
+          "permission_requests": [
+            {
+              "type": "WebKitNotificationPermissionRequest",
+              "decision": "deny"
+            }
+          ]
+        },
+        {
+          "test": "notification-construct",
+          "result": "constructed (permission denied)",
+          "ms": 0,
+          "permission_requests": []
+        },
+        {
+          "test": "clipboard-read",
+          "result": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+          "ms": 2,
+          "permission_requests": [
+            {
+              "type": "WebKitClipboardPermissionRequest",
+              "decision": "deny"
+            }
+          ]
+        },
+        {
+          "test": "pointer-lock",
+          "result": "pointerlockerror",
+          "ms": 0,
+          "permission_requests": [
+            {
+              "type": "WebKitPointerLockPermissionRequest",
+              "decision": "deny"
+            }
+          ]
+        },
+        {
+          "test": "midi-sysex",
+          "result": "unsupported: no requestMIDIAccess",
+          "ms": 0,
+          "permission_requests": []
+        },
+        {
+          "test": "window-management",
+          "result": "unsupported: no getScreenDetails",
+          "ms": 0,
+          "permission_requests": []
+        },
+        {
+          "test": "local-fonts",
+          "result": "unsupported: no queryLocalFonts",
+          "ms": 0,
+          "permission_requests": []
+        },
+        {
+          "test": "eme-clearkey",
+          "result": "unsupported: no requestMediaKeySystemAccess",
+          "ms": 0,
+          "permission_requests": []
+        },
+        {
+          "test": "eme-widevine",
+          "result": "unsupported: no requestMediaKeySystemAccess",
+          "ms": 0,
+          "permission_requests": []
+        },
+        {
+          "test": "enumerate-devices",
+          "result": "[]",
+          "ms": 1,
+          "permission_requests": []
+        },
+        {
+          "test": "persistent-storage",
+          "result": "unsupported",
+          "ms": 0,
+          "permission_requests": []
+        },
+        {
+          "test": "screen-wake-lock",
+          "result": "GRANTED",
+          "ms": 0,
+          "permission_requests": []
+        },
+        {
+          "test": "web-share",
+          "result": "unsupported: no navigator.share",
+          "ms": 0,
+          "permission_requests": []
+        },
+        {
+          "test": "idle-detection",
+          "result": "unsupported: no IdleDetector",
+          "ms": 0,
+          "permission_requests": []
+        },
+        {
+          "test": "permissions-query",
+          "result": "geolocation=denied, notifications=prompt, camera=prompt, microphone=prompt, push=prompt, midi:NotSupportedError, clipboard-read:TypeError, persistent-storage:TypeError, screen-wake-lock=prompt, storage-access:TypeError",
+          "ms": 1,
+          "permission_requests": []
+        },
+        {
+          "test": "iframe storage-access",
+          "result": "rejected NotAllowedError (hasStorageAccess before: false)",
+          "frame_origin": "http://localhost:43905",
+          "permission_requests": []
+        },
+        {
+          "test": "iframe camera",
+          "result": "rejected OverconstrainedError: Invalid constraint",
+          "frame_origin": "http://localhost:43905",
+          "permission_requests": []
+        },
+        {
+          "test": "iframe geolocation",
+          "result": "error code 1 (User denied Geolocation)",
+          "frame_origin": "http://localhost:43905",
+          "permission_requests": [
+            {
+              "type": "WebKitGeolocationPermissionRequest",
+              "decision": "deny",
+              "origin": "http://127.0.0.1:35641"
+            }
+          ]
+        }
+      ],
+      "engine_ui": [],
+      "base_toplevels": [
+        {
+          "mapped": true,
+          "title": "VietBrowser spike",
+          "type": "GtkApplicationWindow",
+          "visible": true,
+          "window_type": "Toplevel"
+        }
+      ],
+      "permission_events": [
+        {
+          "decision": "deny",
+          "epoch_ms": 1796722269872.7266,
+          "ev": "content.permission",
+          "origin": "http://127.0.0.1:35641",
+          "seq": 26,
+          "t_ms": 1874.557,
+          "tab": 1,
+          "type": "WebKitGeolocationPermissionRequest"
+        },
+        {
+          "decision": "deny",
+          "epoch_ms": 1796722271269.849,
+          "ev": "content.permission",
+          "origin": "http://127.0.0.1:35641",
+          "seq": 28,
+          "t_ms": 3271.678,
+          "tab": 1,
+          "type": "WebKitNotificationPermissionRequest"
+        },
+        {
+          "decision": "deny",
+          "epoch_ms": 1796722271679.0942,
+          "ev": "content.permission",
+          "origin": "http://127.0.0.1:35641",
+          "seq": 29,
+          "t_ms": 3680.924,
+          "tab": 1,
+          "type": "WebKitClipboardPermissionRequest"
+        },
+        {
+          "decision": "deny",
+          "epoch_ms": 1796722271881.9453,
+          "ev": "content.permission",
+          "origin": "http://127.0.0.1:35641",
+          "seq": 30,
+          "t_ms": 3883.774,
+          "tab": 1,
+          "type": "WebKitPointerLockPermissionRequest"
+        },
+        {
+          "decision": "deny",
+          "epoch_ms": 1796722275151.0757,
+          "ev": "content.permission",
+          "origin": "http://127.0.0.1:35641",
+          "seq": 31,
+          "t_ms": 7152.906,
+          "tab": 1,
+          "type": "WebKitGeolocationPermissionRequest"
+        }
+      ],
+      "notification_shown_events": [],
+      "launch_attempts": "",
+      "screenshot": "feasibility/L6/after-all-probes-no-devices.png"
+    },
+    "mock_capture": {
+      "rows": [
+        {
+          "test": "geolocation",
+          "result": "error code 1 (User denied Geolocation)",
+          "ms": 1,
+          "permission_requests": [
+            {
+              "type": "WebKitGeolocationPermissionRequest",
+              "decision": "deny"
+            }
+          ]
+        },
+        {
+          "test": "camera",
+          "result": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+          "ms": 34,
+          "permission_requests": [
+            {
+              "type": "WebKitUserMediaPermissionRequest",
+              "decision": "deny",
+              "audio": false,
+              "video": true,
+              "display": false
+            }
+          ]
+        },
+        {
+          "test": "microphone",
+          "result": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+          "ms": 9,
+          "permission_requests": [
+            {
+              "type": "WebKitUserMediaPermissionRequest",
+              "decision": "deny",
+              "audio": true,
+              "video": false,
+              "display": false
+            }
+          ]
+        },
+        {
+          "test": "camera+microphone",
+          "result": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+          "ms": 16,
+          "permission_requests": [
+            {
+              "type": "WebKitUserMediaPermissionRequest",
+              "decision": "deny",
+              "audio": true,
+              "video": true,
+              "display": false
+            }
+          ]
+        },
+        {
+          "test": "display-capture",
+          "result": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+          "ms": 0,
+          "permission_requests": [
+            {
+              "type": "WebKitUserMediaPermissionRequest",
+              "decision": "deny",
+              "audio": false,
+              "video": false,
+              "display": true
+            }
+          ]
+        },
+        {
+          "test": "notifications",
+          "result": "requestPermission -> denied; Notification.permission = denied",
+          "ms": 0,
+          "permission_requests": [
+            {
+              "type": "WebKitNotificationPermissionRequest",
+              "decision": "deny"
+            }
+          ]
+        },
+        {
+          "test": "notification-construct",
+          "result": "constructed (permission denied)",
+          "ms": 1,
+          "permission_requests": []
+        },
+        {
+          "test": "clipboard-read",
+          "result": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+          "ms": 2,
+          "permission_requests": [
+            {
+              "type": "WebKitClipboardPermissionRequest",
+              "decision": "deny"
+            }
+          ]
+        },
+        {
+          "test": "pointer-lock",
+          "result": "pointerlockerror",
+          "ms": 0,
+          "permission_requests": [
+            {
+              "type": "WebKitPointerLockPermissionRequest",
+              "decision": "deny"
+            }
+          ]
+        },
+        {
+          "test": "midi-sysex",
+          "result": "unsupported: no requestMIDIAccess",
+          "ms": 0,
+          "permission_requests": []
+        },
+        {
+          "test": "window-management",
+          "result": "unsupported: no getScreenDetails",
+          "ms": 0,
+          "permission_requests": []
+        },
+        {
+          "test": "local-fonts",
+          "result": "unsupported: no queryLocalFonts",
+          "ms": 1,
+          "permission_requests": []
+        },
+        {
+          "test": "eme-clearkey",
+          "result": "unsupported: no requestMediaKeySystemAccess",
+          "ms": 1,
+          "permission_requests": []
+        },
+        {
+          "test": "eme-widevine",
+          "result": "unsupported: no requestMediaKeySystemAccess",
+          "ms": 1,
+          "permission_requests": []
+        },
+        {
+          "test": "enumerate-devices",
+          "result": "[[\"audioinput\",\"no-label\",\"no-id\"],[\"videoinput\",\"no-label\",\"no-id\"]]",
+          "ms": 17,
+          "permission_requests": []
+        },
+        {
+          "test": "persistent-storage",
+          "result": "unsupported",
+          "ms": 1,
+          "permission_requests": []
+        },
+        {
+          "test": "screen-wake-lock",
+          "result": "GRANTED",
+          "ms": 0,
+          "permission_requests": []
+        },
+        {
+          "test": "web-share",
+          "result": "unsupported: no navigator.share",
+          "ms": 1,
+          "permission_requests": []
+        },
+        {
+          "test": "idle-detection",
+          "result": "unsupported: no IdleDetector",
+          "ms": 0,
+          "permission_requests": []
+        },
+        {
+          "test": "permissions-query",
+          "result": "geolocation=denied, notifications=prompt, camera=prompt, microphone=prompt, push=prompt, midi:NotSupportedError, clipboard-read:TypeError, persistent-storage:TypeError, screen-wake-lock=prompt, storage-access:TypeError",
+          "ms": 2,
+          "permission_requests": []
+        },
+        {
+          "test": "iframe storage-access",
+          "result": "rejected NotAllowedError (hasStorageAccess before: false)",
+          "frame_origin": "http://localhost:43905",
+          "permission_requests": []
+        },
+        {
+          "test": "iframe camera",
+          "result": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+          "frame_origin": "http://localhost:43905",
+          "permission_requests": [
+            {
+              "type": "WebKitUserMediaPermissionRequest",
+              "decision": "deny",
+              "origin": "http://127.0.0.1:35641"
+            }
+          ]
+        },
+        {
+          "test": "iframe geolocation",
+          "result": "error code 1 (User denied Geolocation)",
+          "frame_origin": "http://localhost:43905",
+          "permission_requests": [
+            {
+              "type": "WebKitGeolocationPermissionRequest",
+              "decision": "deny",
+              "origin": "http://127.0.0.1:35641"
+            }
+          ]
+        }
+      ],
+      "engine_ui": [],
+      "base_toplevels": [
+        {
+          "mapped": true,
+          "title": "VietBrowser spike",
+          "type": "GtkApplicationWindow",
+          "visible": true,
+          "window_type": "Toplevel"
+        }
+      ],
+      "permission_events": [
+        {
+          "decision": "deny",
+          "epoch_ms": 1796722278362.7234,
+          "ev": "content.permission",
+          "origin": "http://127.0.0.1:35641",
+          "seq": 26,
+          "t_ms": 1797.805,
+          "tab": 1,
+          "type": "WebKitGeolocationPermissionRequest"
+        },
+        {
+          "audio": false,
+          "decision": "deny",
+          "display": false,
+          "epoch_ms": 1796722278593.4033,
+          "ev": "content.permission",
+          "origin": "http://127.0.0.1:35641",
+          "seq": 28,
+          "t_ms": 2028.486,
+          "tab": 1,
+          "type": "WebKitUserMediaPermissionRequest",
+          "video": true
+        },
+        {
+          "audio": true,
+          "decision": "deny",
+          "display": false,
+          "epoch_ms": 1796722278772.7026,
+          "ev": "content.permission",
+          "origin": "http://127.0.0.1:35641",
+          "seq": 29,
+          "t_ms": 2207.783,
+          "tab": 1,
+          "type": "WebKitUserMediaPermissionRequest",
+          "video": false
+        },
+        {
+          "audio": true,
+          "decision": "deny",
+          "display": false,
+          "epoch_ms": 1796722278983.3123,
+          "ev": "content.permission",
+          "origin": "http://127.0.0.1:35641",
+          "seq": 30,
+          "t_ms": 2418.392,
+          "tab": 1,
+          "type": "WebKitUserMediaPermissionRequest",
+          "video": true
+        },
+        {
+          "audio": false,
+          "decision": "deny",
+          "display": true,
+          "epoch_ms": 1796722279171.2131,
+          "ev": "content.permission",
+          "origin": "http://127.0.0.1:35641",
+          "seq": 31,
+          "t_ms": 2606.295,
+          "tab": 1,
+          "type": "WebKitUserMediaPermissionRequest",
+          "video": false
+        },
+        {
+          "decision": "deny",
+          "epoch_ms": 1796722279376.5295,
+          "ev": "content.permission",
+          "origin": "http://127.0.0.1:35641",
+          "seq": 32,
+          "t_ms": 2811.609,
+          "tab": 1,
+          "type": "WebKitNotificationPermissionRequest"
+        },
+        {
+          "decision": "deny",
+          "epoch_ms": 1796722279786.987,
+          "ev": "content.permission",
+          "origin": "http://127.0.0.1:35641",
+          "seq": 33,
+          "t_ms": 3222.067,
+          "tab": 1,
+          "type": "WebKitClipboardPermissionRequest"
+        },
+        {
+          "decision": "deny",
+          "epoch_ms": 1796722279989.6829,
+          "ev": "content.permission",
+          "origin": "http://127.0.0.1:35641",
+          "seq": 34,
+          "t_ms": 3424.764,
+          "tab": 1,
+          "type": "WebKitPointerLockPermissionRequest"
+        },
+        {
+          "audio": false,
+          "decision": "deny",
+          "display": false,
+          "epoch_ms": 1796722282863.6746,
+          "ev": "content.permission",
+          "origin": "http://127.0.0.1:35641",
+          "seq": 35,
+          "t_ms": 6298.756,
+          "tab": 1,
+          "type": "WebKitUserMediaPermissionRequest",
+          "video": true
+        },
+        {
+          "decision": "deny",
+          "epoch_ms": 1796722283256.1663,
+          "ev": "content.permission",
+          "origin": "http://127.0.0.1:35641",
+          "seq": 36,
+          "t_ms": 6691.246,
+          "tab": 1,
+          "type": "WebKitGeolocationPermissionRequest"
+        }
+      ],
+      "notification_shown_events": [],
+      "launch_attempts": "",
+      "screenshot": "feasibility/L6/after-all-probes-mock-capture.png"
+    },
+    "iframe_request_origin_information": {
+      "frame_origin": "http://localhost:43905",
+      "top_level_origin": "http://127.0.0.1:35641",
+      "origin_available_to_handler": [
+        "http://127.0.0.1:35641"
+      ]
+    },
+    "permission_request_types_in_webkitgtk_2_50": [
+      "WebKitGeolocationPermissionRequest",
+      "WebKitNotificationPermissionRequest",
+      "WebKitUserMediaPermissionRequest",
+      "WebKitDeviceInfoPermissionRequest",
+      "WebKitPointerLockPermissionRequest",
+      "WebKitClipboardPermissionRequest",
+      "WebKitMediaKeySystemPermissionRequest",
+      "WebKitWebsiteDataAccessPermissionRequest",
+      "WebKitInstallMissingMediaPluginsPermissionRequest"
+    ],
+    "permission_request_types_observed": [
+      "WebKitClipboardPermissionRequest",
+      "WebKitGeolocationPermissionRequest",
+      "WebKitNotificationPermissionRequest",
+      "WebKitPointerLockPermissionRequest",
+      "WebKitUserMediaPermissionRequest"
+    ],
+    "unsupported_kinds": [
+      "eme-clearkey",
+      "eme-widevine",
+      "idle-detection",
+      "local-fonts",
+      "midi-sysex",
+      "persistent-storage",
+      "web-share",
+      "window-management"
+    ],
+    "summary_table": {
+      "geolocation": {
+        "no-devices": "error code 1 (User denied Geolocation)",
+        "mock-capture": "error code 1 (User denied Geolocation)",
+        "requests": [
+          "WebKitGeolocationPermissionRequest"
+        ]
+      },
+      "camera": {
+        "no-devices": "rejected OverconstrainedError: Invalid constraint",
+        "mock-capture": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+        "requests": [
+          "WebKitUserMediaPermissionRequest"
+        ]
+      },
+      "microphone": {
+        "no-devices": "rejected OverconstrainedError: Invalid constraint",
+        "mock-capture": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+        "requests": [
+          "WebKitUserMediaPermissionRequest"
+        ]
+      },
+      "camera+microphone": {
+        "no-devices": "rejected OverconstrainedError: Invalid constraint",
+        "mock-capture": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+        "requests": [
+          "WebKitUserMediaPermissionRequest"
+        ]
+      },
+      "display-capture": {
+        "no-devices": "rejected OverconstrainedError: Invalid constraint",
+        "mock-capture": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+        "requests": [
+          "WebKitUserMediaPermissionRequest"
+        ]
+      },
+      "notifications": {
+        "no-devices": "requestPermission -> denied; Notification.permission = denied",
+        "mock-capture": "requestPermission -> denied; Notification.permission = denied",
+        "requests": [
+          "WebKitNotificationPermissionRequest"
+        ]
+      },
+      "notification-construct": {
+        "no-devices": "constructed (permission denied)",
+        "mock-capture": "constructed (permission denied)",
+        "requests": []
+      },
+      "clipboard-read": {
+        "no-devices": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+        "mock-capture": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+        "requests": [
+          "WebKitClipboardPermissionRequest"
+        ]
+      },
+      "pointer-lock": {
+        "no-devices": "pointerlockerror",
+        "mock-capture": "pointerlockerror",
+        "requests": [
+          "WebKitPointerLockPermissionRequest"
+        ]
+      },
+      "midi-sysex": {
+        "no-devices": "unsupported: no requestMIDIAccess",
+        "mock-capture": "unsupported: no requestMIDIAccess",
+        "requests": []
+      },
+      "window-management": {
+        "no-devices": "unsupported: no getScreenDetails",
+        "mock-capture": "unsupported: no getScreenDetails",
+        "requests": []
+      },
+      "local-fonts": {
+        "no-devices": "unsupported: no queryLocalFonts",
+        "mock-capture": "unsupported: no queryLocalFonts",
+        "requests": []
+      },
+      "eme-clearkey": {
+        "no-devices": "unsupported: no requestMediaKeySystemAccess",
+        "mock-capture": "unsupported: no requestMediaKeySystemAccess",
+        "requests": []
+      },
+      "eme-widevine": {
+        "no-devices": "unsupported: no requestMediaKeySystemAccess",
+        "mock-capture": "unsupported: no requestMediaKeySystemAccess",
+        "requests": []
+      },
+      "enumerate-devices": {
+        "no-devices": "[]",
+        "mock-capture": "[[\"audioinput\",\"no-label\",\"no-id\"],[\"videoinput\",\"no-label\",\"no-id\"]]",
+        "requests": []
+      },
+      "persistent-storage": {
+        "no-devices": "unsupported",
+        "mock-capture": "unsupported",
+        "requests": []
+      },
+      "screen-wake-lock": {
+        "no-devices": "GRANTED",
+        "mock-capture": "GRANTED",
+        "requests": []
+      },
+      "web-share": {
+        "no-devices": "unsupported: no navigator.share",
+        "mock-capture": "unsupported: no navigator.share",
+        "requests": []
+      },
+      "idle-detection": {
+        "no-devices": "unsupported: no IdleDetector",
+        "mock-capture": "unsupported: no IdleDetector",
+        "requests": []
+      },
+      "permissions-query": {
+        "no-devices": "geolocation=denied, notifications=prompt, camera=prompt, microphone=prompt, push=prompt, midi:NotSupportedError, clipboard-read:TypeError, persistent-storage:TypeError, screen-wake-lock=prompt, storage-access:TypeError",
+        "mock-capture": "geolocation=denied, notifications=prompt, camera=prompt, microphone=prompt, push=prompt, midi:NotSupportedError, clipboard-read:TypeError, persistent-storage:TypeError, screen-wake-lock=prompt, storage-access:TypeError",
+        "requests": []
+      },
+      "iframe storage-access": {
+        "no-devices": "rejected NotAllowedError (hasStorageAccess before: false)",
+        "mock-capture": "rejected NotAllowedError (hasStorageAccess before: false)",
+        "requests": []
+      },
+      "iframe camera": {
+        "no-devices": "rejected OverconstrainedError: Invalid constraint",
+        "mock-capture": "rejected NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+        "requests": [
+          "WebKitUserMediaPermissionRequest"
+        ]
+      },
+      "iframe geolocation": {
+        "no-devices": "error code 1 (User denied Geolocation)",
+        "mock-capture": "error code 1 (User denied Geolocation)",
+        "requests": [
+          "WebKitGeolocationPermissionRequest"
+        ]
+      }
+    }
+  },
+  "versions": {
+    "pkg_config": {
+      "webkit2gtk-4.1": "2.50.4",
+      "gtk+-3.0": "3.24.33",
+      "glib-2.0": "2.72.4",
+      "libsoup-3.0": "3.0.7"
+    },
+    "dpkg": [
+      "at-spi2-core 2.44.0-3",
+      "bubblewrap 0.6.1-1ubuntu0.3",
+      "epiphany-browser 42.4-0ubuntu1",
+      "glib-networking 2.72.0-1",
+      "gstreamer1.0-plugins-base 1.20.1-1ubuntu0.9",
+      "ibus 1.5.26-4",
+      "ibus-unikey 0.7.0~beta1-1build2",
+      "libglib2.0-0 2.72.4-0ubuntu2.11",
+      "libgstreamer1.0-0 1.20.3-0ubuntu1.2",
+      "libgtk-3-0 3.24.33-1ubuntu2.2",
+      "libsoup-3.0-0 3.0.7-0ubuntu1",
+      "libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1",
+      "webkit2gtk-driver 2.50.4-0ubuntu0.22.04.1",
+      "xdg-dbus-proxy 0.1.3-1ubuntu0.1",
+      "xvfb 2:21.1.4-2ubuntu1.7~22.04.16"
+    ],
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo_tauri": "tauri-cli 2.13.0",
+    "tauri_driver": "tauri-driver (no --version output)",
+    "kernel": "6.8.0-149-generic",
+    "os": "Ubuntu 22.04.5 LTS",
+    "container": true,
+    "userns_clone": "1"
+  }
+}

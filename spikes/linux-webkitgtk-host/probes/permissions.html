@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>L6 permission probe</title>
+<style>
+  html, body { margin: 0; height: 100%; font: 15px sans-serif; background: #4a148c; color: #fff; }
+  #btn { display: block; width: 100%; height: 60vh; border: 0; background: #6a1b9a; color: #fff; font-size: 22px; }
+  #frame { display: block; width: 100%; height: 36vh; border: 0; margin-top: 2vh; background: #fff; }
+  body.frame { background: #00695c; }
+  body.frame #btn { height: 100vh; background: #00897b; }
+</style>
+</head>
+<body>
+<button id="btn">Bấm để chạy phép thử quyền tiếp theo</button>
+<iframe id="frame" title="storage access frame"></iframe>
+<script>
+'use strict';
+const params = new URLSearchParams(location.search);
+const isFrame = params.get('mode') === 'frame';
+const stop = (s) => { try { s.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ } };
+const gum = (c) => (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+  ? navigator.mediaDevices.getUserMedia(c).then((s) => { stop(s); return 'GRANTED'; }, (e) => 'rejected ' + e.name + ': ' + e.message)
+  : 'unsupported: no mediaDevices.getUserMedia';
+const has = (o, k) => o && typeof o[k] === 'function';
+
+const TESTS = [
+  ['geolocation', () => new Promise((r) => {
+    if (!navigator.geolocation) return r('unsupported: no navigator.geolocation');
+    navigator.geolocation.getCurrentPosition(() => r('GRANTED'), (e) => r('error code ' + e.code + ' (' + e.message + ')'), { timeout: 8000 });
+  })],
+  ['camera', () => gum({ video: true })],
+  ['microphone', () => gum({ audio: true })],
+  ['camera+microphone', () => gum({ video: true, audio: true })],
+  ['display-capture', () => has(navigator.mediaDevices, 'getDisplayMedia')
+    ? navigator.mediaDevices.getDisplayMedia({ video: true }).then((s) => { stop(s); return 'GRANTED'; }, (e) => 'rejected ' + e.name + ': ' + e.message)
+    : 'unsupported: no getDisplayMedia'],
+  ['notifications', async () => (typeof Notification === 'undefined') ? 'unsupported: no Notification'
+    : 'requestPermission -> ' + (await Notification.requestPermission()) + '; Notification.permission = ' + Notification.permission],
+  ['notification-construct', () => {
+    if (typeof Notification === 'undefined') return 'unsupported';
+    try { const n = new Notification('VietBrowser probe'); n.close(); return 'constructed (permission ' + Notification.permission + ')'; } catch (e) { return 'threw ' + e.name; }
+  }],
+  ['clipboard-read', () => has(navigator.clipboard, 'readText')
+    ? navigator.clipboard.readText().then((t) => 'GRANTED (length ' + t.length + ')', (e) => 'rejected ' + e.name + ': ' + e.message)
+    : 'unsupported: no clipboard.readText'],
+  ['pointer-lock', () => new Promise((r) => {
+    const el = document.getElementById('btn');
+    if (!el.requestPointerLock) return r('unsupported: no requestPointerLock');
+    document.addEventListener('pointerlockchange', () => { r('pointerlockchange, locked = ' + (document.pointerLockElement === el)); document.exitPointerLock(); }, { once: true });
+    document.addEventListener('pointerlockerror', () => r('pointerlockerror'), { once: true });
+    try { const p = el.requestPointerLock(); if (p && p.catch) p.catch((e) => r('rejected ' + e.name)); } catch (e) { r('threw ' + e.name); }
+    setTimeout(() => r('no event within 4 s'), 4000);
+  })],
+  ['midi-sysex', () => has(navigator, 'requestMIDIAccess')
+    ? navigator.requestMIDIAccess({ sysex: true }).then(() => 'GRANTED', (e) => 'rejected ' + e.name) : 'unsupported: no requestMIDIAccess'],
+  ['window-management', () => has(window, 'getScreenDetails')
+    ? window.getScreenDetails().then(() => 'GRANTED', (e) => 'rejected ' + e.name) : 'unsupported: no getScreenDetails'],
+  ['local-fonts', () => has(window, 'queryLocalFonts')
+    ? window.queryLocalFonts().then((f) => 'GRANTED (' + f.length + ' fonts)', (e) => 'rejected ' + e.name) : 'unsupported: no queryLocalFonts'],
+  ['eme-clearkey', () => has(navigator, 'requestMediaKeySystemAccess')
+    ? navigator.requestMediaKeySystemAccess('org.w3.clearkey', [{ initDataTypes: ['cenc', 'webm'], videoCapabilities: [{ contentType: 'video/webm; codecs="vp8"' }] }])
+      .then(() => 'GRANTED', (e) => 'rejected ' + e.name + ': ' + e.message) : 'unsupported: no requestMediaKeySystemAccess'],
+  ['eme-widevine', () => has(navigator, 'requestMediaKeySystemAccess')
+    ? navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{ initDataTypes: ['cenc'], videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.42E01E"' }] }])
+      .then(() => 'GRANTED', (e) => 'rejected ' + e.name + ': ' + e.message) : 'unsupported: no requestMediaKeySystemAccess'],
+  ['enumerate-devices', () => has(navigator.mediaDevices, 'enumerateDevices')
+    ? navigator.mediaDevices.enumerateDevices().then((d) => JSON.stringify(d.map((x) => [x.kind, x.label ? 'has-label' : 'no-label', x.deviceId ? 'has-id' : 'no-id'])))
+    : 'unsupported'],
+  ['persistent-storage', () => has(navigator.storage, 'persist') ? navigator.storage.persist().then((v) => 'persist() -> ' + v) : 'unsupported'],
+  ['screen-wake-lock', () => (navigator.wakeLock && has(navigator.wakeLock, 'request'))
+    ? navigator.wakeLock.request('screen').then((l) => { l.release(); return 'GRANTED'; }, (e) => 'rejected ' + e.name) : 'unsupported: no wakeLock'],
+  ['web-share', () => has(navigator, 'share')
+    ? navigator.share({ title: 'probe', url: location.href }).then(() => 'shared', (e) => 'rejected ' + e.name) : 'unsupported: no navigator.share'],
+  ['idle-detection', () => (typeof IdleDetector !== 'undefined') ? IdleDetector.requestPermission().then((s) => 'requestPermission -> ' + s, (e) => 'rejected ' + e.name) : 'unsupported: no IdleDetector'],
+  ['permissions-query', () => {
+    if (!has(navigator.permissions, 'query')) return 'unsupported: no permissions.query';
+    const names = ['geolocation', 'notifications', 'camera', 'microphone', 'push', 'midi', 'clipboard-read', 'persistent-storage', 'screen-wake-lock', 'storage-access'];
+    return Promise.all(names.map((n) => navigator.permissions.query({ name: n }).then((s) => n + '=' + s.state, (e) => n + ':' + e.name))).then((a) => a.join(', '));
+  }],
+];
+
+window.permResults = [];
+window.permTests = TESTS.map((t) => t[0]);
+let index = 0;
+
+async function runNext() {
+  if (index >= TESTS.length) return;
+  const [name, fn] = TESTS[index++];
+  const t0 = performance.now();
+  let result;
+  try { result = await fn(); } catch (e) { result = 'threw ' + e.name + ': ' + e.message; }
+  window.permResults.push({ name, result: String(result), ms: Math.round(performance.now() - t0) });
+}
+
+if (isFrame) {
+  document.body.className = 'frame';
+  document.getElementById('frame').remove();
+  document.getElementById('btn').textContent = 'iframe: storage access, camera, geolocation';
+  const FRAME_TESTS = [
+    ['storage-access', async () => {
+      if (!has(document, 'requestStorageAccess')) return 'unsupported: no requestStorageAccess';
+      const before = has(document, 'hasStorageAccess') ? await document.hasStorageAccess() : 'n/a';
+      try { await document.requestStorageAccess(); return 'GRANTED (hasStorageAccess before: ' + before + ')'; } catch (e) { return 'rejected ' + (e && e.name) + ' (hasStorageAccess before: ' + before + ')'; }
+    }],
+    ['camera', () => gum({ video: true })],
+    ['geolocation', TESTS[0][1]],
+  ];
+  let fi = 0;
+  document.getElementById('btn').addEventListener('click', async () => {
+    if (fi >= FRAME_TESTS.length) return;
+    const [kind, fn] = FRAME_TESTS[fi++];
+    let result;
+    try { result = await fn(); } catch (e) { result = 'threw ' + e.name; }
+    parent.postMessage({ kind: 'frame-result', test: kind, result: String(result), origin: location.origin }, '*');
+  });
+} else {
+  document.getElementById('btn').addEventListener('click', runNext);
+  window.frameResults = [];
+  window.addEventListener('message', (e) => { if (e.data && e.data.kind === 'frame-result') window.frameResults.push(e.data); });
+  const other = params.get('other');
+  if (other) {
+    const f = document.getElementById('frame');
+    // Delegate the features so the requests reach the embedder (otherwise Permissions Policy blocks them in the engine).
+    f.allow = 'camera; microphone; geolocation';
+    f.src = other + '/probes/permissions.html?mode=frame';
+  }
+}
+</script>
+</body>
+</html>

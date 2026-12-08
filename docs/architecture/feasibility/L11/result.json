@@ -1,0 +1,459 @@
+{
+  "gate": "L11",
+  "run_at": "2026-12-08T09:34:09+0000",
+  "duration_s": 24.5,
+  "all_checks_passed": true,
+  "checks": [
+    {
+      "check": "smoke suite passes 20 consecutive runs (tauri-driver + WebKitWebDriver on the chrome UI, e2e channel on content)",
+      "pass": true,
+      "series": 2,
+      "runs": 20,
+      "passed": 20,
+      "total_ms": {
+        "min": 777.4,
+        "median": 1286.9,
+        "max": 1785.0,
+        "mean": 1173.2
+      },
+      "session_create_ms": {
+        "min": 113.5,
+        "median": 115.55,
+        "max": 134.2,
+        "mean": 118.2
+      },
+      "omnibox_to_content_load_ms": {
+        "min": 123.3,
+        "median": 135.64999999999998,
+        "max": 183.0,
+        "mean": 141.7
+      }
+    }
+  ],
+  "notes": [],
+  "data": {
+    "tauri_driver_status": {
+      "ready": true,
+      "message": "No sessions"
+    },
+    "binary": "linux-webkitgtk-host/target/e2e/debug/vb-spike-host",
+    "runs": [
+      {
+        "run": 1,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 116.7,
+        "nav_ms": 149.9,
+        "tabstrip_rerenders_after_click": 2,
+        "app_exited_after_delete": true,
+        "quit_ms": 84.8,
+        "total_ms": 1621.3,
+        "pass": true
+      },
+      {
+        "run": 2,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 113.5,
+        "nav_ms": 170.3,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 43.1,
+        "total_ms": 1355.0,
+        "pass": true
+      },
+      {
+        "run": 3,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 115.1,
+        "nav_ms": 123.3,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 43.1,
+        "total_ms": 809.8,
+        "pass": true
+      },
+      {
+        "run": 4,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 115.3,
+        "nav_ms": 160.8,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 43.4,
+        "total_ms": 1357.2,
+        "pass": true
+      },
+      {
+        "run": 5,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 116.4,
+        "nav_ms": 135.1,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 43.0,
+        "total_ms": 781.6,
+        "pass": true
+      },
+      {
+        "run": 6,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 115.0,
+        "nav_ms": 142.2,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 42.4,
+        "total_ms": 1293.0,
+        "pass": true
+      },
+      {
+        "run": 7,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 115.3,
+        "nav_ms": 131.4,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 43.0,
+        "total_ms": 1785.0,
+        "pass": true
+      },
+      {
+        "run": 8,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 113.9,
+        "nav_ms": 136.2,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 43.6,
+        "total_ms": 790.0,
+        "pass": true
+      },
+      {
+        "run": 9,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 115.8,
+        "nav_ms": 172.0,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 43.4,
+        "total_ms": 1366.0,
+        "pass": true
+      },
+      {
+        "run": 10,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 116.5,
+        "nav_ms": 183.0,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 43.5,
+        "total_ms": 1371.7,
+        "pass": true
+      },
+      {
+        "run": 11,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 117.5,
+        "nav_ms": 127.6,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 43.2,
+        "total_ms": 826.2,
+        "pass": true
+      },
+      {
+        "run": 12,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 114.1,
+        "nav_ms": 128.6,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 42.7,
+        "total_ms": 1280.8,
+        "pass": true
+      },
+      {
+        "run": 13,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 114.6,
+        "nav_ms": 125.6,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 43.9,
+        "total_ms": 777.4,
+        "pass": true
+      },
+      {
+        "run": 14,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 114.5,
+        "nav_ms": 131.3,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 43.7,
+        "total_ms": 783.6,
+        "pass": true
+      },
+      {
+        "run": 15,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 114.0,
+        "nav_ms": 136.3,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 43.4,
+        "total_ms": 1312.4,
+        "pass": true
+      },
+      {
+        "run": 16,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 134.2,
+        "nav_ms": 125.9,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 43.2,
+        "total_ms": 1347.6,
+        "pass": true
+      },
+      {
+        "run": 17,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 128.3,
+        "nav_ms": 129.1,
+        "tabstrip_rerenders_after_click": 2,
+        "app_exited_after_delete": true,
+        "quit_ms": 83.5,
+        "total_ms": 1093.0,
+        "pass": true
+      },
+      {
+        "run": 18,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 124.5,
+        "nav_ms": 146.1,
+        "tabstrip_rerenders_after_click": 5,
+        "app_exited_after_delete": true,
+        "quit_ms": 42.8,
+        "total_ms": 1370.9,
+        "pass": true
+      },
+      {
+        "run": 19,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 132.1,
+        "nav_ms": 147.9,
+        "tabstrip_rerenders_after_click": 2,
+        "app_exited_after_delete": true,
+        "quit_ms": 83.2,
+        "total_ms": 1107.3,
+        "pass": true
+      },
+      {
+        "run": 20,
+        "steps": {
+          "title": true,
+          "ipc_ping": true,
+          "omnibox_navigates_content": true,
+          "new_tab": true,
+          "content_has_no_tauri_globals": true
+        },
+        "error": null,
+        "session_ms": 116.5,
+        "nav_ms": 132.3,
+        "tabstrip_rerenders_after_click": 2,
+        "app_exited_after_delete": true,
+        "quit_ms": 84.3,
+        "total_ms": 1034.6,
+        "pass": true
+      }
+    ],
+    "series": 2,
+    "summary": {
+      "series": 2,
+      "runs": 20,
+      "passed": 20,
+      "total_ms": {
+        "min": 777.4,
+        "median": 1286.9,
+        "max": 1785.0,
+        "mean": 1173.2
+      },
+      "session_create_ms": {
+        "min": 113.5,
+        "median": 115.55,
+        "max": 134.2,
+        "mean": 118.2
+      },
+      "omnibox_to_content_load_ms": {
+        "min": 123.3,
+        "median": 135.64999999999998,
+        "max": 183.0,
+        "mean": 141.7
+      }
+    }
+  },
+  "versions": {
+    "pkg_config": {
+      "webkit2gtk-4.1": "2.50.4",
+      "gtk+-3.0": "3.24.33",
+      "glib-2.0": "2.72.4",
+      "libsoup-3.0": "3.0.7"
+    },
+    "dpkg": [
+      "at-spi2-core 2.44.0-3",
+      "bubblewrap 0.6.1-1ubuntu0.3",
+      "epiphany-browser 42.4-0ubuntu1",
+      "glib-networking 2.72.0-1",
+      "gstreamer1.0-plugins-base 1.20.1-1ubuntu0.9",
+      "ibus 1.5.26-4",
+      "ibus-unikey 0.7.0~beta1-1build2",
+      "libglib2.0-0 2.72.4-0ubuntu2.11",
+      "libgstreamer1.0-0 1.20.3-0ubuntu1.2",
+      "libgtk-3-0 3.24.33-1ubuntu2.2",
+      "libsoup-3.0-0 3.0.7-0ubuntu1",
+      "libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1",
+      "webkit2gtk-driver 2.50.4-0ubuntu0.22.04.1",
+      "xdg-dbus-proxy 0.1.3-1ubuntu0.1",
+      "xvfb 2:21.1.4-2ubuntu1.7~22.04.16"
+    ],
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo_tauri": "tauri-cli 2.13.0",
+    "tauri_driver": "tauri-driver (no --version output)",
+    "kernel": "6.8.0-149-generic",
+    "os": "Ubuntu 22.04.5 LTS",
+    "container": true,
+    "userns_clone": "1"
+  }
+}

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>L9 engine UX probe</title>
+<style>
+  html, body { margin: 0; height: 100%; font: 15px sans-serif; background: #263238; color: #fff; }
+  #btn { display: block; width: 100%; height: 70vh; border: 0; background: #37474f; color: #fff; font-size: 22px; }
+  :fullscreen #btn { background: #00838f; }
+</style>
+</head>
+<body>
+<button id="btn">Bấm để chạy bước tiếp theo</button>
+<script>
+'use strict';
+const params = new URLSearchParams(location.search);
+window.done = [];
+window.fullscreenEvents = [];
+document.addEventListener('fullscreenchange', () => window.fullscreenEvents.push(document.fullscreenElement ? 'entered' : 'left'));
+document.addEventListener('fullscreenerror', () => window.fullscreenEvents.push('error'));
+const click = (href, download) => { const a = document.createElement('a'); a.href = href; if (download) a.download = download; document.body.appendChild(a); a.click(); a.remove(); };
+const STEPS = {
+  alert: () => { alert('Thông báo thử nghiệm'); window.done.push('alert-returned'); },
+  confirm: () => { window.confirmResult = confirm('Bạn có muốn tiếp tục không?'); window.done.push('confirm-returned'); },
+  prompt: () => { window.promptResult = prompt('Tên của bạn là gì?', 'mặc định'); window.done.push('prompt-returned'); },
+  'arm-beforeunload': () => {
+    window.addEventListener('beforeunload', (e) => { e.preventDefault(); e.returnValue = 'Rời trang?'; return 'Rời trang?'; });
+    window.done.push('beforeunload-armed');
+  },
+  'mailto-click': () => { click('mailto:nobody@example.invalid?subject=vb-probe'); window.done.push('mailto-clicked'); },
+  'custom-scheme-click': () => { click('vbtest-ext://open?x=1'); window.done.push('custom-clicked'); },
+  download: () => { click('/download/sample.bin'); window.done.push('download-clicked'); },
+  'download-script': () => { click('/download/run-me.sh'); window.done.push('download-script-clicked'); },
+  fullscreen: () => { document.documentElement.requestFullscreen().then(() => window.done.push('fullscreen-resolved'), (e) => window.done.push('fullscreen-rejected ' + e.name)); },
+};
+window.nextStep = null;
+document.getElementById('btn').addEventListener('click', () => {
+  const s = window.nextStep;
+  window.nextStep = null;
+  if (s && STEPS[s]) STEPS[s]();
+});
+if (params.get('auto') === 'mailto') {
+  // No user gesture: navigation to an external scheme from the load event.
+  window.addEventListener('load', () => { location.href = 'mailto:nobody@example.invalid?subject=vb-auto'; });
+}
+</script>
+</body>
+</html>

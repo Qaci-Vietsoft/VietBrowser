@@ -1,0 +1,1113 @@
+{
+  "gate": "L5",
+  "run_at": "2026-12-08T09:31:07+0000",
+  "duration_s": 31.7,
+  "all_checks_passed": true,
+  "checks": [
+    {
+      "check": "startup scrub removed every hostile engine variable (security events logged, names only)",
+      "pass": true,
+      "ignored": [
+        "JSC_useJIT",
+        "WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS",
+        "WEBKIT_INJECTED_BUNDLE_PATH",
+        "WEBKIT_INSPECTOR_EXTRA_FUTURE_VAR",
+        "WEBKIT_INSPECTOR_HTTP_SERVER",
+        "WEBKIT_INSPECTOR_SERVER"
+      ]
+    },
+    {
+      "check": "no WebKit/JSC variable reaches any child process (web, network, GPU, bwrap, dbus-proxy)",
+      "pass": true,
+      "child_env": {
+        "network:4205": [],
+        "web:4307": [],
+        "network:4310": [],
+        "web:4311": [],
+        "bwrap:4313": [],
+        "bwrap:4319": [],
+        "bwrap:4321": [],
+        "web:4345": [],
+        "bwrap:4314": [],
+        "xdg-dbus-proxy:4317": []
+      }
+    },
+    {
+      "check": "no inspector listening: no TCP listener owned by the app process tree, none on the requested inspector ports",
+      "pass": true,
+      "listeners": [],
+      "requested_ports": [
+        46637,
+        54663
+      ]
+    },
+    {
+      "check": "content context: sandbox enabled, automation not allowed, TLS errors policy Fail",
+      "pass": true,
+      "content": {
+        "sandbox_enabled": true,
+        "automation_allowed": false,
+        "tls_errors_policy": "Fail",
+        "process_model": "MultipleSecondaryProcesses"
+      }
+    },
+    {
+      "check": "content web process runs in its own user, pid, net, mnt and uts namespaces with a seccomp filter and NoNewPrivs",
+      "pass": true,
+      "new_content": [
+        {
+          "pid": 4579,
+          "ppid": 4578,
+          "ns_shared_with_ui": {
+            "user": false,
+            "pid": false,
+            "net": false,
+            "mnt": false,
+            "ipc": true,
+            "uts": false,
+            "cgroup": true
+          },
+          "seccomp": "2",
+          "no_new_privs": "1",
+          "nspid": "4579\t2"
+        }
+      ]
+    },
+    {
+      "check": "content web process is a child of bwrap (bubblewrap), not of the UI process",
+      "pass": true,
+      "parents": {
+        "4579": "bwrap"
+      }
+    },
+    {
+      "check": "content web process mount namespace: session HOME not mounted, chrome Shell/ data dir not visible",
+      "pass": true,
+      "4579": {
+        "mount_count": 41,
+        "mounts_under_session_home": [
+          [
+            "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/data/vietbrowser-spike/Profiles/Default/Engine/mediakeys/v1",
+            "rw"
+          ],
+          [
+            "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/cache/fontconfig",
+            "rw"
+          ],
+          [
+            "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/cache",
+            "rw"
+          ]
+        ],
+        "tmp_mount": [
+          [
+            "/tmp",
+            "rw",
+            "tmpfs",
+            "/"
+          ]
+        ]
+      }
+    },
+    {
+      "check": "chrome context sandbox state recorded (Tauri/wry does not enable the WebKit sandbox for its context)",
+      "pass": true,
+      "chrome_sandbox_enabled": false,
+      "unsandboxed_web_processes": [
+        4307,
+        4311
+      ]
+    },
+    {
+      "check": "forbidden settings are false on content, overlay and chrome views",
+      "pass": true,
+      "offending": {
+        "content": {},
+        "overlay": {},
+        "chrome": {}
+      },
+      "checked": [
+        "enable-developer-extras",
+        "enable-write-console-messages-to-stdout",
+        "allow-file-access-from-file-urls",
+        "allow-universal-access-from-file-urls"
+      ]
+    },
+    {
+      "check": "no automation session started in the content context",
+      "pass": true
+    },
+    {
+      "check": "TLS errors enforced: untrusted certificate fails the load with load-failed-with-tls-errors and nothing commits",
+      "pass": true,
+      "errors": "TlsCertificateFlags(UNKNOWN_CA)",
+      "committed": []
+    },
+    {
+      "check": "renderer-isolation behavior recorded (process model, cross-site iframe, cross-site navigation, unrelated tabs, feature flags)",
+      "pass": true,
+      "process_model": "MultipleSecondaryProcesses",
+      "content_processes_at_start": [
+        4827
+      ],
+      "cross_site_iframe": {
+        "frame": "cross-origin frame present (SecurityError)",
+        "new_processes": []
+      },
+      "browser_initiated_cross_site_navigation": {
+        "process_before": 4827,
+        "processes_after_nav": [
+          4827
+        ],
+        "tab_process_after_nav": [
+          4827
+        ],
+        "swapped": false,
+        "old_process_still_alive_after_nav": true
+      },
+      "renderer_initiated_cross_site_navigation": {
+        "process_before": [
+          5073
+        ],
+        "processes_after_nav": [
+          5146
+        ],
+        "tab_process_after_nav": [
+          5146
+        ],
+        "swapped": true
+      },
+      "browser_initiated_cross_site_navigation_no_iframe": {
+        "process_before": [
+          5146
+        ],
+        "processes_after_nav": [
+          5219
+        ],
+        "tab_process_after_nav": [
+          5219
+        ],
+        "swapped": true
+      },
+      "unrelated_tab_same_site": {
+        "new_processes": [
+          5367
+        ]
+      }
+    },
+    {
+      "check": "content context stays automation-disabled even with TAURI_WEBVIEW_AUTOMATION=true; no listener opens",
+      "pass": true,
+      "chrome_automation_allowed": true,
+      "content_automation_allowed": false,
+      "listeners": []
+    }
+  ],
+  "notes": [
+    "/proc/<ui>/environ shows the exec-time environment block, which unsetenv() does not rewrite; it lists: ['JSC_useJIT', 'WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS', 'WEBKIT_INJECTED_BUNDLE_PATH', 'WEBKIT_INSPECTOR_EXTRA_FUTURE_VAR', 'WEBKIT_INSPECTOR_HTTP_SERVER', 'WEBKIT_INSPECTOR_SERVER']. The effective environment (what WebKit reads and children inherit) is checked through the children above.",
+    "FINDING: the sandboxed content web process shares the IPC namespace (System V IPC / shared memory) with the UI process (X11 session under Xvfb; not tested under Wayland). It also shares the cgroup namespace. Recorded as a Linux sandbox limitation.",
+    "FINDING: WebKit binds the whole $XDG_CACHE_HOME into the content sandbox ([['rw']]); on a desktop that exposes other applications' caches to a compromised content process. Recorded as a Linux sandbox limitation.",
+    "network processes: [(4205, 'NOT sandboxed', {'user': True, 'pid': True, 'net': True, 'mnt': True}), (4310, 'NOT sandboxed', {'user': True, 'pid': True, 'net': True, 'mnt': True})]",
+    "GPU processes: []",
+    "FINDING: the chrome (Tauri/wry) WebKitWebContext has sandbox_enabled = false, so the chrome page and the overlay view run in unsandboxed web processes (2 at start, sharing the UI process namespaces, no seccomp). Content is unaffected.",
+    "renderer isolation: cross-site iframe in its own process: False; browser-initiated cross-site navigation swapped process: False; renderer-initiated: True; browser-initiated without iframe: True; unrelated same-site tab got a new process: True; flags: [('CrossOriginEmbedderPolicy', 'stable', True), ('CrossOriginOpenerPolicy', 'stable', True), ('SiteIsolationSharedProcess', 'unstable', False), ('SiteIsolation', 'unstable', False), ('ProcessSwapOnCrossSiteNavigation', 'stable', True)]",
+    "FINDING: with TAURI_WEBVIEW_AUTOMATION=true a non-e2e build enables WebKit automation on the chrome (Tauri) context. No inspector listens without WEBKIT_INSPECTOR_SERVER (scrubbed), but the variable should join the startup scrub list (vb-security ENGINE_ENV_VARS) for non-e2e builds.",
+    "NEGATIVE CONTROL (--unsafe-no-env-scrub, not a product configuration): listeners=['LISTEN 0      10     127.0.0.1:38751 0.0.0.0:* users:((\"vb-spike-host\",pid=5863,fd=15))', 'LISTEN 0      10     127.0.0.1:34091 0.0.0.0:* users:((\"vb-spike-host\",pid=5863,fd=16))']; inspector HTTP probe={'status': 200, 'bytes': 2040}; this run is evidence that the scrub matters, not part of the pass criterion."
+  ],
+  "data": {
+    "hostile_env_at_launch": [
+      "JSC_useJIT",
+      "WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS",
+      "WEBKIT_INJECTED_BUNDLE_PATH",
+      "WEBKIT_INSPECTOR_EXTRA_FUTURE_VAR",
+      "WEBKIT_INSPECTOR_HTTP_SERVER",
+      "WEBKIT_INSPECTOR_SERVER"
+    ],
+    "engine_vars_in_child_environ": {
+      "network:4205": [],
+      "web:4307": [],
+      "network:4310": [],
+      "web:4311": [],
+      "bwrap:4313": [],
+      "bwrap:4319": [],
+      "bwrap:4321": [],
+      "web:4345": [],
+      "bwrap:4314": [],
+      "xdg-dbus-proxy:4317": []
+    },
+    "ui_proc_environ_engine_vars": [
+      "JSC_useJIT",
+      "WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS",
+      "WEBKIT_INJECTED_BUNDLE_PATH",
+      "WEBKIT_INSPECTOR_EXTRA_FUTURE_VAR",
+      "WEBKIT_INSPECTOR_HTTP_SERVER",
+      "WEBKIT_INSPECTOR_SERVER"
+    ],
+    "ss_ltnp_all": [
+      "LISTEN 0      5      127.0.0.1:40083 0.0.0.0:* users:((\"python3\",pid=4121,fd=9))",
+      "LISTEN 0      5      127.0.0.1:37907 0.0.0.0:* users:((\"python3\",pid=4121,fd=7))",
+      "LISTEN 0      5      127.0.0.1:36267 0.0.0.0:* users:((\"python3\",pid=4121,fd=8))",
+      "LISTEN 0      5      127.0.0.1:33803 0.0.0.0:* users:((\"python3\",pid=4121,fd=3))",
+      "LISTEN 0      5      127.0.0.1:45503 0.0.0.0:* users:((\"python3\",pid=4121,fd=6))",
+      "LISTEN 0      5      127.0.0.1:44319 0.0.0.0:* users:((\"python3\",pid=4121,fd=5))"
+    ],
+    "ui_process": {
+      "pid": 4196,
+      "ns": {
+        "user": "user:[4026531837]",
+        "pid": "pid:[4026532525]",
+        "net": "net:[4026532527]",
+        "mnt": "mnt:[4026532522]",
+        "ipc": "ipc:[4026532524]",
+        "uts": "uts:[4026532523]",
+        "cgroup": "cgroup:[4026532526]"
+      },
+      "seccomp": "0",
+      "no_new_privs": "0"
+    },
+    "process_tree_at_start": [
+      {
+        "pid": 4205,
+        "ppid": 4196,
+        "kind": "network",
+        "comm": "WebKitNetworkPr",
+        "ns_shared_with_ui": {
+          "user": true,
+          "pid": true,
+          "net": true,
+          "mnt": true,
+          "ipc": true,
+          "uts": true,
+          "cgroup": true
+        },
+        "seccomp": "0",
+        "no_new_privs": "0",
+        "nspid": "4205",
+        "uid": "1004\t1004\t1004\t1004",
+        "cap_eff": "0000000000000000"
+      },
+      {
+        "pid": 4307,
+        "ppid": 4196,
+        "kind": "web",
+        "comm": "WebKitWebProces",
+        "ns_shared_with_ui": {
+          "user": true,
+          "pid": true,
+          "net": true,
+          "mnt": true,
+          "ipc": true,
+          "uts": true,
+          "cgroup": true
+        },
+        "seccomp": "0",
+        "no_new_privs": "0",
+        "nspid": "4307",
+        "uid": "1004\t1004\t1004\t1004",
+        "cap_eff": "0000000000000000"
+      },
+      {
+        "pid": 4310,
+        "ppid": 4196,
+        "kind": "network",
+        "comm": "WebKitNetworkPr",
+        "ns_shared_with_ui": {
+          "user": true,
+          "pid": true,
+          "net": true,
+          "mnt": true,
+          "ipc": true,
+          "uts": true,
+          "cgroup": true
+        },
+        "seccomp": "0",
+        "no_new_privs": "0",
+        "nspid": "4310",
+        "uid": "1004\t1004\t1004\t1004",
+        "cap_eff": "0000000000000000"
+      },
+      {
+        "pid": 4311,
+        "ppid": 4196,
+        "kind": "web",
+        "comm": "WebKitWebProces",
+        "ns_shared_with_ui": {
+          "user": true,
+          "pid": true,
+          "net": true,
+          "mnt": true,
+          "ipc": true,
+          "uts": true,
+          "cgroup": true
+        },
+        "seccomp": "0",
+        "no_new_privs": "0",
+        "nspid": "4311",
+        "uid": "1004\t1004\t1004\t1004",
+        "cap_eff": "0000000000000000"
+      },
+      {
+        "pid": 4313,
+        "ppid": 4196,
+        "kind": "bwrap",
+        "comm": "bwrap",
+        "ns_shared_with_ui": {
+          "user": true,
+          "pid": true,
+          "net": true,
+          "mnt": true,
+          "ipc": true,
+          "uts": true,
+          "cgroup": true
+        },
+        "seccomp": "0",
+        "no_new_privs": "1",
+        "nspid": "4313",
+        "uid": "1004\t1004\t1004\t1004",
+        "cap_eff": "0000000000000000"
+      },
+      {
+        "pid": 4319,
+        "ppid": 4196,
+        "kind": "bwrap",
+        "comm": "bwrap",
+        "ns_shared_with_ui": {
+          "user": true,
+          "pid": true,
+          "net": true,
+          "mnt": true,
+          "ipc": true,
+          "uts": true,
+          "cgroup": true
+        },
+        "seccomp": "0",
+        "no_new_privs": "1",
+        "nspid": "4319",
+        "uid": "1004\t1004\t1004\t1004",
+        "cap_eff": "0000000000000000"
+      },
+      {
+        "pid": 4321,
+        "ppid": 4319,
+        "kind": "bwrap",
+        "comm": "bwrap",
+        "ns_shared_with_ui": {
+          "user": false,
+          "pid": false,
+          "net": false,
+          "mnt": false,
+          "ipc": true,
+          "uts": false,
+          "cgroup": true
+        },
+        "seccomp": "2",
+        "no_new_privs": "1",
+        "nspid": "4321\t1",
+        "uid": "1004\t1004\t1004\t1004",
+        "cap_eff": "0000000000000000"
+      },
+      {
+        "pid": 4345,
+        "ppid": 4321,
+        "kind": "web",
+        "comm": "WebKitWebProces",
+        "ns_shared_with_ui": {
+          "user": false,
+          "pid": false,
+          "net": false,
+          "mnt": false,
+          "ipc": true,
+          "uts": false,
+          "cgroup": true
+        },
+        "seccomp": "2",
+        "no_new_privs": "1",
+        "nspid": "4345\t2",
+        "uid": "1004\t1004\t1004\t1004",
+        "cap_eff": "0000000000000000"
+      },
+      {
+        "pid": 4314,
+        "ppid": 4313,
+        "kind": "bwrap",
+        "comm": "bwrap",
+        "ns_shared_with_ui": {
+          "user": false,
+          "pid": false,
+          "net": true,
+          "mnt": false,
+          "ipc": false,
+          "uts": false,
+          "cgroup": true
+        },
+        "seccomp": "2",
+        "no_new_privs": "1",
+        "nspid": "4314\t1",
+        "uid": "1004\t1004\t1004\t1004",
+        "cap_eff": "0000000000000000"
+      },
+      {
+        "pid": 4317,
+        "ppid": 4314,
+        "kind": "xdg-dbus-proxy",
+        "comm": "xdg-dbus-proxy",
+        "ns_shared_with_ui": {
+          "user": false,
+          "pid": false,
+          "net": true,
+          "mnt": false,
+          "ipc": false,
+          "uts": false,
+          "cgroup": true
+        },
+        "seccomp": "2",
+        "no_new_privs": "1",
+        "nspid": "4317\t2",
+        "uid": "1004\t1004\t1004\t1004",
+        "cap_eff": "0000000000000000"
+      }
+    ],
+    "contexts": {
+      "chrome": {
+        "automation_allowed": false,
+        "base_cache_directory": "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/data/vietbrowser-spike/Shell",
+        "base_data_directory": "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/data/vietbrowser-spike/Shell",
+        "cache_model": "WebBrowser",
+        "ephemeral": false,
+        "hsts_cache_directory": "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/data/vietbrowser-spike/Shell",
+        "is_default_context": false,
+        "itp_enabled": false,
+        "local_storage_directory": "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/data/vietbrowser-spike/Shell/localstorage",
+        "process_model": "MultipleSecondaryProcesses",
+        "sandbox_enabled": false,
+        "tls_errors_policy": "Fail"
+      },
+      "content": {
+        "automation_allowed": false,
+        "base_cache_directory": "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/cache/vietbrowser-spike/content",
+        "base_data_directory": "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/data/vietbrowser-spike/Profiles/Default/Engine",
+        "cache_model": "WebBrowser",
+        "ephemeral": false,
+        "hsts_cache_directory": "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/cache/vietbrowser-spike/content",
+        "is_default_context": false,
+        "itp_enabled": false,
+        "local_storage_directory": "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/data/vietbrowser-spike/Profiles/Default/Engine/localstorage",
+        "process_model": "MultipleSecondaryProcesses",
+        "sandbox_enabled": true,
+        "tls_errors_policy": "Fail"
+      },
+      "gtk_version": [
+        3,
+        24,
+        33
+      ],
+      "overlay_view_in_chrome_context": true,
+      "paths": {
+        "chrome_cache": "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/data/vietbrowser-spike/Shell",
+        "chrome_data": "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/data/vietbrowser-spike/Shell",
+        "content_cache": "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/cache/vietbrowser-spike/content",
+        "content_data": "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/data/vietbrowser-spike/Profiles/Default/Engine",
+        "downloads": "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/Downloads"
+      },
+      "same_context": false,
+      "tabs_in_content_context": true,
+      "webkit_version": [
+        2,
+        50,
+        4
+      ]
+    },
+    "web_processes_sandboxed": [
+      4345
+    ],
+    "web_processes_unsandboxed": [
+      4307,
+      4311
+    ],
+    "web_processes_added_by_content_tab": [
+      {
+        "pid": 4579,
+        "ppid": 4578,
+        "kind": "web",
+        "comm": "WebKitWebProces",
+        "ns_shared_with_ui": {
+          "user": false,
+          "pid": false,
+          "net": false,
+          "mnt": false,
+          "ipc": true,
+          "uts": false,
+          "cgroup": true
+        },
+        "seccomp": "2",
+        "no_new_privs": "1",
+        "nspid": "4579\t2",
+        "uid": "1004\t1004\t1004\t1004",
+        "cap_eff": "0000000000000000"
+      }
+    ],
+    "content_web_process_shares_ipc_namespace": true,
+    "content_web_process_parents": {
+      "4579": "bwrap"
+    },
+    "content_web_process_mounts": {
+      "4579": {
+        "mount_count": 41,
+        "mounts": [
+          [
+            "/",
+            "rw",
+            "tmpfs",
+            "/newroot"
+          ],
+          [
+            "/etc",
+            "ro",
+            "overlay",
+            "/etc"
+          ],
+          [
+            "/etc/resolv.conf",
+            "ro",
+            "ext4",
+            "<docker-managed file>"
+          ],
+          [
+            "/etc/hostname",
+            "ro",
+            "ext4",
+            "<docker-managed file>"
+          ],
+          [
+            "/etc/hosts",
+            "ro",
+            "ext4",
+            "<docker-managed file>"
+          ],
+          [
+            "/dev",
+            "rw",
+            "tmpfs",
+            "/"
+          ],
+          [
+            "/dev/null",
+            "rw",
+            "tmpfs",
+            "/null"
+          ],
+          [
+            "/dev/zero",
+            "rw",
+            "tmpfs",
+            "/zero"
+          ],
+          [
+            "/dev/full",
+            "rw",
+            "tmpfs",
+            "/full"
+          ],
+          [
+            "/dev/random",
+            "rw",
+            "tmpfs",
+            "/random"
+          ],
+          [
+            "/dev/urandom",
+            "rw",
+            "tmpfs",
+            "/urandom"
+          ],
+          [
+            "/dev/tty",
+            "rw",
+            "tmpfs",
+            "/tty"
+          ],
+          [
+            "/dev/pts",
+            "rw",
+            "devpts",
+            "/"
+          ],
+          [
+            "/proc",
+            "rw",
+            "proc",
+            "/"
+          ],
+          [
+            "/tmp",
+            "rw",
+            "tmpfs",
+            "/"
+          ],
+          [
+            "/sys/block",
+            "ro",
+            "sysfs",
+            "/block"
+          ],
+          [
+            "/sys/bus",
+            "ro",
+            "sysfs",
+            "/bus"
+          ],
+          [
+            "/sys/class",
+            "ro",
+            "sysfs",
+            "/class"
+          ],
+          [
+            "/sys/dev",
+            "ro",
+            "sysfs",
+            "/dev"
+          ],
+          [
+            "/sys/devices",
+            "ro",
+            "sysfs",
+            "/devices"
+          ],
+          [
+            "/usr/share",
+            "ro",
+            "overlay",
+            "/usr/share"
+          ],
+          [
+            "/usr/local/share",
+            "ro",
+            "overlay",
+            "/usr/local/share"
+          ],
+          [
+            "/usr/share",
+            "ro",
+            "overlay",
+            "/usr/share"
+          ],
+          [
+            "/lib",
+            "ro",
+            "overlay",
+            "/usr/lib"
+          ],
+          [
+            "/usr/lib",
+            "ro",
+            "overlay",
+            "/usr/lib"
+          ],
+          [
+            "/usr/local/lib",
+            "ro",
+            "overlay",
+            "/usr/local/lib"
+          ],
+          [
+            "/usr/lib/x86_64-linux-gnu",
+            "ro",
+            "overlay",
+            "/usr/lib/x86_64-linux-gnu"
+          ],
+          [
+            "/lib64",
+            "ro",
+            "overlay",
+            "/usr/lib64"
+          ],
+          [
+            "/usr/lib64",
+            "ro",
+            "overlay",
+            "/usr/lib64"
+          ],
+          [
+            "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1",
+            "ro",
+            "overlay",
+            "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1"
+          ],
+          [
+            "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/injected-bundle",
+            "ro",
+            "overlay",
+            "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/injected-bundle"
+          ],
+          [
+            "/.flatpak-info",
+            "ro",
+            "tmpfs",
+            "/bindfileQsEzNa//deleted"
+          ],
+          [
+            "/tmp/.X11-unix/X90",
+            "rw",
+            "overlay",
+            "/tmp/.X11-unix/X90"
+          ],
+          [
+            "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/data/vietbrowser-spike/Profiles/Default/Engine/mediakeys/v1",
+            "rw",
+            "ext4",
+            "<host path of the same directory>"
+          ],
+          [
+            "/tmp/vbrt-ay9lcikj/webkitgtk/bus",
+            "ro",
+            "overlay",
+            "/tmp/vbrt-ay9lcikj/webkitgtk/bus-proxy-Y357Z3"
+          ],
+          [
+            "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/cache/fontconfig",
+            "rw",
+            "ext4",
+            "<host path of the same directory>"
+          ],
+          [
+            "/usr/local/share/fonts",
+            "ro",
+            "overlay",
+            "/usr/local/share/fonts"
+          ],
+          [
+            "/usr/share/fonts",
+            "ro",
+            "overlay",
+            "/usr/share/fonts"
+          ],
+          [
+            "/var/cache/fontconfig",
+            "ro",
+            "overlay",
+            "/var/cache/fontconfig"
+          ],
+          [
+            "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/cache",
+            "rw",
+            "ext4",
+            "<host path of the same directory>"
+          ],
+          [
+            "/tmp/vbrt-ay9lcikj/webkitgtk/at-spi-bus",
+            "ro",
+            "overlay",
+            "/tmp/vbrt-ay9lcikj/webkitgtk/a11y-proxy-VB67Z3"
+          ]
+        ],
+        "home_root_mounted": false,
+        "mounts_under_session_home": [
+          [
+            "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/data/vietbrowser-spike/Profiles/Default/Engine/mediakeys/v1",
+            "rw"
+          ],
+          [
+            "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/cache/fontconfig",
+            "rw"
+          ],
+          [
+            "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/cache",
+            "rw"
+          ]
+        ],
+        "chrome_shell_dir_visible": false,
+        "whole_xdg_cache_home_mounted": [
+          "rw"
+        ],
+        "tmp_mount": [
+          [
+            "/tmp",
+            "rw",
+            "tmpfs",
+            "/"
+          ]
+        ],
+        "rw_mounts": [
+          "/",
+          "/dev",
+          "/dev/null",
+          "/dev/zero",
+          "/dev/full",
+          "/dev/random",
+          "/dev/urandom",
+          "/dev/tty",
+          "/dev/pts",
+          "/proc",
+          "/tmp",
+          "/tmp/.X11-unix/X90",
+          "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/data/vietbrowser-spike/Profiles/Default/Engine/mediakeys/v1",
+          "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/cache/fontconfig",
+          "/work/spikes/linux-webkitgtk-host/runs/l5-20261208-093035-4121/home/cache"
+        ]
+      }
+    },
+    "network_processes": [
+      {
+        "pid": 4205,
+        "ppid": 4196,
+        "kind": "network",
+        "comm": "WebKitNetworkPr",
+        "ns_shared_with_ui": {
+          "user": true,
+          "pid": true,
+          "net": true,
+          "mnt": true,
+          "ipc": true,
+          "uts": true,
+          "cgroup": true
+        },
+        "seccomp": "0",
+        "no_new_privs": "0",
+        "nspid": "4205",
+        "uid": "1004\t1004\t1004\t1004",
+        "cap_eff": "0000000000000000"
+      },
+      {
+        "pid": 4310,
+        "ppid": 4196,
+        "kind": "network",
+        "comm": "WebKitNetworkPr",
+        "ns_shared_with_ui": {
+          "user": true,
+          "pid": true,
+          "net": true,
+          "mnt": true,
+          "ipc": true,
+          "uts": true,
+          "cgroup": true
+        },
+        "seccomp": "0",
+        "no_new_privs": "0",
+        "nspid": "4310",
+        "uid": "1004\t1004\t1004\t1004",
+        "cap_eff": "0000000000000000"
+      }
+    ],
+    "gpu_processes": [],
+    "selected_content_settings": {
+      "enable-javascript": true,
+      "javascript-can-open-windows-automatically": false,
+      "javascript-can-access-clipboard": false,
+      "enable-media-stream": true,
+      "enable-mock-capture-devices": false,
+      "enable-webrtc": false,
+      "enable-encrypted-media": false,
+      "enable-fullscreen": true,
+      "allow-top-navigation-to-data-urls": false,
+      "allow-modal-dialogs": false,
+      "enable-back-forward-cache": null,
+      "enable-webgl": true,
+      "hardware-acceleration-policy": "(WebKitHardwareAccelerationPolicy) ((WebKitHardwareAccelerationPolicy) WEBKIT_HARDWARE_ACCELERATION_POLICY_ALWAYS)",
+      "user-agent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15"
+    },
+    "tls": {
+      "tls_event": {
+        "cert": {
+          "der_len": 847,
+          "issuer": "CN=VietBrowser Spike Test CA (throwaway)",
+          "not_valid_after": "2026-12-11T09:30:35Z",
+          "not_valid_before": "2026-12-08T08:30:35Z",
+          "sha256": "2e3b550c5ef709ca8777b654c14c64c51a878954dd5e6b40e4ebae9c31e7a41e",
+          "subject": "CN=good.spike.test"
+        },
+        "epoch_ms": 1796722240357.2517,
+        "errors": "TlsCertificateFlags(UNKNOWN_CA)",
+        "errors_bits": 1,
+        "ev": "content.tls-error",
+        "host": "127.0.0.1",
+        "seq": 38,
+        "t_ms": 3944.532,
+        "tab": 1,
+        "uri": "https://127.0.0.1:45503/probes/basic.html?tls=1"
+      },
+      "committed": [],
+      "server_saw_page_request": []
+    },
+    "renderer_isolation": {
+      "process_model": "MultipleSecondaryProcesses",
+      "content_processes_at_start": [
+        4827
+      ],
+      "cross_site_iframe": {
+        "frame": "cross-origin frame present (SecurityError)",
+        "new_processes": []
+      },
+      "browser_initiated_cross_site_navigation": {
+        "process_before": 4827,
+        "processes_after_nav": [
+          4827
+        ],
+        "tab_process_after_nav": [
+          4827
+        ],
+        "swapped": false,
+        "old_process_still_alive_after_nav": true
+      },
+      "renderer_initiated_cross_site_navigation": {
+        "process_before": [
+          5073
+        ],
+        "processes_after_nav": [
+          5146
+        ],
+        "tab_process_after_nav": [
+          5146
+        ],
+        "swapped": true
+      },
+      "browser_initiated_cross_site_navigation_no_iframe": {
+        "process_before": [
+          5146
+        ],
+        "processes_after_nav": [
+          5219
+        ],
+        "tab_process_after_nav": [
+          5219
+        ],
+        "swapped": true
+      },
+      "unrelated_tab_same_site": {
+        "new_processes": [
+          5367
+        ]
+      },
+      "isolation_related_feature_flags": [
+        {
+          "category": "Security",
+          "default": true,
+          "enabled": true,
+          "id": "CrossOriginEmbedderPolicy",
+          "status": "stable"
+        },
+        {
+          "category": "Security",
+          "default": true,
+          "enabled": true,
+          "id": "CrossOriginOpenerPolicy",
+          "status": "stable"
+        },
+        {
+          "category": "Security",
+          "default": false,
+          "enabled": false,
+          "id": "SiteIsolationSharedProcess",
+          "status": "unstable"
+        },
+        {
+          "category": "Security",
+          "default": false,
+          "enabled": false,
+          "id": "SiteIsolation",
+          "status": "unstable"
+        },
+        {
+          "category": "Network",
+          "default": true,
+          "enabled": true,
+          "id": "ProcessSwapOnCrossSiteNavigation",
+          "status": "stable"
+        }
+      ]
+    },
+    "tauri_webview_automation_env": {
+      "chrome_automation_allowed": true,
+      "content_automation_allowed": false,
+      "listeners": []
+    },
+    "negative_control_without_scrub": {
+      "listeners": [
+        "LISTEN 0      10     127.0.0.1:38751 0.0.0.0:* users:((\"vb-spike-host\",pid=5863,fd=15))",
+        "LISTEN 0      10     127.0.0.1:34091 0.0.0.0:* users:((\"vb-spike-host\",pid=5863,fd=16))"
+      ],
+      "child_env_webkit_vars": {
+        "network:5874": [
+          "WEBKIT_INSPECTOR_HTTP_SERVER",
+          "WEBKIT_INSPECTOR_SERVER"
+        ],
+        "web:5978": [
+          "WEBKIT_INSPECTOR_HTTP_SERVER",
+          "WEBKIT_INSPECTOR_SERVER"
+        ],
+        "network:5981": [
+          "WEBKIT_INSPECTOR_HTTP_SERVER",
+          "WEBKIT_INSPECTOR_SERVER"
+        ],
+        "web:5982": [
+          "WEBKIT_INSPECTOR_HTTP_SERVER",
+          "WEBKIT_INSPECTOR_SERVER"
+        ],
+        "bwrap:5983": [
+          "WEBKIT_INSPECTOR_HTTP_SERVER",
+          "WEBKIT_INSPECTOR_SERVER"
+        ],
+        "bwrap:5987": [
+          "WEBKIT_INSPECTOR_HTTP_SERVER",
+          "WEBKIT_INSPECTOR_SERVER"
+        ],
+        "bwrap:5989": [
+          "WEBKIT_INSPECTOR_HTTP_SERVER",
+          "WEBKIT_INSPECTOR_SERVER"
+        ],
+        "web:6012": [
+          "WEBKIT_INSPECTOR_HTTP_SERVER",
+          "WEBKIT_INSPECTOR_SERVER"
+        ],
+        "bwrap:5984": [
+          "WEBKIT_INSPECTOR_HTTP_SERVER",
+          "WEBKIT_INSPECTOR_SERVER"
+        ],
+        "xdg-dbus-proxy:5985": [
+          "WEBKIT_INSPECTOR_HTTP_SERVER",
+          "WEBKIT_INSPECTOR_SERVER"
+        ]
+      },
+      "inspector_http_probe": {
+        "status": 200,
+        "bytes": 2040
+      },
+      "requested_ports": [
+        49833,
+        34091
+      ]
+    }
+  },
+  "versions": {
+    "pkg_config": {
+      "webkit2gtk-4.1": "2.50.4",
+      "gtk+-3.0": "3.24.33",
+      "glib-2.0": "2.72.4",
+      "libsoup-3.0": "3.0.7"
+    },
+    "dpkg": [
+      "at-spi2-core 2.44.0-3",
+      "bubblewrap 0.6.1-1ubuntu0.3",
+      "epiphany-browser 42.4-0ubuntu1",
+      "glib-networking 2.72.0-1",
+      "gstreamer1.0-plugins-base 1.20.1-1ubuntu0.9",
+      "ibus 1.5.26-4",
+      "ibus-unikey 0.7.0~beta1-1build2",
+      "libglib2.0-0 2.72.4-0ubuntu2.11",
+      "libgstreamer1.0-0 1.20.3-0ubuntu1.2",
+      "libgtk-3-0 3.24.33-1ubuntu2.2",
+      "libsoup-3.0-0 3.0.7-0ubuntu1",
+      "libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1",
+      "webkit2gtk-driver 2.50.4-0ubuntu0.22.04.1",
+      "xdg-dbus-proxy 0.1.3-1ubuntu0.1",
+      "xvfb 2:21.1.4-2ubuntu1.7~22.04.16"
+    ],
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo_tauri": "tauri-cli 2.13.0",
+    "tauri_driver": "tauri-driver (no --version output)",
+    "kernel": "6.8.0-149-generic",
+    "os": "Ubuntu 22.04.5 LTS",
+    "container": true,
+    "userns_clone": "1"
+  }
+}
