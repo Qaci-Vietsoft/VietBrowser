@@ -74,7 +74,10 @@ Every Playwright test fails on a CSP violation, an uncaught page error or a cons
   command is sent. The page has no Tauri package: it uses the `window.__TAURI_INTERNALS__` calls
   that Tauri injects into the chrome webview. The chrome capability
   (`crates/vb-app/capabilities/chrome.json`) allows `vb_dispatch` and event listening, nothing
-  else.
+  else. Residual: Tauri delivers an event to every listener whose target is `Any`, so a chrome
+  webview that listened that way would also receive other windows' events. All chrome webviews
+  run the same bundled code in zone Z1, so this crosses no zone boundary; events never reach
+  internal pages, overlays or content this way (they have no Tauri IPC).
 - `src/lib/protocol/engine-channel.ts`: `EngineChannelTransport` (internal pages and overlays,
   Linux). These views belong to the engine adapter, not to Tauri. The page posts strings to the
   `vbView` script message handler and receives strings through `window.__vbView.receive`: first a
