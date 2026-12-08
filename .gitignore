@@ -1,0 +1,39 @@
+# Unrelated local directories (previous projects, model weights, Python environments)
+/old/
+/models/
+/envs/
+
+# Build outputs
+target/
+node_modules/
+dist/
+/ui/test-results/
+/ui/playwright-report/
+/spikes/**/target/
+/spikes/**/node_modules/
+/spikes/**/dist/
+/tmp/
+*.profraw
+/fuzz/artifacts/
+/fuzz/corpus/
+/crates/*/fuzz/artifacts/
+/crates/*/fuzz/corpus/
+/crates/*/fuzz/target/
+/crates/*/fuzz/coverage/
+
+# Secrets and local settings
+.env
+.env.*
+*.pem
+*.key
+!/tools/testdata/**/*.pem
+!/tools/testdata/**/*.key
+.claude/settings.local.json
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
