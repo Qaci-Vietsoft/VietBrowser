@@ -2,7 +2,7 @@
 //! keeps `urls`, `visits` and `urls_fts` consistent.
 
 use super::search::{TextFilter, text_filter};
-use super::{DeleteSummary, Transition, UrlMatch};
+use super::{DeleteSummary, NewVisit, RECENT_VISITS, SuggestCandidate, Transition, UrlMatch};
 use crate::error::{Result, StorageError};
 use rusqlite::types::Value;
 use rusqlite::{
@@ -75,6 +75,23 @@ impl HistoryDb {
         let id = insert_visit(&tx, url, title, visit_ms, transition)?;
         tx.commit()?;
         Ok(id)
+    }
+
+    /// Records visits in one transaction. See [`super::HistoryHandle::record_visits`].
+    pub(crate) fn record_visits(&mut self, visits: &[NewVisit]) -> Result<Vec<VisitId>> {
+        let tx = self.write_tx()?;
+        let mut ids = Vec::with_capacity(visits.len());
+        for v in visits {
+            ids.push(insert_visit(
+                &tx,
+                &v.url,
+                &v.title,
+                v.visit_ms,
+                v.transition,
+            )?);
+        }
+        tx.commit()?;
+        Ok(ids)
     }
 
     /// Records many visits in one transaction (benchmark set-up).
@@ -208,6 +225,88 @@ impl HistoryDb {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// Suggestion candidates for omnibox text. See [`super::HistoryHandle::suggest`].
+    pub(crate) fn suggest(&self, text: &str, limit: u32) -> Result<Vec<SuggestCandidate>> {
+        let typed = nfc(text.trim()).to_lowercase();
+        if typed.is_empty() || limit == 0 {
+            return Ok(Vec::new());
+        }
+        let mut out: Vec<SuggestCandidate> = Vec::new();
+        if !typed.contains(char::is_whitespace) {
+            let prefixes: Vec<String> =
+                if typed.starts_with("http://") || typed.starts_with("https://") {
+                    vec![typed.clone()]
+                } else {
+                    ["https://", "http://", "https://www.", "http://www."]
+                        .iter()
+                        .map(|s| format!("{s}{typed}"))
+                        .collect()
+                };
+            // `char(1114111)` (U+10FFFF) sorts after every character a URL can continue with,
+            // so the range is exactly the URLs starting with the prefix and uses the URL index.
+            let mut stmt = self.conn.prepare_cached(
+                "SELECT url, title, visit_count, typed_count, last_visit_ms FROM urls \
+                 WHERE url >= ?1 AND url < ?1 || char(1114111) \
+                 ORDER BY typed_count DESC, visit_count DESC, last_visit_ms DESC LIMIT ?2",
+            )?;
+            for prefix in prefixes {
+                let rows = stmt.query_map(params![prefix, i64::from(limit)], |r| {
+                    Ok(SuggestCandidate {
+                        url: r.get(0)?,
+                        title: r.get(1)?,
+                        visit_count: r.get(2)?,
+                        typed_count: r.get(3)?,
+                        last_visit_ms: r.get(4)?,
+                        url_prefix_match: true,
+                        recent_visits: Vec::new(),
+                    })
+                })?;
+                for c in rows {
+                    let c = c?;
+                    if !out.iter().any(|o| o.url == c.url) {
+                        out.push(c);
+                    }
+                }
+            }
+            out.sort_by(|a, b| {
+                (b.typed_count, b.visit_count, b.last_visit_ms).cmp(&(
+                    a.typed_count,
+                    a.visit_count,
+                    a.last_visit_ms,
+                ))
+            });
+            out.truncate(limit as usize);
+        }
+        for m in self.search(text, limit)? {
+            if out.len() >= limit as usize {
+                break;
+            }
+            if !out.iter().any(|o| o.url == m.url) {
+                out.push(SuggestCandidate {
+                    url: m.url,
+                    title: m.title,
+                    visit_count: m.visit_count,
+                    typed_count: m.typed_count,
+                    last_visit_ms: m.last_visit_ms,
+                    url_prefix_match: false,
+                    recent_visits: Vec::new(),
+                });
+            }
+        }
+        let mut recent = self.conn.prepare_cached(
+            "SELECT v.visit_ms, v.transition FROM visits v JOIN urls u ON u.id = v.url_id \
+             WHERE u.url = ?1 ORDER BY v.visit_ms DESC, v.id DESC LIMIT ?2",
+        )?;
+        for c in &mut out {
+            c.recent_visits = recent
+                .query_map(params![c.url, RECENT_VISITS as i64], |r| {
+                    Ok((r.get(0)?, Transition::from_code(r.get(1)?)))
+                })?
+                .collect::<rusqlite::Result<_>>()?;
+        }
+        Ok(out)
+    }
+
     /// Most visited URLs first (ties: most recent first).
     pub(crate) fn top_sites(&self, limit: u32) -> Result<Vec<TopSite>> {
         let mut stmt = self.conn.prepare_cached(
@@ -238,6 +337,21 @@ impl HistoryDb {
             }
             let urls = prune_urls(tx, &touched)?;
             Ok(DeleteSummary { visits, urls })
+        })
+    }
+
+    /// Deletes every visit to exactly `url`. See [`super::HistoryHandle::delete_url`].
+    pub(crate) fn delete_url(&mut self, url: &str) -> Result<DeleteSummary> {
+        let url = nfc(url);
+        self.delete_with(|tx| {
+            let Some((id, _)) = find_url(tx, &url)? else {
+                return Ok(DeleteSummary::default());
+            };
+            let visits = tx
+                .prepare_cached("DELETE FROM visits WHERE url_id = ?1")?
+                .execute([id])? as u64;
+            remove_url(tx, id)?;
+            Ok(DeleteSummary { visits, urls: 1 })
         })
     }
 

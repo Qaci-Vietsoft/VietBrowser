@@ -14,9 +14,9 @@ mod migrate;
 mod open;
 mod prefs;
 
-pub use actor::{OpenReport, Storage, StoragePaths};
+pub use actor::{OpenReport, Pending, Storage, StoragePaths};
 pub use error::{Result, StorageError};
-pub use history::{DeleteSummary, HistoryHandle, Transition, UrlMatch};
+pub use history::{DeleteSummary, HistoryHandle, NewVisit, SuggestCandidate, Transition, UrlMatch};
 pub use open::{ResetInfo, ResetReason};
 pub use prefs::PrefsHandle;
 

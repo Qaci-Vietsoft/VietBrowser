@@ -4,7 +4,7 @@ mod common;
 
 use common::*;
 use vb_protocol::{TimeRange, VisitId};
-use vb_storage::{HistoryHandle, StorageError, Transition};
+use vb_storage::{DeleteSummary, HistoryHandle, NewVisit, StorageError, Transition};
 
 /// Titles of the visits `query` returns, in order.
 fn titles(h: &HistoryHandle, text: Option<&str>) -> Vec<String> {
@@ -619,4 +619,161 @@ fn deleted_text_is_gone_from_search_and_database_files() {
     // ... and after it is closed.
     p.storage.shutdown().unwrap();
     raw_scan();
+}
+
+fn visit(url: &str, title: &str, visit_ms: i64, transition: Transition) -> NewVisit {
+    NewVisit {
+        url: url.into(),
+        title: title.into(),
+        visit_ms,
+        transition,
+    }
+}
+
+#[test]
+fn batched_visits_are_recorded_in_one_call() {
+    let p = Profile::new();
+    let h = &p.storage.history;
+    let ids = h
+        .record_visits(&[
+            visit(
+                "https://a.example/",
+                "A",
+                NOW - 2 * MINUTE,
+                Transition::Typed,
+            ),
+            visit("https://b.example/", "B", NOW - MINUTE, Transition::Link),
+            visit("https://a.example/", "", NOW, Transition::Reload),
+        ])
+        .unwrap();
+    assert_eq!(ids.len(), 3);
+    assert!(ids.windows(2).all(|w| w[0].get() < w[1].get()));
+    assert_eq!(titles(h, None), ["A", "B", "A"]);
+    let a = &h.search("a.example", 10).unwrap()[0];
+    // The reload is a visit but adds to neither count; the empty title keeps "A".
+    assert_eq!(
+        (a.visit_count, a.typed_count, a.title.as_str()),
+        (1, 1, "A")
+    );
+    // One invalid visit rejects the whole batch.
+    assert!(
+        h.record_visits(&[
+            visit("https://c.example/", "C", NOW, Transition::Link),
+            visit("", "", NOW, Transition::Link),
+        ])
+        .is_err()
+    );
+    assert!(h.search("c.example", 10).unwrap().is_empty());
+}
+
+#[test]
+fn delete_url_removes_exactly_that_url() {
+    let p = Profile::new();
+    let h = &p.storage.history;
+    for (url, ms) in [
+        ("https://example.com/", NOW - 3 * MINUTE),
+        ("https://example.com/", NOW - 2 * MINUTE),
+        ("https://example.com/other", NOW - MINUTE),
+    ] {
+        h.record_visit(url, "Example", ms, Transition::Link)
+            .unwrap();
+    }
+    let s = h.delete_url("https://example.com/").unwrap();
+    assert_eq!((s.visits, s.urls), (2, 1));
+    let left: Vec<String> = h
+        .query(None, None, 10)
+        .unwrap()
+        .entries
+        .into_iter()
+        .map(|e| e.url)
+        .collect();
+    assert_eq!(left, ["https://example.com/other"]);
+    assert_eq!(
+        h.delete_url("https://nothing.example/").unwrap(),
+        DeleteSummary::default()
+    );
+}
+
+#[test]
+fn suggestion_candidates_put_url_prefix_matches_first_with_recent_visits() {
+    let p = Profile::new();
+    let h = &p.storage.history;
+    let mut visits = Vec::new();
+    for i in 0..12 {
+        let transition = if i % 2 == 0 {
+            Transition::Typed
+        } else {
+            Transition::Link
+        };
+        visits.push(visit(
+            "https://vnexpress.net/",
+            "Tin nhanh",
+            NOW - i * DAY,
+            transition,
+        ));
+    }
+    visits.push(visit(
+        "https://www.vnexplorer.example/",
+        "Explorer",
+        NOW,
+        Transition::Link,
+    ));
+    visits.push(visit(
+        "https://blog.example/vnex-review",
+        "Review of vnex",
+        NOW,
+        Transition::Link,
+    ));
+    visits.push(visit(
+        "https://vi.wikipedia.org/wiki/Da_Nang",
+        "Đà Nẵng - Wikipedia",
+        NOW,
+        Transition::Link,
+    ));
+    h.record_visits(&visits).unwrap();
+
+    let c = h.suggest("VNEX", 10).wait().unwrap();
+    let urls: Vec<&str> = c.iter().map(|c| c.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://vnexpress.net/",
+            "https://www.vnexplorer.example/",
+            "https://blog.example/vnex-review"
+        ]
+    );
+    assert!(c[0].url_prefix_match && c[1].url_prefix_match && !c[2].url_prefix_match);
+    assert_eq!(c[0].typed_count, 6);
+    assert_eq!(c[0].recent_visits.len(), 10, "at most the last 10 visits");
+    assert_eq!(c[0].recent_visits[0], (NOW, Transition::Typed));
+    assert_eq!(c[0].recent_visits[1], (NOW - DAY, Transition::Link));
+
+    // Full-text matches are folded: "da nang" finds the Vietnamese title.
+    let c = h.suggest("da nang", 10).wait().unwrap();
+    assert_eq!(c.len(), 1);
+    assert_eq!(c[0].title, "Đà Nẵng - Wikipedia");
+    assert!(!c[0].url_prefix_match);
+
+    // Limits and blank text.
+    assert_eq!(h.suggest("vnex", 1).wait().unwrap().len(), 1);
+    assert!(h.suggest("  ", 10).wait().unwrap().is_empty());
+    // A pending answer is taken once.
+    let mut pending = h.suggest("vnex", 10);
+    h.flush().unwrap();
+    assert_eq!(pending.try_take().unwrap().unwrap().len(), 3);
+    assert!(matches!(
+        pending.try_take(),
+        Some(Err(StorageError::Closed))
+    ));
+}
+
+#[test]
+fn pending_answers_after_shutdown_report_closed() {
+    let p = Profile::new();
+    let h = p.storage.history.clone();
+    p.storage.shutdown().unwrap();
+    assert!(matches!(
+        h.suggest("x", 5).wait(),
+        Err(StorageError::Closed)
+    ));
 }
