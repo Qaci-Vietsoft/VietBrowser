@@ -300,20 +300,23 @@ impl Fx {
             .unwrap_or(self.w)
     }
 
-    /// History URLs, newest first (after writing the buffer).
+    /// History visits as `(url, title)`, newest first, after letting the visit buffer's flush
+    /// timer expire (the clock moves forward by one second).
     pub fn history(&mut self) -> Vec<(String, String)> {
-        let r = self.ok("history.query", json!({ "limit": 500 }));
-        self.collect();
-        r["entries"]
-            .as_array()
+        self.clock.advance(1_000);
+        self.pump();
+        self.stored_history()
+    }
+
+    /// History visits as `(url, title)`, newest first, as currently written to storage.
+    pub fn stored_history(&self) -> Vec<(String, String)> {
+        self.storage
+            .history
+            .query(None, None, 500)
             .unwrap()
-            .iter()
-            .map(|e| {
-                (
-                    e["url"].as_str().unwrap().to_owned(),
-                    e["title"].as_str().unwrap().to_owned(),
-                )
-            })
+            .entries
+            .into_iter()
+            .map(|e| (e.url, e.title))
             .collect()
     }
 

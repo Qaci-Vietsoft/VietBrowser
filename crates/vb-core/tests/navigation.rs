@@ -64,7 +64,11 @@ fn script_url_from_the_omnibox_is_searched() {
     assert!(last.as_str().contains("q=javascript"), "{last}");
     assert!(navigated.iter().all(|u| u.scheme() != "javascript"));
     // The search page is what the tab opened (it does not resolve in the simulator).
-    assert!(fx.tab(tab).url.starts_with("https://www.google.com/search?q=javascript"));
+    assert!(
+        fx.tab(tab)
+            .url
+            .starts_with("https://www.google.com/search?q=javascript")
+    );
 }
 
 // covers: navigation/navigate-to-url#top-level-data-url-with-html
@@ -80,8 +84,13 @@ fn page_navigation_to_an_html_data_url_is_blocked() {
         fx.sim().view(view).unwrap().url().unwrap().as_str(),
         "https://evil.example.com/"
     );
-    assert!(fx.sink.events().iter().any(|e| matches!(e,
-        SecurityEvent::NavigationBlocked { reason: "data_url", .. })));
+    assert!(fx.sink.events().iter().any(|e| matches!(
+        e,
+        SecurityEvent::NavigationBlocked {
+            reason: "data_url",
+            ..
+        }
+    )));
 }
 
 // covers: navigation/history-navigation-controls#back-and-forward
@@ -167,7 +176,11 @@ fn loading_lasts_until_the_navigation_completes_or_fails() {
     fx.engine_do(|e| e.resume(view));
     assert_eq!(fx.tab(tab).load, LoadState::Idle);
     let events = fx.payloads();
-    assert!(events.iter().any(|e| matches!(e, Event::NavProgress(p) if p.progress == 1.0)));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::NavProgress(p) if p.progress == 1.0))
+    );
     // A failure ends loading too.
     fx.go("https://does-not-resolve.example.com/");
     assert_eq!(fx.tab(tab).load, LoadState::Failed);
@@ -218,7 +231,11 @@ fn unknown_host_shows_the_not_found_error_page() {
     assert_eq!(err.url, "https://khong-ton-tai.example.com/");
     assert_eq!(fx.tab(tab).load, LoadState::Failed);
     // Retry is a reload of the attempted URL.
-    titled(&mut fx, "https://khong-ton-tai.example.com/", "Now it exists");
+    titled(
+        &mut fx,
+        "https://khong-ton-tai.example.com/",
+        "Now it exists",
+    );
     fx.ok(
         "nav.reload",
         json!({ "windowId": fx.w.0, "tabId": tab.0, "bypassCache": false }),
@@ -243,7 +260,10 @@ fn offline_error_page_and_retry_after_reconnecting() {
         json!({ "windowId": fx.w.0, "tabId": tab.0, "bypassCache": false }),
     );
     let info = fx.tab(tab);
-    assert_eq!((info.load, info.title.as_str()), (LoadState::Idle, "Example"));
+    assert_eq!(
+        (info.load, info.title.as_str()),
+        (LoadState::Idle, "Example")
+    );
 }
 
 // covers: navigation/navigation-error-pages#error-page-cannot-be-spoofed-as-success
@@ -326,7 +346,11 @@ fn external_scheme_without_a_gesture_is_dropped_silently() {
     let view = fx.view(tab);
     fx.events();
     fx.engine_do(|e| e.script_navigate(view, "zoommtg://join?id=1", false));
-    assert!(!fx.payloads().iter().any(|e| matches!(e, Event::ExternalSchemePrompt(_))));
+    assert!(
+        !fx.payloads()
+            .iter()
+            .any(|e| matches!(e, Event::ExternalSchemePrompt(_)))
+    );
     assert!(fx.sim().launched().is_empty());
     assert_eq!(fx.sim().pending_requests().external, 0);
 }
@@ -343,7 +367,11 @@ fn dangerous_schemes_are_blocked_without_a_prompt() {
         e.click_link(view, "ms-msdt:/id PCWDiagnostic", false);
         e.click_link(view, "file:///etc/passwd", false);
     });
-    assert!(!fx.payloads().iter().any(|e| matches!(e, Event::ExternalSchemePrompt(_))));
+    assert!(
+        !fx.payloads()
+            .iter()
+            .any(|e| matches!(e, Event::ExternalSchemePrompt(_)))
+    );
     assert!(fx.sim().launched().is_empty());
     assert_eq!(fx.tab(tab).url, "https://shady.example.com/");
     let reasons: Vec<&str> = fx
@@ -390,7 +418,10 @@ fn alert_in_a_background_tab_waits_for_that_tab() {
         json!({ "dialogId": shown[0].dialog_id.0, "accept": true }),
     );
     assert!(fx.snapshot().dialogs.is_empty());
-    assert_eq!(fx.sim().page_state(view, STATE_DIALOG_RESULT).as_deref(), Some("undefined"));
+    assert_eq!(
+        fx.sim().page_state(view, STATE_DIALOG_RESULT).as_deref(),
+        Some("undefined")
+    );
 }
 
 // covers: navigation/browser-owned-script-dialogs#dialog-shows-origin
@@ -410,7 +441,10 @@ fn confirm_dialog_names_the_page_origin() {
         "dialog.respond",
         json!({ "dialogId": d.dialog_id.0, "accept": false }),
     );
-    assert_eq!(fx.sim().page_state(view, STATE_DIALOG_RESULT).as_deref(), Some("false"));
+    assert_eq!(
+        fx.sim().page_state(view, STATE_DIALOG_RESULT).as_deref(),
+        Some("false")
+    );
 }
 
 #[test]
@@ -428,7 +462,8 @@ fn dialogs_queue_per_tab_and_are_dismissed_with_their_tab() {
     let shown = dialogs(&fx.payloads());
     assert_eq!(shown.len(), 1, "only the front dialog is shown");
     // Another window cannot answer it.
-    let w2 = vb_protocol::WindowId(fx.ok("window.new", json!({}))["windowId"].as_u64().unwrap() as u32);
+    let w2 =
+        vb_protocol::WindowId(fx.ok("window.new", json!({}))["windowId"].as_u64().unwrap() as u32);
     let r = fx.cmd_in(
         w2,
         "dialog.respond",
