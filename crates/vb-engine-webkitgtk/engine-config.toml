@@ -21,8 +21,18 @@ allow-file-access-from-file-urls = false
 allow-universal-access-from-file-urls = false
 allow-modal-dialogs = false
 enable-javascript = true
-javascript-can-open-windows-automatically = false
+# Feasibility finding A7: WebKit drops gesture-less popups silently when this is false. With
+# true, every window.open reaches the `create` signal, where the adapter denies the ones without
+# a user gesture itself (the page sees null) and reports them so the core shows the
+# blocked-popup indicator.
+javascript-can-open-windows-automatically = true
 enable-back-forward-navigation-gestures = false
+# Top-level data: navigations from pages stay blocked by WebKit itself (url policy D5).
+allow-top-navigation-to-data-urls = false
+# Media capture and fullscreen requests reach the adapter's handlers (permission requests are
+# denied; fullscreen is reported to the core).
+enable-media-stream = true
+enable-fullscreen = true
 
 # WebKitSettings for views in the chrome environment (internal pages and overlays, zones Z1/Z2).
 [chrome.settings]
