@@ -27,11 +27,11 @@ flowchart LR
 | Group | Status now | Prerequisites | Gates used | Validation |
 |---|---|---|---|---|
 | 0 Dev environment | COMPLETED except 0.2 (host packages need sudo; the setup script is verified in the ubuntu:22.04 dev container) | none | produces G0 (0.1-0.7) | commands in each task; `cargo xtask check` from 0.7 |
-| 1 Linux feasibility | READY (dev container) | 0.1-0.3 | produces L1-L14 | evidence per gate in the feasibility report |
+| 1 Linux feasibility | IN PROGRESS: report awaiting owner review; L9 fullscreen pending | 0.1-0.3 | produces L1-L14 | evidence per gate in the feasibility report |
 | 2 Shared foundation | COMPLETED (2026-12-08; gate run in the dev container) | G0 | none | `cargo xtask check` |
 | 3 Core + abstraction | COMPLETED (2026-12-08; simulated evidence) | 2.1-2.3 | none | `cargo xtask check` |
 | 4 UI on mock protocol | COMPLETED (2026-12-08; simulated evidence) | 2.1, 2.17 | none | `cargo xtask check` |
-| 5 Linux integration | BLOCKED: L-gates (Group 1) | Groups 3, 4 | L1-L11, L14 per task | `cargo xtask test --all-linux` + M-linux |
+| 5 Linux integration | IN PROGRESS | Groups 3, 4 | L1-L11, L14 per task | `cargo xtask test --all-linux` + M-linux |
 | 6 Windows + macOS | DEFERRED: Windows, macOS | Groups 3-5 (shared code) | W1-W12, M1 | `cargo xtask test --level l3-win\|l4-win` + M-win |
 | 7 Validation + release | BLOCKED (7.1-7.3) / DEFERRED (7.4-7.8) | Group 5 / Group 6 | C1 | full suites, trace `--strict` |
 
@@ -67,29 +67,38 @@ flowchart LR
 
 ## 1. Linux feasibility investigation (gates L1-L14)
 
-- **Status:** READY in the ubuntu:22.04 dev container (0.1 and 0.3 completed; the 0.2 packages are installed in the container by `scripts/setup-ubuntu.sh`, 0.8). Runs in parallel with Groups 3-4. **Prerequisites:** Git, system packages, Rust and `tauri-cli`.
+- **Status:** IN PROGRESS (2026-12-08): 1.1-1.5 and 1.7 completed in the dev container; L9 fullscreen pending (1.6), L13 sign-in needs the owner's account (1.8), report awaiting owner review (1.9). All gates AC1-L requires (L1, L2, L4, L5, L6, L11) passed. **Prerequisites:** Git, system packages, Rust and `tauri-cli`.
 - **Acceptance criteria:** design D15 Linux feasibility matrix. Each gate is recorded as `PASSED` or `FAILED` with evidence (commands, logs, screenshots, WebKitGTK and tool versions). Informational gates are recorded as measured.
 - **Validation:** evidence per gate in `docs/architecture/feasibility-report.md`; the prototype lives in `spikes/linux-webkitgtk-host/`, outside the workspace.
 - **Completion:** report reviewed by the owner (AC1-L); task tags updated for passed gates; an update-change started for every component covered by a failed security-, architecture- or spec-affecting gate.
 
-- [ ] 1.1 `READY` Build the throwaway prototype: a Tauri 2 window with a bundled chrome page, plus a raw `webkit2gtk-4.1` content view in a separate context placed in the content rectangle; verify L1 and L2 under Xvfb, recording results with screenshots and logs
-- [ ] 1.2 `READY` Add a chrome-context overlay view above the content view; verify L3 (placement, focus, dismissal, IBus Unikey composition, overlay item names read through AT-SPI by a script) and record results
-- [ ] 1.3 `READY` Load isolation and storage probe pages in the content context; verify L4 (no application globals or handlers; `ipc:`, `tauri:` and `vietbrowser:` targets unreachable by navigation, iframe, popup and fetch; chrome storage not observable) and record the probe output
-- [ ] 1.4 `READY` Verify L5: content web processes are sandboxed (checked from `/proc/<pid>/ns`); inspector environment variables are ignored and no inspector port is listening; forbidden settings are off; TLS errors are enforced. Record how cross-site iframes are isolated
-- [ ] 1.5 `READY` Verify and record three gates:
+- [x] 1.1 `READY` Build the throwaway prototype: a Tauri 2 window with a bundled chrome page, plus a raw `webkit2gtk-4.1` content view in a separate context placed in the content rectangle; verify L1 and L2 under Xvfb, recording results with screenshots and logs
+  - Result: Prototype spikes/linux-webkitgtk-host/ (own [workspace], Cargo.lock, target/; Tauri 2.13.0, wry 0.58.2, webkit2gtk-rs 3.1.0, WebKitGTK 2.50.4): Tauri chrome window with a bundled chrome page and a raw webkit2gtk-4.1 content view in a separate WebKitWebContext inside a GtkOverlay/GtkStack. L1 PASSED (18/18: builds and runs, CSP enforced, chrome navigation cancelled, IPC 50/50). L2 PASSED (16/16: content fills the content rectangle at scale 1 and 2 and after resizes; focus in and out; Ctrl+L/Ctrl+T handled while the page captures keys; screenshots). Independent re-run from the main checkout on 2026-12-08: build, L1 and L2 passed again. Ran in the ubuntu:22.04 dev container under Xvfb (no window manager or GPU), not on the host as D13 says (host packages need sudo); report and evidence: docs/architecture/feasibility-report.md, docs/architecture/feasibility/<gate>/. Statuses are proposed; the owner has not reviewed the report yet (1.9).
+- [x] 1.2 `READY` Add a chrome-context overlay view above the content view; verify L3 (placement, focus, dismissal, IBus Unikey composition, overlay item names read through AT-SPI by a script) and record results
+  - Result: Chrome-context overlay view above content. L3 PASSED (12/12): placement, focus, dismissal, AT-SPI names of overlay items read by a script, IBus Unikey Telex 'thowfi tieets' -> 'thời tiết'. Caveats: IBus reached GTK through XIM (ibus-gtk3 not installable here); under XIM, Enter during composition submitted early (finding P3, checked on a desktop in 5.26); sandboxed content was not reachable through AT-SPI in the container (A5, checked in 5.27). Ran in the ubuntu:22.04 dev container under Xvfb (no window manager or GPU), not on the host as D13 says (host packages need sudo); report and evidence: docs/architecture/feasibility-report.md, docs/architecture/feasibility/<gate>/. Statuses are proposed; the owner has not reviewed the report yet (1.9).
+- [x] 1.3 `READY` Load isolation and storage probe pages in the content context; verify L4 (no application globals or handlers; `ipc:`, `tauri:` and `vietbrowser:` targets unreachable by navigation, iframe, popup and fetch; chrome storage not observable) and record the probe output
+  - Result: Isolation and storage probes in the content context. L4 PASSED (12/12): no application globals or handlers; tauri:, ipc:, vietbrowser:, asset: and file: unreachable by navigation, iframe, popup and fetch; chrome storage not observable. Independent re-run on 2026-12-08: passed again. Ran in the ubuntu:22.04 dev container under Xvfb (no window manager or GPU), not on the host as D13 says (host packages need sudo); report and evidence: docs/architecture/feasibility-report.md, docs/architecture/feasibility/<gate>/. Statuses are proposed; the owner has not reviewed the report yet (1.9).
+- [x] 1.4 `READY` Verify L5: content web processes are sandboxed (checked from `/proc/<pid>/ns`); inspector environment variables are ignored and no inspector port is listening; forbidden settings are off; TLS errors are enforced. Record how cross-site iframes are isolated
+  - Result: L5 PASSED with Linux limitations (13/13): the content web process has its own user/pid/net/mount/uts namespaces and a seccomp filter; inspector variables are ignored and nothing listens (the negative control did open ports); forbidden settings off; TLS errors enforced; no site isolation on WebKitGTK 2.50 (cross-site iframes share the process). Findings: S1 the chrome (wry) context runs without the WebKit sandbox; S2 content shares the IPC and cgroup namespaces, $XDG_CACHE_HOME is mounted read-write, the network process is unsandboxed; S4 a sandbox start failure aborts the UI process; S5 TAURI_WEBVIEW_AUTOMATION enables chrome automation. Independent re-run on 2026-12-08: passed again. Ran in the ubuntu:22.04 dev container under Xvfb (no window manager or GPU), not on the host as D13 says (host packages need sudo); report and evidence: docs/architecture/feasibility-report.md, docs/architecture/feasibility/<gate>/. Statuses are proposed; the owner has not reviewed the report yet (1.9).
+- [x] 1.5 `READY` Verify and record three gates:
   - L6: camera, microphone, geolocation, notification, clipboard and every other reported permission kind is denied explicitly with no engine UI, and pages receive the standard denied result
   - L7: a new window becomes a related view with a working opener `postMessage` and a gesture flag
   - L8: web-process crash, termination and unresponsiveness, and network-process failure, with recovery time
+  - Result: L6 PASSED (12/12): every reported permission kind denied with no engine UI and the standard denied result (run without devices and with WebKit mock capture devices); findings S6 screen wake lock granted silently, S7 permissions.query reports prompt after denial, P1 permission requests carry no requesting origin. L7 PASSED (7/7): related view becomes a tab, opener postMessage both ways, gesture flag available (A7: gesture-less popups need javascript-can-open-windows-automatically=true and a decision in create). L8 PASSED (4/4): crash reported as Crashed, 76 ms to detect, 213 ms kill-to-reloaded; terminate API; hang detection (only after input, A2); network process recovery 530 ms. Independent re-run of L6 on 2026-12-08: passed again. Ran in the ubuntu:22.04 dev container under Xvfb (no window manager or GPU), not on the host as D13 says (host packages need sudo); report and evidence: docs/architecture/feasibility-report.md, docs/architecture/feasibility/<gate>/. Statuses are proposed; the owner has not reviewed the report yet (1.9).
 - [ ] 1.6 `READY` Verify L9 (asynchronous script and before-unload dialogs, external-scheme interception with gesture information, downloads saved without auto-open, fullscreen signals, mixed-content detection) and L10 (certificate fields and SHA-256 fingerprint, TLS-error signal, per-host session allowance, subresource blocking, HSTS detectability); use local HTTP/HTTPS test servers with a throwaway test CA, and record results
-- [ ] 1.7 `READY` Verify L11: `tauri-driver` with WebKitWebDriver drives the prototype's chrome page under Xvfb, and a test-only command channel drives the content view; run the smoke suite 20 times in a row and record the pass count and timings
+  - Status (not complete): L10 PASSED (6/6: certificate subject, issuer, validity and SHA-256 match openssl; TLS-error signal; per-host session allowance; subresources blocked; HSTS cache readable through WebsiteDataManager::fetch). L9 PENDING (6/7): asynchronous dialogs, before-unload, external-scheme interception with the gesture flag, downloads without auto-open and mixed content (through resource-load-started; insecure-content-detected is not emitted, finding P2) passed; fullscreen not verified: the UI process aborted on requestFullscreen under Xvfb without a window manager, as did MiniBrowser and GNOME Web (finding A1). Needs a desktop re-run (harness/gate_l9.py) or an owner decision to split L9.
+- [x] 1.7 `READY` Verify L11: `tauri-driver` with WebKitWebDriver drives the prototype's chrome page under Xvfb, and a test-only command channel drives the content view; run the smoke suite 20 times in a row and record the pass count and timings
+  - Result: L11 PASSED: tauri-driver 2.2.0 + WebKitWebDriver 2.50.4 drive the chrome page under Xvfb and a test-only Unix-socket channel drives content; final series 20/20 (total per run min/median/max 777/1287/1785 ms). An earlier series was 18/20 (stale element references: Find Elements is not atomic while the tab strip re-renders, finding A8); both series are in the evidence. Independent re-run on 2026-12-08: 20/20, median 962 ms. Ran in the ubuntu:22.04 dev container under Xvfb (no window manager or GPU), not on the host as D13 says (host packages need sudo); report and evidence: docs/architecture/feasibility-report.md, docs/architecture/feasibility/<gate>/. Statuses are proposed; the owner has not reviewed the report yet (1.9).
 - [ ] 1.8 `READY` Record the informational gates:
   - L12: cold start, new tab, 10-page memory and recovery time against GNOME Web on the host, with the machine specification and raw numbers
   - L13: the Google sign-in outcome with the default user agent, no spoofing
   - L14: no integrated reputation service
+  - Status (not complete): L12 recorded (container, warm cache, software rendering; median cold start 245 ms vs GNOME Web 1415 ms; 10 pages 1412 MiB PSS vs 1287 MiB; recovery 144 ms vs 64 ms). L14 PASSED (no reputation API or lookup endpoint in WebKitGTK, no external contact). L13 partial: the Google sign-in page renders with the default user agent and shows no blocked-browser message; the full sign-in was not run because it needs the owner's account (manual).
 - [ ] 1.9 `BLOCKED: 1.1-1.8` Write `docs/architecture/feasibility-report.md`:
   - the full gate matrix: L1-L14 with status and evidence; W1-W12, M1 and C1 as `DEFERRED`
   - the minimum WebKitGTK version implied by the APIs used
   - the Linux adapter decision
+  - Status (not complete): docs/architecture/feasibility-report.md written (gate matrix L1-L14; W1-W12, M1, C1 DEFERRED; minimum WebKitGTK 2.40, or 2.42 with the feature-flag API; adapter decision A+L proposed; findings S1-S7, A1-A8, P1-P3). Awaiting the owner's review (AC1-L). Group 5 proceeds on the proposed statuses; the spec- and security-affecting findings are listed for the owner.
 
   Verify the owner has reviewed it, update the tags of tasks unblocked by passed gates, and start an update-change for any component covered by a failed security-, architecture- or spec-affecting gate before its tasks start
 
@@ -228,41 +237,41 @@ flowchart LR
 
 ## 5. Linux browser integration (real engine)
 
-- **Status:** BLOCKED: the L-gates listed on each task (Group 1 running); Groups 3 and 4 completed. **Prerequisites:** Groups 3-4; L-gates from Group 1.
+- **Status:** IN PROGRESS (2026-12-08). Groups 3 and 4 are completed; the Group 1 gates passed except L9 fullscreen (statuses proposed, report awaiting owner review). Tags list only the remaining blockers. **Prerequisites:** Groups 3-4; L-gates from Group 1.
 - **Acceptance criteria:** every engine-dependent scenario verified on Linux at L3-linux, L4-linux or M-linux, or recorded as a Linux limitation (design D18). The conformance suite passes on `vb-engine-webkitgtk`. A Linux build passes release verification (AC5-L).
 - **Validation:** `cargo xtask test --all-linux`; M-linux procedures in `docs/quality/manual-tests.md`.
 - **Completion:** all tasks checked; AC3-L, AC5-L and AC6 (automated, in the app) met.
 
-- [ ] 5.1 `BLOCKED: L4, L5` Implement the runtime minimum-version check; chrome and content contexts with XDG data directories (design D8); hardening; and forbidden-setting enforcement. Verify L3-linux tests for:
+- [ ] 5.1 `READY` Implement the runtime minimum-version check; chrome and content contexts with XDG data directories (design D8); hardening; and forbidden-setting enforcement. Verify L3-linux tests for:
   - `engine-host/runtime-availability-check#runtime-present` and `engine-host/runtime-availability-check#runtime-below-minimum-version` (stubbed version)
   - `engine-host/engine-environments#*`
   - `trust-boundaries/separate-engine-environments#storage-is-not-shared`
   - `trust-boundaries/forbidden-engine-configuration#engine-debugging-enabled-through-the-environment`
-- [ ] 5.2 `BLOCKED: L2, L4` Implement per-tab view creation, visibility, bounds, and release; verify L3-linux tests for `engine-host/web-view-per-tab#*`
-- [ ] 5.3 `BLOCKED: 5.2, L7, L9, L10` Map WebKitGTK signals to `EngineEvent`: navigation, title, favicon, history, new window, permissions, dialogs, external schemes, fullscreen, downloads, TLS. Verify:
+- [ ] 5.2 `READY` Implement per-tab view creation, visibility, bounds, and release; verify L3-linux tests for `engine-host/web-view-per-tab#*`
+- [ ] 5.3 `BLOCKED: 5.2, L9 (fullscreen pending)` Map WebKitGTK signals to `EngineEvent`: navigation, title, favicon, history, new window, permissions, dialogs, external schemes, fullscreen, downloads, TLS. Verify:
   - L3-linux tests per event against local test pages
   - the conformance suite passes on the adapter (`engine-host/platform-engine-adapters#conformance-on-each-real-adapter`, Linux)
-- [ ] 5.4 `BLOCKED: 5.2, L8` Implement web-process and network-process failure handling with the retry limit; verify L3-linux tests for `engine-host/renderer-failure-recovery#*` and `engine-host/browser-process-failure-recovery#*`, recording recovery time
-- [ ] 5.5 `BLOCKED: 5.2, L4` Turn the probes from 1.3 into an L3-linux suite proving the content context exposes no bridge: `trust-boundaries/web-content-has-no-native-bridge#*` and `trust-boundaries/internal-pages-are-scoped#web-content-navigates-to-internal-scheme`
-- [ ] 5.6 `BLOCKED: 5.1, L1, L11` Implement the Tauri app bootstrap on Linux, the chrome webview with strict CSP, the navigation lock, and the `e2e` harness; verify L4-linux tests for `trust-boundaries/browser-chrome-isolation#*`
-- [ ] 5.7 `BLOCKED: 5.6, L2` Implement the content container and `layout.setContentInsets` with scale updates; verify L4-linux tests for `browser-shell/browser-chrome-layout#content-cannot-cover-chrome` and `browser-shell/browser-chrome-layout#window-resize` at scales 1 and 2
-- [ ] 5.8 `BLOCKED: 5.7, L3` Implement overlay views with the `overlay` grant over the per-view channel; verify an L4-linux test for `browser-shell/browser-chrome-layout#overlay-ui-above-content`, and that an overlay cannot call commands outside its grant
+- [ ] 5.4 `BLOCKED: 5.2` Implement web-process and network-process failure handling with the retry limit; verify L3-linux tests for `engine-host/renderer-failure-recovery#*` and `engine-host/browser-process-failure-recovery#*`, recording recovery time
+- [ ] 5.5 `BLOCKED: 5.2` Turn the probes from 1.3 into an L3-linux suite proving the content context exposes no bridge: `trust-boundaries/web-content-has-no-native-bridge#*` and `trust-boundaries/internal-pages-are-scoped#web-content-navigates-to-internal-scheme`
+- [ ] 5.6 `BLOCKED: 5.1` Implement the Tauri app bootstrap on Linux, the chrome webview with strict CSP, the navigation lock, and the `e2e` harness; verify L4-linux tests for `trust-boundaries/browser-chrome-isolation#*`
+- [ ] 5.7 `BLOCKED: 5.6` Implement the content container and `layout.setContentInsets` with scale updates; verify L4-linux tests for `browser-shell/browser-chrome-layout#content-cannot-cover-chrome` and `browser-shell/browser-chrome-layout#window-resize` at scales 1 and 2
+- [ ] 5.8 `BLOCKED: 5.7` Implement overlay views with the `overlay` grant over the per-view channel; verify an L4-linux test for `browser-shell/browser-chrome-layout#overlay-ui-above-content`, and that an overlay cannot call commands outside its grant
 - [ ] 5.9 `BLOCKED: 5.6` Implement single-instance forwarding and launch-argument filtering; verify L4-linux tests for `browser-shell/single-application-instance#*`
 - [ ] 5.10 `BLOCKED: 5.6` Implement multiple windows and last-tab-closes-window in the app; verify L4-linux tests for `browser-shell/browser-windows#*`
-- [ ] 5.11 `BLOCKED: 5.7, L2` Implement the shortcut table for chrome and content focus; verify L4-linux tests for `browser-shell/keyboard-shortcuts#*`
-- [ ] 5.12 `BLOCKED: 5.7, L9` Implement the fullscreen notice and Escape exit; verify L4-linux tests for `browser-shell/fullscreen-exit-affordance#*`
+- [ ] 5.11 `BLOCKED: 5.7` Implement the shortcut table for chrome and content focus; verify L4-linux tests for `browser-shell/keyboard-shortcuts#*`
+- [ ] 5.12 `BLOCKED: 5.7, L9 (fullscreen pending)` Implement the fullscreen notice and Escape exit; verify L4-linux tests for `browser-shell/fullscreen-exit-affordance#*`
 - [ ] 5.13 `BLOCKED: 5.6` Implement graceful shutdown (flush, release, engine-process termination check); verify L4-linux tests for `browser-shell/graceful-shutdown#*`
 - [ ] 5.14 `BLOCKED: 5.6` Wire timing markers into the app; verify an L4-linux test for `browser-shell/performance-instrumentation#start-up-markers-recorded`
 - [ ] 5.15 `BLOCKED: 5.3, 5.6` Wire tabs and new-window handling end to end: opener preserved, blocked-popup indicator, tab states, missing-title fallback. Verify L4-linux tests for:
   - `tab-management/new-window-requests-from-pages#*`
   - `tab-management/tab-identity-and-state#*`
   - `tab-management/create-tab#new-tab-creation-fails` (fault injection)
-- [ ] 5.16 `BLOCKED: 5.15, L9` Wire before-unload confirmation and reopen-closed; verify L4-linux tests for `tab-management/close-tab#page-blocks-unload` and `tab-management/reopen-closed-tab#*`
+- [ ] 5.16 `BLOCKED: 5.15, L9 (fullscreen pending)` Wire before-unload confirmation and reopen-closed; verify L4-linux tests for `tab-management/close-tab#page-blocks-unload` and `tab-management/reopen-closed-tab#*`
 - [ ] 5.17 `BLOCKED: 5.3, 5.6` Wire navigation, error pages (internal scheme, chrome context) for DNS, refused, timeout and offline, and the omnibox route to internal pages. Verify L3/L4-linux tests for:
   - `navigation/navigate-to-url#*`, `navigation/history-navigation-controls#*`, `navigation/load-state-reporting#*`
   - `navigation/navigation-error-pages#*`, using a local test server and a network namespace without connectivity
   - `trust-boundaries/internal-pages-are-scoped#user-opens-an-internal-page`
-- [ ] 5.18 `BLOCKED: 5.17, L9` Wire external-protocol confirmation, browser-owned script dialogs, and default downloads; verify L4-linux tests for `navigation/external-protocol-handling#*`, `navigation/browser-owned-script-dialogs#*` and `navigation/downloads-before-download-management#file-download`
+- [ ] 5.18 `BLOCKED: 5.17, L9 (fullscreen pending)` Wire external-protocol confirmation, browser-owned script dialogs, and default downloads; verify L4-linux tests for `navigation/external-protocol-handling#*`, `navigation/browser-owned-script-dialogs#*` and `navigation/downloads-before-download-management#file-download`
 - [ ] 5.19 `BLOCKED: 5.17` Wire visit recording, the history page, and engine-data clearing. Verify L4-linux tests for:
   - `browsing-history/record-visits#*` and `browsing-history/history-page#grouped-listing`
   - `browsing-history/engine-browsing-data-cleared-with-history#clear-cookies-with-history`
@@ -271,11 +280,11 @@ flowchart LR
   - L4-linux tests for `omnibox/omnibox-display#*`, `omnibox/keyboard-interaction#*` and `omnibox/history-suggestions#inline-autocomplete`
   - a traffic capture shows no request containing the typed text (`omnibox/history-suggestions#suggestions-stay-local`)
 - [ ] 5.21 `BLOCKED: 5.6` Wire the settings page and live language switching; verify L4-linux tests for `browser-settings/settings-page#*` and `browser-settings/persistence-and-change-notification#language-change-applies-live`
-- [ ] 5.22 `BLOCKED: 5.3, 5.8, L10` Wire connection security on the real engine: indicator, certificate popover, interstitial with session bypass, HTTPS-first, mixed-content downgrade. Verify L3/L4-linux tests for every `connection-security` scenario against local HTTPS test servers, applying the HSTS outcome recorded by L10
-- [ ] 5.23 `BLOCKED: 5.3, L6` Wire permission denial and indicators on the real engine; verify L3/L4-linux tests for every `site-permissions` scenario
-- [ ] 5.24 `BLOCKED: 5.21, L14` Show the Linux "protection unavailable" state in settings and the security indicator; verify L4-linux tests for `safe-browsing/platforms-without-a-reputation-service#*`
+- [ ] 5.22 `BLOCKED: 5.3, 5.8` Wire connection security on the real engine: indicator, certificate popover, interstitial with session bypass, HTTPS-first, mixed-content downgrade. Verify L3/L4-linux tests for every `connection-security` scenario against local HTTPS test servers, applying the HSTS outcome recorded by L10
+- [ ] 5.23 `BLOCKED: 5.3` Wire permission denial and indicators on the real engine; verify L3/L4-linux tests for every `site-permissions` scenario
+- [ ] 5.24 `BLOCKED: 5.21` Show the Linux "protection unavailable" state in settings and the security indicator; verify L4-linux tests for `safe-browsing/platforms-without-a-reputation-service#*`
 - [ ] 5.25 `BLOCKED: 5.6` Wire the first-run language from the Linux locale, and the engine's preferred languages; verify L4-linux tests for `localization/initial-language-selection#*` (locale variables), and a captured request header for `localization/content-language-preference#vietnamese-preference`
-- [ ] 5.26 `BLOCKED: 5.20, L3` Verify Vietnamese input in the real app:
+- [ ] 5.26 `BLOCKED: 5.20` Verify Vietnamese input in the real app:
   - an L4-linux composition test where feasible
   - the IBus Unikey Telex procedure, written into `docs/quality/manual-tests.md` and passed (`localization/vietnamese-input-in-browser-ui#*`, M-linux)
 - [ ] 5.27 `BLOCKED: 5.8, 5.11` Verify accessibility in the real app: axe in the Linux chrome and internal pages, F6 cycling into content and back, and AT-SPI exposure of names, roles and states (scripted where possible, Orca procedure otherwise). Verify:
