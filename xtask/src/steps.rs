@@ -256,7 +256,8 @@ pub fn check(r: &mut Report) {
         || playwright(&root),
     );
     r.step("protocol drift (ts-rs)", || protocol_drift(&root));
-    r.step("localization parity + raw literals", || i18n_check(&root));
+    // Raw UI literals are reported by the UI lint step (vb/no-raw-literals).
+    r.step("localization parity (i18n-check)", || i18n_check(&root));
     r.step("forbidden engine configuration scan", || config_scan(&root));
     if root.join("tools/trace/test_trace.py").exists() {
         r.step("trace tool tests (python)", || {
@@ -472,10 +473,20 @@ fn i18n_check(root: &Path) -> Outcome {
     if !root.join("locales").exists() {
         return Outcome::Skip("not configured yet (task 2.17)".into());
     }
+    let root_arg = root.to_string_lossy();
     run_in(
         root,
         &cargo(),
-        &["run", "--quiet", "-p", "vb-i18n", "--bin", "i18n-check"],
+        &[
+            "run",
+            "--quiet",
+            "-p",
+            "vb-i18n",
+            "--bin",
+            "i18n-check",
+            "--",
+            &root_arg,
+        ],
     )
 }
 
