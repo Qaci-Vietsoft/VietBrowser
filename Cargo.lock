@@ -3817,6 +3817,25 @@ dependencies = [
 [[package]]
 name = "vb-engine-webkitgtk"
 version = "0.1.0"
+dependencies = [
+ "gio",
+ "glib",
+ "gtk",
+ "javascriptcore-rs",
+ "libc",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+ "url",
+ "vb-core",
+ "vb-engine",
+ "vb-i18n",
+ "vb-protocol",
+ "vb-security",
+ "vb-storage",
+ "webkit2gtk",
+]
 
 [[package]]
 name = "vb-engine-webview2"
