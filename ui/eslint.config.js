@@ -2,6 +2,7 @@ import js from '@eslint/js';
 import ts from 'typescript-eslint';
 import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
+import vb from './eslint/plugin.js';
 
 // Page-controlled strings must never reach the DOM as markup (design D5/D11):
 // innerHTML/outerHTML/insertAdjacentHTML/document.write and {@html} are forbidden.
@@ -34,5 +35,13 @@ export default ts.config(
   {
     files: ['**/*.svelte', '**/*.svelte.ts'],
     languageOptions: { parserOptions: { parser: ts.parser, extraFileExtensions: ['.svelte'] } },
+  },
+  // User-visible text must come from the localization catalogs (design D10/D11). Tests and
+  // tooling may use literals (test data, expected output).
+  {
+    files: ['**/*.svelte', 'src/**/*.ts', 'tests/lint-fixtures/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    plugins: { vb },
+    rules: { 'vb/no-raw-literals': 'error' },
   },
 );
