@@ -131,6 +131,7 @@ fn startup_scrub_selects_engine_variables_only() {
         "JSC_useJIT",
         "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
         "WEBKIT_FORCE_SANDBOX",
+        "TAURI_WEBVIEW_AUTOMATION",
         "LANG",
         "GDK_BACKEND",
     ];
@@ -138,6 +139,7 @@ fn startup_scrub_selects_engine_variables_only() {
         env_vars_to_scrub(env),
         [
             "JSC_useJIT",
+            "TAURI_WEBVIEW_AUTOMATION",
             "WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS",
             "WEBKIT_INSPECTOR_HTTP_SERVER",
             "WEBKIT_INSPECTOR_SERVER",
