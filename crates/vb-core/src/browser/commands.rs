@@ -351,6 +351,7 @@ impl<E: EngineHost, B: PrefsBackend> Core<E, B> {
         match p.action {
             InterstitialAction::GoBack => {
                 self.dismiss_interstitial(tab);
+                self.interstitials.remove(&p.interstitial_id);
                 let fresh = self.tabs.get(&tab).is_some_and(|t| t.committed.is_none());
                 self.update_tab(tab, |t| t.overlay = None);
                 if fresh {
@@ -363,6 +364,7 @@ impl<E: EngineHost, B: PrefsBackend> Core<E, B> {
                     return Err(conflict("this interstitial cannot be bypassed"));
                 }
                 self.dismiss_interstitial(tab);
+                self.interstitials.remove(&p.interstitial_id);
                 self.update_tab(tab, |t| t.overlay = None);
                 let host = crate::security::host_key(&target).unwrap_or_default();
                 match kind {
