@@ -16,6 +16,8 @@ export { expect };
 declare global {
   interface Window {
     __vbCsp?: string[];
+    /** Set while the test tool itself acts on the page (see `screenshot`). */
+    __vbCspIgnore?: boolean;
   }
 }
 
@@ -25,10 +27,12 @@ export const test = base.extend<{ guard: void }>({
       const problems: string[] = [];
       page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
       page.on('console', (m) => {
-        if (m.type() === 'error') problems.push(`console error: ${m.text()}`);
+        // CSP violations are collected from `securitypolicyviolation` events below.
+        if (m.type() === 'error' && !m.text().includes('Content Security Policy')) problems.push(`console error: ${m.text()}`);
       });
       await page.addInitScript(() => {
         document.addEventListener('securitypolicyviolation', (e) => {
+          if (window.__vbCspIgnore) return;
           window.__vbCsp = [...(window.__vbCsp ?? []), `${e.violatedDirective} ${e.blockedURI}`];
         });
       });
@@ -91,6 +95,25 @@ export async function openChrome(page: Page, query = ''): Promise<void> {
 export async function openPage(page: Page, name: 'settings' | 'history' | 'newtab', query = ''): Promise<void> {
   await page.goto(`/${name}.html${query ? `?${query}` : ''}`);
   await ready(page);
+}
+
+/**
+ * A screenshot for the report. Playwright's WebKit screenshot inserts a style element into the
+ * page, which the strict CSP refuses; violations while it runs come from the test tool, not from
+ * the UI, and are not counted.
+ */
+export async function screenshot(page: Page, options: { fullPage?: boolean } = {}): Promise<Buffer> {
+  await page.evaluate(() => {
+    window.__vbCspIgnore = true;
+  });
+  try {
+    return await page.screenshot({ ...options, caret: 'initial' });
+  } finally {
+    await page.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+      window.__vbCspIgnore = false;
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -105,3 +105,31 @@ test('a page title with markup is shown as text', async ({ page }) => {
   // The accessible name of the tab is the same text.
   await expect(page.getByRole('tab', { name: expected })).toHaveCount(1);
 });
+
+test('the built chrome document enforces the strict CSP', async ({ page }) => {
+  await openChrome(page);
+  const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+  expect(csp).toContain("script-src 'self'");
+  expect(csp).toContain("style-src 'self'");
+  expect(csp).not.toContain('unsafe-inline');
+  // No 'unsafe-eval' (eval from the test tool's own context is exempt, so it is not tried here).
+  expect(csp).not.toContain('unsafe-eval');
+  const result = await page.evaluate(async () => {
+    const script = document.createElement('script');
+    script.textContent = 'window.__vbInline = 1';
+    document.head.append(script);
+    const style = document.createElement('style');
+    style.textContent = 'body { color: red }';
+    document.head.append(style);
+    await new Promise((r) => setTimeout(r, 50));
+    const violations = window.__vbCsp ?? [];
+    // Expected violations of this test only; the fixture checks that nothing else was refused.
+    window.__vbCsp = [];
+    script.remove();
+    style.remove();
+    return { ran: (window as unknown as { __vbInline?: number }).__vbInline ?? null, violations };
+  });
+  expect(result.ran).toBeNull();
+  expect(result.violations.some((v) => v.startsWith('script-src'))).toBe(true);
+  expect(result.violations.some((v) => v.startsWith('style-src'))).toBe(true);
+});

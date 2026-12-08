@@ -31,7 +31,6 @@
   let tabId = 0;
   let composing = false;
   let compositionJustEnded = false;
-  let justFocused = false;
   let lastQuery: { queryId: number; text: string; allowInline: boolean } | null = null;
 
   const ENGINE_NAMES: Record<string, string> = {
@@ -237,22 +236,20 @@
 
   function onfocus() {
     focused = true;
-    justFocused = true;
     input?.select();
   }
 
-  function onmouseup(event: MouseEvent) {
-    // Keep the whole text selected after the click that focused the omnibox.
-    if (justFocused && input?.selectionStart === input?.selectionEnd) {
+  function onmousedown(event: MouseEvent) {
+    // The click that focuses the omnibox selects its whole text (in every engine): the default
+    // caret placement is skipped for that click only.
+    if (event.button === 0 && document.activeElement !== input) {
       event.preventDefault();
-      input?.select();
+      input?.focus();
     }
-    justFocused = false;
   }
 
   function onblur() {
     focused = false;
-    justFocused = false;
     close();
     const current = tab;
     if (current && !editing) value = committedText(current);
@@ -293,7 +290,7 @@
     {onkeydown}
     {onfocus}
     {onblur}
-    {onmouseup}
+    {onmousedown}
     {oncompositionstart}
     {oncompositionend}
   />

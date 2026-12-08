@@ -6,7 +6,7 @@
 // - F6 focus regions, visible focus, and forced colors with 200% text: no control is clipped
 //   (asserted programmatically; screenshots are attached to the report).
 import type { Page, TestInfo } from '@playwright/test';
-import { axe, clippedControls, expect, msg, openChrome, openPage, test } from './support';
+import { axe, clippedControls, expect, msg, openChrome, openPage, screenshot, test } from './support';
 
 async function expectNoViolations(page: Page, testInfo: TestInfo) {
   const findings = await axe(page, testInfo);
@@ -234,7 +234,7 @@ for (const [name, open] of DOCUMENTS) {
       await expect(page.getByTestId('omnibox-suggestions')).toBeVisible();
     }
     const clipped = await clippedControls(page);
-    await testInfo.attach(`${name}-forced-colors-200.png`, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+    await testInfo.attach(`${name}-forced-colors-200.png`, { body: await screenshot(page, { fullPage: true }), contentType: 'image/png' });
     expect(clipped).toEqual([]);
     // Every control is still reachable: in the viewport or scrollable into it.
     const unreachable = await page.evaluate(() =>
