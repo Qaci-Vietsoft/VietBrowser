@@ -26,7 +26,7 @@ flowchart LR
 
 | Group | Status now | Prerequisites | Gates used | Validation |
 |---|---|---|---|---|
-| 0 Dev environment | COMPLETED except 0.2 (host packages need sudo; the setup script is verified in the ubuntu:22.04 dev container) and 0.9 | none | produces G0 (0.1-0.7) | commands in each task; `cargo xtask check` from 0.7 |
+| 0 Dev environment | COMPLETED except 0.2 (host packages need sudo; the setup script is verified in the ubuntu:22.04 dev container) | none | produces G0 (0.1-0.7) | commands in each task; `cargo xtask check` from 0.7 |
 | 1 Linux feasibility | READY (dev container) | 0.1-0.3 | produces L1-L14 | evidence per gate in the feasibility report |
 | 2 Shared foundation | COMPLETED (2026-12-08; gate run in the dev container) | G0 | none | `cargo xtask check` |
 | 3 Core + abstraction | READY | 2.1-2.3 | none | `cargo xtask check` |
@@ -37,7 +37,7 @@ flowchart LR
 
 ## 0. Development environment and local workflow
 
-- **Status:** READY. **Prerequisites:** none.
+- **Status:** COMPLETED except 0.2 (2026-12-08): the host package install needs sudo, which this session does not have. The script is verified in the ubuntu:22.04 dev container (0.8), where every gate runs. **Prerequisites:** none.
 - **Acceptance criteria:** pinned toolchains and system packages installed by script; local Git; workspace and UI build; one local check command; reproducible in a clean container (AC9).
 - **Validation:** the command in each task; `cargo xtask doctor` and `cargo xtask check` once 0.7 is done.
 - **Completion:** all tasks checked; 0.1-0.7 together form gate G0.
@@ -57,7 +57,13 @@ flowchart LR
   - Result: xtask commands: doctor, check, test --level (l1, l2, l3-linux, l4-linux, all-linux; l3-win/l4-win DEFERRED off Windows; l1-mac/l2-mac DEFERRED off macOS), trace, fuzz, perf, release-verify, devenv. Exit codes: 0 PASS, 1 FAIL, 2 usage, 3 DEFERRED, 4 BLOCKED or nothing ran. Unconfigured steps print SKIP and are not counted; 8 unit tests pass. Host runs on commit 2d9521e: l1 PASS (0); l2, l3-linux, l4-linux, all-linux and doctor BLOCKED (4) because system packages are missing; l3-win, l4-win and l1-mac DEFERRED (3); release-verify DEFERRED (3, Windows); bogus command exits 2. `cargo xtask check` passed on the empty workspace in the container (`cargo xtask devenv run cargo xtask check`: fmt, clippy, deny, Rust tests, UI lint, typecheck, Vitest, build, Playwright Chromium + WebKit). On the host it is BLOCKED (4), never PASS, until 0.2 runs with sudo.
 - [x] 0.8 `READY` Add `tools/devenv/Dockerfile` (`ubuntu:22.04`) that runs `scripts/setup-ubuntu.sh`, installs the pinned toolchains and runs `cargo xtask check`; verify `docker build --no-cache` completes with the check passing (AC9)
   - Result: `tools/devenv/Dockerfile` (ubuntu:22.04): Node 26.14.0 from the checksum-verified official tarball; `scripts/setup-ubuntu.sh` run twice (the second run reports "no changes (all 32 packages present)"); Playwright Chromium + WebKit; `scripts/install-toolchains.sh` (Rust 1.100.1, nightly-2026-12-01, cargo-deny 0.22.3, cargo-fuzz 0.13.2, tauri-cli 2.13.0, tauri-driver 2.2.0). The `check` stage runs `cargo xtask check`. AC9: on 2026-12-08, `docker build --no-cache --target check` of commit dcdd55c completed with `xtask check: PASS` (10 steps passed; 4 steps SKIP as not configured yet in Group 0). `.dockerignore` excludes old/, models/, envs/, target/, node_modules, ui/dist and .git.
-- [ ] 0.9 `READY` Write `docs/development/setup.md` (Linux setup, headless testing, status tags, local gate) and `CONTRIBUTING.md` (workspace layout, platform gating, Conventional Commits, branch per group, OpenSpec workflow); verify every command they list runs as written in the 0.8 container or on the host, as each document states
+- [x] 0.9 `READY` Write `docs/development/setup.md` (Linux setup, headless testing, status tags, local gate) and `CONTRIBUTING.md` (workspace layout, platform gating, Conventional Commits, branch per group, OpenSpec workflow); verify every command they list runs as written in the 0.8 container or on the host, as each document states
+  - Result: docs/development/setup.md (Linux setup, dev container, headless testing, test levels, status tags, traceability, fuzz, perf, local gate) and CONTRIBUTING.md (workspace layout, platform gating, evidence and covers tags, Conventional Commits, branch per group, OpenSpec workflow). Every listed command ran as written where each document says (2026-12-08):
+    - Host: `git status --ignored` shows old/ ignored. `scripts/setup-ubuntu.sh --check` lists 50 missing packages and exits 1. Node tarball, checksum and symlink commands work. `scripts/install-toolchains.sh` exits 0. `npm ci` works. `sysctl kernel.unprivileged_userns_clone` = 1 and `unshare -Ur true` prints ok.
+    - Host xtask: `test --level l1` 0; l2, l3-linux, l4-linux, all-linux, `check` and `doctor` 4 (BLOCKED: packages need sudo); `l4-win` 3 (DEFERRED); `trace` 0; `trace --strict` 1; `fuzz` (1,000,000 runs) 0; `perf` 0. `cargo test -p vb-protocol --features ts-export export_bindings` regenerates with no diff.
+    - `cargo xtask devenv build` PASS (271 s). `cargo xtask devenv run cargo xtask check` PASS at 14c17a5 with the new per-checkout target volume (179 Rust tests, 1 ignored; Vitest; Playwright Chromium + WebKit 2/2; Python 18/18). `cargo xtask devenv run cargo xtask doctor` PASS at 349cf30, after a fix that skips the host-only docker check inside the container.
+    - In the container, `scripts/setup-ubuntu.sh` as root reports "no changes (all 32 packages present)" on the second run.
+    - `cargo xtask devenv check --no-cache` (AC9) PASS (836 s) on a tree taken just before the docs commit ac35d4a. It is rerun on the final tree in 7.3.
 
 ## 1. Linux feasibility investigation (gates L1-L14)
 

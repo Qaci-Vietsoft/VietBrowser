@@ -19,7 +19,9 @@ Statuses per platform:
 | perf | linux | Ubuntu 22.04.5 LTS | host | 1 | yes |
 | playwright | linux | Ubuntu 22.04.5 LTS | container | 1 | yes |
 | python | linux | Ubuntu 22.04.5 LTS | container | 18 | yes |
-| rust | linux | Ubuntu 22.04.5 LTS | container | 179 | yes |
+| rust-l1 | linux | Ubuntu 22.04.5 LTS | host | 146 | no: recorded for other sources; not counted |
+| rust-l2 | linux | Ubuntu 22.04.5 LTS | host | 33 | no: recorded for other sources; not counted |
+| rust | linux | Ubuntu 22.04.5 LTS | container | 180 | yes |
 | vitest | linux | Ubuntu 22.04.5 LTS | container | 23 | yes |
 
 ## Summary
