@@ -141,7 +141,7 @@ pub(super) fn connect_view(me: &Shared, id: ViewId, web: &WebView) {
             let Some(v) = i.views.get_mut(&id) else {
                 return;
             };
-            if v.title.as_deref() == Some(title.as_str()) {
+            if v.title.as_deref() == Some(title.as_str()) || (v.renderer_gone && title.is_empty()) {
                 return;
             }
             v.title = Some(title.clone());
@@ -279,6 +279,7 @@ pub(super) fn connect_view(me: &Shared, id: ViewId, web: &WebView) {
                 return;
             };
             let ours = std::mem::take(&mut v.terminated_by_us) || reason == R::TerminatedByApi;
+            v.renderer_gone = true;
             v.unresponsive = false;
             v.swallowed_keys.clear();
             if v.main.is_some() {

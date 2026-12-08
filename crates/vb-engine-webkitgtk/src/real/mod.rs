@@ -243,6 +243,9 @@ struct ViewState {
     favicon: Option<Option<Url>>,
     close_requested: bool,
     terminated_by_us: bool,
+    /// The web process ended (crash or termination) and no document committed since: WebKit
+    /// then clears the title, which is not a change of the document's title.
+    renderer_gone: bool,
     unresponsive: bool,
     security: Option<(Url, SecurityInfo)>,
     /// Events held while a certificate error's HSTS state is looked up.
@@ -269,6 +272,7 @@ impl ViewState {
             favicon: None,
             close_requested: false,
             terminated_by_us: false,
+            renderer_gone: false,
             unresponsive: false,
             security: None,
             held_events: None,
@@ -1397,6 +1401,11 @@ impl Inner {
             return;
         };
         v.committed = Some(url.clone());
+        v.renderer_gone = false;
+        // A new document: its title and icon are reported even when equal to the last ones
+        // (the core starts each committed document without them).
+        v.title = None;
+        v.favicon = None;
         v.actions.clear();
         v.security = Some((url.clone(), info.clone()));
         let nav = match v.main.as_mut() {
