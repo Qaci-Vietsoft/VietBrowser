@@ -362,6 +362,23 @@ pub fn record_report(
     let _ = std::fs::remove_file(report);
 }
 
+/// Outcomes from a suite runner's own report, `{"tests": {"<file>::<name>": "passed"|...}}`
+/// (tests/e2e-linux/runner.py). Unknown outcome words count as failed.
+pub fn parse_suite_report(report: &Value) -> Tests {
+    let mut tests = Tests::new();
+    if let Some(map) = report.get("tests").and_then(Value::as_object) {
+        for (id, outcome) in map {
+            let outcome = match outcome.as_str() {
+                Some("passed") => "passed",
+                Some("skipped") => "skipped",
+                _ => "failed",
+            };
+            merge(&mut tests, id.clone(), outcome);
+        }
+    }
+    tests
+}
+
 // ---------------------------------------------------------------------------------------------
 // Python unittest
 
