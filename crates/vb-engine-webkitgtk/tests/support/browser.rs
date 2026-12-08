@@ -4,7 +4,7 @@
 //! window size and the chrome's insets, and pumps the core while the GTK main loop runs.
 
 use super::child;
-use super::harness::{TestChrome, eval_in, init_gtk, shell_like_window};
+use super::harness::{TestChrome, click_widget, eval_in, init_gtk, shell_like_window};
 use super::server::Servers;
 
 use serde_json::{Value, json};
@@ -273,6 +273,24 @@ impl CoreRig {
             "nav.reload",
             json!({ "windowId": self.w.0, "tabId": tab.0, "bypassCache": false }),
         )
+    }
+
+    /// Installs a transparent full-viewport element in a tab's page whose click runs `handler`
+    /// (script body) once, then clicks it with a real button event: a user gesture.
+    pub fn gesture(&mut self, tab: TabId, handler: &str) -> Result<(), String> {
+        let js = format!(
+            "(function () {{\
+               var d = document.createElement('div');\
+               d.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2147483647;background:transparent';\
+               d.addEventListener('click', function (ev) {{ d.remove(); {handler} }});\
+               document.documentElement.appendChild(d);\
+               return 'ready';\
+             }})()"
+        );
+        self.eval(tab, &js, Duration::from_secs(5))?;
+        self.pump_for(Duration::from_millis(50));
+        let web = self.web(tab).ok_or("the tab has no view")?;
+        click_widget(&web)
     }
 
     /// Takes the shell requests the core made since the first window opened.
