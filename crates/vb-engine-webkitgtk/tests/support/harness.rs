@@ -360,23 +360,8 @@ impl GtkHarness {
     /// The process id of `view`'s web process, found by making the page busy for a moment and
     /// seeing which of this process's web processes used the CPU.
     pub fn web_process_of(&mut self, view: ViewId) -> Result<i32, String> {
-        let before = web_process_cpu();
-        self.eval_timeout(
-            view,
-            "(function () { var t = Date.now(); while (Date.now() - t < 700) {} return 'done'; })()",
-            Duration::from_secs(10),
-        )?;
-        let after = web_process_cpu();
-        let best = after
-            .iter()
-            .map(|(pid, t)| (*pid, t - before.get(pid).copied().unwrap_or(0)))
-            .max_by_key(|(_, d)| *d);
-        match best {
-            Some((pid, d)) if d >= 30 => Ok(pid),
-            other => Err(format!(
-                "no web process used the CPU ({other:?}; before {before:?}, after {after:?})"
-            )),
-        }
+        let web = self.engine.web_view(view).ok_or("unknown view")?;
+        web_process_of(&web)
     }
 
     /// Every web process of this process.
@@ -512,6 +497,29 @@ pub fn press_on(widget: &impl IsA<gtk::Widget>, key: KeyPress) -> Result<(), Str
     }
     spin(Duration::from_millis(100));
     r
+}
+
+/// The process id of `web`'s web process, found by making its page busy for a moment and seeing
+/// which of this process's web processes used the CPU.
+pub fn web_process_of(web: &webkit2gtk::WebView) -> Result<i32, String> {
+    let before = web_process_cpu();
+    eval_in(
+        web,
+        "(function () { var t = Date.now(); while (Date.now() - t < 700) {} return 'done'; })()",
+        None,
+        Duration::from_secs(10),
+    )?;
+    let after = web_process_cpu();
+    let best = after
+        .iter()
+        .map(|(pid, t)| (*pid, t - before.get(pid).copied().unwrap_or(0)))
+        .max_by_key(|(_, d)| *d);
+    match best {
+        Some((pid, d)) if d >= 30 => Ok(pid),
+        other => Err(format!(
+            "no web process used the CPU ({other:?}; before {before:?}, after {after:?})"
+        )),
+    }
 }
 
 /// CPU ticks (user + system) of every `WebKitWebProcess` descended from this process.
