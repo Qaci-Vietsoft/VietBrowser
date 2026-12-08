@@ -46,7 +46,10 @@ fn main() -> ExitCode {
         shell::show_startup_error(lang, "startup-failed", &[]);
         return ExitCode::FAILURE;
     };
-    let log = match dirs.create_all().and_then(|()| DiagnosticsLog::open(&dirs.logs)) {
+    let log = match dirs
+        .create_all()
+        .and_then(|()| DiagnosticsLog::open(&dirs.logs))
+    {
         Ok(log) => Arc::new(log),
         Err(_) => {
             shell::show_startup_error(lang, "startup-failed", &[]);

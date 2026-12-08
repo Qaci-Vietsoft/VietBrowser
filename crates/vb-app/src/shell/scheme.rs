@@ -82,7 +82,10 @@ fn handle(request: &URISchemeRequest) {
         .and_then(|asset| {
             let app = STATE.with(|s| {
                 let s = s.borrow();
-                s.known.contains(&asset.path).then(|| s.app.clone()).flatten()
+                s.known
+                    .contains(&asset.path)
+                    .then(|| s.app.clone())
+                    .flatten()
             })?;
             let found = app.asset_resolver().get(asset.path.clone())?;
             let bytes = if asset.document {

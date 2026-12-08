@@ -32,6 +32,23 @@ class Smoke(unittest.TestCase):
             self.assertTrue(any("script-src 'self'" in c for c in page['csp']), page['csp'])
             started = [line for line in s.log_lines() if ' shell event=started ' in f'{line} ']
             self.assertEqual(len(started), 1, s.log_lines())
+            # The chrome's website data is in Shell/ (design D8), apart from the content profile.
+            st = app.state()
+            self.assertEqual(window['chrome']['data_directory'], st['dirs']['shell'])
+            self.assertTrue(window['chrome']['sandbox_enabled'])
+            self.assertFalse(window['chrome']['automation_allowed'], 'automation without WebDriver')
+
+    def test_closing_the_last_window_ends_the_application(self):
+        binary = require_binary(BIN_E2E, 'e2e build')
+        with Session('smoke-close') as s:
+            app = s.launch(binary)
+            app.call('native_close', window=1)
+            self.assertEqual(app.proc.wait(30), 0)
+            # Through the core (window.close), then a clean shutdown of storage.
+            shutdown = [line for line in s.log_lines() if ' shell event=shutdown ' in f'{line} ']
+            self.assertEqual(len(shutdown), 1, s.log_lines())
+            self.assertIn('visits_flushed=1', shutdown[0])
+            self.assertIn('storage_closed=1', shutdown[0])
 
     def test_command_round_trips_through_the_core(self):
         binary = require_binary(BIN_E2E, 'e2e build')

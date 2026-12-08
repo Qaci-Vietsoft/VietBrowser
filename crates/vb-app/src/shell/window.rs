@@ -6,7 +6,7 @@
 //! Its website data lives in `Shell/` (design D8), apart from the content environment's.
 
 use super::engine::WindowSurface;
-use super::{queue, scheme, Work};
+use super::{Work, queue, scheme};
 use crate::paths::DataDirs;
 use crate::policy::{chrome_label, chrome_navigation_allowed};
 use gtk::prelude::*;

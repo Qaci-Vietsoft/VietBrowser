@@ -4,8 +4,8 @@
 
 use url::Url;
 use vb_app::policy::{
-    chrome_label, chrome_navigation_allowed, internal_asset, window_of_label,
-    with_document_language, InternalAsset,
+    InternalAsset, chrome_label, chrome_navigation_allowed, internal_asset, window_of_label,
+    with_document_language,
 };
 use vb_i18n::Lang;
 use vb_protocol::{InternalPage, WindowId};
@@ -18,7 +18,10 @@ fn url(s: &str) -> Url {
 fn chrome_labels_round_trip_and_reject_other_labels() {
     assert_eq!(chrome_label(WindowId(1)), "chrome-1");
     assert_eq!(window_of_label("chrome-1"), Some(WindowId(1)));
-    assert_eq!(window_of_label(&chrome_label(WindowId(42))), Some(WindowId(42)));
+    assert_eq!(
+        window_of_label(&chrome_label(WindowId(42))),
+        Some(WindowId(42))
+    );
     for other in [
         "chrome-",
         "chrome-01",
@@ -126,5 +129,8 @@ fn document_language_is_replaced_in_the_html_element() {
         r#"<!doctype html><html lang="en"><head></head></html>"#
     );
     let unchanged = br#"<!doctype html><html><body lang="vi"></body></html>"#;
-    assert_eq!(with_document_language(unchanged, Lang::En), unchanged.to_vec());
+    assert_eq!(
+        with_document_language(unchanged, Lang::En),
+        unchanged.to_vec()
+    );
 }

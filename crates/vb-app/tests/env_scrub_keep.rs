@@ -22,13 +22,20 @@ fn keep_list_spares_only_the_named_variables_and_the_sandbox_is_forced_on() {
             &["webkit_inspector_server", "TAURI_WEBVIEW_AUTOMATION"],
         )
     };
-    assert!(removed.iter().any(|n| n == "WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS"));
+    assert!(
+        removed
+            .iter()
+            .any(|n| n == "WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS")
+    );
     // Not an engine debugging variable: a user value stays until the shell overwrites it below.
     assert!(!removed.iter().any(|n| n == "WEBKIT_FORCE_SANDBOX"));
     assert!(!removed.iter().any(|n| n == "WEBKIT_INSPECTOR_SERVER"));
     assert!(!removed.iter().any(|n| n == "TAURI_WEBVIEW_AUTOMATION"));
     assert!(std::env::var_os("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS").is_none());
-    assert_eq!(std::env::var("TAURI_WEBVIEW_AUTOMATION").as_deref(), Ok("true"));
+    assert_eq!(
+        std::env::var("TAURI_WEBVIEW_AUTOMATION").as_deref(),
+        Ok("true")
+    );
     assert_eq!(sink.events().len(), removed.len());
 
     // Without a keep list (every build but `e2e`), automation is removed too (S5).

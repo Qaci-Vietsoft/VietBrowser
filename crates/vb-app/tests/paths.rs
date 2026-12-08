@@ -19,7 +19,10 @@ fn env(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<OsString> {
 fn defaults_follow_the_xdg_base_directories_under_home() {
     let dirs = DataDirs::from_env(env(&[("HOME", "/home/u")])).unwrap();
     assert_eq!(dirs.data, PathBuf::from("/home/u/.local/share/vietbrowser"));
-    assert_eq!(dirs.shell, PathBuf::from("/home/u/.local/share/vietbrowser/Shell"));
+    assert_eq!(
+        dirs.shell,
+        PathBuf::from("/home/u/.local/share/vietbrowser/Shell")
+    );
     assert_eq!(
         dirs.profile,
         PathBuf::from("/home/u/.local/share/vietbrowser/Profiles/Default")
@@ -33,7 +36,10 @@ fn defaults_follow_the_xdg_base_directories_under_home() {
         dirs.content_cache,
         PathBuf::from("/home/u/.cache/vietbrowser/content")
     );
-    assert_eq!(dirs.logs, PathBuf::from("/home/u/.local/state/vietbrowser/logs"));
+    assert_eq!(
+        dirs.logs,
+        PathBuf::from("/home/u/.local/state/vietbrowser/logs")
+    );
 }
 
 #[test]
@@ -93,7 +99,13 @@ fn create_all_makes_private_directories() {
     let root = tmp.path().to_str().unwrap();
     let dirs = DataDirs::from_env(env(&[("HOME", root)])).unwrap();
     dirs.create_all().unwrap();
-    for dir in [&dirs.shell, &dirs.engine, &dirs.profile, &dirs.content_cache, &dirs.logs] {
+    for dir in [
+        &dirs.shell,
+        &dirs.engine,
+        &dirs.profile,
+        &dirs.content_cache,
+        &dirs.logs,
+    ] {
         let mode = std::fs::metadata(dir).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o700, "{}", dir.display());
     }

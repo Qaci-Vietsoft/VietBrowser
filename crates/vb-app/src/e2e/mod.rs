@@ -9,8 +9,9 @@
 //!
 //! Commands: `ping`, `state`, `dispatch` (a command envelope delivered as the chrome of a window),
 //! `chrome_navigate` (a shell-initiated navigation of a chrome webview), `chrome_eval` (script in a
-//! chrome webview), `internal_probe` (loads an internal page in a temporary view of the chrome
-//! context and reports what it did), `quit`; anything else goes to the adapter
+//! chrome webview), `native_close` (a close request for a native window, as from its close
+//! button), `internal_probe` (loads an internal page in a temporary view of the chrome context
+//! and reports what it did), `quit`; anything else goes to the adapter
 //! ([`crate::shell::engine::ShellEngine::e2e_command`]).
 
 use crate::policy::chrome_label;
@@ -19,7 +20,7 @@ use crate::shell::{schedule_pump, with_shell};
 use glib::prelude::*;
 use gtk::prelude::*;
 use javascriptcore::ValueExt;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
@@ -80,7 +81,11 @@ fn serve(stream: UnixStream) {
         let request: Value = match serde_json::from_str(&line) {
             Ok(v) => v,
             Err(e) => {
-                let _ = writeln!(writer, "{}", json!({"ok": false, "error": format!("bad json: {e}")}));
+                let _ = writeln!(
+                    writer,
+                    "{}",
+                    json!({"ok": false, "error": format!("bad json: {e}")})
+                );
                 continue;
             }
         };
@@ -175,6 +180,18 @@ fn dispatch(request: Value, reply: Reply) {
                 Err(e) => reply(Err(e)),
             }
         }
+        "native_close" => {
+            // As the window manager's close button: Tauri reports CloseRequested to the shell.
+            let result = window_arg(&request).and_then(|window| {
+                let app = with_shell(|s| s.app.clone()).ok_or("browser not running")?;
+                let webview = app
+                    .get_webview_window(&chrome_label(window))
+                    .ok_or("no such window")?;
+                webview.close().map_err(|e| e.to_string())?;
+                Ok(Value::Null)
+            });
+            reply(result);
+        }
         "internal_probe" => internal_probe(&request, reply),
         "quit" => {
             let app = with_shell(|s| s.app.clone());
@@ -184,11 +201,8 @@ fn dispatch(request: Value, reply: Reply) {
             }
         }
         _ => {
-            let leftover = with_shell(move |s| {
-                s.browser
-                    .engine_mut()
-                    .e2e_command(&cmd, &request, reply)
-            });
+            let leftover =
+                with_shell(move |s| s.browser.engine_mut().e2e_command(&cmd, &request, reply));
             match leftover {
                 Some(Some(reply)) => reply(Err("unknown command".into())),
                 Some(None) => {}
@@ -242,7 +256,9 @@ fn js_to_json(v: &javascriptcore::Value) -> Value {
         return Value::Null;
     }
     match v.to_json(0) {
-        Some(s) => serde_json::from_str(s.as_str()).unwrap_or_else(|_| Value::String(s.to_string())),
+        Some(s) => {
+            serde_json::from_str(s.as_str()).unwrap_or_else(|_| Value::String(s.to_string()))
+        }
         None => Value::String(v.to_str().to_string()),
     }
 }

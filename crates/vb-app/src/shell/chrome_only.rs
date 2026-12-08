@@ -7,8 +7,8 @@
 //! evidence of engine behavior.
 
 use super::engine::{
-    AttachedWindow, EngineProvider, PreflightFailure, ShellEngine, ViewMessage, WindowSurface,
-    Waker,
+    AttachedWindow, EngineProvider, PreflightFailure, ShellEngine, ViewMessage, Waker,
+    WindowSurface,
 };
 use crate::paths::DataDirs;
 use vb_engine::{

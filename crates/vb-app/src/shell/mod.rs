@@ -25,15 +25,15 @@ mod scheme;
 mod window;
 
 pub use chrome_only::{ChromeOnlyEngine, ChromeOnlyProvider};
-pub use window::show_startup_error;
 #[cfg(feature = "e2e")]
 pub(crate) use scheme::is_registered as scheme_registered;
+pub use window::show_startup_error;
 
 use crate::paths::DataDirs;
 use crate::policy::{chrome_label, window_of_label};
 use engine::{EngineProvider, ShellEngine, WindowSurface};
 use gtk::prelude::*;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, VecDeque};
 use std::rc::Rc;
@@ -103,7 +103,7 @@ impl std::fmt::Debug for Shell {
 #[derive(Debug)]
 pub(crate) enum Work {
     /// Emit an event envelope to a chrome webview.
-    Emit(String, EventEnvelope),
+    Emit(String, Box<EventEnvelope>),
     /// Create the native window of a browser window.
     Open(WindowId),
     /// The chrome webview of a window is wrapped: attach it to the core and the adapter.
@@ -198,11 +198,12 @@ fn run_work(work: Work) {
                 let target = EventTarget::WebviewWindow { label };
                 // A chrome that is gone or not loaded yet loses the event; it reloads its state
                 // from a snapshot when it starts (design D7).
-                let _ = app.emit_to(target, EVENT_NAME, &envelope);
+                let _ = app.emit_to(target, EVENT_NAME, &*envelope);
             }
         }
         Work::Open(id) => {
-            let Some((app, dirs, log)) = with_shell(|s| (s.app.clone(), s.dirs.clone(), s.log.clone()))
+            let Some((app, dirs, log)) =
+                with_shell(|s| (s.app.clone(), s.dirs.clone(), s.log.clone()))
             else {
                 return;
             };
@@ -218,10 +219,8 @@ fn run_work(work: Work) {
         }
         Work::Close(id) => {
             let Some((app, label, last)) = with_shell(|s| {
-                if let Some(w) = s.windows.get(&id) {
-                    if w.surface.is_some() {
-                        s.browser.engine_mut().detach_window(HostId(id.0));
-                    }
+                if s.windows.get(&id).is_some_and(|w| w.surface.is_some()) {
+                    s.browser.engine_mut().detach_window(HostId(id.0));
                 }
                 let label = s.windows.remove(&id).map(|w| w.label);
                 (s.app.clone(), label, s.browser.windows().is_empty())
@@ -277,13 +276,15 @@ impl Shell {
             match output {
                 Output::Event(envelope) => {
                     let window = envelope.window_id;
-                    if let Ok(text) = serde_json::to_string(&json!({ "kind": "event", "event": &envelope })) {
+                    if let Ok(text) =
+                        serde_json::to_string(&json!({ "kind": "event", "event": &envelope }))
+                    {
                         self.browser
                             .engine_mut()
                             .deliver_event(HostId(window.0), &text);
                     }
                     if let Some(w) = self.windows.get(&window).filter(|w| w.surface.is_some()) {
-                        work.push(Work::Emit(w.label.clone(), envelope));
+                        work.push(Work::Emit(w.label.clone(), Box::new(envelope)));
                     }
                 }
                 Output::Shell(ShellRequest::OpenWindow(id)) => {
@@ -336,7 +337,9 @@ impl Shell {
         }
         let key = ViewKey::EngineView(view.0);
         match self.browser.views().role(&key) {
-            Some(vb_security::views::ViewRole::Overlay { window }) => json!({ "windowId": window.0 }),
+            Some(vb_security::views::ViewRole::Overlay { window }) => {
+                json!({ "windowId": window.0 })
+            }
             _ => Value::Null,
         }
     }
@@ -344,7 +347,7 @@ impl Shell {
     fn attach(&mut self, id: WindowId, surface: WindowSurface) {
         let Some(native) = self.windows.get_mut(&id) else {
             // The window was closed while its native window was being created.
-            let _ = surface.window.close();
+            surface.window.close();
             return;
         };
         let label = native.label.clone();
@@ -365,7 +368,10 @@ impl Shell {
                     .log("shell", &[("event", Field::Static("engine_attach_failed"))]);
             }
         }
-        let (w, h) = (surface.window.allocated_width(), surface.window.allocated_height());
+        let (w, h) = (
+            surface.window.allocated_width(),
+            surface.window.allocated_height(),
+        );
         if w > 0 && h > 0 {
             self.browser.set_window_size(id, f64::from(w), f64::from(h));
         }
@@ -375,7 +381,11 @@ impl Shell {
 fn is_hello(text: &str) -> bool {
     serde_json::from_str::<Value>(text)
         .ok()
-        .and_then(|v| v.get("vbChannel").and_then(Value::as_str).map(|s| s == "hello"))
+        .and_then(|v| {
+            v.get("vbChannel")
+                .and_then(Value::as_str)
+                .map(|s| s == "hello")
+        })
         .unwrap_or(false)
 }
 
@@ -445,9 +455,7 @@ fn setup(
         log.clone(),
     );
     LANGUAGE.with(|l| l.set(browser.settings().language()));
-    browser
-        .start(notices)
-        .map_err(|_| "browser_start_failed")?;
+    browser.start(notices).map_err(|_| "browser_start_failed")?;
     scheme::set_known_assets(known);
     log.log(
         "shell",
@@ -565,4 +573,3 @@ pub(crate) fn not_ready(envelope: &Value) -> Response {
         ErrorBody::new(ErrorCode::Conflict, "the browser is not running"),
     )
 }
-
