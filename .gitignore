@@ -29,6 +29,7 @@ dist/
 !/tools/testdata/**/*.pem
 !/tools/testdata/**/*.key
 .claude/settings.local.json
+.claude/worktrees/
 
 # OS / editor files
 .DS_Store
