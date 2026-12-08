@@ -241,6 +241,18 @@ pub struct WindowSnapshot {
     pub fullscreen: bool,
     /// Sequence number of the last event included in this snapshot.
     pub seq: u64,
+    /// Script dialogs currently shown, one per tab at most (the front of each tab's queue).
+    #[ts(as = "Option<Vec<crate::event::DialogShow>>", optional)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dialogs: Vec<crate::event::DialogShow>,
+    /// Interstitials currently shown, one per tab at most.
+    #[ts(as = "Option<Vec<crate::event::InterstitialShow>>", optional)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub interstitials: Vec<crate::event::InterstitialShow>,
+    /// External-application prompts waiting for an answer, one per tab at most.
+    #[ts(as = "Option<Vec<crate::event::ExternalSchemePrompt>>", optional)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub external_prompts: Vec<crate::event::ExternalSchemePrompt>,
 }
 
 /// Time ranges offered by history deletion and browsing-data clearing.

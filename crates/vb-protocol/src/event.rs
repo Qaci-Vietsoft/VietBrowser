@@ -63,9 +63,15 @@ pub enum Event {
     /// Show an interstitial in place of the tab's content.
     #[serde(rename = "interstitial.show")]
     InterstitialShow(InterstitialShow),
+    /// An interstitial was dismissed by the core (tab closed or navigated elsewhere).
+    #[serde(rename = "interstitial.dismissed")]
+    InterstitialDismissed(InterstitialDismissed),
     /// Ask whether to open an external application.
     #[serde(rename = "externalScheme.prompt")]
     ExternalSchemePrompt(ExternalSchemePrompt),
+    /// An external-application prompt was dismissed by the core (tab closed or navigated).
+    #[serde(rename = "externalScheme.dismissed")]
+    ExternalSchemeDismissed(ExternalSchemeDismissed),
     /// History changed (visits added or deleted).
     #[serde(rename = "history.changed")]
     HistoryChanged(Empty),
@@ -350,6 +356,22 @@ pub struct InterstitialShow {
     pub error: Option<CertErrorKind>,
     /// Whether the secondary (proceed / continue) action is offered; false for HSTS hosts.
     pub can_proceed: bool,
+}
+
+/// Payload of `interstitial.dismissed`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct InterstitialDismissed {
+    /// The interstitial.
+    pub interstitial_id: InterstitialId,
+}
+
+/// Payload of `externalScheme.dismissed`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ExternalSchemeDismissed {
+    /// The prompt.
+    pub prompt_id: PromptId,
 }
 
 /// Payload of `externalScheme.prompt`.
