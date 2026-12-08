@@ -72,11 +72,11 @@ pub enum LoadFailure {
 pub fn load_failure(domain: &str, code: i32) -> LoadFailure {
     use LoadFailure::{Cancelled, Failed};
     match (domain, code) {
-        // WebKitNetworkError: CANCELLED.
-        ("webkit-network-error-quark", 302) => Cancelled,
+        // WebKitNetworkError (quark string "WebKitNetworkError"): CANCELLED.
+        ("WebKitNetworkError" | "webkit-network-error-quark", 302) => Cancelled,
         // WebKitPolicyError: FRAME_LOAD_INTERRUPTED_BY_POLICY_CHANGE (a cancelled response or a
         // download).
-        ("webkit-policy-error-quark", 102) => Cancelled,
+        ("WebKitPolicyError" | "webkit-policy-error-quark", 102) => Cancelled,
         ("g-resolver-error-quark", _) => Failed(NetError::NameNotResolved),
         // GIOErrorEnum.
         ("g-io-error-quark", 19) => Cancelled,
@@ -297,7 +297,11 @@ mod tests {
     #[test]
     fn load_failures_map_to_net_errors() {
         assert_eq!(
-            load_failure("webkit-network-error-quark", 302),
+            load_failure("WebKitNetworkError", 302),
+            LoadFailure::Cancelled
+        );
+        assert_eq!(
+            load_failure("WebKitPolicyError", 102),
             LoadFailure::Cancelled
         );
         assert_eq!(

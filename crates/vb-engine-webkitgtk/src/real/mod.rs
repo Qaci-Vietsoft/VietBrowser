@@ -304,6 +304,8 @@ pub(crate) struct Inner {
     allowed_hosts: HashSet<String>,
     ops: Vec<Op>,
     wake: bool,
+    /// Bounds given for hosts not attached yet.
+    early_bounds: HashMap<HostId, Rect>,
 }
 
 /// Runs `f` on the engine state, then (with the state released) the GTK operations it queued
@@ -395,6 +397,7 @@ impl WebKitEngine {
                 allowed_hosts: HashSet::new(),
                 ops: Vec::new(),
                 wake: false,
+                early_bounds: HashMap::new(),
             })
         });
         signals::connect_context(&inner);
@@ -404,13 +407,20 @@ impl WebKitEngine {
 
     /// Hosts the views of window `host` in `overlay` (a `gtk::Overlay` whose main child is the
     /// chrome web view): adds a `gtk::Stack` overlay child placed at the content rectangle.
+    ///
+    /// The core creates a window's first views before the shell has the native window, so views
+    /// (and bounds) may be given for a host that is not attached yet; they are placed here.
     pub fn attach_host(&mut self, host: HostId, overlay: &gtk::Overlay) {
         let stack = gtk::Stack::new();
         stack.set_transition_type(gtk::StackTransitionType::None);
         stack.set_no_show_all(true);
         overlay.add_overlay(&stack);
         overlay.set_overlay_pass_through(&stack, false);
-        let layout = Rc::new(RefCell::new(HostLayout::default()));
+        let early = self.inner.borrow_mut().early_bounds.remove(&host);
+        let layout = Rc::new(RefCell::new(HostLayout {
+            rect: early,
+            ..HostLayout::default()
+        }));
         let l = layout.clone();
         let stack_ref = stack.downgrade();
         overlay.connect_get_child_position(move |ov, w| {
@@ -425,12 +435,41 @@ impl WebKitEngine {
             host,
             HostState {
                 overlay: overlay.clone(),
-                stack,
+                stack: stack.clone(),
                 layout,
             },
         );
         if let Some(old) = old {
+            for child in old.stack.children() {
+                old.stack.remove(&child);
+            }
             old.overlay.remove(&old.stack);
+        }
+        // Place the views created for this host before it was attached.
+        let (waiting, visible) = {
+            let inner = self.inner.borrow();
+            let mut ids: Vec<(ViewId, WebView, bool)> = inner
+                .views
+                .iter()
+                .filter(|(_, v)| v.host == Some(host))
+                .map(|(id, v)| (*id, v.web.clone(), v.visible))
+                .collect();
+            ids.sort_by_key(|(id, _, _)| *id);
+            let visible = ids
+                .iter()
+                .find(|(_, _, vis)| *vis)
+                .map(|(_, w, _)| w.clone());
+            (ids, visible)
+        };
+        for (_, web, _) in &waiting {
+            if web.parent().is_none() {
+                stack.add(web);
+                web.show();
+            }
+        }
+        if let Some(web) = visible {
+            stack.set_visible_child(&web);
+            stack.show();
         }
     }
 
@@ -438,6 +477,9 @@ impl WebKitEngine {
     pub fn detach_host(&mut self, host: HostId) {
         let old = self.inner.borrow_mut().hosts.remove(&host);
         if let Some(old) = old {
+            for child in old.stack.children() {
+                old.stack.remove(&child);
+            }
             old.overlay.remove(&old.stack);
         }
     }
@@ -675,17 +717,17 @@ impl Inner {
         id
     }
 
+    /// Assigns view `id` to window `host`; it is added to the window's container now if the host
+    /// is attached, otherwise when it is ([`WebKitEngine::attach_host`]).
     fn place(&mut self, id: ViewId, host: HostId) -> Result<(), EngineError> {
-        let Some(h) = self.hosts.get(&host) else {
-            return Err(EngineError::CreateFailed(format!(
-                "host {host} not attached"
-            )));
-        };
-        let stack = h.stack.clone();
+        let stack = self.hosts.get(&host).map(|h| h.stack.clone());
         let Some(v) = self.views.get_mut(&id) else {
             return Err(EngineError::UnknownView(id));
         };
         v.host = Some(host);
+        let Some(stack) = stack else {
+            return Ok(());
+        };
         let web = v.web.clone();
         self.op(move || {
             stack.add(&web);
@@ -1318,12 +1360,6 @@ impl EngineHost for WebKitEngine {
                 }
                 return Ok(id);
             }
-            if !inner.hosts.contains_key(&req.host) {
-                return Err(EngineError::CreateFailed(format!(
-                    "host {} not attached",
-                    req.host
-                )));
-            }
             let web = inner.new_web_view(req.env)?;
             let id = inner.register_view(web, req.env);
             inner.place(id, req.host)?;
@@ -1500,13 +1536,18 @@ impl EngineHost for WebKitEngine {
                 return;
             }
             let web = v.web.clone();
-            inner.op(move || web.grab_focus());
+            inner.op(move || {
+                if web.parent().is_some() {
+                    web.grab_focus();
+                }
+            });
         });
     }
 
     fn set_bounds(&mut self, host: HostId, rect: Rect) {
         self.with(|inner| {
             let Some(h) = inner.hosts.get(&host) else {
+                inner.early_bounds.insert(host, rect);
                 return;
             };
             h.layout.borrow_mut().rect = Some(rect);
