@@ -1,0 +1,6 @@
+{
+  "identifier": "chrome",
+  "description": "Browser chrome webviews (zone Z1, design D5): the browser's command entry `vb_dispatch`, and listening for the core's `vb://event` events. Nothing else: no window, webview, path, app, menu, tray, image or resource API, and no event emission.",
+  "windows": ["chrome-*"],
+  "permissions": ["allow-vb-dispatch", "core:event:allow-listen", "core:event:allow-unlisten"]
+}

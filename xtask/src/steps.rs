@@ -257,12 +257,22 @@ pub fn check(r: &mut Report) {
         )
     });
     r.step("cargo deny check", || {
-        run_in(&root, &c, &["deny", "--log-level", "error", "check"])
+        // Include the feature-gated Linux shell and adapter, whose dependencies (Tauri, GTK,
+        // WebKitGTK) the default feature graph leaves out. Needs no system packages.
+        let features = NativeFeatures::of(&root).deny_features().join(",");
+        let mut args = vec!["deny", "--log-level", "error"];
+        if !features.is_empty() {
+            args.extend(["--features", &features]);
+        }
+        args.push("check");
+        run_in(&root, &c, &args)
     });
     r.step("rust tests (L1 + L2)", || {
         results::rust_tests(&root, &c, &["--workspace"], &[], &[], true, "rust")
     });
     ui_steps(r, &root);
+    // After the UI build: the shell embeds ui/dist at compile time.
+    native_steps(r, &root);
     r.step(
         "UI L2: Playwright (Chromium + WebKit, mock protocol)",
         || playwright(&root),
@@ -305,6 +315,162 @@ fn ui_steps(r: &mut Report, root: &Path) {
     r.step("UI build", || {
         run_in(&ui, "npm", &["run", "--silent", "build"])
     });
+}
+
+/// Feature-gated Linux code: the Tauri shell (`vb-app` features `shell`, `e2e`) and the WebKitGTK
+/// adapter (`vb-engine-webkitgtk` feature `real-engine`). Building it needs the system packages of
+/// design D13; the default workspace build leaves it out.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct NativeFeatures {
+    pub shell: bool,
+    pub e2e: bool,
+    pub real_engine: bool,
+}
+
+impl NativeFeatures {
+    /// The features the manifests declare.
+    pub fn of(root: &Path) -> Self {
+        let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
+        let app = read("crates/vb-app/Cargo.toml");
+        let adapter = read("crates/vb-engine-webkitgtk/Cargo.toml");
+        Self {
+            shell: declares_feature(&app, "shell"),
+            e2e: declares_feature(&app, "e2e"),
+            real_engine: declares_feature(&adapter, "real-engine"),
+        }
+    }
+
+    fn any(self) -> bool {
+        self.shell || self.real_engine
+    }
+
+    /// `--features` for the product configuration (and cargo-deny's graph).
+    pub fn deny_features(self) -> Vec<&'static str> {
+        let mut f = Vec::new();
+        if self.shell {
+            f.push("vb-app/shell");
+        }
+        if self.real_engine {
+            f.push("vb-engine-webkitgtk/real-engine");
+        }
+        f
+    }
+
+    fn packages(self) -> Vec<&'static str> {
+        let mut p = Vec::new();
+        if self.shell {
+            p.extend(["-p", "vb-app"]);
+        }
+        if self.real_engine {
+            p.extend(["-p", "vb-engine-webkitgtk"]);
+        }
+        p
+    }
+}
+
+/// Whether a Cargo manifest's `[features]` table declares `name`.
+pub fn declares_feature(manifest: &str, name: &str) -> bool {
+    let mut in_features = false;
+    for line in manifest.lines() {
+        let line = line.trim();
+        if line.starts_with('[') {
+            in_features = line == "[features]";
+            continue;
+        }
+        if in_features {
+            let key = line
+                .split('=')
+                .next()
+                .unwrap_or_default()
+                .trim()
+                .trim_matches('"');
+            if key == name && line.contains('=') {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn native_prereqs() -> Result<(), Outcome> {
+    if !cfg!(target_os = "linux") {
+        return Err(Outcome::Deferred(
+            "the Linux shell and the WebKitGTK adapter build only on Linux".into(),
+        ));
+    }
+    let missing = missing_packages(&["libwebkit2gtk-4.1-dev"]);
+    if !missing.is_empty() {
+        return Err(Outcome::Blocked(format!(
+            "missing {} (design D13): run scripts/setup-ubuntu.sh (sudo) or `cargo xtask devenv run cargo xtask check`",
+            missing.join(", ")
+        )));
+    }
+    Ok(())
+}
+
+/// Lints and tests the feature-gated Linux code where it can be built.
+fn native_steps(r: &mut Report, root: &Path) {
+    let features = NativeFeatures::of(root);
+    let name = "Linux shell and adapter (feature builds)";
+    if !features.any() {
+        r.record(
+            name,
+            Outcome::Skip("no feature-gated Linux code yet".into()),
+        );
+        return;
+    }
+    if let Err(o) = native_prereqs() {
+        r.record(name, o);
+        return;
+    }
+    let c = cargo();
+    let product = features.deny_features().join(",");
+    let packages = features.packages();
+    r.step(&format!("cargo clippy -D warnings ({product})"), || {
+        let mut args = vec!["clippy"];
+        args.extend(&packages);
+        args.extend([
+            "--all-targets",
+            "--features",
+            &product,
+            "--",
+            "-D",
+            "warnings",
+        ]);
+        run_in(root, &c, &args)
+    });
+    if features.e2e {
+        let test_build = product.replace("vb-app/shell", "vb-app/e2e");
+        r.step(&format!("cargo clippy -D warnings ({test_build})"), || {
+            let mut args = vec!["clippy"];
+            args.extend(&packages);
+            args.extend([
+                "--all-targets",
+                "--features",
+                &test_build,
+                "--",
+                "-D",
+                "warnings",
+            ]);
+            run_in(root, &c, &args)
+        });
+    }
+    if features.shell {
+        // The shell crate's tests with the shell compiled in. The adapter's real-engine tests
+        // need a display and run at level L3-linux.
+        let shell = if features.e2e { "e2e" } else { "shell" };
+        r.step(&format!("rust tests (vb-app, feature {shell})"), || {
+            results::rust_tests(
+                root,
+                &c,
+                &["-p", "vb-app", "--features", shell],
+                &[],
+                &[],
+                false,
+                "rust-shell",
+            )
+        });
+    }
 }
 
 fn playwright(root: &Path) -> Outcome {
@@ -682,8 +848,51 @@ fn l4_linux(r: &mut Report, root: &Path) {
                 "needs WebKitWebDriver (webkit2gtk-driver) and tauri-driver".into(),
             );
         }
-        run_in(root, runner.to_str().unwrap_or_default(), &[])
+        l4_linux_suite(root, &runner)
     });
+}
+
+/// Runs tests/e2e-linux/run.sh and records its report as `.vb-results/l4-linux.json`. Every test
+/// of the suite has an outcome there; one that did not run is `skipped`, never `passed`.
+fn l4_linux_suite(root: &Path, runner: &Path) -> Outcome {
+    const SUITE: &str = "l4-linux";
+    results::clear(root, SUITE);
+    let fp = results::fingerprint(root);
+    let report = results::dir(root).join("l4-linux.report.json");
+    let _ = std::fs::remove_file(&report);
+    let _ = std::fs::create_dir_all(results::dir(root));
+    let report_s = report.to_string_lossy().to_string();
+    let ran = run_env(
+        root,
+        "bash",
+        &[runner.to_str().unwrap_or_default()],
+        &[("VB_L4_REPORT", &report_s)],
+    );
+    let parsed = std::fs::read_to_string(&report)
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
+    let _ = std::fs::remove_file(&report);
+    let Some(doc) = parsed else {
+        return match ran {
+            Outcome::Blocked(why) => Outcome::Blocked(why),
+            _ => Outcome::Fail("the L4-linux runner wrote no report".into()),
+        };
+    };
+    let tests = results::parse_suite_report(&doc);
+    results::write(root, SUITE, fp.as_deref(), &tests);
+    let count = |o: &str| tests.values().filter(|v| **v == o).count();
+    let (passed, failed, skipped) = (count("passed"), count("failed"), count("skipped"));
+    eprintln!("xtask: L4-linux: {passed} passed, {failed} failed, {skipped} skipped");
+    if let Some(why) = doc.get("blocked").and_then(|b| b.as_str()) {
+        return Outcome::Fail(format!("the suite did not run: {why}"));
+    }
+    if failed > 0 || ran != Outcome::Pass {
+        return Outcome::Fail(format!("{failed} L4-linux test(s) failed"));
+    }
+    if passed == 0 {
+        return Outcome::Skip("no L4-linux test ran".into());
+    }
+    Outcome::Pass
 }
 
 // ---------------------------------------------------------------------------------------------

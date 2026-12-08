@@ -4,8 +4,10 @@
 // - `MockTransport` (src/lib/mock/transport.ts): the in-page mock protocol server, for
 //   development and the UI tests (L2 evidence is `simulated`, design D12). Included only in the
 //   `mock` build mode.
-// - Tauri IPC for the chrome view (`invoke('vb_dispatch')` and the `vb://event` event), and on
-//   Linux the per-view engine channel for overlays and internal pages: added in Group 5.
+// - `TauriTransport` (src/lib/protocol/tauri.ts): Tauri IPC for the chrome view
+//   (`invoke('vb_dispatch')` and the `vb://event` event).
+// - `EngineChannelTransport` (src/lib/protocol/engine-channel.ts): on Linux, the per-view engine
+//   channel of overlays and internal pages.
 import type { InternalPage, TabId, WindowId } from '../../protocol';
 import type { AnyCommandEnvelope, AnyEventEnvelope, Response } from './types';
 

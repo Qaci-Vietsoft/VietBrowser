@@ -87,8 +87,11 @@ cargo xtask check                 # container: PASS; host: BLOCKED until step 2 
 It runs, in order: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo deny check`, the
 Rust L1/L2 tests (and doc tests), `npm ci` (when `ui/node_modules` is missing or was installed
 from a different `package-lock.json`), UI lint (including the `vb/no-raw-literals` rule for
-user-visible text), typecheck, Vitest, the UI build, Playwright in Chromium and WebKit against
-the mock protocol, the protocol drift check, the localization parity check (`i18n-check`), the
+user-visible text), typecheck, Vitest, the UI build, the feature-gated Linux code (clippy for the
+Tauri shell in its `shell` and `e2e` feature sets and the WebKitGTK adapter's `real-engine`
+feature, and `vb-app`'s tests with the shell compiled in; `BLOCKED` without
+`libwebkit2gtk-4.1-dev`), Playwright in Chromium and WebKit against the mock protocol, the
+protocol drift check, the localization parity check (`i18n-check`), the
 forbidden engine configuration scan (`config-scan`), the trace tool's own tests, and the
 traceability report. A step whose tool has not been built yet prints `SKIP (not configured yet)`
 and is not counted as a pass.
@@ -120,8 +123,12 @@ cargo xtask test --level all-linux # l1 + l2 + l3-linux + l4-linux
 cargo xtask test --level l4-win    # on Linux: DEFERRED (exit 3), never PASS
 ```
 
-`l3-linux` and `l4-linux` run under `xvfb-run` (screen 1600x1000x24) inside
-`dbus-run-session`, so no display or desktop session is needed. The WebKitGTK web process
+`l3-linux` runs under `xvfb-run` (screen 1600x1000x24) inside `dbus-run-session`, so no
+display or desktop session is needed. `l4-linux` runs `tests/e2e-linux/run.sh`: it builds the UI,
+the `e2e` test build and the release build of the `vietbrowser` binary, then runs the Python
+`unittest` suite in `tests/e2e-linux/`, which starts its own Xvfb display, D-Bus session and fresh
+XDG directories for each test (see `tests/e2e-linux/harness.py`). One test file or test, or
+repeated runs: `cargo xtask devenv run bash tests/e2e-linux/run.sh -k test_smoke --repeat 5`. The WebKitGTK web process
 sandbox (bubblewrap) needs unprivileged user namespaces. Ubuntu 22.04 allows them by default;
 check with:
 
