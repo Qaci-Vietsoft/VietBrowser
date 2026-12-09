@@ -1,0 +1,92 @@
+{
+  "_comment": "String audit (task 2.4, design D10): read by fork/scripts/verify.py. Every user-visible string in 'languages' fails if it matches a 'forbidden' pattern, unless an allowed phrase covers it or the message is allowed for that term. Every exception has a reason.",
+  "languages": [
+    "en-US",
+    "vi"
+  ],
+  "forbidden": [
+    {
+      "term": "Google Chrome",
+      "pattern": "Google Chrome"
+    },
+    {
+      "term": "Chrome",
+      "pattern": "\\bChrome\\b"
+    },
+    {
+      "term": "Chromium",
+      "pattern": "\\bChromium\\b"
+    }
+  ],
+  "allowed_phrases": [
+    {
+      "pattern": "Chrome Web Store",
+      "reason": "name of Google's extension store, which VietBrowser installs extensions from (spec example)"
+    },
+    {
+      "pattern": "[Cc]ửa hàng Chrome trực tuyến",
+      "reason": "Vietnamese name of the Chrome Web Store"
+    },
+    {
+      "pattern": "Chrome Extensions (?:and|và) Chrome Web Store skill",
+      "reason": "name of Google's coding-agent skill for building extensions"
+    },
+    {
+      "pattern": "Chrome Root (?:Store|Program)",
+      "reason": "names of Google's root certificate store and program, which the certificate manager shows"
+    },
+    {
+      "pattern": "Chrome Apps?\\b|[Ứứ]ng dụng Chrome",
+      "reason": "name of the retired Chrome Apps platform, in English and Vietnamese"
+    },
+    {
+      "pattern": "Chrome Enterprise",
+      "reason": "name of Google's enterprise product (Chrome Enterprise Core, Chrome Enterprise Connectors, release notes)"
+    },
+    {
+      "pattern": "Chrome Dino",
+      "reason": "name of the offline dinosaur game"
+    },
+    {
+      "pattern": "Chromium open source|nguồn mở Chromium",
+      "reason": "attribution: the Chromium open source project, in English and Vietnamese"
+    }
+  ],
+  "allowed_messages": [
+    {
+      "name": "IDS_ABOUT_VERSION_COPYRIGHT",
+      "terms": [
+        "Chromium"
+      ],
+      "reason": "attribution: copyright of The Chromium Authors"
+    },
+    {
+      "name": "IDS_ABOUT_VERSION_COMPANY_NAME",
+      "terms": [
+        "Chromium"
+      ],
+      "reason": "attribution: The Chromium Authors"
+    },
+    {
+      "name": "IDS_VERSION_UI_LICENSE",
+      "terms": [
+        "Chromium"
+      ],
+      "reason": "attribution: link to the Chromium open source project"
+    },
+    {
+      "name": "IDS_VERSION_UI_LICENSE_CHROMIUM",
+      "terms": [
+        "Chromium"
+      ],
+      "reason": "attribution: link to the Chromium open source project"
+    },
+    {
+      "name": "IDS_VIETBROWSER_ABOUT_PAGE_VERSION",
+      "terms": [
+        "Chromium"
+      ],
+      "reason": "the Chromium version VietBrowser is based on (browser-identity/version-information)"
+    }
+  ]
+}

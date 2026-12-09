@@ -1,0 +1,27 @@
+# linux-dev: Linux development and test build (design D7). Not a release
+# platform (platform-support spec). Used for gate F1 (vanilla Chromium) and,
+# from task 2.1, by fork/scripts/build.py for the branded build.
+#
+# Release build without debug symbols, to fit the host's disk and build time.
+
+# VietBrowser branding and other arguments shared by every target.
+import("//vietbrowser/build/args.gni")
+
+is_debug = false
+is_component_build = false
+dcheck_always_on = false
+symbol_level = 0
+blink_symbol_level = 0
+v8_symbol_level = 0
+
+# Local build only: no remote execution service.
+use_remoteexec = false
+
+# No PGO profiles (they are downloaded only for Google's internal builds).
+chrome_pgo_phase = 0
+
+# Open codecs only and no Widevine until the owner decides items (f) and (g)
+# of docs/architecture/fork-decisions.md.
+proprietary_codecs = false
+ffmpeg_branding = "Chromium"
+enable_widevine = false
