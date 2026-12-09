@@ -26,11 +26,29 @@ far:
             (....apps.googleusercontent.com) or a client secret (GOCSPX-...).
             There are no exceptions.
 
-Later tasks add: background connections, translations, version currency,
-security-data source and signing.
+  currency  Chromium version currency (task 5.1, engine-security-currency).
+            Writes the release record (out/<target>/release-record.json:
+            VietBrowser version, Chromium version, branch, channel, commits)
+            and compares it with Chrome's published releases of the tracked
+            channel, from the Chromium release dashboard: the version must be
+            a published release, no release of its branch may be missing for
+            more than 7 days, and the branch must still be updated. See
+            fork/scripts/currency.py.
+
+  traffic   Background connections (task 3.5, background-connections
+            /listed-background-connections). Runs fork/scripts/traffic_test.py
+            (a fresh profile left idle for 10 minutes, a password submitted on
+            a local page, a renderer crash) and fails on every host that is not
+            'listed' in fork/connection-list.json, naming it, its scenario and,
+            for a 'pending' host, the owner decision it waits on. Takes about
+            15 minutes and needs Docker.
+
+Later tasks add: translations, security-data source and signing.
 
 Usage:
-  verify.py [all | strings | keys] [--target linux-dev | --out DIR] [--json] [--limit N]
+  verify.py [all | strings | keys | currency | traffic] [--target linux-dev | --out DIR]
+            [--json] [--limit N] [--releases FILE] [--today YYYY-MM-DD]
+            [--idle-minutes N]
   verify.py strings --pak en-US=FILE --pak vi=FILE [--names FILE.h ...]
       audit the given packs instead of a build (used by tests)
 
@@ -50,7 +68,11 @@ import struct
 import subprocess
 import sys
 from dataclasses import asdict, dataclass, field
+from datetime import date
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import currency  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 AUDIT_FILE = REPO / "fork" / "string-audit.json"
@@ -340,6 +362,39 @@ def build_inputs(out: Path, cfg_langs: list[str]) -> tuple[dict[str, Path], list
     return packs, headers
 
 
+def check_currency(out: Path, releases: Path | None, today: date | None) -> list[CheckResult]:
+    """Writes the release record for the build in `out`, then checks it."""
+    src, target = out.parent.parent, out.name
+    record = currency.make_record(target, src)
+    (out / currency.RECORD_NAME).write_text(json.dumps(record, indent=2) + "\n")
+    found = currency.run_check(target, src, releases, today)
+    return [CheckResult(f"currency/{r.check}", r.passed, r.summary,
+                        [{"kind": r.check, "where": json.dumps(f), "value": ""}
+                         for f in r.findings]) for r in found]
+
+
+def check_traffic(target: str, idle_minutes: float) -> CheckResult:
+    """Runs the traffic test and turns its report into a check result."""
+    command = [sys.executable, str(Path(__file__).resolve().parent / "traffic_test.py"),
+               "--target", target, "--idle-minutes", str(idle_minutes)]
+    run = subprocess.run(command, capture_output=True, text=True)
+    match = re.search(r"report (\S+report\.json)", run.stdout)
+    if run.returncode == 2 or not match:
+        raise VerifyError(f"the traffic test did not run: {(run.stderr or run.stdout).strip()[-500:]}")
+    traffic = json.loads(Path(match.group(1)).read_text())
+    findings = []
+    for name, result in traffic["scenarios"].items():
+        for host in result["hosts"]:
+            if host["status"] != "listed":
+                findings.append({"kind": host["status"], "where": f"{name}: {host['host']}",
+                                 "value": f"(decision {host['decision']})" if host["decision"]
+                                 else ""})
+    hosts = {f["where"].split(": ", 1)[1] for f in findings}
+    summary = (f"every host is listed ({match.group(1)})" if traffic["passed"] else
+               f"{len(hosts)} hosts not listed: {', '.join(sorted(hosts))} ({match.group(1)})")
+    return CheckResult("traffic", traffic["passed"], summary, findings)
+
+
 def report(results: list[CheckResult], as_json: bool, limit: int) -> None:
     if as_json:
         print(json.dumps([asdict(r) for r in results], indent=2, ensure_ascii=False))
@@ -359,7 +414,8 @@ def report(results: list[CheckResult], as_json: bool, limit: int) -> None:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("mode", nargs="?", choices=["all", "strings", "keys"], default="all")
+    parser.add_argument("mode", nargs="?",
+                        choices=["all", "strings", "keys", "currency", "traffic"], default="all")
     parser.add_argument("--target", default="linux-dev")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--pak", action="append", default=[], metavar="LANG=FILE")
@@ -367,6 +423,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--audit-file", type=Path, default=AUDIT_FILE)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--limit", type=int, default=40, help="findings shown per check")
+    parser.add_argument("--releases", type=Path, help="saved release dashboard answer (tests)")
+    parser.add_argument("--today", type=date.fromisoformat, help="date of the check (tests)")
+    parser.add_argument("--idle-minutes", type=float, default=10,
+                        help="traffic test idle time (the spec says 10)")
     args = parser.parse_args(argv)
     try:
         root = Path(os.environ.get("VB_CHROMIUM_ROOT", "~/vb-chromium")).expanduser()
@@ -383,7 +443,11 @@ def main(argv: list[str]) -> int:
             results.append(check_strings(packs, headers, args.audit_file))
         if args.mode in ("all", "keys"):
             results.append(check_keys(out))
-    except (VerifyError, OSError, ValueError) as error:
+        if args.mode in ("all", "currency"):
+            results.extend(check_currency(out, args.releases, args.today))
+        if args.mode in ("all", "traffic"):
+            results.append(check_traffic(out.name, args.idle_minutes))
+    except (VerifyError, currency.CurrencyError, OSError, ValueError) as error:
         print(f"verify.py: {error}", file=sys.stderr)
         return 2
     report(results, args.json, args.limit)

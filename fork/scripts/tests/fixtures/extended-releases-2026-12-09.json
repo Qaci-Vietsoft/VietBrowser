@@ -1,0 +1,572 @@
+[
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1706539,
+  "hashes": {
+   "angle": "250a40ec4842c7e9cad8b3693bd34e1814aad112",
+   "chromium": "9f3bdf990179fe1c34dbeb23fef51d8b854c6410",
+   "dawn": "7a16c1cf6ddce2569e1db8efee7db9cf9269aff3",
+   "devtools": "904b77f9fcadfba90bc2d34e370ffeac1e9603d5",
+   "pdfium": "8b21800ddb53d8fb88c604bf3c3299be408b8c3f",
+   "skia": "57fd53bed766d5f3c20684aed1ed0f443bf666ed",
+   "v8": "bfe0ff5d14bacfdacfa7ddac798c0c8469ec364e",
+   "webrtc": "19576e37870bfe5a0a910a32f98ff411f722f43a"
+  },
+  "milestone": 156,
+  "platform": "Windows",
+  "previous_version": "156.0.8078.129",
+  "time": 1796759228534,
+  "version": "156.0.8078.149"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1706539,
+  "hashes": {
+   "angle": "71dd013cb359b0e2847e4ae21f3a31248ced7085",
+   "chromium": "1a2e4e6fe632976b81792a677a258fff32de7c05",
+   "dawn": "7b7e6ba30861edf1d646ec74f681661a74c659d1",
+   "devtools": "904b77f9fcadfba90bc2d34e370ffeac1e9603d5",
+   "pdfium": "8b21800ddb53d8fb88c604bf3c3299be408b8c3f",
+   "skia": "ae11d28ad7211edac32d9c67f9cfddb0abdf6207",
+   "v8": "1e0dfc8fd4d004631d09f93281e39a96b57aa9c3",
+   "webrtc": "19576e37870bfe5a0a910a32f98ff411f722f43a"
+  },
+  "milestone": 156,
+  "platform": "Windows",
+  "previous_version": "156.0.8078.114",
+  "time": 1796154198797,
+  "version": "156.0.8078.129"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1706539,
+  "hashes": {
+   "angle": "44d1e22b80a3cbbd866442fe41457711b702a6b9",
+   "chromium": "ea19f9737303a76e07b53c6a1eec43355aca3b1d",
+   "dawn": "68b5c1f3f2fc6ccacf7a9cc0cbea0d2b6805ebfa",
+   "devtools": "904b77f9fcadfba90bc2d34e370ffeac1e9603d5",
+   "pdfium": "8b21800ddb53d8fb88c604bf3c3299be408b8c3f",
+   "skia": "27c31ca4152b5b5790d54ce1c8273f139f051a8d",
+   "v8": "0c5649e53a4c48bb6e2f4c901404e4d5842f2fc4",
+   "webrtc": "19576e37870bfe5a0a910a32f98ff411f722f43a"
+  },
+  "milestone": 156,
+  "platform": "Windows",
+  "previous_version": "156.0.8078.108",
+  "time": 1795466801956,
+  "version": "156.0.8078.114"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1706539,
+  "hashes": {
+   "angle": "44d1e22b80a3cbbd866442fe41457711b702a6b9",
+   "chromium": "730482a940ce25ae7cf051320d8340e793acf8b9",
+   "dawn": "68b5c1f3f2fc6ccacf7a9cc0cbea0d2b6805ebfa",
+   "devtools": "904b77f9fcadfba90bc2d34e370ffeac1e9603d5",
+   "pdfium": "8b21800ddb53d8fb88c604bf3c3299be408b8c3f",
+   "skia": "27c31ca4152b5b5790d54ce1c8273f139f051a8d",
+   "v8": "0c5649e53a4c48bb6e2f4c901404e4d5842f2fc4",
+   "webrtc": "19576e37870bfe5a0a910a32f98ff411f722f43a"
+  },
+  "milestone": 156,
+  "platform": "Windows",
+  "previous_version": "156.0.8078.100",
+  "time": 1794933796270,
+  "version": "156.0.8078.108"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1706539,
+  "hashes": {
+   "angle": "f10470c77e4810ece55cbe8e08469a31610e92f4",
+   "chromium": "46876a0c2df3492ed67a8846950ba6d37170b58c",
+   "dawn": "8bc8ddaf2862f417b8b4e3ffc016adcc8f37ac04",
+   "devtools": "904b77f9fcadfba90bc2d34e370ffeac1e9603d5",
+   "pdfium": "c97f02a3519c99d5969514970fd8186318cdb2b0",
+   "skia": "b9d4bd31151a23702bc2cb76e7ea053c0f48daa5",
+   "v8": "5e51e9c6079c7fa65ca75e7919c81ea50734302e",
+   "webrtc": "19576e37870bfe5a0a910a32f98ff411f722f43a"
+  },
+  "milestone": 156,
+  "platform": "Windows",
+  "previous_version": "156.0.8078.96",
+  "time": 1794426760634,
+  "version": "156.0.8078.100"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1706539,
+  "hashes": {
+   "angle": "f10470c77e4810ece55cbe8e08469a31610e92f4",
+   "chromium": "2ad9b7f5a86846e0b264090723a6a78964bb84c4",
+   "dawn": "8bc8ddaf2862f417b8b4e3ffc016adcc8f37ac04",
+   "devtools": "904b77f9fcadfba90bc2d34e370ffeac1e9603d5",
+   "pdfium": "c97f02a3519c99d5969514970fd8186318cdb2b0",
+   "skia": "ea1e651d7a105f5ca327dfd65d28957957279e2e",
+   "v8": "6500240d220d9eaba51ea0012f60e926fe4b6472",
+   "webrtc": "19576e37870bfe5a0a910a32f98ff411f722f43a"
+  },
+  "milestone": 156,
+  "platform": "Windows",
+  "previous_version": "156.0.8078.88",
+  "time": 1794256693281,
+  "version": "156.0.8078.96"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1706539,
+  "hashes": {
+   "angle": "a66226b1d3c023ad3ff2c82a6782ba464629f27c",
+   "chromium": "8954d18543712dc11b97c3aca0a6e714aa2d7dcd",
+   "dawn": "8ce9806ee580b750c420d7ccd2d192d127c563bb",
+   "devtools": "904b77f9fcadfba90bc2d34e370ffeac1e9603d5",
+   "pdfium": "c97f02a3519c99d5969514970fd8186318cdb2b0",
+   "skia": "e8e04b1c75f6ad8a14d5971f7d56398e2837fd4c",
+   "v8": "d72e817d59894a332093c48beae5749fde6f320f",
+   "webrtc": "19576e37870bfe5a0a910a32f98ff411f722f43a"
+  },
+  "milestone": 156,
+  "platform": "Windows",
+  "previous_version": "156.0.8078.80",
+  "time": 1793731398258,
+  "version": "156.0.8078.88"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1706539,
+  "hashes": {
+   "angle": "127e783de33425c27a70a3f48da9d9202d6a0745",
+   "chromium": "fb096c0011f9d50f0a264a9376420cdea9c421e3",
+   "dawn": "8114a24a35eed1db88d1d897e8bd193a8c334712",
+   "devtools": "8c62f844ad8e0664ff41a633bfc17c472f1c5fd6",
+   "pdfium": "c97f02a3519c99d5969514970fd8186318cdb2b0",
+   "skia": "aa789d9bd566b9865add4070dc6777b3266c64e9",
+   "v8": "c9b3cfcab30ace06c21f9b48a0f0a34805e81e9d",
+   "webrtc": "19576e37870bfe5a0a910a32f98ff411f722f43a"
+  },
+  "milestone": 156,
+  "platform": "Windows",
+  "previous_version": "156.0.8078.74",
+  "time": 1793309150434,
+  "version": "156.0.8078.80"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1706539,
+  "hashes": {
+   "angle": "127e783de33425c27a70a3f48da9d9202d6a0745",
+   "chromium": "d331de35ca8ab1358c7a17e4bd41627d55eaef51",
+   "dawn": "0caf3649477f7c3ffbd4b1ca4764a81b469b1582",
+   "devtools": "8c62f844ad8e0664ff41a633bfc17c472f1c5fd6",
+   "pdfium": "fa4d5f8fbd89ea07273529daf9fd24fe1c7f6b9a",
+   "skia": "a65b5cc03a5131808aec172085b7074fc66625b9",
+   "v8": "235050a0df6db2c9d92a419af2b72fbf3b2dd73b",
+   "webrtc": "19576e37870bfe5a0a910a32f98ff411f722f43a"
+  },
+  "milestone": 156,
+  "platform": "Windows",
+  "previous_version": "156.0.8078.48",
+  "time": 1793132630012,
+  "version": "156.0.8078.74"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1706539,
+  "hashes": {
+   "angle": "3b89d84e9d59f75675ac4e2bef58fc068a9f0577",
+   "chromium": "d0c02bfad08ec92a6ffcf989e53cd995e6381a4c",
+   "dawn": "1da41e55bb915dd03f61028fad64a99ee1786d48",
+   "devtools": "bf69d041b0ad1f74730204a73bff29f3ef1d4ead",
+   "pdfium": "2f22dfe030ded6a7666aeea4899d400bd2e338a4",
+   "skia": "886e42fda11610a56dd1b22e8697e27f9d1e34f2",
+   "v8": "392e44423f46d75904da712fadea4c7d5d97967f",
+   "webrtc": "ce13eaa8e5750b09c46b088a35d74bdadbac25dc"
+  },
+  "milestone": 156,
+  "platform": "Windows",
+  "previous_version": "156.0.8078.36",
+  "time": 1792526214652,
+  "version": "156.0.8078.48"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1669021,
+  "hashes": {
+   "angle": "4f2e7d39252ed0e8387ebee1b222d4715f2dea7d",
+   "chromium": "92a6f15143569cf59b340472d0b5030465d95722",
+   "dawn": "ab8827bc57b176eeaa89f71324130c02d4d41145",
+   "devtools": "04db1f5240b636511ec4e9058a78f8274a7f65ee",
+   "pdfium": "23f70fdae651eff9740ef8c0eb31158029314f84",
+   "skia": "747cf654ed6f864f4402e7d6eb54a6ede60141e5",
+   "v8": "e51a6bf02e52f3dec9fee502db2594c0f5f51b37",
+   "webrtc": "e1991d7f7bd00eaa701dcdd8d6786b746c623c30"
+  },
+  "milestone": 152,
+  "platform": "Windows",
+  "previous_version": "152.0.7977.167",
+  "time": 1792099154875,
+  "version": "152.0.7977.169"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1706539,
+  "hashes": {
+   "angle": "3b89d84e9d59f75675ac4e2bef58fc068a9f0577",
+   "chromium": "5a93aa59e3043e747eff68659dcf7d20193d160e",
+   "dawn": "0a2c7df818e285d6db0f085135139cda04cee8bb",
+   "devtools": "7faa7f9641216eeed0f5e2edb0cb4f0880f0b651",
+   "pdfium": "bdbf2370351cc700ee409d8626ee062b5eab0038",
+   "skia": "95ee33d7ec7791ab9c071675710a14fe6408ae4f",
+   "v8": "8ce248ef8f7f71c04f7faaac249a37d340279f52",
+   "webrtc": "3987dfb7b952b5c86cb7d93370d48416a81d6397"
+  },
+  "milestone": 156,
+  "platform": "Windows",
+  "previous_version": "156.0.8078.13",
+  "time": 1792010708854,
+  "version": "156.0.8078.36"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1669021,
+  "hashes": {
+   "angle": "4f2e7d39252ed0e8387ebee1b222d4715f2dea7d",
+   "chromium": "dd78960ccd8a03a2fe1f629543d27783885b78e9",
+   "dawn": "ab8827bc57b176eeaa89f71324130c02d4d41145",
+   "devtools": "04db1f5240b636511ec4e9058a78f8274a7f65ee",
+   "pdfium": "23f70fdae651eff9740ef8c0eb31158029314f84",
+   "skia": "747cf654ed6f864f4402e7d6eb54a6ede60141e5",
+   "v8": "a11d960c1c22c067ff898ceb4a8e4e0687014d41",
+   "webrtc": "e1991d7f7bd00eaa701dcdd8d6786b746c623c30"
+  },
+  "milestone": 152,
+  "platform": "Windows",
+  "previous_version": "152.0.7977.158",
+  "time": 1791923738341,
+  "version": "152.0.7977.167"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1706539,
+  "hashes": {
+   "angle": "d9c703d8031a570e9296837af14f8bf5708ddf07",
+   "chromium": "d630763cd15a3f200d0c56038dd3a08f17b47a7b",
+   "dawn": "0a2c7df818e285d6db0f085135139cda04cee8bb",
+   "devtools": "2d671c506c4e5f8958b027e26047deb0acfbd7f9",
+   "pdfium": "8ca5b735df4263f43c830479b78213854a392c22",
+   "skia": "95ee33d7ec7791ab9c071675710a14fe6408ae4f",
+   "v8": "4b33f15d4d172248a95629d6aa9917b20a79ad76",
+   "webrtc": "3987dfb7b952b5c86cb7d93370d48416a81d6397"
+  },
+  "milestone": 156,
+  "platform": "Windows",
+  "previous_version": "152.0.7977.158",
+  "time": 1791393342195,
+  "version": "156.0.8078.13"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1669021,
+  "hashes": {
+   "angle": "4f2e7d39252ed0e8387ebee1b222d4715f2dea7d",
+   "chromium": "9007248033443cbe529d18cf911d6954f5ce4f49",
+   "dawn": "ab8827bc57b176eeaa89f71324130c02d4d41145",
+   "devtools": "04db1f5240b636511ec4e9058a78f8274a7f65ee",
+   "pdfium": "8f3e90282ef137adf7d380079c3178b24407104a",
+   "skia": "747cf654ed6f864f4402e7d6eb54a6ede60141e5",
+   "v8": "743563e131b9e39a3df16596403263c92a5d00b0",
+   "webrtc": "e1991d7f7bd00eaa701dcdd8d6786b746c623c30"
+  },
+  "milestone": 152,
+  "platform": "Windows",
+  "previous_version": "152.0.7977.152",
+  "time": 1791306419521,
+  "version": "152.0.7977.158"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1669021,
+  "hashes": {
+   "angle": "e80dc914f6c698f531138fb4b9798cd6bc3d7af3",
+   "chromium": "aee7423367e19de4bfffb58d0f0fe925e86dc8af",
+   "dawn": "ab8827bc57b176eeaa89f71324130c02d4d41145",
+   "devtools": "04db1f5240b636511ec4e9058a78f8274a7f65ee",
+   "pdfium": "8f3e90282ef137adf7d380079c3178b24407104a",
+   "skia": "f593e0fb883333745ab2c8568c1449a60904b244",
+   "v8": "d95dde1b4172e1d97107043229ea84ac56318ab5",
+   "webrtc": "6f37672d358475cd17544121a12494da454d85fb"
+  },
+  "milestone": 152,
+  "platform": "Windows",
+  "previous_version": "152.0.7977.149",
+  "time": 1790958576467,
+  "version": "152.0.7977.152"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1669021,
+  "hashes": {
+   "angle": "6c47c4b6dae794245a23a16b3826efc09ebdefd0",
+   "chromium": "ba6d62e0eacecd63aed843a9bf735a148efb93c4",
+   "dawn": "ab8827bc57b176eeaa89f71324130c02d4d41145",
+   "devtools": "04db1f5240b636511ec4e9058a78f8274a7f65ee",
+   "pdfium": "8f3e90282ef137adf7d380079c3178b24407104a",
+   "skia": "f593e0fb883333745ab2c8568c1449a60904b244",
+   "v8": "55f2189ccf587e664e289e900d8ed99dfff2acfa",
+   "webrtc": "6f37672d358475cd17544121a12494da454d85fb"
+  },
+  "milestone": 152,
+  "platform": "Windows",
+  "previous_version": "152.0.7977.140",
+  "time": 1790706646612,
+  "version": "152.0.7977.149"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1669021,
+  "hashes": {
+   "angle": "4fee37a34b74ecb850ef81f8314899f813915bc1",
+   "chromium": "fb7223c1c4b6365c1308b1796007d10b744ac216",
+   "dawn": "ab8827bc57b176eeaa89f71324130c02d4d41145",
+   "devtools": "04db1f5240b636511ec4e9058a78f8274a7f65ee",
+   "pdfium": "8f3e90282ef137adf7d380079c3178b24407104a",
+   "skia": "f593e0fb883333745ab2c8568c1449a60904b244",
+   "v8": "9b1a6b969a5685a773e899089be1961c890b7135",
+   "webrtc": "6f37672d358475cd17544121a12494da454d85fb"
+  },
+  "milestone": 152,
+  "platform": "Windows",
+  "previous_version": "152.0.7977.134",
+  "time": 1790100596766,
+  "version": "152.0.7977.140"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1669021,
+  "hashes": {
+   "angle": "4fee37a34b74ecb850ef81f8314899f813915bc1",
+   "chromium": "066c60fad7c77efe3a81ad78c8109afba848b18d",
+   "dawn": "ab8827bc57b176eeaa89f71324130c02d4d41145",
+   "devtools": "04db1f5240b636511ec4e9058a78f8274a7f65ee",
+   "pdfium": "8f3e90282ef137adf7d380079c3178b24407104a",
+   "skia": "f593e0fb883333745ab2c8568c1449a60904b244",
+   "v8": "2054fb7e5b5094d396ae9fc024c33cf32a8bb8ca",
+   "webrtc": "6f37672d358475cd17544121a12494da454d85fb"
+  },
+  "milestone": 152,
+  "platform": "Windows",
+  "previous_version": "152.0.7977.130",
+  "time": 1789671173275,
+  "version": "152.0.7977.134"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1669021,
+  "hashes": {
+   "angle": "616f6f041eac83bc09e107dc9af7230e0c10cf52",
+   "chromium": "2c592105bbcd9490a9894df48d0fe59b2c512651",
+   "dawn": "ab8827bc57b176eeaa89f71324130c02d4d41145",
+   "devtools": "04db1f5240b636511ec4e9058a78f8274a7f65ee",
+   "pdfium": "8f3e90282ef137adf7d380079c3178b24407104a",
+   "skia": "e8efd15f214a4d59b427f55f7769b6dbbb09bbcc",
+   "v8": "fedd021b538607860f9c56e5c193ad8dcd4f2bb1",
+   "webrtc": "6f37672d358475cd17544121a12494da454d85fb"
+  },
+  "milestone": 152,
+  "platform": "Windows",
+  "previous_version": "152.0.7977.120",
+  "time": 1789503628947,
+  "version": "152.0.7977.130"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1669021,
+  "hashes": {
+   "angle": "9b8d92b6559d10444e1ae47fe5f60af159569cd9",
+   "chromium": "1d4f136b87167d8c9c966461c5eaa7280997edae",
+   "dawn": "ab8827bc57b176eeaa89f71324130c02d4d41145",
+   "devtools": "04db1f5240b636511ec4e9058a78f8274a7f65ee",
+   "pdfium": "8f3e90282ef137adf7d380079c3178b24407104a",
+   "skia": "4ca59aa7629672a1edc686a06819f56333af45a6",
+   "v8": "7938dd73a1d5b6021daca3beeac450ebde3c141d",
+   "webrtc": "6f37672d358475cd17544121a12494da454d85fb"
+  },
+  "milestone": 152,
+  "platform": "Windows",
+  "previous_version": "152.0.7977.83",
+  "time": 1788972768382,
+  "version": "152.0.7977.120"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1669021,
+  "hashes": {
+   "angle": "7df613367a1d4ca9aea9ece344d4580d32d132a9",
+   "chromium": "79460ebecaa5625e57a5fb679a735659e73dc687",
+   "dawn": "ab8827bc57b176eeaa89f71324130c02d4d41145",
+   "devtools": "04db1f5240b636511ec4e9058a78f8274a7f65ee",
+   "pdfium": "8f3e90282ef137adf7d380079c3178b24407104a",
+   "skia": "0873ec164a06966b90ae0d43ef783cfb180084ae",
+   "v8": "4323497a6a73839e6d5260f6acd7ec0212cb3321",
+   "webrtc": "6f37672d358475cd17544121a12494da454d85fb"
+  },
+  "milestone": 152,
+  "platform": "Windows",
+  "previous_version": "152.0.7977.76",
+  "time": 1788461345300,
+  "version": "152.0.7977.83"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1669021,
+  "hashes": {
+   "angle": "736ed80c7552a4b267bd54a282b971aa4555cb3e",
+   "chromium": "0d89dfa2dd7c1ec4b8a14b9f303f887bb63b6174",
+   "dawn": "ab8827bc57b176eeaa89f71324130c02d4d41145",
+   "devtools": "04db1f5240b636511ec4e9058a78f8274a7f65ee",
+   "pdfium": "8f3e90282ef137adf7d380079c3178b24407104a",
+   "skia": "b6d106297ff9ef2ff8094033695d045e87775581",
+   "v8": "3de6ffffbfdcf265e9f11a5c9d1cfb4d486d7550",
+   "webrtc": "6f37672d358475cd17544121a12494da454d85fb"
+  },
+  "milestone": 152,
+  "platform": "Windows",
+  "previous_version": "152.0.7977.65",
+  "time": 1788295855230,
+  "version": "152.0.7977.76"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1669021,
+  "hashes": {
+   "angle": "736ed80c7552a4b267bd54a282b971aa4555cb3e",
+   "chromium": "fc4d67f1788019a27e32511137ceccbd2fafdaaa",
+   "dawn": "571752c9cb3ed36a3194854374984427794c4dda",
+   "devtools": "941348cf79c423892e1c7c219091a7103d18a68b",
+   "pdfium": "8f3e90282ef137adf7d380079c3178b24407104a",
+   "skia": "b6d106297ff9ef2ff8094033695d045e87775581",
+   "v8": "6aacaf6256a069ee455142333b7d38cad1c8d6e0",
+   "webrtc": "6f37672d358475cd17544121a12494da454d85fb"
+  },
+  "milestone": 152,
+  "platform": "Windows",
+  "previous_version": "150.0.7871.250",
+  "time": 1787682769171,
+  "version": "152.0.7977.65"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1669021,
+  "hashes": {
+   "angle": "e68ad989e7b507ceb28ec1b2a272b20a289be60f",
+   "chromium": "5659715958734a5ca90fda5d3c5249daf2b28c3d",
+   "dawn": "571752c9cb3ed36a3194854374984427794c4dda",
+   "devtools": "e5ca7f51140bc98ac0bfea5bc14411cb6e398e32",
+   "pdfium": "8f3e90282ef137adf7d380079c3178b24407104a",
+   "skia": "b6d106297ff9ef2ff8094033695d045e87775581",
+   "v8": "8ec91943739dc102471544c77ec9c864f185af5b",
+   "webrtc": "6f37672d358475cd17544121a12494da454d85fb"
+  },
+  "milestone": 152,
+  "platform": "Windows",
+  "previous_version": "152.0.7977.43",
+  "time": 1787157808159,
+  "version": "152.0.7977.55"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1639810,
+  "hashes": {
+   "angle": "c5bf49e78850a5335a8fa2a7bfb53b559fbfc927",
+   "chromium": "f916f1b7136907af19d96b95b891533d091d932a",
+   "dawn": "b8cea1289d76a80e877e0d751ef3a35088256e89",
+   "devtools": "ec97cf3bbeea2cb623fbf97c4e3f22f5acb4d568",
+   "pdfium": "c052afb72a08d79a26bcf3103d11f344981b09f1",
+   "skia": "9c7b2dffb2433f5a0cc2b77f06025a09126807ed",
+   "v8": "c6e16522def1bf4dc2c91e54f5bfffa459168417",
+   "webrtc": "1f975dfd761af6e5d76d28333191973b258d82a8"
+  },
+  "milestone": 150,
+  "platform": "Windows",
+  "previous_version": "150.0.7871.230",
+  "time": 1787080611183,
+  "version": "150.0.7871.250"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1669021,
+  "hashes": {
+   "angle": "464fd3e879d6bb72fe8210b3e58b59836f711951",
+   "chromium": "ff81c8f255d61f49cbd735aea06fad9c170af8b1",
+   "dawn": "4ad5700c273f6b8e36058699df7eb30be22ce935",
+   "devtools": "5fee318cd5921ce70f0c8a42b2c10bc0faeb435a",
+   "pdfium": "8f3e90282ef137adf7d380079c3178b24407104a",
+   "skia": "2a9b593bab4b2fd019fa494c8d401ff1fab0b883",
+   "v8": "235c21f819109d3ff7d1e162cd5968c6656a5dd5",
+   "webrtc": "6f37672d358475cd17544121a12494da454d85fb"
+  },
+  "milestone": 152,
+  "platform": "Windows",
+  "previous_version": "150.0.7871.250",
+  "time": 1786568947353,
+  "version": "152.0.7977.43"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1639810,
+  "hashes": {
+   "angle": "674c1eb24c1250ddf5911ac46b5373cd084d4e78",
+   "chromium": "7df8ccff1d8008660289395aa34b35c9e9997984",
+   "dawn": "d089fc91e7e4881362463faf8efe9ae435e34660",
+   "devtools": "ec97cf3bbeea2cb623fbf97c4e3f22f5acb4d568",
+   "pdfium": "c052afb72a08d79a26bcf3103d11f344981b09f1",
+   "skia": "b8d8440d14e2ce4547cb12abd4641f423e757791",
+   "v8": "7b828da16bfbe0c3a3d37c0dfafa18b6b15513e7",
+   "webrtc": "1f975dfd761af6e5d76d28333191973b258d82a8"
+  },
+  "milestone": 150,
+  "platform": "Windows",
+  "previous_version": "150.0.7871.224",
+  "time": 1786483478807,
+  "version": "150.0.7871.230"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1639810,
+  "hashes": {
+   "angle": "674c1eb24c1250ddf5911ac46b5373cd084d4e78",
+   "chromium": "36bfd07adec25f5027aaecf2023b35821f30ee4e",
+   "dawn": "d089fc91e7e4881362463faf8efe9ae435e34660",
+   "devtools": "ec97cf3bbeea2cb623fbf97c4e3f22f5acb4d568",
+   "pdfium": "c052afb72a08d79a26bcf3103d11f344981b09f1",
+   "skia": "a81173f17b197686dc1e6c78515de86e92ddc861",
+   "v8": "17700469f857c3aaf7e2803a9b77b7b25ced9399",
+   "webrtc": "1f975dfd761af6e5d76d28333191973b258d82a8"
+  },
+  "milestone": 150,
+  "platform": "Windows",
+  "previous_version": "150.0.7871.212",
+  "time": 1786032517807,
+  "version": "150.0.7871.224"
+ },
+ {
+  "channel": "Extended",
+  "chromium_main_branch_position": 1639810,
+  "hashes": {
+   "angle": "1e01623c80503206c6312124564ded08953057e2",
+   "chromium": "69bf1c67cb894365d151bd020bb0171fd583633a",
+   "dawn": "d089fc91e7e4881362463faf8efe9ae435e34660",
+   "devtools": "ec97cf3bbeea2cb623fbf97c4e3f22f5acb4d568",
+   "pdfium": "c052afb72a08d79a26bcf3103d11f344981b09f1",
+   "skia": "a7fb0b3c2e109e4e68f50bf823cf6b8d524c4a0c",
+   "v8": "3063ea3a0737a3fc4d4ed3babd595f1cace1e6ac",
+   "webrtc": "1f975dfd761af6e5d76d28333191973b258d82a8"
+  },
+  "milestone": 150,
+  "platform": "Windows",
+  "previous_version": "150.0.7871.187",
+  "time": 1785270024781,
+  "version": "150.0.7871.212"
+ }
+]
