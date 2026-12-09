@@ -44,3 +44,7 @@ Thumbs.db
 .idea/
 .vscode/
 __pycache__/
+
+# Local packaging outputs (prebuilt binary, source bundles)
+/package/vietbrowser
+/package/*.tar.gz
