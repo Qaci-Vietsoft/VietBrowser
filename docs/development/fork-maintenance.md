@@ -89,6 +89,7 @@ The dashboard does not say which fixes a release carries or how they are rated. 
    - Commit the new pin (`fork/chromium.version`) with the test results in the commit message.
    - Add the security release log entry (section 5).
    - A dry run is recorded as gate evidence in [fork-gates.md](../architecture/fork-gates.md).
+   - For testers without a Linux desktop (for example on a Mac), rebuild and smoke-test the desktop image, a Docker image that shows the Linux build through noVNC: see [tools/vietbrowser-desktop/README.md](../../tools/vietbrowser-desktop/README.md). It goes only to a private repository.
 
 ## 3. Rebase (next major)
 
