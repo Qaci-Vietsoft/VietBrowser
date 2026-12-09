@@ -1,0 +1,91 @@
+{
+  "_comment": "Read by fork/scripts/apply.py (branding step) and fork/scripts/rebrand.py. 'copy' replaces Chromium files (source under fork/branding -> path in src); 'mirror' and 'strings' only add new files beside Chromium's; 'in_place_strings' rebrands Chromium's general catalogs where they are, from the committed files; 'product_names' holds the replacement rules both string steps use. See fork/branding/README.md.",
+  "copy": {},
+  "overrides": "overrides",
+  "mirror": [
+    {
+      "from": "chrome/app/theme/chromium",
+      "to": "chrome/app/theme/vietbrowser",
+      "skip": [
+        "*.ai"
+      ]
+    },
+    {
+      "from": "chrome/app/theme/default_100_percent/chromium",
+      "to": "chrome/app/theme/default_100_percent/vietbrowser"
+    },
+    {
+      "from": "chrome/app/theme/default_200_percent/chromium",
+      "to": "chrome/app/theme/default_200_percent/vietbrowser"
+    },
+    {
+      "from": "components/vector_icons/chromium",
+      "to": "components/vector_icons/vietbrowser"
+    }
+  ],
+  "product_names": {
+    "_comment": "Product-name rules used by both 'strings' and 'in_place_strings' (a step may add its own keep_phrases and keep_messages). 'replace' pairs apply in order to whole words; 'keep_phrases' are regular expressions for names of other products and for attribution, in English and Vietnamese, that stay as they are.",
+    "replace": [
+      [
+        "Google Chrome",
+        "VietBrowser"
+      ],
+      [
+        "Chrome browser",
+        "VietBrowser"
+      ],
+      [
+        "Chrome",
+        "VietBrowser"
+      ],
+      [
+        "Chromium",
+        "VietBrowser"
+      ]
+    ],
+    "keep_phrases": [
+      "Chrome Web Store",
+      "[Cc]ửa hàng Chrome trực tuyến",
+      "Chrome Enterprise",
+      "Chrome Root Store",
+      "Chrome Root Program",
+      "Chrome Apps?\\b",
+      "[Ứứ]ng dụng Chrome",
+      "Chrome Extensions",
+      "Chrome Dino",
+      "Chrome OS",
+      "Chromium open source",
+      "nguồn mở Chromium",
+      "Chromium(?=<ph name=\"END_LINK_CHROMIUM\")"
+    ]
+  },
+  "strings": {
+    "rename": [
+      "chromium_strings",
+      "vietbrowser_strings"
+    ],
+    "keep_messages": [
+      "IDS_ABOUT_VERSION_COMPANY_NAME",
+      "IDS_ABOUT_VERSION_COPYRIGHT"
+    ],
+    "files": [
+      {
+        "from": "chrome/app/chromium_strings.grd",
+        "to": "chrome/app/vietbrowser_strings.grd"
+      },
+      {
+        "from": "components/components_chromium_strings.grd",
+        "to": "components/components_vietbrowser_strings.grd"
+      }
+    ]
+  },
+  "in_place_strings": {
+    "keep_messages": [],
+    "catalogs": [
+      "chrome/app/generated_resources.grd",
+      "components/components_strings.grd",
+      "components/privacy_sandbox_strings.grd",
+      "extensions/strings/extensions_strings.grd"
+    ]
+  }
+}

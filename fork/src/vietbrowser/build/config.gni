@@ -1,0 +1,15 @@
+# VietBrowser's version and build type, for GN files under //vietbrowser.
+
+declare_args() {
+  # True only for builds that are published as releases. Development builds
+  # say so on the about page (browser-identity/version-information).
+  vietbrowser_release_build = false
+}
+
+# VietBrowser's own version, e.g. "0.1.0". The Chromium version comes from
+# chrome/VERSION as usual.
+vietbrowser_version = read_file("//vietbrowser/VERSION", "trim string")
+
+assert(!(is_linux && vietbrowser_release_build),
+       "Linux builds are development builds only " +
+           "(platform-support/linux-development-builds)")

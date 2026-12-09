@@ -1,0 +1,54 @@
+VietBrowser patch 0004: about: show VietBrowser's version and build type
+
+Purpose:    the about page's version line gives VietBrowser's version, whether
+            the build is a release or a development build, and the Chromium
+            version it is based on. The text comes from
+            //vietbrowser/browser/about.
+Files:      chrome/browser/ui/webui/version/version_ui.cc (one function body,
+            one include), chrome/browser/ui/webui/version/BUILD.gn (one
+            dependency)
+Capability: browser-identity/version-information,
+            browser-identity/product-name-in-the-user-interface (design D5)
+
+diff --git a/chrome/browser/ui/webui/version/BUILD.gn b/chrome/browser/ui/webui/version/BUILD.gn
+index 8c207f69b1..c0ed77fe58 100644
+--- a/chrome/browser/ui/webui/version/BUILD.gn
++++ b/chrome/browser/ui/webui/version/BUILD.gn
+@@ -32,6 +32,7 @@ source_set("version") {
+     "//content/public/common",
+     "//ui/base",
+     "//v8:v8_version",
++    "//vietbrowser/browser/about",
+   ]
+ 
+   if (is_mac) {
+diff --git a/chrome/browser/ui/webui/version/version_ui.cc b/chrome/browser/ui/webui/version/version_ui.cc
+index 4c523d48d8..c364ec10af 100644
+--- a/chrome/browser/ui/webui/version/version_ui.cc
++++ b/chrome/browser/ui/webui/version/version_ui.cc
+@@ -45,6 +45,7 @@
+ #include "ui/base/webui/web_ui_util.h"
+ #include "ui/webui/webui_util.h"
+ #include "v8/include/v8-version-string.h"
++#include "vietbrowser/browser/about/about_version.h"
+ 
+ #if BUILDFLAG(IS_ANDROID)
+ #include "base/android/android_info.h"
+@@ -338,14 +339,9 @@ void VersionUI::AddVersionDetailStrings(content::WebUIDataSource* html_source) {
+ #if !BUILDFLAG(IS_ANDROID)
+ // static
+ std::u16string VersionUI::GetAnnotatedVersionStringForUi() {
+-  return l10n_util::GetStringFUTF16(
+-      IDS_SETTINGS_ABOUT_PAGE_BROWSER_VERSION,
+-      base::UTF8ToUTF16(version_info::GetVersionNumber()),
+-      base::UTF8ToUTF16(GetVersionInformationalSuffix()),
+-      l10n_util::GetStringUTF16(version_info::IsOfficialBuild()
+-                                    ? IDS_VERSION_UI_OFFICIAL
+-                                    : IDS_VERSION_UI_UNOFFICIAL),
+-      base::UTF8ToUTF16(GetProductModifier()),
++  // VietBrowser: VietBrowser's version, the build type and the Chromium
++  // version (fork/patches/0004-about-show-vietbrowser-version.patch).
++  return vietbrowser::GetAboutPageVersionText(
+       l10n_util::GetStringUTF16(VersionUI::VersionProcessorVariation()));
+ }
+ #endif  // !BUILDFLAG(IS_ANDROID)

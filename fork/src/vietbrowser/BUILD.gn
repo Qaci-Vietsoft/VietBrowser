@@ -1,0 +1,13 @@
+# VietBrowser's own code. fork/scripts/apply.py links this folder into the
+# Chromium checkout as //vietbrowser (design D2); Chrome depends on the
+# "vietbrowser" group through fork/patches/0001-build-add-vietbrowser-overlay.patch.
+
+group("vietbrowser") {
+  deps = []
+}
+
+# VietBrowser's tests. Build with: build.py linux-dev vietbrowser_browser_tests
+group("tests") {
+  testonly = true
+  deps = [ "//vietbrowser/test:vietbrowser_browser_tests" ]
+}

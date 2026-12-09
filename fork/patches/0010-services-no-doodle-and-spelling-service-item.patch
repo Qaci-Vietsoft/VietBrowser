@@ -1,0 +1,156 @@
+VietBrowser patch 0010: services: no doodle download and no Google spelling service item
+
+Purpose:    two Google service entry points that a build without keys would
+            still reach (design D4):
+            - the new-tab page downloads the doodle from www.google.com when
+              Google is the default search engine; it now asks first for
+              vietbrowser::kVietBrowserNtpDoodle (off), and the plain Google
+              logo, which is part of the browser, still shows;
+            - the spell-check context menu offers "Use enhanced spell check",
+              which sends typed text to Google's spelling service; it is not
+              added when no Google API key is configured.
+Files:      chrome/browser/ui/webui/new_tab_page/new_tab_page_handler.cc,
+            chrome/browser/renderer_context_menu/render_view_context_menu.cc
+            (an early return each), their BUILD.gn files (one dependency each);
+            new_tab_page_handler_unittest.cc (Chromium's doodle tests turn the
+            doodle on); spelling_menu_observer_browsertest.cc (Chromium's
+            spelling menu tests configure a test API key)
+Capability: background-connections/no-google-private-apis (design D4)
+
+diff --git a/chrome/browser/renderer_context_menu/BUILD.gn b/chrome/browser/renderer_context_menu/BUILD.gn
+index beb9606cb6..ea6483b7a5 100644
+--- a/chrome/browser/renderer_context_menu/BUILD.gn
++++ b/chrome/browser/renderer_context_menu/BUILD.gn
+@@ -78,6 +78,7 @@ source_set("impl") {
+   sources = [ "context_menu_content_type_factory.cc" ]
+ 
+   deps = [
++    "//google_apis",
+     ":renderer_context_menu",
+     "//base",
+     "//base:i18n",
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+index b55c138d48..0131102da1 100644
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -247,6 +247,7 @@
+ #include "content/public/common/url_constants.h"
+ #include "content/public/common/url_utils.h"
+ #include "extensions/buildflags/buildflags.h"
++#include "google_apis/google_api_keys.h"
+ #include "media/base/media_switches.h"
+ #include "mojo/public/cpp/bindings/associated_remote.h"
+ #include "net/base/network_anonymization_key.h"
+@@ -1048,6 +1049,11 @@ bool RenderViewContextMenu::IsDevToolsURL(const GURL& url) {
+ // static
+ void RenderViewContextMenu::AddSpellCheckServiceItem(ui::SimpleMenuModel* menu,
+                                                      bool is_checked) {
++  // VietBrowser: the Google spelling service needs a Google API key, which
++  // builds do not have (design D4), so it is not offered.
++  if (!google_apis::HasAPIKeyConfigured()) {
++    return;
++  }
+   if (is_checked) {
+     menu->AddCheckItemWithStringId(IDC_CONTENT_CONTEXT_SPELLING_TOGGLE,
+                                    IDS_CONTENT_CONTEXT_SPELLING_ASK_GOOGLE);
+diff --git a/chrome/browser/renderer_context_menu/spelling_menu_observer_browsertest.cc b/chrome/browser/renderer_context_menu/spelling_menu_observer_browsertest.cc
+index 8797e60b12..94090b78d3 100644
+--- a/chrome/browser/renderer_context_menu/spelling_menu_observer_browsertest.cc
++++ b/chrome/browser/renderer_context_menu/spelling_menu_observer_browsertest.cc
+@@ -22,6 +22,7 @@
+ #include "components/spellcheck/spellcheck_buildflags.h"
+ #include "content/public/browser/context_menu_params.h"
+ #include "content/public/test/browser_test.h"
++#include "google_apis/api_key_cache.h"
+ #include "testing/gtest/include/gtest/gtest.h"
+ 
+ namespace {
+@@ -30,7 +31,12 @@ namespace {
+ // accesses resources.
+ class SpellingMenuObserverTest : public InProcessBrowserTest {
+  public:
+-  SpellingMenuObserverTest() = default;
++  // VietBrowser: the spelling service item is offered only with a Google API
++  // key (patch 0010), so these tests configure one.
++  SpellingMenuObserverTest() {
++    api_key_.InitAndEnableFeatureWithParameters(
++        google_apis::kOverrideAPIKeyFeature, {{"api_key", "test-api-key"}});
++  }
+ 
+   void SetUpOnMainThread() override {
+     Reset(false);
+@@ -159,6 +165,7 @@ class SpellingMenuObserverTest : public InProcessBrowserTest {
+   MockRenderViewContextMenu* menu() { return menu_.get(); }
+   SpellingMenuObserver* observer() { return observer_.get(); }
+  private:
++  base::test::ScopedFeatureList api_key_;
+   std::unique_ptr<SpellingMenuObserver> observer_;
+   std::unique_ptr<MockRenderViewContextMenu> menu_;
+ 
+diff --git a/chrome/browser/ui/webui/new_tab_page/BUILD.gn b/chrome/browser/ui/webui/new_tab_page/BUILD.gn
+index 2de4e00261..eacd2e5e5f 100644
+--- a/chrome/browser/ui/webui/new_tab_page/BUILD.gn
++++ b/chrome/browser/ui/webui/new_tab_page/BUILD.gn
+@@ -72,6 +72,7 @@ source_set("impl") {
+   public = [ "new_tab_page_handler.h" ]
+   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
+   deps = [
++    "//vietbrowser/browser/services",
+     ":mojo_bindings",
+     ":new_tab_page",
+     "//base",
+@@ -223,6 +224,7 @@ source_set("unit_tests") {
+     "untrusted_source_unittest.cc",
+   ]
+   deps = [
++    "//vietbrowser/browser/services",
+     ":impl",
+     ":new_tab_page",
+     "//base",
+diff --git a/chrome/browser/ui/webui/new_tab_page/new_tab_page_handler.cc b/chrome/browser/ui/webui/new_tab_page/new_tab_page_handler.cc
+index da34724562..23f5b9d297 100644
+--- a/chrome/browser/ui/webui/new_tab_page/new_tab_page_handler.cc
++++ b/chrome/browser/ui/webui/new_tab_page/new_tab_page_handler.cc
+@@ -118,6 +118,7 @@
+ #include "components/user_education/webui/help_bubble_handler.h"  // nogncheck
+ #include "ui/webui/tracked_element/tracked_element_handler.h"
+ #include "ui/webui/tracked_element/tracked_element_web_ui.h"
++#include "vietbrowser/browser/services/google_services.h"
+ #endif
+ 
+ namespace {
+@@ -615,6 +616,11 @@ void NewTabPageHandler::GetMostVisitedSettings(
+ }
+ 
+ void NewTabPageHandler::GetDoodle(GetDoodleCallback callback) {
++  // VietBrowser: no doodle download from Google (design D4).
++  if (!base::FeatureList::IsEnabled(vietbrowser::kVietBrowserNtpDoodle)) {
++    std::move(callback).Run(nullptr);
++    return;
++  }
+   bool enable_animated_logo =
+       base::FeatureList::IsEnabled(ntp_features::kNtpAnimatedDoodles) &&
+       !gfx::Animation::PrefersReducedMotion();
+diff --git a/chrome/browser/ui/webui/new_tab_page/new_tab_page_handler_unittest.cc b/chrome/browser/ui/webui/new_tab_page/new_tab_page_handler_unittest.cc
+index a5ee49ccb7..b41b2bf9d3 100644
+--- a/chrome/browser/ui/webui/new_tab_page/new_tab_page_handler_unittest.cc
++++ b/chrome/browser/ui/webui/new_tab_page/new_tab_page_handler_unittest.cc
+@@ -87,6 +87,7 @@
+ #include "ui/gfx/color_palette.h"
+ #include "ui/native_theme/os_settings_provider.h"
+ #include "url/gurl.h"
++#include "vietbrowser/browser/services/google_services.h"
+ 
+ // TODO(b/502297163): Remove this guard once these desktop-only features are
+ // enabled on Android.
+@@ -378,6 +379,10 @@ class NewTabPageHandlerTest : public testing::Test {
+  protected:
+   ui::OsSettingsProvider os_settings_provider_{
+       ui::OsSettingsProvider::PriorityLevel::kTesting};
++  // VietBrowser: the doodle is off by default (patch 0010); Chromium's doodle
++  // tests turn it on.
++  base::test::ScopedFeatureList vietbrowser_doodle_{
++      vietbrowser::kVietBrowserNtpDoodle};
+   testing::NiceMock<MockPage> mock_page_;
+   // NOTE: The initialization order of these members matters.
+   content::BrowserTaskEnvironment task_environment_;

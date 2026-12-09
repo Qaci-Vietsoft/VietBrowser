@@ -1,0 +1,18 @@
+<?xml version="1.0" ?>
+<!DOCTYPE translationbundle>
+<translationbundle lang="vi">
+<translation id="4092326108381383212">Phiên bản <ph name="VIETBROWSER_VERSION" /> (<ph name="BUILD_TYPE" />), dựa trên Chromium <ph name="CHROMIUM_VERSION" /> <ph name="PROCESSOR_VARIATION" /></translation>
+<translation id="7099364689858431123">bản dựng phát triển</translation>
+<translation id="5383812979470420153">bản dựng phát triển cho Linux, không dành cho sử dụng chung</translation>
+<translation id="1315027816802564217">bản phát hành</translation>
+<translation id="2911736989436137218">Tính năng bảo vệ khỏi trang web lừa đảo và phần mềm độc hại không có trong phiên bản này</translation>
+<translation id="2439276760288730859">VietBrowser chưa có nhà cung cấp dịch vụ bảo vệ, nên chưa kiểm tra mức độ nguy hiểm của trang web, tệp tải xuống và tiện ích.</translation>
+<translation id="8127523228981845155">Tính năng dịch không có trong phiên bản này</translation>
+<translation id="202612499863438363">VietBrowser chưa có dịch vụ dịch, nên không đề xuất dịch trang.</translation>
+<translation id="1206733505751939390">Tính năng đồng bộ hoá không có trong phiên bản này</translation>
+<translation id="1596953526140158438">Dấu trang, mật khẩu và chế độ cài đặt của bạn chỉ được lưu trên thiết bị này.</translation>
+<translation id="4117759203570573471">Không có tính năng chống lừa đảo</translation>
+<translation id="9163690661459331236">Không có trong phiên bản VietBrowser này</translation>
+<translation id="3352038173585881069">Tính năng cảnh báo mật khẩu bị lộ trong sự cố rò rỉ dữ liệu không có trong phiên bản này</translation>
+<translation id="445969016395755970">VietBrowser chưa có dịch vụ kiểm tra rò rỉ dữ liệu, nên chưa kiểm tra xem mật khẩu của bạn có bị lộ hay không.</translation>
+</translationbundle>

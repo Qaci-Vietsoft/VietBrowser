@@ -1,0 +1,16 @@
+# The about page's version line (browser-identity/version-information). Used
+# by Chromium's VersionUI through
+# fork/patches/0004-about-show-vietbrowser-version.patch.
+source_set("about") {
+  sources = [
+    "about_version.cc",
+    "about_version.h",
+  ]
+  deps = [
+    "//base",
+    "//components/version_info",
+    "//ui/base",
+    "//vietbrowser/app:vietbrowser_ui_strings",
+    "//vietbrowser/common:version",
+  ]
+}

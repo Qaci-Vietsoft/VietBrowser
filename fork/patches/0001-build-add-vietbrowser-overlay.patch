@@ -1,0 +1,23 @@
+VietBrowser patch 0001: build: add the VietBrowser overlay to the browser build
+
+Purpose:    make the browser executable depend on //vietbrowser, the overlay
+            directory linked from fork/src/vietbrowser by fork/scripts/apply.py,
+            so overlay targets are built without further build-file patches.
+Files:      chrome/BUILD.gn (one dependency line in chrome_initial)
+Capability: fork structure (design D2); serves every capability whose code
+            lives in the overlay.
+
+diff --git a/chrome/BUILD.gn b/chrome/BUILD.gn
+index d98c86e5da..3e1669e991 100644
+--- a/chrome/BUILD.gn
++++ b/chrome/BUILD.gn
+@@ -178,6 +178,9 @@ if (!is_android && !is_mac) {
+     data = [ "$root_out_dir/resources.pak" ]
+     data_deps = []
+ 
++    # VietBrowser overlay (fork/patches/0001-build-add-vietbrowser-overlay.patch).
++    deps += [ "//vietbrowser" ]
++
+     if (is_win || is_linux || is_chromeos) {
+       deps += [ "//components/webapps/isolated_web_apps:scheme" ]
+     }

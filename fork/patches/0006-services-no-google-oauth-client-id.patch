@@ -1,0 +1,66 @@
+VietBrowser patch 0006: services: no Google OAuth client ID in the build
+
+Purpose:    remove the Google OAuth client ID that Chromium sets as the default
+            of the "oauth_client_id" parameter of kRemoteActorCredentialSharing
+            (a feature that is off by default). With the parameter empty,
+            password sharing with a remote agent is refused before any request
+            (remote_actor_credential_permission_client.cc). Release builds must
+            contain no Google API key, OAuth client ID or client secret
+            (verify.py keys). The feature's unit tests now set a client ID of
+            their own.
+Files:      chrome/common/chrome_features.cc (one value);
+            chrome/browser/password_manager/remote_actor/
+              remote_actor_credential_permission_client_unittest.cc (test setup)
+Capability: background-connections/no-google-private-apis#build-without-google-api-keys (design D4)
+
+diff --git a/chrome/browser/password_manager/remote_actor/remote_actor_credential_permission_client_unittest.cc b/chrome/browser/password_manager/remote_actor/remote_actor_credential_permission_client_unittest.cc
+index 4eac8608cc..5900da0e93 100644
+--- a/chrome/browser/password_manager/remote_actor/remote_actor_credential_permission_client_unittest.cc
++++ b/chrome/browser/password_manager/remote_actor/remote_actor_credential_permission_client_unittest.cc
+@@ -30,7 +30,12 @@ class RemoteActorCredentialPermissionClientTest : public testing::Test {
+   RemoteActorCredentialPermissionClientTest()
+       : test_shared_loader_factory_(
+             base::MakeRefCounted<network::WeakWrapperSharedURLLoaderFactory>(
+-                &test_url_loader_factory_)) {}
++                &test_url_loader_factory_)) {
++    // VietBrowser: the client ID has no default (patch 0006), so tests set one.
++    feature_list_.InitAndEnableFeatureWithParameters(
++        features::kRemoteActorCredentialSharing,
++        {{"oauth_client_id", "test_client_id"}});
++  }
+ 
+   void SetUp() override {
+     client_ = std::make_unique<RemoteActorCredentialPermissionClient>(
+@@ -38,6 +43,7 @@ class RemoteActorCredentialPermissionClientTest : public testing::Test {
+   }
+ 
+  protected:
++  base::test::ScopedFeatureList feature_list_;
+   base::test::TaskEnvironment task_environment_;
+   signin::IdentityTestEnvironment identity_test_env_;
+   network::TestURLLoaderFactory test_url_loader_factory_;
+@@ -77,9 +83,7 @@ TEST_F(RemoteActorCredentialPermissionClientTest,
+   const base::DictValue* agent = body_dict.FindDict("agent");
+   ASSERT_TRUE(agent);
+   EXPECT_EQ(*agent->FindString("type"), "AGENT_TYPE_PERSONAL_ASSISTANT");
+-  EXPECT_EQ(*agent->FindString("agentOauthClientId"),
+-            "320695880279-gnq6the97ga85scn208u5jctnk82qelk.apps."
+-            "googleusercontent.com");
++  EXPECT_EQ(*agent->FindString("agentOauthClientId"), "test_client_id");
+ 
+   const base::DictValue* delegation_context =
+       body_dict.FindDict("delegationContext");
+diff --git a/chrome/common/chrome_features.cc b/chrome/common/chrome_features.cc
+index daa26a72e5..f3a714d70f 100644
+--- a/chrome/common/chrome_features.cc
++++ b/chrome/common/chrome_features.cc
+@@ -167,8 +167,7 @@ const base::FeatureParam<std::string>
+     kRemoteActorCredentialSharingAllowedHostForTesting{
+         &kRemoteActorCredentialSharing, "allowed_host_for_testing", ""};
+ const base::FeatureParam<std::string> kRemoteActorOAuthClientId{
+-    &kRemoteActorCredentialSharing, "oauth_client_id",
+-    "320695880279-gnq6the97ga85scn208u5jctnk82qelk.apps.googleusercontent.com"};
++    &kRemoteActorCredentialSharing, "oauth_client_id", ""};
+ #endif
+ 
+ bool RemoteActorCredentialSharingEnabled() {
