@@ -28,3 +28,18 @@ google_default_client_secret = ""
 # they would take precedence over VietBrowser's feature defaults (design D4,
 # vietbrowser/browser/services).
 disable_fieldtrial_testing_config = true
+
+# Interface languages: Vietnamese and English only (spec
+# localization/supported-ui-languages, task 4.1). Patch 0017 adds this
+# argument to build/config/locales.gni: only these locale packs are built,
+# and settings offers only these two languages. verify.py catalogs checks the
+# build.
+vietbrowser_ui_locales = [
+  "en-US",
+  "vi",
+]
+
+# No pseudolocales (en-XA, ar-XB), which Chromium adds to non-official builds
+# for layout testing, so that development builds offer the same languages as
+# release builds.
+enable_pseudolocales = false

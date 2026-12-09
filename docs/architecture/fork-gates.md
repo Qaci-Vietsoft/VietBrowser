@@ -20,6 +20,68 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-10: Vietnamese and English only, with a catalog check (task 4.1)
+
+The Linux build now ships two locale packs, `en-US` and `vi`, instead of 55. Every message in the Vietnamese pack has a Vietnamese translation. `verify.py catalogs` checks both.
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, container image `vietbrowser-chromium-build:78fc75fc0ce7`.
+- **Measured first** (scratch script with Chromium's grit library, 42.9 s):
+  - 14,031 messages, in the 23 catalogs that go into `locales/vi.pak`.
+  - 38 of them have no Vietnamese translation, and none of the 38 is text:
+    - 8 messages are only a placeholder (`$1`), filled in by another, translated message;
+    - 30 are locale settings: font families, font sizes and one dialog width.
+  - Chromium's Vietnamese catalogs are complete for this release. VietBrowser's own catalogs are complete too: the 14 messages of `vietbrowser_ui_strings.grd`, and the rebranded product strings.
+  - So no translation work was needed. The task came down to the build and a check.
+- **The change:**
+  - **Patch 0017** (`l10n-only-chosen-interface-languages`, 3 files, +33 −4): a new argument, `vietbrowser_ui_locales`, sets `shipped_pak_locales`. That list decides two things:
+    - which locale packs are repacked into `locales/` (`chrome/chrome_paks.gni`);
+    - which locales `l10n_util` knows (`ui/base:locales_list_gen`), so which languages settings can offer.
+  - The catalogs still build every language, because their output lists must match the `.grd` files.
+    - A first attempt changed `platform_pak_locales` itself. Grit's output check failed, because its output lists follow that variable (0.1 min).
+    - With the argument empty, Chromium's behavior is unchanged.
+  - `vietbrowser/build/args.gni` sets `vietbrowser_ui_locales = ["en-US", "vi"]` and `enable_pseudolocales = false`, so development builds offer the same languages as release builds.
+  - **macOS** (left for task 7.2): the app bundle's InfoPlist strings still follow Chromium's list. They decide the languages macOS offers per application.
+- **Catalog check** (`fork/scripts/catalogs.py`, `verify.py catalogs`, run in `verify.py all`):
+  - The build's ninja file names each per-catalog pack that goes into `locales/vi.pak`, and the grit command that makes it.
+  - Each catalog is read with grit and the same defines, so only messages the build includes count.
+  - The check fails on:
+    - a message with no Vietnamese translation;
+    - a locale pack the build makes other than `en-US` and `vi`;
+    - a locale file left by an older build.
+  - Neither ninja nor siso removes those old files here: siso's `cleandead` needs a cloud login. `catalogs.py --remove-stale` removes them: 220 packs, after this change.
+  - Exempt, and counted in the summary: placeholder-only messages, and catalogs named `locale_settings`.
+
+  | Run | Result | Time |
+  |---|---|---|
+  | before the change | FAIL: 55 locales built besides `en-US` and `vi`; 0 messages without Vietnamese | 42.5 s |
+  | after the change, with 220 stale packs removed | PASS: `en-US` and `vi` only; 0 of 14,031 messages without Vietnamese, 38 exempt | 43.8 s |
+  | a message planted in `vietbrowser_ui_strings.grd` with no translation (then removed) | FAIL, naming `IDS_VIETBROWSER_PLANTED_UNTRANSLATED` | 42.0 s |
+
+- **Browser tests** (`ui_languages_browsertest.cc`):
+  - `UiLanguagesTest.OnlyVietnameseAndEnglishAreOffered` (`#language-list-in-settings`):
+    - checks the interface languages `l10n_util` offers, the list settings uses through `languageSettingsPrivate`: each one is Vietnamese or English and resolves to the `vi` or `en-US` pack;
+    - `fr` is not offered.
+  - `VietnameseUiTest.InterfaceIsVietnamese`: with `LANGUAGE=vi`, the interface is Vietnamese ("Huỷ" for Cancel).
+  - `FrenchUiTest.FallsBackToEnglish`: with `LANGUAGE=fr`, the interface is English and no French pack is found.
+  - Two things the first run of these tests showed:
+    - **English's regional forms are offered too.** The list holds `en`, `en-AU`, `en-CA`, `en-GB`, `en-GB-oxendict`, `en-IE`, `en-IN`, `en-NZ`, `en-US`, `en-ZA` and `vi`. Every English form resolves to the English pack and shows the same interface. The test accepts them as English. On Windows, Chromium's language menu would offer "display in this language" for each of them. The Linux language setting of task 4.3 can show just two choices.
+    - **On Linux, Chromium ignores `--lang`.** The interface language comes from the environment (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`). The tests set `LANGUAGE`. A first version used `--lang`, and its French test passed for the wrong reason. Task 4.2 (first-run language) starts from this.
+
+  | Suite | Result | Time |
+  |---|---|---|
+  | `vietbrowser_browser_tests` | 46 of 46 passed (3 new), no retries | 21.0 s |
+  | `fork/scripts` unit tests | 59 of 59 passed (8 new for the catalog check, with a small catalog read by Chromium's grit) | 2.2 s |
+  | `smoke_test.py` | passed | 1.7 s |
+  | `verify.py strings`, `keys` | PASS; 24 shipped files instead of 244 (the 220 locale packs) | 0.3 s, 2.6 s |
+
+- **Builds:**
+  - 0.1 min (failed: the first form of the patch);
+  - 7.7 min (failed: a test called a function with the wrong argument type), peak 25.4 GB;
+  - 0.7, 0.3, 0.3 min.
+- **Not covered:**
+  - Chromium's own `ui_base_unittests` locale tests, which expect Chromium's locale list, are not run.
+  - The traffic test was not rerun, because the change makes no network request.
+
 ### 2026-12-09: traffic test, background requests and website sign-in, for F5 (tasks 3.3, 3.4, 3.5, 3.8)
 
 The traffic test exists and is part of `verify.py`, and it fails a build with a planted fetch, as required. **Gate F5 has not passed.** The latest run still fails, on 5 hosts. Each one is on the connection list as `pending`, waiting for owner decision 0.4(d) (security-data source) or 0.4(i) (Google's other key-free services). The five background requests that needed no decision are turned off (task 3.8). Website sign-in leaves the browser signed out (task 3.3).

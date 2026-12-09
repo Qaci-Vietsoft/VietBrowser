@@ -35,6 +35,12 @@ far:
             more than 7 days, and the branch must still be updated. See
             fork/scripts/currency.py.
 
+  catalogs  Interface languages (task 4.1, localization/supported-ui-languages).
+            The build makes locale packs for en-US and vi only, and every
+            message in the Vietnamese pack has a Vietnamese translation, so
+            none falls back to English. Reads the catalogs with Chromium's grit
+            library, as the build does; see fork/scripts/catalogs.py.
+
   traffic   Background connections (task 3.5, background-connections
             /listed-background-connections). Runs fork/scripts/traffic_test.py
             (a fresh profile left idle for 10 minutes, a password submitted on
@@ -43,10 +49,11 @@ far:
             for a 'pending' host, the owner decision it waits on. Takes about
             15 minutes and needs Docker.
 
-Later tasks add: translations, security-data source and signing.
+Later tasks add: security-data source and signing.
 
 Usage:
-  verify.py [all | strings | keys | currency | traffic] [--target linux-dev | --out DIR]
+  verify.py [all | strings | keys | currency | catalogs | traffic]
+            [--target linux-dev | --out DIR]
             [--json] [--limit N] [--releases FILE] [--today YYYY-MM-DD]
             [--idle-minutes N]
   verify.py strings --pak en-US=FILE --pak vi=FILE [--names FILE.h ...]
@@ -72,6 +79,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import catalogs  # noqa: E402
 import currency  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
@@ -397,6 +405,28 @@ def check_traffic(target: str, idle_minutes: float) -> CheckResult:
     return CheckResult("traffic", traffic["passed"], summary, findings)
 
 
+def check_catalogs(out: Path) -> CheckResult:
+    """Only Vietnamese and English are built, and Vietnamese is complete (task 4.1)."""
+    src = out.parent.parent
+    results = catalogs.check(src, out)
+    locales = catalogs.check_locales(out, (out / "toolchain.ninja").read_text())
+    findings = []
+    for key, label in (("extra", "extra locale"), ("missing", "missing locale"),
+                       ("stale", "stale locale file (catalogs.py --remove-stale)")):
+        findings += [{"kind": label, "where": name, "value": ""} for name in locales[key]]
+    for r in results:
+        findings += [{"kind": "untranslated", "where": f"{r.catalog}: {name}", "value": text}
+                     for name, text in r.missing]
+    messages = sum(r.messages for r in results)
+    untranslated = sum(len(r.missing) for r in results)
+    exempt = sum(r.exempt_placeholder_only + r.exempt_locale_settings for r in results)
+    summary = (f"locales built: {', '.join(catalogs.SHIPPED_LOCALES)}"
+               f"{' plus ' + str(len(locales['extra'])) + ' more' if locales['extra'] else ' only'}; "
+               f"{untranslated} of {messages} messages in {len(results)} catalogs without "
+               f"Vietnamese ({exempt} exempt: placeholder-only or locale settings)")
+    return CheckResult("catalogs", not findings, summary, findings)
+
+
 def report(results: list[CheckResult], as_json: bool, limit: int) -> None:
     if as_json:
         print(json.dumps([asdict(r) for r in results], indent=2, ensure_ascii=False))
@@ -417,7 +447,7 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mode", nargs="?",
-                        choices=["all", "strings", "keys", "currency", "traffic"], default="all")
+                        choices=["all", "strings", "keys", "currency", "catalogs", "traffic"], default="all")
     parser.add_argument("--target", default="linux-dev")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--pak", action="append", default=[], metavar="LANG=FILE")
@@ -447,9 +477,12 @@ def main(argv: list[str]) -> int:
             results.append(check_keys(out))
         if args.mode in ("all", "currency"):
             results.extend(check_currency(out, args.releases, args.today))
+        if args.mode in ("all", "catalogs"):
+            results.append(check_catalogs(out))
         if args.mode in ("all", "traffic"):
             results.append(check_traffic(out.name, args.idle_minutes))
-    except (VerifyError, currency.CurrencyError, OSError, ValueError) as error:
+    except (VerifyError, currency.CurrencyError, catalogs.CatalogError, OSError,
+            ValueError) as error:
         print(f"verify.py: {error}", file=sys.stderr)
         return 2
     report(results, args.json, args.limit)

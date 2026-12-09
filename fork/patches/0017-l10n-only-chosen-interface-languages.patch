@@ -1,0 +1,100 @@
+VietBrowser patch 0017: l10n: ship only the chosen interface languages
+
+Purpose:    Chromium ships a locale pack for every language it supports
+            (about 55 on Linux), and settings offers each of them as an
+            interface language. VietBrowser offers Vietnamese and English
+            only. The new argument vietbrowser_ui_locales (en-US and vi, set
+            in vietbrowser/build/args.gni) defines shipped_pak_locales. That
+            list decides which packs are repacked into the locales folder,
+            and which locales l10n_util knows (ui/base:locales_list_gen), so
+            which interface languages settings offers. The catalogs still
+            build every language: their output lists follow
+            platform_pak_locales, which is unchanged. With the argument
+            empty, Chromium's behaviour is unchanged.
+            On macOS, the app bundle's InfoPlist strings (chrome/BUILD.gn)
+            still follow platform_pak_locales; that is left for the first
+            Mac build (task 7.2).
+Files:      build/config/locales.gni (the argument, shipped_pak_locales and
+            its macOS form), chrome/chrome_paks.gni (the locale repack),
+            ui/base/BUILD.gn (l10n_util's locale list)
+Capability: localization/supported-ui-languages (task 4.1)
+
+diff --git a/build/config/locales.gni b/build/config/locales.gni
+index 736f5f1d23..5758dff1a9 100644
+--- a/build/config/locales.gni
++++ b/build/config/locales.gni
+@@ -284,6 +284,23 @@ if (!enable_pseudolocales) {
+   platform_pak_locales -= pseudolocales
+ }
+ 
++# VietBrowser (patch 0017): the locale packs that are shipped, and so the
++# interface languages l10n_util knows and settings offers. Chromium ships
++# platform_pak_locales; vietbrowser_ui_locales replaces that list. The
++# catalogs still build every language (their output lists follow
++# platform_pak_locales); only repacking into the locales folder uses this list.
++declare_args() {
++  # Interface languages to ship, for example [ "en-US", "vi" ]. Empty keeps
++  # Chromium's list.
++  vietbrowser_ui_locales = []
++}
++if (vietbrowser_ui_locales == []) {
++  shipped_pak_locales = platform_pak_locales
++} else {
++  shipped_pak_locales = vietbrowser_ui_locales +
++                        filter_include(platform_pak_locales, pseudolocales)
++}
++
+ if (is_apple) {
+   # Same as the locales list but in the format Mac expects for output files:
+   # it uses underscores instead of hyphens, and "en" instead of "en-US".
+@@ -295,4 +312,14 @@ if (is_apple) {
+       locales_as_apple_outputs += [ string_replace(locale, "-", "_") ]
+     }
+   }
++
++  # VietBrowser (patch 0017): the same for shipped_pak_locales.
++  shipped_locales_as_apple_outputs = []
++  foreach(locale, shipped_pak_locales) {
++    if (locale == "en-US") {
++      shipped_locales_as_apple_outputs += [ "en" ]
++    } else {
++      shipped_locales_as_apple_outputs += [ string_replace(locale, "-", "_") ]
++    }
++  }
+ }
+diff --git a/chrome/chrome_paks.gni b/chrome/chrome_paks.gni
+index 12a5e53584..87bc54d931 100644
+--- a/chrome/chrome_paks.gni
++++ b/chrome/chrome_paks.gni
+@@ -720,13 +720,14 @@ template("chrome_paks") {
+       repack_allowlist = invoker.repack_allowlist
+     }
+ 
+-    input_locales = platform_pak_locales
++    # VietBrowser (patch 0017): only the shipped interface languages.
++    input_locales = shipped_pak_locales
+     output_dir = "${invoker.output_dir}/locales"
+ 
+     if (is_mac) {
+-      output_locales = locales_as_apple_outputs
++      output_locales = shipped_locales_as_apple_outputs
+     } else {
+-      output_locales = platform_pak_locales
++      output_locales = shipped_pak_locales
+     }
+   }
+ 
+diff --git a/ui/base/BUILD.gn b/ui/base/BUILD.gn
+index c8161436a0..725361e749 100644
+--- a/ui/base/BUILD.gn
++++ b/ui/base/BUILD.gn
+@@ -1453,7 +1453,8 @@ fuzzer_test("file_info_fuzzer") {
+ # "en-US" in the list as the |ResourceBundle::GetLocaleFilePath| implementations
+ # in ui/base/resource/resource_bundle_{mac,ios}.mm return a valid path for
+ # "en-US" (as they internally rewrite it as "en" instead).
+-locales_for_platform_list = platform_pak_locales
++# VietBrowser (patch 0017): the shipped interface languages only.
++locales_for_platform_list = shipped_pak_locales
+ if (is_apple) {
+   locales_for_platform_list += [ "en" ]
+ }

@@ -109,7 +109,7 @@ flowchart LR
 
 ## 4. Localization (gate F9)
 
-- [ ] 4.1 `BLOCKED: F2` Ship only the `vi` and `en-US` locales. Add VietBrowser's strings to both catalogs, and add a catalog check to verify.py. Verify `localization/supported-ui-languages#*`.
+- [x] 4.1 `BLOCKED: F2` Ship only the `vi` and `en-US` locales. Add VietBrowser's strings to both catalogs, and add a catalog check to verify.py. Verify `localization/supported-ui-languages#*`.
 - [ ] 4.2 `BLOCKED: 4.1` Add the first-run language hook (design D6). Verify browser tests with Linux language lists, the Linux forms of `localization/first-run-language-from-the-operating-system#*`. The Windows and macOS forms run in 7.1 and 7.2.
 - [ ] 4.3 `BLOCKED: 4.1` Change the language with a relaunch that restores windows and tabs, on Linux. Verify `localization/changing-the-interface-language#switch-to-english` on Linux. The macOS per-application language form runs in 7.2.
 - [ ] 4.4 `BLOCKED: 4.1` Set the default `Accept-Language` from the interface language. Verify a header captured by a local server, for `localization/content-language-preference#vietnamese-preference`.
