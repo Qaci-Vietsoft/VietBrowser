@@ -3,7 +3,7 @@
 
 For trying VietBrowser on a machine without a Linux desktop, for example a
 Mac with Docker Desktop: the browser runs in a small Debian desktop inside the
-container, and is shown in any web browser at http://localhost:6080/vnc.html.
+container, and is shown in any web browser at http://localhost:6080/vietbrowser.html.
 The image files are in tools/vietbrowser-desktop/.
 
 This is a development build. It must not be published as a release
@@ -13,8 +13,9 @@ Commands:
   build   Stage the browser files of out/<target> (binaries stripped, the
           same file list as Chromium's Linux installer), write the release
           record, and build the image vietbrowser-desktop:<version>-<commit>.
-  smoke   Start the image; check that noVNC answers and reaches the VNC
-          server over its WebSocket, that the browser got
+  smoke   Start the image; check that the entry page answers (no-cache),
+          that the viewer loads in a clean browser and connects, that the
+          VNC server answers over the WebSocket, that the browser got
           past the first-run dialogs (its profile exists) and that its
           renderers run in the seccomp sandbox; save a screenshot; stop it.
   push    Tag the image as REPOSITORY:<tag> and push it. Only to a private
@@ -36,6 +37,9 @@ import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+VIEWER_CHECK = Path(__file__).resolve().parent / "desktop_viewer_check.py"
+ENTRY_PAGE = "vietbrowser.html"
+IMAGE_FILES = ("Dockerfile", "start.sh", "novnc-server")  # from tools/vietbrowser-desktop
 IMAGE_DIR = REPO / "tools" / "vietbrowser-desktop"
 IMAGE_NAME = "vietbrowser-desktop"
 
@@ -104,7 +108,7 @@ def stage(out: Path, context: Path, version: str) -> int:
         if rel.name in STRIP:
             subprocess.run(["strip", "--strip-unneeded", str(dest)], check=True)
     (target / "VERSION").write_text(version + "\n")
-    for name in ("Dockerfile", "start.sh"):
+    for name in IMAGE_FILES:
         shutil.copy2(IMAGE_DIR / name, context / name)
     return sum(p.stat().st_size for p in target.rglob("*") if p.is_file())
 
@@ -177,14 +181,15 @@ def smoke(image: str, shot: Path, port: int = 16080, timeout: float = 60) -> dic
     subprocess.run(["docker", "run", "-d", "--rm", "--name", name, "--shm-size", "2g",
                     "--security-opt", "seccomp=unconfined", "-p", f"127.0.0.1:{port}:6080",
                     image], check=True, capture_output=True)
-    result = {"image": image, "novnc": False, "browser_processes": 0, "sandbox": None,
-              "profile_created": False}
+    result = {"image": image, "novnc": False, "no_cache": False, "browser_processes": 0,
+              "sandbox": None, "profile_created": False, "viewer": {}}
     try:
         deadline = time.time() + timeout
         while time.time() < deadline and not result["novnc"]:
             try:
-                with urllib.request.urlopen(f"http://127.0.0.1:{port}/vnc.html", timeout=2) as r:
-                    result["novnc"] = r.status == 200 and b"noVNC" in r.read()
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/{ENTRY_PAGE}", timeout=2) as r:
+                    result["novnc"] = r.status == 200 and b"vnc.html?autoconnect" in r.read()
+                    result["no_cache"] = r.headers.get("Cache-Control") == "no-cache"
             except OSError:
                 time.sleep(1)
         while time.time() < deadline:
@@ -221,11 +226,27 @@ def smoke(image: str, shot: Path, port: int = 16080, timeout: float = 60) -> dic
         from traffic_test import xwd_to_png  # noqa: E402
         shot.write_bytes(xwd_to_png(raw))
         result["screenshot"] = str(shot)
+        # The viewer as a tester opens it, in a clean headless browser inside the
+        # container (after the screenshot, as it starts a second browser).
+        with VIEWER_CHECK.open("rb") as script:
+            out = subprocess.run(["docker", "exec", "-i", name, "python3", "-",
+                                  f"http://127.0.0.1:6080/{ENTRY_PAGE}"],
+                                 stdin=script, capture_output=True, text=True, timeout=60).stdout
+        try:
+            result["viewer"] = json.loads(out.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            result["viewer"] = {"connected": False, "errors": [f"no result: {out[-300:]}"]}
+        logs = subprocess.run(["docker", "logs", name], capture_output=True, text=True)
+        result["x_socket_warning"] = "_XSERVTransmkdir" in logs.stdout + logs.stderr
     finally:
         subprocess.run(["docker", "stop", "-t", "3", name], capture_output=True)
-    result["passed"] = bool(result["novnc"] and result.get("vnc_greeting", "").startswith("RFB ")
+    viewer = result["viewer"]
+    result["passed"] = bool(result["novnc"] and result["no_cache"]
+                            and result.get("vnc_greeting", "").startswith("RFB ")
                             and result["browser_processes"]
-                            and result["sandbox"] and result["profile_created"])
+                            and result["sandbox"] and result["profile_created"]
+                            and viewer.get("connected") and not viewer.get("errors")
+                            and result.get("x_socket_warning") is False)
     return result
 
 

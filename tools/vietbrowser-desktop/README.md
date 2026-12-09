@@ -14,7 +14,7 @@ docker run --rm --shm-size 2g --security-opt seccomp=unconfined \
   -p 127.0.0.1:6080:6080 IMAGE
 ```
 
-Then open <http://localhost:6080/vnc.html> and click **Connect**.
+Then open <http://localhost:6080/vietbrowser.html>. It connects by itself.
 
 - `--security-opt seccomp=unconfined` lifts only Docker's own syscall filter,
   so that Chromium can start its sandbox, which then applies its own filters.
@@ -28,6 +28,12 @@ Then open <http://localhost:6080/vnc.html> and click **Connect**.
 - The profile lives in the container and is deleted when it stops (`--rm`).
   To keep it, add `-v vietbrowser-profile:/home/vietbrowser/.config`
   (the profile is `~/.config/vietbrowser-dev`).
+
+If the page shows a noVNC error such as `SyntaxError: ... does not provide an
+export named ...`, your browser is using files it cached from another noVNC
+version at the same address (images built before 2026-12-10 allowed that).
+Open the page in a private window, or clear the browser's cache for
+`localhost`.
 
 ### Apple Silicon Macs (M1 and later)
 
@@ -52,7 +58,7 @@ On the build server, after building `chrome` for `out/linux-dev`:
 
 ```sh
 python3 fork/scripts/desktop_image.py build    # stages the files, builds vietbrowser-desktop:<version>-dev-<commit>
-python3 fork/scripts/desktop_image.py smoke    # starts it, checks noVNC and the browser, saves a screenshot
+python3 fork/scripts/desktop_image.py smoke    # starts it, checks the viewer, the browser and its sandbox, saves a screenshot
 python3 fork/scripts/desktop_image.py push --image vietbrowser-desktop:TAG \
   --repository USER/REPO --private-confirmed   # private repositories only
 ```

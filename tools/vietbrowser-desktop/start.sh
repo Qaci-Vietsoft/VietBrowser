@@ -12,7 +12,7 @@ eval "$(dbus-launch --sh-syntax)"
 openbox >/tmp/openbox.log 2>&1 &
 x11vnc -display "$DISPLAY" -localhost -forever -shared -nopw -quiet \
   -rfbport 5900 >/tmp/x11vnc.log 2>&1 &
-websockify --web /usr/share/novnc 6080 localhost:5900 >/tmp/novnc.log 2>&1 &
+novnc-server --web /opt/novnc-web 6080 localhost:5900 >/tmp/novnc.log 2>&1 &
 
 # Chromium needs a large /dev/shm; with Docker's default 64 MB it would
 # crash tabs, so fall back to /tmp when --shm-size was not given.
@@ -22,7 +22,7 @@ if [ "$(df -k /dev/shm | awk 'NR==2 {print $2}')" -lt 1000000 ]; then
   shm_flag="--disable-dev-shm-usage"
 fi
 
-echo "VietBrowser $(cat /opt/vietbrowser/VERSION 2>/dev/null): open http://localhost:6080/vnc.html"
+echo "VietBrowser $(cat /opt/vietbrowser/VERSION 2>/dev/null): open http://localhost:6080/vietbrowser.html"
 while true; do
   /opt/vietbrowser/chrome --password-store=basic --start-maximized \
     $shm_flag "$@" >>/tmp/vietbrowser.log 2>&1 || true

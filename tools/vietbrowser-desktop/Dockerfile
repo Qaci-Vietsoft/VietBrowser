@@ -10,7 +10,7 @@
 # Run:
 #   docker run --rm --shm-size 2g --security-opt seccomp=unconfined \
 #     -p 127.0.0.1:6080:6080 IMAGE
-# then open http://localhost:6080/vnc.html. seccomp=unconfined lifts only
+# then open http://localhost:6080/vietbrowser.html. seccomp=unconfined lifts only
 # Docker's own syscall filter, so that Chromium can start its sandbox, which
 # then applies its own seccomp filters. Never run the browser with
 # --no-sandbox.
@@ -44,9 +44,24 @@ RUN useradd --create-home --uid 1000 --shell /bin/bash vietbrowser \
  && install -d -o vietbrowser -g vietbrowser /home/vietbrowser/.config
 COPY --chown=root:root vietbrowser/ /opt/vietbrowser/
 COPY --chown=root:root start.sh /usr/local/bin/start-vietbrowser
-RUN chmod 0755 /usr/local/bin/start-vietbrowser /opt/vietbrowser/chrome \
-      /opt/vietbrowser/chrome_crashpad_handler \
- && ln -s /usr/share/novnc/vnc.html /usr/share/novnc/index.html
+COPY --chown=root:root novnc-server /usr/local/bin/novnc-server
+RUN chmod 0755 /usr/local/bin/start-vietbrowser /usr/local/bin/novnc-server \
+      /opt/vietbrowser/chrome /opt/vietbrowser/chrome_crashpad_handler
+
+# The X server runs as the user, so it cannot create its socket folder itself.
+RUN install -d -m 1777 /tmp/.X11-unix
+
+# noVNC is served under a folder named after its version, so that files a
+# browser cached from another noVNC version at the same address are never
+# mixed with these. vietbrowser.html (and / and /vnc.html) lead to it.
+RUN ver="novnc-$(dpkg-query -W -f '${Version}' novnc | sed 's/^[0-9]*://')" \
+ && mkdir -p /opt/novnc-web \
+ && ln -s /usr/share/novnc "/opt/novnc-web/$ver" \
+ && target="$ver/vnc.html?autoconnect=true&amp;resize=scale&amp;reconnect=true&amp;path=websockify" \
+ && printf '<!DOCTYPE html>\n<meta charset="utf-8">\n<title>VietBrowser</title>\n<meta http-equiv="refresh" content="0; url=%s">\n<a href="%s">Open VietBrowser</a>\n' \
+      "$target" "$target" > /opt/novnc-web/vietbrowser.html \
+ && ln -s vietbrowser.html /opt/novnc-web/index.html \
+ && ln -s vietbrowser.html /opt/novnc-web/vnc.html
 
 USER vietbrowser
 WORKDIR /home/vietbrowser

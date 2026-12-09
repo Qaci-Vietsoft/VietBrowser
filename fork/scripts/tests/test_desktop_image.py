@@ -71,8 +71,14 @@ class FilesToStageTest(unittest.TestCase):
             stripped = {Path(call.args[0][-1]).name for call in run.call_args_list}
             self.assertEqual(stripped, desktop_image.STRIP)
             self.assertEqual((context / "vietbrowser" / "VERSION").read_text(), "0.1.0 (test)\n")
-            self.assertTrue((context / "Dockerfile").is_file())
-            self.assertTrue((context / "start.sh").is_file())
+            for name in desktop_image.IMAGE_FILES:
+                self.assertTrue((context / name).is_file(), name)
+
+    def test_every_file_the_dockerfile_copies_is_staged(self):
+        dockerfile = (desktop_image.IMAGE_DIR / "Dockerfile").read_text()
+        copied = {line.split()[-2] for line in dockerfile.splitlines()
+                  if line.startswith("COPY ")} - {"vietbrowser/"}
+        self.assertEqual(copied, set(desktop_image.IMAGE_FILES) - {"Dockerfile"})
 
 
 class ImageTagTest(unittest.TestCase):
