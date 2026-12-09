@@ -12,10 +12,12 @@ test("vietbrowser_browser_tests") {
   sources = [
     "//chrome/test/base/browser_tests_main.cc",
     "about_page_browsertest.cc",
+    "background_requests_browsertest.cc",
     "google_services_browsertest.cc",
     "identity_browsertest.cc",
     "unavailable_services_browsertest.cc",
     "user_agent_browsertest.cc",
+    "website_signin_browsertest.cc",
   ]
   defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
   deps = [
@@ -30,7 +32,9 @@ test("vietbrowser_browser_tests") {
     "//chrome/test:test_support_ui",
     "//chrome/test/base:chrome_test_launcher",
     "//chrome/test/base:chrome_test_suite",
+    "//chrome/browser/autocomplete:aim_eligibility_service",
     "//chrome/browser/infobars",
+    "//chrome/browser/navigation_predictor",
     "//chrome/browser/renderer_context_menu",
     "//chrome/browser/safe_browsing",
     "//chrome/browser/search",
@@ -44,11 +48,14 @@ test("vietbrowser_browser_tests") {
     "//components/infobars/content",
     "//components/infobars/core",
     "//components/metrics_services_manager",
+    "//components/omnibox/browser",
+    "//components/omnibox/browser:aim_eligibility_service_features",
     "//components/password_manager/core/browser/leak_detection",
     "//components/password_manager/core/common",
     "//components/prefs",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
     "//components/signin/public/base",
+    "//components/signin/public/identity_manager",
     "//components/spellcheck/browser",
     "//components/sync",
     "//components/translate/core/browser",

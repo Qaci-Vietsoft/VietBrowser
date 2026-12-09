@@ -137,6 +137,10 @@ IN_PROC_BROWSER_TEST_F(GoogleServicesTest, EnhancedSpellCheckIsNotOffered) {
   EXPECT_EQ(0u, menu.GetItemCount());
 }
 
+// covers: background-connections/no-usage-statistics-or-crash-reports-without-consent#fresh-install
+// (with the traffic test's renderer-crash scenario, which sees no reporting
+// host). Builds that are not Chrome-branded cannot turn usage statistics on
+// at all (ChromeMetricsServiceAccessor), so there is no positive control.
 IN_PROC_BROWSER_TEST_F(GoogleServicesTest, UsageStatisticsAndCrashReportsAreOff) {
   EXPECT_FALSE(g_browser_process->GetMetricsServicesManager()->IsMetricsReportingEnabled());
   base::ScopedAllowBlockingForTesting allow_blocking;

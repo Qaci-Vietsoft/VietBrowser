@@ -12,3 +12,7 @@
 0010-services-no-doodle-and-spelling-service-item.patch
 0011-services-unavailable-states-in-settings.patch
 0012-services-no-password-leak-check-without-key.patch
+0013-services-no-ai-mode-check-while-off.patch
+0014-services-no-list-accounts-without-sign-in.patch
+0015-services-no-new-tab-suggestion-prefetch.patch
+0016-services-no-autofill-server-without-key.patch

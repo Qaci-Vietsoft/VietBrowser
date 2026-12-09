@@ -9,6 +9,8 @@ source_set("services") {
   ]
   deps = [
     "//base",
+    "//chrome/browser/navigation_predictor",
+    "//components/omnibox/browser:aim_eligibility_service_features",
     "//components/pref_registry",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
     "//components/search",

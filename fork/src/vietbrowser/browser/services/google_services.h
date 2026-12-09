@@ -33,15 +33,30 @@ void OverrideProfilePrefDefaults(user_prefs::PrefRegistrySyncable* registry);
 
 // Default states of features, set with Chromium's own feature overrides
 // (ChromeBrowserFieldTrials::RegisterFeatureOverrides). --enable-features on
-// the command line still wins.
+// the command line still wins. These run before features can be read, so they
+// cannot depend on whether the build has an API key (reading the key reads a
+// feature): Autofill's form queries are turned off without a key by patch
+// 0016 instead.
 //   - The new-tab page's Google bar (OneGoogleBar) off: it is fetched from
 //     www.google.com.
+//   - Google's AI Mode entry points in the address bar and the new-tab page
+//     off: their eligibility check asks www.google.com at start-up (patch
+//     0013 makes the check depend on this switch). Google's AI Mode website
+//     still works as any website.
+//   - Preconnecting to the default search engine off: it opens connections to
+//     the search engine while the browser is idle.
 void OverrideFeatureDefaults(variations::FeatureOverrides& overrides);
 
 // The new-tab page's doodle, fetched from www.google.com when Google is the
 // default search engine. Off; the plain Google logo, which is part of the
 // browser, still shows. Checked by NewTabPageHandler::GetDoodle (patch 0010).
 BASE_DECLARE_FEATURE(kVietBrowserNtpDoodle);
+
+// Fetching address bar suggestions in the background when a new-tab page
+// opens (zero-suggest prefetch), from the default search engine. Off:
+// suggestions are fetched when the user focuses the address bar or types.
+// Checked by OmniboxController::StartZeroSuggestPrefetch (patch 0015).
+BASE_DECLARE_FEATURE(kVietBrowserZeroSuggestPrefetch);
 
 // Whether a service a feature depends on is configured in this build. When it
 // is not, settings and the browser show the feature as unavailable, with a

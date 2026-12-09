@@ -1,6 +1,8 @@
 #include "vietbrowser/browser/services/google_services.h"
 
 #include "base/values.h"
+#include "chrome/browser/navigation_predictor/search_engine_preconnector.h"
+#include "components/omnibox/browser/aim_eligibility_service_features.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
 #include "components/search/ntp_features.h"
@@ -16,6 +18,8 @@ bool g_available_for_testing = false;
 }  // namespace
 
 BASE_FEATURE(kVietBrowserNtpDoodle, base::FEATURE_DISABLED_BY_DEFAULT);
+BASE_FEATURE(kVietBrowserZeroSuggestPrefetch,
+             base::FEATURE_DISABLED_BY_DEFAULT);
 
 bool IsPhishingProtectionAvailable() {
   return g_available_for_testing || google_apis::HasAPIKeyConfigured();
@@ -54,6 +58,8 @@ void OverrideProfilePrefDefaults(user_prefs::PrefRegistrySyncable* registry) {
 
 void OverrideFeatureDefaults(variations::FeatureOverrides& overrides) {
   overrides.DisableFeature(ntp_features::kNtpOneGoogleBar);
+  overrides.DisableFeature(omnibox::kAimEnabled);
+  overrides.DisableFeature(features::kPreconnectToSearch);
 }
 
 }  // namespace vietbrowser
