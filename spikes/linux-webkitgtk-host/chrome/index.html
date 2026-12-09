@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>VietBrowser spike chrome</title>
+  <link rel="stylesheet" href="chrome.css">
+</head>
+<body>
+  <div id="toolbar" role="toolbar" aria-label="Thanh công cụ trình duyệt">
+    <div id="tabstrip" role="tablist" aria-label="Các thẻ"></div>
+    <div id="navrow">
+      <button id="back" type="button" aria-label="Quay lại">&#9664;</button>
+      <button id="reload" type="button" aria-label="Tải lại">&#8635;</button>
+      <input id="omnibox" type="text" aria-label="Địa chỉ và tìm kiếm" autocomplete="off" spellcheck="false">
+      <button id="newtab" type="button" aria-label="Thẻ mới">+</button>
+      <span id="status" aria-live="polite"></span>
+    </div>
+  </div>
+  <!-- The content view is placed by the host over this area; magenta reveals any gap. -->
+  <div id="content-area" aria-hidden="true"></div>
+  <script src="chrome.js"></script>
+</body>
+</html>

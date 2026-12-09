@@ -1,0 +1,46 @@
+[package]
+name = "vb-engine-webkitgtk"
+description = "Linux engine adapter on WebKitGTK (webkit2gtk-4.1) (design D1-D4)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# The real adapter on WebKitGTK. Off by default, so the workspace builds (and `cargo xtask check`
+# passes) on machines without the WebKitGTK development packages; the crate is then only its
+# engine-independent part (version rule, data layout, pre-flight, policies). L3-linux tests need it.
+real-engine = ["dep:webkit2gtk", "dep:gtk", "dep:glib", "dep:gio", "dep:javascriptcore-rs"]
+# The end-to-end test build (never released, design D5): the startup check accepts the inspector
+# variable WebKitWebDriver needs for the chrome context. Enabled by `vb-app`'s `e2e` feature.
+e2e = []
+
+[dependencies]
+libc = "0.2.191"
+serde.workspace = true
+toml.workspace = true
+url.workspace = true
+vb-engine.workspace = true
+vb-security.workspace = true
+# The GTK stack: the workspace pins the exact versions of the Linux feasibility prototype, the
+# same ones Tauri 2.13 / wry 0.58 use. The shell hands this crate GTK widgets taken from the
+# Tauri window, so both sides must use one set of GTK types.
+gio = { workspace = true, optional = true }
+glib = { workspace = true, optional = true }
+gtk = { workspace = true, optional = true }
+webkit2gtk = { workspace = true, optional = true }
+# Values posted by internal pages on the per-view channel.
+javascriptcore-rs = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true
+vb-core.workspace = true
+vb-engine = { workspace = true, features = ["conformance"] }
+vb-i18n.workspace = true
+vb-protocol.workspace = true
+vb-storage.workspace = true

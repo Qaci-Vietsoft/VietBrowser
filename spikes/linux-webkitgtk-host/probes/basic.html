@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><title>Trang cơ bản</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2e7d32; color: #fff; font: 16px sans-serif; }
+  #box { position: absolute; inset: 0; border: 4px solid #ffeb3b; box-sizing: border-box; }
+  #info { padding: 20px; }
+</style></head>
+<body>
+<div id="box"></div>
+<div id="info"><h1>Trang cơ bản</h1><p id="q"></p><p id="dims"></p></div>
+<script>
+  const p = new URLSearchParams(location.search);
+  document.getElementById('q').textContent = 'q=' + (p.get('q') || '') + ' s=' + (p.get('s') || '');
+  function dims() {
+    document.getElementById('dims').textContent = innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio;
+  }
+  dims();
+  addEventListener('resize', dims);
+  addEventListener('load', () => fetch('/beacon?ev=load&page=basic&t=' + performance.now()).catch(() => {}));
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+[package]
+name = "vb-app"
+description = "Tauri 2 application shell and platform glue (design D1-D2)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# The Tauri 2 application for Linux (binary `vietbrowser`): Tauri, GTK 3 and WebKitGTK, which need
+# the system packages of design D13. Without it the crate holds only the platform-independent
+# start-up, data-location and policy code, so a workspace build works on any machine.
+shell = [
+  "dep:serde_json",
+  "dep:vb-core",
+  "dep:vb-engine",
+  "dep:vb-storage",
+  "dep:tauri",
+  "dep:tauri-build",
+  "dep:gtk",
+  "dep:glib",
+  "dep:gio",
+  "dep:webkit2gtk",
+  "dep:javascriptcore-rs",
+]
+# Test-only build for the L4-linux suite (tests/e2e-linux): the test command channel and WebDriver
+# automation of the chrome view. Never a release configuration (design D5); release verification
+# (task 5.29) checks that it is absent.
+e2e = ["shell"]
+
+[[bin]]
+name = "vietbrowser"
+path = "src/main.rs"
+required-features = ["shell"]
+
+[dependencies]
+url.workspace = true
+vb-i18n.workspace = true
+vb-protocol.workspace = true
+vb-security.workspace = true
+# Linux shell (feature `shell`).
+serde_json = { workspace = true, optional = true }
+vb-core = { workspace = true, optional = true }
+vb-engine = { workspace = true, optional = true }
+vb-storage = { workspace = true, optional = true }
+tauri = { workspace = true, optional = true, features = ["wry", "x11", "compression", "custom-protocol"] }
+gtk = { workspace = true, optional = true }
+glib = { workspace = true, optional = true }
+gio = { workspace = true, optional = true }
+webkit2gtk = { workspace = true, optional = true }
+javascriptcore-rs = { workspace = true, optional = true }
+
+[build-dependencies]
+tauri-build = { workspace = true, optional = true }
+
+[dev-dependencies]
+tempfile.workspace = true

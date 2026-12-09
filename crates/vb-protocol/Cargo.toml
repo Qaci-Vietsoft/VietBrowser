@@ -1,0 +1,22 @@
+[package]
+name = "vb-protocol"
+description = "Versioned UI-to-core command and event protocol (design D7)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Gates only the test that writes the TypeScript bindings into ui/src/protocol/ (see src/export.rs),
+# so that an ordinary `cargo test` never overwrites the committed bindings.
+ts-export = []
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+serde_path_to_error.workspace = true
+ts-rs.workspace = true

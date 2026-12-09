@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Mixed content probe</title>
+<style>html, body { margin: 0; height: 100%; font: 15px sans-serif; background: #fff3e0; }</style>
+</head>
+<body>
+<p id="s">HTTPS page loading HTTP subresources</p>
+<script>
+'use strict';
+const http = new URLSearchParams(location.search).get('http');
+window.mixed = { img: 'pending', script: 'pending' };
+if (http) {
+  const img = new Image();
+  img.onload = () => { window.mixed.img = 'loaded'; };
+  img.onerror = () => { window.mixed.img = 'blocked'; };
+  img.src = http + '/img.png?mixed=passive';
+  document.body.appendChild(img);
+  const s = document.createElement('script');
+  s.onload = () => { window.mixed.script = 'loaded (ran: ' + (window.vbSubresourceScriptRan === true) + ')'; };
+  s.onerror = () => { window.mixed.script = 'blocked'; };
+  s.src = http + '/script.js?mixed=active';
+  document.body.appendChild(s);
+}
+</script>
+</body>
+</html>

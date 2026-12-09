@@ -1,0 +1,45 @@
+# Engine configuration applied by the WebKitGTK adapter (design D5, task 2.6).
+#
+# The adapter applies exactly these values (task 5.1). `cargo xtask check` runs `config-scan`,
+# which fails the build if any value here is on the WebKitGTK forbidden list, or if adapter or
+# application sources set a forbidden option directly. Test-only (`e2e` feature) configuration
+# lives in `e2e.rs` modules, which release builds exclude.
+
+[context]
+# Web process sandbox (bubblewrap). Must stay enabled.
+sandbox = true
+# Certificate errors fail the load; the browser shows its own interstitial.
+tls-errors-policy = "fail"
+# WebDriver automation sessions. Enabled only by the `e2e` build.
+automation-allowed = false
+
+# WebKitSettings for views in the content environment (web content, zone Z3).
+[content.settings]
+enable-developer-extras = false
+enable-write-console-messages-to-stdout = false
+allow-file-access-from-file-urls = false
+allow-universal-access-from-file-urls = false
+allow-modal-dialogs = false
+enable-javascript = true
+# Feasibility finding A7: WebKit drops gesture-less popups silently when this is false. With
+# true, every window.open reaches the `create` signal, where the adapter denies the ones without
+# a user gesture itself (the page sees null) and reports them so the core shows the
+# blocked-popup indicator.
+javascript-can-open-windows-automatically = true
+enable-back-forward-navigation-gestures = false
+# Top-level data: navigations from pages stay blocked by WebKit itself (url policy D5).
+allow-top-navigation-to-data-urls = false
+# Media capture and fullscreen requests reach the adapter's handlers (permission requests are
+# denied; fullscreen is reported to the core).
+enable-media-stream = true
+enable-fullscreen = true
+
+# WebKitSettings for views in the chrome environment (internal pages and overlays, zones Z1/Z2).
+[chrome.settings]
+enable-developer-extras = false
+enable-write-console-messages-to-stdout = false
+allow-file-access-from-file-urls = false
+allow-universal-access-from-file-urls = false
+allow-modal-dialogs = false
+enable-javascript = true
+javascript-can-open-windows-automatically = false

@@ -1,0 +1,62 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "xtask"]
+default-members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MPL-2.0"
+publish = false
+
+[workspace.dependencies]
+fluent-bundle = "0.16.0"
+fluent-syntax = "0.12.0"
+icu_normalizer = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
+icu_properties = "2.4.0"
+idna = "1.1.0"
+percent-encoding = "2.3.2"
+psl = "2.1.274"
+unic-langid = "0.9.6"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
+serde_path_to_error = "0.1.20"
+url = "2.5.9"
+tempfile = "3.27.0"
+toml = "1.2.3"
+unicode-normalization = "0.1.26"
+ts-rs = { version = "12.0.1", features = ["serde-json-impl", "no-serde-warnings"] }
+# Linux shell (`vb-app` feature `shell`) and the WebKitGTK adapter: the exact versions of the Linux
+# feasibility prototype (spikes/linux-webkitgtk-host/Cargo.lock), so that the GTK and WebKit types
+# of the shell, the adapter and Tauri are the same types. Needs the system packages of design D13.
+tauri = { version = "2.13.0", default-features = false }
+tauri-build = { version = "2.8.0", default-features = false }
+gtk = "0.19.0"
+glib = "0.22.11"
+gio = "0.22.11"
+webkit2gtk = { version = "3.1.0", features = ["v2_40"] }
+javascriptcore-rs = "2.1.0"
+vb-core = { path = "crates/vb-core" }
+vb-engine = { path = "crates/vb-engine" }
+vb-engine-sim = { path = "crates/vb-engine-sim" }
+vb-i18n = { path = "crates/vb-i18n" }
+vb-omnibox = { path = "crates/vb-omnibox" }
+vb-protocol = { path = "crates/vb-protocol" }
+vb-security = { path = "crates/vb-security" }
+vb-storage = { path = "crates/vb-storage" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+undocumented_unsafe_blocks = "deny"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4

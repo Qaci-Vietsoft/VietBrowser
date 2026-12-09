@@ -1,0 +1,63 @@
+# VietBrowser, built from source for the CPU of the machine that builds it (arm64 on Apple
+# Silicon Macs, amd64 on Intel), with a browser-based viewer (noVNC) on port 6080.
+#
+# From the source folder:
+#   docker build -f package/Dockerfile.mac -t vietbrowser-app:local .
+#   docker run --rm --shm-size=1g \
+#     --security-opt seccomp=unconfined --security-opt apparmor=unconfined --security-opt systempaths=unconfined \
+#     -p 127.0.0.1:6080:6080 vietbrowser-app:local
+#   open "http://localhost:6080/vnc.html?autoconnect=true&resize=scale"   (password: vietbrowser)
+#
+# The security options relax the container so WebKit's own sandbox (bubblewrap) can start inside
+# it; they do not turn that sandbox off. Do not run the image under CPU emulation (for example an
+# amd64 image on Apple Silicon): emulators cannot install the sandbox's seccomp filter.
+
+# ---- build stage ------------------------------------------------------------------------------
+FROM ubuntu:22.04 AS build
+ARG NODE_VERSION=26.14.0
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates curl xz-utils git build-essential pkg-config file libssl-dev libatomic1 \
+      libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libayatana-appindicator3-dev \
+ && rm -rf /var/lib/apt/lists/*
+
+# Node.js for the UI build (official tarball for this CPU, checksum-verified)
+RUN case "$(dpkg --print-architecture)" in amd64) n=x64 ;; arm64) n=arm64 ;; *) echo "unsupported CPU"; exit 1 ;; esac \
+ && cd /tmp \
+ && curl -fsSLO "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${n}.tar.xz" \
+ && curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt" | grep " node-v${NODE_VERSION}-linux-${n}.tar.xz\$" | sha256sum -c - \
+ && mkdir -p /opt/node && tar -xJf "node-v${NODE_VERSION}-linux-${n}.tar.xz" -C /opt/node --strip-components=1 \
+ && rm "node-v${NODE_VERSION}-linux-${n}.tar.xz"
+
+# Rust: the toolchain pinned in rust-toolchain.toml
+ENV PATH=/opt/node/bin:/root/.cargo/bin:$PATH
+RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+WORKDIR /src
+COPY rust-toolchain.toml ./
+RUN rustup toolchain install
+
+# UI bundle first (it is embedded in the binary), then the app
+COPY . .
+RUN npm --prefix ui ci --no-audit --no-fund && npm --prefix ui run build
+RUN cargo build -p vb-app --features shell --release --locked
+
+# ---- runtime stage ----------------------------------------------------------------------------
+FROM ubuntu:22.04
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8
+# libwebkit2gtk-4.1-0 brings GTK and WebKit's sandbox tools (bubblewrap, xdg-dbus-proxy).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates libwebkit2gtk-4.1-0 fonts-noto-core fonts-dejavu-core \
+      xvfb openbox x11vnc novnc websockify \
+ && rm -rf /var/lib/apt/lists/* \
+ && mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix \
+ && useradd -m vb
+COPY --from=build /src/target/release/vietbrowser /opt/vietbrowser/vietbrowser
+COPY package/start.sh /opt/vietbrowser/start.sh
+RUN chmod 755 /opt/vietbrowser/vietbrowser /opt/vietbrowser/start.sh
+USER vb
+ENV HOME=/home/vb
+EXPOSE 6080
+CMD ["/opt/vietbrowser/start.sh"]

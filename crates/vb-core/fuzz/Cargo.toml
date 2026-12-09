@@ -1,0 +1,30 @@
+[package]
+name = "vb-core-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+license = "MPL-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+serde_json = "1.0.157"
+vb-core = { path = ".." }
+vb-protocol = { path = "../../vb-protocol" }
+vb-security = { path = "../../vb-security" }
+
+# Standalone: not a member of the main workspace (built with the pinned nightly by `cargo fuzz`).
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "command_router"
+path = "fuzz_targets/command_router.rs"
+test = false
+doc = false
+bench = false
+
+[profile.release]
+debug = 1

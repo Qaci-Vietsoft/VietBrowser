@@ -1,0 +1,12 @@
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; font: 14px sans-serif; }
+/* Distinct colours so screenshots can be checked by pixel: toolbar slate, content area magenta. */
+body { background: #ff00ff; }
+#toolbar { background: #37474f; color: #fff; padding: 4px 6px 6px; box-sizing: border-box; height: 84px; }
+#tabstrip { display: flex; gap: 4px; height: 32px; overflow: hidden; }
+#tabstrip button { background: #546e7a; color: #fff; border: 0; border-radius: 6px 6px 0 0; padding: 0 10px; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tabstrip button[aria-selected="true"] { background: #eceff1; color: #000; }
+#navrow { display: flex; gap: 6px; margin-top: 6px; height: 34px; align-items: center; }
+#navrow button { height: 30px; min-width: 30px; }
+#omnibox { flex: 1; height: 28px; font-size: 15px; padding: 0 8px; }
+#status { min-width: 120px; font-size: 12px; }
+#content-area { position: absolute; top: 84px; left: 0; right: 0; bottom: 0; background: #ff00ff; }

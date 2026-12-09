@@ -1,0 +1,33 @@
+[package]
+name = "vb-spike-host"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Throwaway Linux feasibility prototype (Group 1, gates L1-L14). Not part of the workspace."
+
+# Own workspace: this spike is excluded from the repository's Cargo workspace (design D13).
+[workspace]
+
+[features]
+default = ["custom-protocol"]
+# Production asset serving (tauri:// with the bundled chrome page and CSP), as `cargo tauri build` does.
+custom-protocol = ["tauri/custom-protocol"]
+# e2e test build: WebDriver automation on the chrome context and the inspector variables that
+# WebKitWebDriver needs are not scrubbed. Never a release configuration (design D5).
+e2e = []
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+tauri = { version = "2.13", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Same versions as tauri-runtime-wry 2.13 / wry 0.58 use, so the types unify with Tauri's.
+gtk = "0.19"
+gdk = "0.19"
+glib = "0.22"
+gio = "0.22"
+webkit2gtk = { version = "3.1", features = ["v2_40"] }
+javascriptcore-rs = "2.1"
+libc = "0.2"

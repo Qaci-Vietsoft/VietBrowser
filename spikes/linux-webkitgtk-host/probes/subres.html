@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Subresource certificate probe</title>
+<style>html, body { margin: 0; height: 100%; font: 15px sans-serif; background: #e8eaf6; } iframe { width: 400px; height: 120px; }</style>
+</head>
+<body>
+<p>Subresources from an HTTPS origin with an untrusted certificate</p>
+<script>
+'use strict';
+const src = new URLSearchParams(location.search).get('src');
+window.sub = { img: 'pending', script: 'pending', fetch: 'pending', iframe: 'pending' };
+if (src) {
+  const img = new Image();
+  img.onload = () => { window.sub.img = 'loaded'; };
+  img.onerror = () => { window.sub.img = 'blocked'; };
+  img.src = src + '/img.png?sub=img';
+  document.body.appendChild(img);
+  const s = document.createElement('script');
+  s.onload = () => { window.sub.script = 'loaded'; };
+  s.onerror = () => { window.sub.script = 'blocked'; };
+  s.src = src + '/script.js?sub=script';
+  document.body.appendChild(s);
+  fetch(src + '/echo?sub=fetch').then((r) => { window.sub.fetch = 'loaded ' + r.status; }, (e) => { window.sub.fetch = 'blocked ' + e.name; });
+  const f = document.createElement('iframe');
+  let loaded = false;
+  f.onload = () => { loaded = true; };
+  f.src = src + '/probes/basic.html?sub=iframe';
+  document.body.appendChild(f);
+  setTimeout(() => {
+    let state;
+    try { state = 'same-origin? ' + f.contentWindow.location.href; } catch (e) { state = 'cross-origin document present'; }
+    window.sub.iframe = { onload: loaded, state };
+  }, 2500);
+}
+</script>
+</body>
+</html>
