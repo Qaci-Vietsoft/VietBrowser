@@ -1,0 +1,28 @@
+# The Chromium checkout and its build outputs live outside this repository ($VB_CHROMIUM_ROOT).
+# If one is placed here by mistake, keep it out of git.
+/chromium/
+/out/
+
+# Build and test outputs
+/.vb-results/
+/tmp/
+__pycache__/
+*.pyc
+
+# Secrets, signing material and local settings
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+.claude/settings.local.json
+.claude/worktrees/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
