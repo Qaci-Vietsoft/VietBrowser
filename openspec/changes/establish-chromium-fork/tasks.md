@@ -33,9 +33,9 @@ flowchart LR
 
 ## 0. Decisions and housekeeping
 
-- [ ] 0.1 `READY` Mark `establish-vietbrowser-foundation` as paused, in `../wb_old`: add a status line at the top of its `proposal.md` and `tasks.md` naming this change and the owner decision of 2026-12-09, and commit it there. Verify that `openspec validate establish-vietbrowser-foundation` passes in `../wb_old`, and that the commit shows only the added lines, with no checkbox changed.
-- [ ] 0.2 `READY` In `../wb_old`, add a "needs revision after the Chromium decision" status line to the proposals of `add-vertical-tabs` (it relies on the Tauri chrome layout protocol) and `spike-mobile-apps` (it relies on a Tauri mobile shell). Verify that both changes still validate there.
-- [ ] 0.3 `READY` Write the ADR `docs/architecture/adr/chromium-fork.md` from design D1: decision, options compared, sources and consequences. Leave a placeholder for the ADR-0008 cross-reference until the owner provides that text. Verify that every link in the ADR resolves.
+- [x] 0.1 `READY` Mark `establish-vietbrowser-foundation` as paused, in `../wb_old`: add a status line at the top of its `proposal.md` and `tasks.md` naming this change and the owner decision of 2026-12-09, and commit it there. Verify that `openspec validate establish-vietbrowser-foundation` passes in `../wb_old`, and that the commit shows only the added lines, with no checkbox changed.
+- [x] 0.2 `READY` In `../wb_old`, add a "needs revision after the Chromium decision" status line to the proposals of `add-vertical-tabs` (it relies on the Tauri chrome layout protocol) and `spike-mobile-apps` (it relies on a Tauri mobile shell). Verify that both changes still validate there.
+- [x] 0.3 `READY` Write the ADR `docs/architecture/adr/chromium-fork.md` from design D1: decision, options compared, sources and consequences. Leave a placeholder for the ADR-0008 cross-reference until the owner provides that text. Verify that every link in the ADR resolves.
 - [ ] 0.4 `OWNER` Record the owner's decisions in `docs/architecture/fork-decisions.md`. For each item give the options, the choice, the date and who decided; undecided items stay listed as open, and the tasks that depend on them stay blocked. Verify that the file lists all items below and that each dependent task's tag matches its item's state. Items:
   - (a) build machines: a Windows machine, or one-time access to make the toolchain package, and a Mac;
   - (b) publisher name, bundle identifier, AppUserModelID and signing identities;
@@ -45,26 +45,26 @@ flowchart LR
   - (f) the Widevine licence application, to start early because of its lead time;
   - (g) proprietary codec licensing;
   - (h) staffing for fork maintenance, decided after gates F3 and F4.
-- [ ] 0.5 `READY` Terms review, as desk research with dated sources, written to `docs/architecture/fork-terms-review.md`. Cover: Chromium's component-update service; installing from the Chrome Web Store in a Chromium-based browser; Google sign-in in a fork; Chromium's API-key terms; and the licences of any ungoogled-chromium or Brave patches considered for reuse. State for each item whether legal advice is needed; this review is not legal advice. Verify that every finding cites a source and date.
+- [x] 0.5 `READY` Terms review, as desk research with dated sources, written to `docs/architecture/fork-terms-review.md`. Cover: Chromium's component-update service; installing from the Chrome Web Store in a Chromium-based browser; Google sign-in in a fork; Chromium's API-key terms; and the licences of any ungoogled-chromium or Brave patches considered for reuse. State for each item whether legal advice is needed; this review is not legal advice. Verify that every finding cites a source and date.
 
 ## 1. Build environment and vanilla Chromium (gate F1)
 
-- [ ] 1.1 `READY` Create `tools/chromium-build/Dockerfile`: Ubuntu 22.04, Chromium's build dependencies installed as root when the image is built, depot_tools at a pinned commit, tools verified by checksum. Add `fork/scripts/build_env.py`, which runs a command in the container with the Chromium checkout mounted from `$VB_CHROMIUM_ROOT`. Verify that the image builds, and that `gn --version` and `python3 --version` run through `build_env.py`.
-- [ ] 1.2 `BLOCKED: 1.1` Pin the Chromium version:
+- [x] 1.1 `READY` Create `tools/chromium-build/Dockerfile`: Ubuntu 22.04, Chromium's build dependencies installed as root when the image is built, depot_tools at a pinned commit, tools verified by checksum. Add `fork/scripts/build_env.py`, which runs a command in the container with the Chromium checkout mounted from `$VB_CHROMIUM_ROOT`. Verify that the image builds, and that `gn --version` and `python3 --version` run through `build_env.py`.
+- [x] 1.2 `BLOCKED: 1.1` Pin the Chromium version:
   - write `fork/chromium.version` (version, branch, channel, date) from the Chromium release dashboard, using the channel from 0.4(c), or Extended Stable until it is decided;
   - write `fork/scripts/sync.py`, which fetches that tag without history and runs `gclient sync`.
 
   Verify that the checkout's `chrome/VERSION` matches the pin, and record the checkout's disk use. Free disk must stay above 60 GB; other projects' Docker resources are not pruned.
-- [ ] 1.3 `BLOCKED: 1.2` Build vanilla Chromium (`linux-dev`, release build, no debug symbols, no Google keys) in the container. Verify that the built browser opens a local test page headless. Record build time, peak RAM and disk in `docs/architecture/fork-gates.md` (gate F1).
+- [x] 1.3 `BLOCKED: 1.2` Build vanilla Chromium (`linux-dev`, release build, no debug symbols, no Google keys) in the container. Verify that the built browser opens a local test page headless. Record build time, peak RAM and disk in `docs/architecture/fork-gates.md` (gate F1).
 
 ## 2. Overlay and identity (gate F2)
 
-- [ ] 2.1 `BLOCKED: F1` Create the `fork/` layout (design D2), plus `fork/scripts/apply.py` and `fork/scripts/build.py`:
+- [x] 2.1 `BLOCKED: F1` Create the `fork/` layout (design D2), plus `fork/scripts/apply.py` and `fork/scripts/build.py`:
   - `apply.py` links `src/vietbrowser`, copies branding and applies the patches in order. It stops on any rejected hunk.
   - `build.py` uses `fork/config/<target>.gn`.
 
   Verify that applying twice on a clean checkout changes nothing the second time, and that `apply.py --check` reports the patch footprint (patches and files touched).
-- [ ] 2.2 `BLOCKED: 2.1` Branding:
+- [x] 2.2 `BLOCKED: 2.1` Branding:
   - the product name, icons and branding values;
   - installer and bundle names, with `dev` placeholders until 0.4(b) is decided;
   - the user-data directory (design D5).
@@ -73,21 +73,25 @@ flowchart LR
   - `browser-identity/product-name-in-the-user-interface#about-page`;
   - `browser-identity/version-information#versions-on-the-about-page`;
   - `browser-identity/separate-application-identity#installed-beside-google-chrome`, on Linux, beside a stock Chromium build with its own profile.
-- [ ] 2.3 `BLOCKED: 2.2` User-Agent and client-hints brands (design D5). Verify browser tests that read `navigator.userAgent` and `navigator.userAgentData.brands`, plus a captured `Sec-CH-UA` header (`browser-identity/identification-sent-to-websites#*`).
-- [ ] 2.4 `BLOCKED: 2.2` Start `fork/scripts/verify.py` with the string audit and `fork/string-audit.json` (allowed exceptions). Verify that `browser-identity/product-name-in-the-user-interface#string-audit-before-release` passes on the branded build, and fails when a test catalog contains a planted "Google Chrome" string.
-- [ ] 2.5 `BLOCKED: 2.2` Label Linux builds as development builds on the about page. Verify a browser test for `platform-support/linux-development-builds#linux-build-identifies-itself`.
-- [ ] 2.6 `BLOCKED: 2.2-2.5` Add a ChromeDriver smoke test: start, open an HTTPS page from a local test server, open a second tab and a second window, quit. Verify that it passes on the Linux branded build, and record gate F2 with the patch footprint.
+- [x] 2.3 `BLOCKED: 2.2` User-Agent and client-hints brands (design D5). Verify browser tests that read `navigator.userAgent` and `navigator.userAgentData.brands`, plus a captured `Sec-CH-UA` header (`browser-identity/identification-sent-to-websites#*`).
+- [x] 2.4 `BLOCKED: 2.2` Start `fork/scripts/verify.py` with the string audit and `fork/string-audit.json` (allowed exceptions). Verify that `browser-identity/product-name-in-the-user-interface#string-audit-before-release` passes on the branded build, and fails when a test catalog contains a planted "Google Chrome" string.
+- [x] 2.5 `BLOCKED: 2.2` Label Linux builds as development builds on the about page. Verify a browser test for `platform-support/linux-development-builds#linux-build-identifies-itself`.
+- [x] 2.6 `BLOCKED: 2.2-2.5` Add a ChromeDriver smoke test: start, open an HTTPS page from a local test server, open a second tab and a second window, quit. Verify that it passes on the Linux branded build, and record gate F2 with the patch footprint.
 
 ## 3. Google services boundary (gate F5)
 
-- [ ] 3.1 `BLOCKED: F2` Configure release builds without keys. Turn off browser sign-in and sync, translation, Safe Browsing lookups and reporting, the spelling service, usage statistics and crash upload, and Google-specific new-tab content (design D4). Verify:
+- [x] 3.1 `BLOCKED: F2` Configure release builds without keys. Turn off browser sign-in and sync, translation, Safe Browsing lookups and reporting, the spelling service, usage statistics and crash upload, and Google-specific new-tab content (design D4). Verify:
   - `background-connections/no-google-private-apis#build-without-google-api-keys` (verify.py inspects the build arguments and binary strings for keys and client IDs);
   - browser tests showing that each turned-off entry point is hidden or unavailable.
-- [ ] 3.2 `BLOCKED: 3.1` Show "unavailable" states in settings for phishing protection, translation and sync. Verify browser tests for `background-connections/unavailable-services-shown-as-unavailable#*`.
+- [x] 3.2 `BLOCKED: 3.1` Show "unavailable" states in settings for phishing protection, translation and sync. Verify browser tests for `background-connections/unavailable-services-shown-as-unavailable#*`.
 - [ ] 3.3 `BLOCKED: 3.1` Make signing in to Google on a website leave the browser signed out. Verify a browser test that maps the Google accounts host to a local test server (no network) and checks that no browser sign-in, sync offer or profile link appears (`background-connections/no-google-private-apis#signing-in-to-google-on-a-website`).
 - [ ] 3.4 `BLOCKED: 3.1` Check the diagnostics defaults. Verify `background-connections/no-usage-statistics-or-crash-reports-without-consent#fresh-install`: both settings are off on a fresh profile, and the traffic test run after a forced renderer crash shows no reporting host.
-- [ ] 3.5 `BLOCKED: 3.1` Create `fork/connection-list.json` and the traffic test (a network namespace in the container, with DNS and TLS SNI capture), and add the test to verify.py. Verify that `background-connections/listed-background-connections#first-run-and-idle` passes, and that `#unlisted-connection-added-by-a-code-change` fails a test build with a planted fetch. Record gate F5.
+- [ ] 3.5 `BLOCKED: 3.1` Create `fork/connection-list.json` and the traffic test (a network namespace in the container, with DNS and TLS SNI capture), and add the test to verify.py. Verify that `background-connections/listed-background-connections#first-run-and-idle` passes, that `#password-submission` passes (the traffic test submits synthetic credentials on a local test page, so connections triggered by a password form are recorded too), and that `#unlisted-connection-added-by-a-code-change` fails a test build with a planted fetch. Record gate F5.
 - [ ] 3.6 `BLOCKED: 0.4(d), 0.5, 3.5` Configure the security-data source chosen in 0.4(d). Verify `background-connections/security-data-kept-current-from-a-listed-source#*`: verify.py fails without a source and passes with one, and the traffic test shows the source host is on the list.
+- [x] 3.7 `BLOCKED: 3.2` Turn off password breach warnings when no API key is configured: the leak-check service makes no request for a signed-out user, whatever the setting, and the security settings show the feature as unavailable in English and Vietnamese. Keep Chromium's behavior when a key is configured. Verify:
+  - a runtime check on the build before and after the change: synthetic credentials submitted on a local page, with the net log searched for the leak-check endpoint and no traffic leaving the machine;
+  - browser tests for `background-connections/unavailable-services-shown-as-unavailable#password-breach-warnings-without-a-provider`, each with a positive control that configures a test API key;
+  - Chromium's leak-check factory unit tests, updated for the no-key case.
 
 ## 4. Localization (gate F9)
 
@@ -113,7 +117,7 @@ flowchart LR
 
 ## 6. Carry-over and product documents
 
-- [ ] 6.1 `READY` Write the carry-over classification in `docs/product/requirements-carry-over.md` (design D9). Classify every requirement of the 13 paused foundation specs (`../wb_old/openspec/changes/establish-vietbrowser-foundation/specs/`) as met by Chromium, customize, or drop, with a reason and a Chromium source reference. Verify by script that every requirement header in the paused specs appears exactly once in the matrix.
+- [x] 6.1 `READY` Write the carry-over classification in `docs/product/requirements-carry-over.md` (design D9). Classify every requirement of the 13 paused foundation specs (`../wb_old/openspec/changes/establish-vietbrowser-foundation/specs/`) as met by Chromium, customize, or drop, with a reason and a Chromium source reference. Verify by script that every requirement header in the paused specs appears exactly once in the matrix.
 - [ ] 6.2 `BLOCKED: 6.1, F2` Check each "met by Chromium" claim on the Linux branded build, with a recorded behavior check or a cited Chromium test. Verify that no claim is left without a check, and move failed claims to "customize".
 - [ ] 6.3 `BLOCKED: 6.2` Update the product documents:
   - `docs/product/capability-map.md`: engine-support column to Chromium, our own code, or a service; macOS becomes a release platform;

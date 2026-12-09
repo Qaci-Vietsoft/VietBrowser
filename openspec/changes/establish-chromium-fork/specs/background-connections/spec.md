@@ -14,12 +14,17 @@ The system SHALL make background connections only to hosts on the connection lis
 - **WHEN** VietBrowser starts, shows the new-tab page and is left idle for 10 minutes with traffic recorded
 - **THEN** every recorded connection goes to a host on the release's connection list
 
+#### Scenario: Password submission
+- **GIVEN** a fresh profile
+- **WHEN** the traffic test submits synthetic credentials on a local test page, with traffic recorded
+- **THEN** every recorded connection other than those to the test page's own server goes to a host on the release's connection list
+
 #### Scenario: Unlisted connection added by a code change
 - **WHEN** a build makes a background connection to a host not on the list
 - **THEN** release verification fails and names the host
 
 ### Requirement: No Google private APIs
-The system SHALL NOT call Google services that require Google's API keys or are reserved for Google Chrome, such as Chrome Sync, the Google Translate API, Safe Browsing lookups and the Google spelling service. The only exception is a service the owner has an agreement or own key for, listed on the connection list.
+The system SHALL NOT call Google services that require Google's API keys or are reserved for Google Chrome, such as Chrome Sync, the Google Translate API, Safe Browsing lookups, Google's password leak check and the Google spelling service. The only exception is a service the owner has an agreement or own key for, listed on the connection list.
 
 #### Scenario: Build without Google API keys
 - **WHEN** release verification inspects a release build
@@ -32,7 +37,7 @@ The system SHALL NOT call Google services that require Google's API keys or are 
 - **AND** the browser does not offer to sign in to the browser, turn on sync, or link the profile to the Google account
 
 ### Requirement: Unavailable services shown as unavailable
-When a feature depends on a service that is off in this release, such as phishing protection without a configured provider, translation or sync, the system SHALL show the feature as unavailable, with a short reason, wherever the feature appears in settings or the browser UI. It SHALL NOT show it as on.
+When a feature depends on a service that is off in this release, such as phishing protection without a configured provider, translation, sync or password breach warnings, the system SHALL show the feature as unavailable, with a short reason, wherever the feature appears in settings or the browser UI. It SHALL NOT show it as on.
 
 #### Scenario: Phishing protection without a provider
 - **GIVEN** no phishing-protection provider is configured in the build
@@ -43,6 +48,12 @@ When a feature depends on a service that is off in this release, such as phishin
 - **GIVEN** no translation provider is configured
 - **WHEN** the user opens a page in a language different from the UI language
 - **THEN** the browser does not offer to translate it, and the translation settings say translation is unavailable
+
+#### Scenario: Password breach warnings without a provider
+- **GIVEN** no password breach-check provider is configured
+- **WHEN** the user opens the security settings, or submits a password on a website
+- **THEN** password breach warnings are shown as unavailable in this version, with no switch that appears to turn them on
+- **AND** the browser sends no request to a password breach-check service
 
 ### Requirement: No usage statistics or crash reports without consent
 The system SHALL NOT send usage statistics, crash reports or other diagnostic data unless the user has turned the matching setting on. These settings are off on first run, and the first-run screens do not pre-select them.

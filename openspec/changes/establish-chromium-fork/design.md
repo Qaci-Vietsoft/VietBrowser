@@ -100,6 +100,7 @@ tools/chromium-build/Dockerfile   (Ubuntu 22.04 + Chromium build dependencies)
   - browser sign-in and Chrome Sync;
   - translation;
   - Safe Browsing lookups and reporting;
+  - password breach warnings (Google's password leak check), which would otherwise send a check whenever a password is submitted;
   - the Google spelling service (local spell-check dictionaries stay);
   - usage statistics (UMA) and crash upload;
   - Google-specific new-tab content.
