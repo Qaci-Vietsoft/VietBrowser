@@ -20,6 +20,48 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-10: first-run language and content languages, on Linux (tasks 4.2, 4.4)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149.
+- **First-run language (task 4.2):** no hook was needed, and design D6 now says so.
+  - With only the `vi` and `en-US` packs shipped (task 4.1), Chromium's own choice already follows the spec's rule. It takes the first preferred language that resolves to a pack, otherwise `en-US` (`l10n_util::GetApplicationLocale`).
+  - On Linux the preferred languages are `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` and `LANG`, read through GLib.
+  - `FirstRunLanguageTest` sets `LANGUAGE` before a fresh profile starts:
+
+    | `LANGUAGE` | Interface | Scenario (Linux form) |
+    |---|---|---|
+    | `vi` | `vi` | `#vietnamese-windows` |
+    | `vi_VN` | `vi` | |
+    | `fr:vi:en` | `vi` | `#macos-with-vietnamese-after-french` |
+    | `de:fr:vi` | `vi` | |
+    | `en:vi` | `en-US` | |
+    | `en_GB:vi` | `en-US` | |
+    | `de:fr` | `en-US` | `#unsupported-operating-system-language` |
+
+  - The Windows and macOS forms run in tasks 7.1 and 7.2. On macOS the system chooses among the app bundle's localizations, which still follow Chromium's list (see the task 4.1 record).
+- **Content languages (task 4.4):**
+  - Chromium's defaults come from each locale's catalog, and both go against the spec:
+    - Vietnamese gets `vi-VN,vi,fr-FR,fr,en-US,en`, with French before English;
+    - English gets `en-US,en`, with no Vietnamese.
+  - `vietbrowser::SetDefaultAcceptLanguages` (`vietbrowser/browser/l10n`) sets the default of the accept-languages preference from the interface language:
+    - `vi-VN,vi,en-US,en` for Vietnamese;
+    - `en-US,en,vi-VN,vi` for English.
+  - It is called from the preference-defaults hook of patch 0008, so no new patch was needed.
+  - The interface language is read from ICU's default locale, which Chromium sets at start-up, before any profile exists.
+  - `ContentLanguagesTest` captures the header with a local test server (`/echoheader?Accept-Language`), for `LANGUAGE=vi` and `LANGUAGE=en`:
+
+    | Build | Vietnamese interface | English interface | Time |
+    |---|---|---|---|
+    | with the new default turned off (before) | FAIL: `vi-VN, vi, fr-FR, fr, en-US, en` | FAIL: `en-US, en` | 2.9 s |
+    | with it (`#vietnamese-preference`) | `vi-VN, vi, en-US, en`; the preference is still at its default | `en-US, en, vi-VN, vi` | 4.4 s (11 tests, with task 4.2's) |
+
+  - `UserListIsUsed`: after the user sets `fr-FR,fr`, the header follows it, for both interfaces.
+- **Tests:** `vietbrowser_browser_tests` 57 of 57 passed (11 new), no retries, 19.7 s; smoke test passed, 1.7 s.
+- **Builds:** 0.4 min; 0.3 min (the default turned off, for the before run); 0.3 min (restored), peak 7.6 GB.
+- **Not covered:**
+  - A user who already changed the list is not touched (a preference default never overrides a set value). No migration is needed, because nobody has used these builds.
+  - Changing the interface language (task 4.3) should also change the content-language default, because the default is computed at each start, unless the user has changed the list. Task 4.3's test checks this; it is not tested yet.
+
 ### 2026-12-10: Vietnamese and English only, with a catalog check (task 4.1)
 
 The Linux build now ships two locale packs, `en-US` and `vi`, instead of 55. Every message in the Vietnamese pack has a Vietnamese translation. `verify.py catalogs` checks both.

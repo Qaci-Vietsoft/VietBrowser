@@ -10,6 +10,7 @@
 #include "components/translate/core/browser/translate_pref_names.h"
 #include "components/variations/feature_overrides.h"
 #include "google_apis/google_api_keys.h"
+#include "vietbrowser/browser/l10n/content_languages.h"
 
 namespace vietbrowser {
 
@@ -54,6 +55,9 @@ void OverrideProfilePrefDefaults(user_prefs::PrefRegistrySyncable* registry) {
   registry->SetDefaultPrefValue(prefs::kSafeBrowsingEnabled, base::Value(false));
   registry->SetDefaultPrefValue(translate::prefs::kOfferTranslateEnabled,
                                 base::Value(false));
+  // Not a Google service, but set through the same hook: the default
+  // content-language list follows the interface language (task 4.4).
+  SetDefaultAcceptLanguages(registry);
 }
 
 void OverrideFeatureDefaults(variations::FeatureOverrides& overrides) {

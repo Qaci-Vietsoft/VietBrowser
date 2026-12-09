@@ -89,5 +89,47 @@ IN_PROC_BROWSER_TEST_F(FrenchUiTest, FallsBackToEnglish) {
   EXPECT_EQ(l10n_util::CheckAndResolveLocale("fr"), std::nullopt);
 }
 
+// First-run language from the operating system (task 4.2). On Linux the
+// operating system's preferred languages are the LANGUAGE list. With only
+// the vi and en-US packs shipped, Chromium's own choice (the first language
+// in the list that has a pack, otherwise en-US) is the spec's rule:
+// Vietnamese if listed before English, English otherwise. No hook is needed.
+// Each test starts a fresh profile, as on a first run.
+struct FirstRunCase {
+  const char* language;  // LANGUAGE, as the system's preferred languages
+  const char* expected;  // interface language
+};
+
+class FirstRunLanguageTest : public InProcessBrowserTest,
+                             public testing::WithParamInterface<FirstRunCase> {
+ public:
+  FirstRunLanguageTest() {
+    environment_->SetVar("LANGUAGE", GetParam().language);
+  }
+  ~FirstRunLanguageTest() override { environment_->UnSetVar("LANGUAGE"); }
+
+ private:
+  std::unique_ptr<base::Environment> environment_ = base::Environment::Create();
+};
+
+// covers: localization/first-run-language-from-the-operating-system#vietnamese-windows (Linux form: Vietnamese system language)
+// covers: localization/first-run-language-from-the-operating-system#macos-with-vietnamese-after-french (Linux form: French, Vietnamese, English)
+// covers: localization/first-run-language-from-the-operating-system#unsupported-operating-system-language (Linux form)
+IN_PROC_BROWSER_TEST_P(FirstRunLanguageTest, InterfaceLanguage) {
+  EXPECT_EQ(g_browser_process->GetApplicationLocale(), GetParam().expected)
+      << "LANGUAGE=" << GetParam().language;
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    ,
+    FirstRunLanguageTest,
+    testing::Values(FirstRunCase{"vi", "vi"},
+                    FirstRunCase{"vi_VN", "vi"},
+                    FirstRunCase{"fr:vi:en", "vi"},
+                    FirstRunCase{"en:vi", "en-US"},
+                    FirstRunCase{"en_GB:vi", "en-US"},
+                    FirstRunCase{"de:fr", "en-US"},
+                    FirstRunCase{"de:fr:vi", "vi"}));
+
 }  // namespace
 }  // namespace vietbrowser

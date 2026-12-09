@@ -1,0 +1,15 @@
+# Localization defaults (design D6, localization spec): VietBrowser's default
+# content-language list. Called from //vietbrowser/browser/services through
+# the preference-defaults hook of patch 0008.
+source_set("l10n") {
+  sources = [
+    "content_languages.cc",
+    "content_languages.h",
+  ]
+  deps = [
+    "//base",
+    "//base:i18n",
+    "//components/language/core/browser",
+    "//components/pref_registry",
+  ]
+}

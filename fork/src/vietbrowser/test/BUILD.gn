@@ -13,6 +13,7 @@ test("vietbrowser_browser_tests") {
     "//chrome/test/base/browser_tests_main.cc",
     "about_page_browsertest.cc",
     "background_requests_browsertest.cc",
+    "content_languages_browsertest.cc",
     "google_services_browsertest.cc",
     "identity_browsertest.cc",
     "ui_languages_browsertest.cc",
@@ -47,6 +48,7 @@ test("vietbrowser_browser_tests") {
     "//chrome/installer/util:with_no_strings",
     "//components/autofill/core/common",
     "//components/infobars/content",
+    "//components/language/core/browser",
     "//components/infobars/core",
     "//components/metrics_services_manager",
     "//components/omnibox/browser",
@@ -79,6 +81,7 @@ test("vietbrowser_browser_tests") {
     "//ui/menus",
     "//ui/strings",
     "//vietbrowser/app:vietbrowser_ui_strings",
+    "//vietbrowser/browser/l10n",
     "//vietbrowser/browser/services",
     "//vietbrowser/common:version",
   ]

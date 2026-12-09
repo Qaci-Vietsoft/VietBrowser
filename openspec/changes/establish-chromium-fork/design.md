@@ -136,7 +136,9 @@ tools/chromium-build/Dockerfile   (Ubuntu 22.04 + Chromium build dependencies)
 
 - **Ship only the `vi` and `en-US` locales**, by limiting the build's locale list. Every Chromium string already has a Vietnamese translation [K]. VietBrowser's own strings are added to both catalogs, and a catalog check fails on missing translations.
   - Alternative: keep all ~50 Chromium locales. Rejected: our own strings would be untranslated in 48 of them, and the download would be larger.
-- **First-run language:** Chromium picks the locale from the operating system and falls back to `en-US`. A small hook applies the spec's rule: Vietnamese if listed before English.
+- **First-run language:** Chromium picks the locale from the operating system and falls back to `en-US`. With only the `vi` and `en-US` packs shipped, Chromium's own choice is the spec's rule: the first preferred language that has a pack, otherwise `en-US`. So no hook is needed (checked on Linux in task 4.2; the design first planned a small hook).
+  - On macOS, the system chooses among the app bundle's localizations, so the bundle must list only `en` and `vi` (task 7.2).
+- **Content languages:** until the user changes them, the default list is the interface language, then the other supported language. It is set through the preference-defaults hook (task 4.4). Chromium's catalog defaults put French before English for Vietnamese, and give English no Vietnamese fallback.
 - **Changing the language:**
   - Windows and Linux: Chromium's language setting, with its relaunch.
   - macOS: Chromium follows the system's per-application language, so our setting writes the application's language preference and offers a relaunch [K]. Session restore on that relaunch reuses Chromium's restart path.
