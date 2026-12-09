@@ -103,7 +103,8 @@ tools/chromium-build/Dockerfile   (Ubuntu 22.04 + Chromium build dependencies)
   - password breach warnings (Google's password leak check), which would otherwise send a check whenever a password is submitted;
   - the Google spelling service (local spell-check dictionaries stay);
   - usage statistics (UMA) and crash upload;
-  - Google-specific new-tab content.
+  - Google-specific new-tab content;
+  - background requests found by the traffic test (task 3.8): Autofill's form queries without an API key, the accounts check (ListAccounts) without browser sign-in, Google's AI Mode entry points and their eligibility check, the new-tab page's suggestion prefetch, and preconnecting to the search engine.
 - **Kept:**
   - websites, including Google sign-in on Google's sites (an ordinary web page);
   - the default search engines offered in settings;
@@ -115,6 +116,7 @@ tools/chromium-build/Dockerfile   (Ubuntu 22.04 + Chromium build dependencies)
   - **(c) None:** not allowed by the spec.
 
   Recommendation: (a), after the terms review. Owner decision in task 0.4. Release builds fail verification until it is set.
+- **Google's other key-free services** found by the traffic test: network time and spell-check dictionary downloads. They are listed as `pending` until the owner decides (task 0.4(i)), with the same options as security data updates.
 - **Before any public release,** the owner chooses a phishing-protection provider (F-5: Web Risk, a Google agreement, or another feed) and decides on Widevine and proprietary codecs. Until then, M1-F builds are internal only.
 
 ### D5. Identity

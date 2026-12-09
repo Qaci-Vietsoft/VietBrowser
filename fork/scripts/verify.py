@@ -389,9 +389,11 @@ def check_traffic(target: str, idle_minutes: float) -> CheckResult:
                 findings.append({"kind": host["status"], "where": f"{name}: {host['host']}",
                                  "value": f"(decision {host['decision']})" if host["decision"]
                                  else ""})
-    hosts = {f["where"].split(": ", 1)[1] for f in findings}
+    groups = {kind: sorted({f["where"].split(": ", 1)[1] for f in findings if f["kind"] == kind})
+              for kind in ("unlisted", "pending")}
+    parts = [f"{len(hosts)} {kind} ({', '.join(hosts)})" for kind, hosts in groups.items() if hosts]
     summary = (f"every host is listed ({match.group(1)})" if traffic["passed"] else
-               f"{len(hosts)} hosts not listed: {', '.join(sorted(hosts))} ({match.group(1)})")
+               f"hosts not on the list as allowed: {'; '.join(parts)} ({match.group(1)})")
     return CheckResult("traffic", traffic["passed"], summary, findings)
 
 

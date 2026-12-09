@@ -10,7 +10,7 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 | F2 Overlay | Branded build from `fork/` builds and passes the smoke test; patch footprint reported | PASSED (2026-12-09) | [Record below](#2026-12-09-gate-f2-overlay-build-and-smoke-test-task-26): Linux branded build, smoke test 11 of 11 checks; footprint 5 patches, 10 patched files, +33 −16 lines, plus 373 string files rebranded in place |
 | F3 Rebase dry run | Rebase to the next tracked major: all checks green; hours and conflicts recorded | PENDING | |
 | F4 Security update dry run | A patch-level update of the tracked branch reaches a verified build within 3 working days | PENDING | |
-| F5 Background connections | Traffic test passes on Linux: first run plus 10 minutes idle | PENDING | |
+| F5 Background connections | Traffic test passes on Linux: first run plus 10 minutes idle | PENDING: waiting for decisions 0.4(d) and 0.4(i) | [Record below](#2026-12-09-traffic-test-background-requests-and-website-sign-in-for-f5-tasks-33-34-35-38): the traffic test fails on 5 hosts listed as pending; 0 unlisted hosts after task 3.8; a planted fetch is caught |
 | F6 Windows build | `win-x64` and `win-arm64` build and pass the smoke test on Windows | DEFERRED: no Windows toolchain or machine (decision 0.4(a)) | |
 | F7 macOS build | `mac-arm64` and `mac-x64` build and pass the smoke test | DEFERRED: no Mac (decision 0.4(a)) | |
 | F8 Signing | Signed Windows installer; signed and notarized macOS app | DEFERRED: no signing identities (decision 0.4(b)) | |
@@ -19,6 +19,171 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 ## Records
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
+
+### 2026-12-09: traffic test, background requests and website sign-in, for F5 (tasks 3.3, 3.4, 3.5, 3.8)
+
+The traffic test exists and is part of `verify.py`, and it fails a build with a planted fetch, as required. **Gate F5 has not passed.** The latest run still fails, on 5 hosts. Each one is on the connection list as `pending`, waiting for owner decision 0.4(d) (security-data source) or 0.4(i) (Google's other key-free services). The five background requests that needed no decision are turned off (task 3.8). Website sign-in leaves the browser signed out (task 3.3).
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, container image `vietbrowser-chromium-build:78fc75fc0ce7`.
+- **Traffic test** (`fork/scripts/traffic_test.py`, `verify.py traffic`, `fork/connection-list.json`):
+  - The browser runs in the container, on its own Docker network (`vietbrowser-traffic`), while `tcpdump` captures DNS, TLS SNI, QUIC and plain HTTP host names.
+  - The browser's net log adds the requests behind each host: method, URL and preconnects.
+  - Hosts are matched against the connection list:
+    - `listed` passes;
+    - `pending` fails and names the decision it waits for;
+    - `unlisted` fails.
+  - The scenarios:
+    - **first run plus 10 minutes idle** (`#first-run-and-idle`);
+    - **password submission**: synthetic credentials (`synthetic.user@example.test`) typed into a login form served by the test itself (`#password-submission`);
+    - **renderer crash**: three renderers killed with SIGSEGV, then 2 minutes of watching (task 3.4).
+
+  | Run | first run + idle | password submission | renderer crash | Result | Time |
+  |---|---|---|---|---|---|
+  | before task 3.8 (`traffic-20261209-224950`) | 7 hosts unlisted | 8 hosts unlisted | 7 hosts unlisted, 3 renderers crashed | FAIL | 822 s |
+  | after task 3.8 (`traffic-20261209-231856`) | 5 hosts pending, 0 unlisted (600.1 s idle) | 5 pending, 0 unlisted; credentials submitted | 5 pending, 0 unlisted; 3 renderers crashed | FAIL (pending decisions) | 822 s |
+  | planted fetch, 1 minute idle (`traffic-20261209-233326`) | 2 unlisted, 4 pending | | | FAIL, names the planted host | 64 s |
+
+- **Hosts the first run turned up, and what became of them:**
+
+  | Host | Request (from the net log) | Outcome |
+  |---|---|---|
+  | `accounts.google.com` | `POST /ListAccounts`, which sends the user's Google cookies | turned off while browser sign-in is not allowed (patch 0014) |
+  | `www.google.com` | `GET /async/folae` (AI Mode eligibility) | turned off with AI Mode (patch 0013, feature `omnibox::kAimEnabled` off) |
+  | `www.google.com` | `GET /complete/search` when a new-tab page opens | prefetch turned off (patch 0015); suggestions still come when the user focuses the address bar or types |
+  | `www.google.com` | preconnect to the default search engine | feature `PreconnectToSearch` off |
+  | `content-autofill.googleapis.com` | `GET /v1/pages/...` (Autofill form query) | turned off without an API key (patch 0016) |
+  | `update.googleapis.com` | `POST /service/update2/json` (component updates) | `pending` 0.4(d) |
+  | `*.gvt1.com` (`redirector`, `rr4---…`, `edgedl.me`) | component downloads, and `GET /edgedl/chrome/dict/en-us-10-2.bdic` (spell-check dictionary) | `pending` 0.4(d), 0.4(i) |
+  | `clients2.google.com` | `GET http://clients2.google.com/time/1/current` (network time) | `pending` 0.4(i) |
+
+- **Components that asked for updates:** the update request names 19 component IDs. 16 of them were identified by the installer key hash in Chromium's source:
+  - security data: CRLSet, PKI metadata, file type policies, Safe Browsing's crowd deny and safety tips, subresource filter, trust tokens, first-party sets, Privacy Sandbox attestations, captcha providers and actor safety lists;
+  - other features: optimization hints, on-device head suggestions, hyphenation, media engagement preload and the on-device model.
+
+  The SSL error assistant is named in its download URL. Three IDs are not identified: `bjbcblmdcnggnibecjikpoljcgkbgphl`, `hajigopbbjhghbfimgkfmpenfkclmohk`, `ojhpjlocmbogdgmfpkhlaaeamibhnphh`. This list is input for decision 0.4(d).
+- **Planted fetch** (`#unlisted-connection-added-by-a-code-change`):
+  - A test build had the network-time URL in `components/network_time/network_time_tracker.cc` changed to `http://planted-fetch.vietbrowser.test/time/1/current`.
+  - The traffic test failed and named `planted-fetch.vietbrowser.test` as unlisted, with the request `GET http://planted-fetch.vietbrowser.test/time/1/current`.
+  - It also named `planted-fetch.vietbrowser.test.tail2edf99.ts.net`. That is the same lookup retried with the build host's DNS search domain, from the host's resolver, not a request from the browser.
+  - `verify.py traffic --idle-minutes 1` on the same build: FAIL, exit 1, in 281 s (`traffic-20261209-233441`). It named `planted-fetch.vietbrowser.test` as unlisted in all three scenarios, with the 4 hosts pending decisions listed apart.
+  - The change was then reverted and the browser rebuilt: 0.4 min, peak 5.5 GB. The planted host no longer appears in the binary's strings.
+- **The changes (task 3.8)**, each an early return or one extra condition, keeping Chromium's behavior where a key or browser sign-in is configured:
+
+  | Patch | Files | Lines | Effect |
+  |---|---|---|---|
+  | 0013 `services-no-ai-mode-check-while-off` | 1 | +5 | no eligibility request while AI Mode is off by feature or policy |
+  | 0014 `services-no-list-accounts-without-sign-in` | 1 | +7 | no `ListAccounts` while the `signin.allowed` preference is false |
+  | 0015 `services-no-new-tab-suggestion-prefetch` | 2 | +8 | no new-tab prefetch unless the feature `VietBrowserZeroSuggestPrefetch` is on |
+  | 0016 `services-no-autofill-server-without-key` | 1 | +5 −1 | no Autofill queries or votes when the API key is Chromium's unset placeholder |
+
+  Feature defaults in `vietbrowser::OverrideFeatureDefaults` turn off `omnibox::kAimEnabled` and `PreconnectToSearch`. The Autofill check had to go in the patch, not in the feature defaults: the defaults run before the feature list exists, and reading the API key needs the feature list. Doing it there crashed every browser test at startup until it was moved.
+
+  Footprint: 16 patches, 51 patched files, +314 −48 lines.
+- **Tests:**
+
+  | Suite | Result | Time |
+  |---|---|---|
+  | `vietbrowser_browser_tests` (host, headless Ozone) | 43 of 43 passed (13 new, 1 of them a `PRE_` step), no retries | 23 s |
+  | `components_unittests`: `GaiaCookieManagerService*`, `AimEligibilityService*`, `AutofillCrowdsourcingManager*`, `IdentityManager*`, `AccountsInCookieJarInfo*` | 94 of 94 passed | 1 s |
+  | `unit_tests`: `OmniboxEditModel*`, `AimEligibility*`, `OmniboxControllerTest*` and others | 113 of 113 passed | 2 s |
+  | `fork/scripts` unit tests (traffic capture, connection list, currency, rebase and others) | 48 of 48 passed | 2.2 s |
+
+  Each request turned off has a browser test that counts requests to Google hosts through a URL loader interceptor, failing them so nothing leaves the machine. Each test has a positive control that turns Chromium's behavior back on and sees the request:
+
+  | Request | Test, VietBrowser's default | Positive control |
+  |---|---|---|
+  | Autofill query | `AutofillQueryTest.FormPageSendsNoQuery` | `AutofillQueryWithApiKeyTest.FormPageSendsQuery` (test API key) |
+  | `ListAccounts` | `ListAccountsTest.NoRequestWithoutBrowserSignIn` | `ListAccountsTest.RequestWithBrowserSignInAllowed` |
+  | AI Mode eligibility | `AiModeEligibilityTest.NoEligibilityRequest` | `AiModeOnTest.EligibilityRequest` |
+  | new-tab prefetch | `SuggestionPrefetchTest.NewTabPageFetchesNothing` | `SuggestionPrefetchOnTest.NewTabPageFetches` |
+  | search preconnect | `SearchPreconnectTest.SearchPreconnectIsOff` | `SearchPreconnectOnTest.SearchPreconnectCanBeOn` |
+
+- **Website sign-in (task 3.3,** `no-google-private-apis#signing-in-to-google-on-a-website`**):**
+  - `WebsiteSignInTest` points Google's accounts, APIs and OAuth hosts at a local HTTPS test server, with no network.
+  - The test server sets a synthetic session cookie and sends Chrome's sign-in header, the one that makes Chromium offer browser sign-in.
+  - `BrowserStaysSignedOut`:
+    - the website keeps its cookie, as in any browser;
+    - the browser makes no OAuth token exchange and no `ListAccounts` request;
+    - it has no primary account and no account with a token.
+  - The sync offer and the profile link both need that token, so the test checks the token rather than looking for the dialogs.
+  - Positive control: `PRE_BrowserTakesTheSignInWhenAllowed` allows browser sign-in for the next start, then `BrowserTakesTheSignInWhenAllowed` sees the token exchange start.
+  - 3 of 3 passed in 7 s.
+- **Diagnostics defaults (task 3.4,** `no-usage-statistics-or-crash-reports-without-consent#fresh-install`**):**
+  - `UsageStatisticsAndCrashReportsAreOff` checks both settings are off on a fresh profile.
+  - It has no positive control: an unbranded Chromium build cannot turn usage statistics on.
+  - After three renderers were crashed, the traffic test saw no crash-reporting host. The only `clients2.google.com` request was network time.
+- **Builds:**
+  - 0.2 min (failed: the Autofill feature override, then removed);
+  - 0.6, 0.6 min;
+  - 0.1 min (failed: `browser()->profile()`, then `base/containers/contains.h`, both fixed);
+  - 0.4 min (the planted build), 0.4 min (reverted).
+
+  Peak memory 3.3 to 11.9 GB.
+- **Not covered:**
+  - Chromium's own `browser_tests` (the prefetch tab helper and DICE sign-in tests) are not built.
+  - Preconnecting is checked by its feature default and the traffic test, not by watching a preconnect happen.
+  - The traffic test runs on Linux only. Windows and macOS wait for group 7.
+- **What F5 waits for:**
+  - decision 0.4(d): `update.googleapis.com`, `*.gvt1.com` and `dl.google.com`;
+  - decision 0.4(i): `clients2.google.com` network time and the `*.gvt1.com` dictionary download.
+
+  Then task 3.6 and a passing run of the traffic test.
+
+### 2026-12-09: release record, version currency and rebase tooling, for F3 and F4 (tasks 5.1, 5.2)
+
+The tools gates F3 and F4 will use. Neither gate has run yet: there is no newer release of branch 8078 on Extended Stable, and the next major has not reached that channel (`rebase.py status` on 2026-12-09: "up to date").
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149.
+- **Release record and currency check** (`fork/scripts/currency.py`, `verify.py currency`):
+  - `verify.py currency` writes `out/linux-dev/release-record.json`, then checks it. The record holds: VietBrowser 0.1.0, Chromium 156.0.8078.149, branch 8078, channel Extended, the Chromium and VietBrowser commits, and the build arguments.
+  - Release data comes from the Chromium release dashboard, which the build machine contacts (listed under `build_machine` in `fork/connection-list.json`).
+  - **Every published release of the branch counts as a security release**, because the dashboard does not say which releases carry security fixes. This can only make the check stricter.
+  - A branch counts as unsupported once a newer milestone has a release published after the branch's last release. At a milestone change both branches get releases for a few days: M152 had its last Extended release on 2026-10-15, after M156's first on 2026-10-14.
+
+  | Check | Result | Time |
+  |---|---|---|
+  | live run against the dashboard | PASS: release record, security fixes ("no release of branch 8078 is missing for more than 7 days"), supported branch ("M156 is supported on Extended") | 1.4 s |
+  | `test_currency.py` on the saved dashboard answer (30 Extended releases, M150 to M156), one test per scenario | 7 of 7 passed | 0.006 s |
+
+  The tests cover these scenarios:
+  - `#release-record`;
+  - a version that is not a published release;
+  - `#current-chromium-version`;
+  - `#out-of-date-chromium-version`: 156.0.8078.114 checked on 2026-12-11 fails and names 156.0.8078.129, published 10 days earlier;
+  - a release within the 7 days is not yet missing;
+  - `#branch-out-of-support`: 152.0.7977.169 fails and names "M156 (branch 8078)";
+  - both branches are supported during the changeover.
+- **Rebase tool** (`fork/scripts/rebase.py`) and runbook (`docs/development/fork-maintenance.md`, `security-release-log.md`):
+  - `rebase.py run` steps:
+    1. takes the overlay off: reverses the patches and restores the catalogs rebranded in place;
+    2. writes the pin;
+    3. syncs;
+    4. applies the patches, with rejected hunks left in `.rej` files and reported per patch, file and hunk;
+    5. applies the branding.
+  - It stops, and puts the overlay back, if the checkout holds a change that is in no patch.
+  - Each step's time goes into `$VB_CHROMIUM_ROOT/logs/rebase-<time>.json`.
+  - `test_rebase.py`, on a small git checkout: 5 of 5 passed in 0.9 s. It covers:
+    - a clean unapply;
+    - refusing unexported work and restoring the overlay;
+    - rejected hunks reported while the rest of the patch applies;
+    - refreshing a patch with its header kept;
+    - writing the pin.
+  - **Runbook commands on the current tag** (section 2 of `fork-maintenance.md`, run as written on 2026-12-09, with 156.0.8078.149 as the "new" version):
+
+    | Command | Result | Time |
+    |---|---|---|
+    | `rebase.py status` | "up to date" (pinned and newest: 156.0.8078.149) | 1.9 s |
+    | `rebase.py run --version 156.0.8078.149` | exit 0: 16 patches reversed and 373 catalogs restored (16.3 s); pin written (0.0 s); sync (17.7 s); 16 of 16 patches applied, no rejected hunk (0.1 s); branding (15.0 s). Footprint unchanged: 16 patches, 51 patched files, +314 −48 | 50 s |
+    | `build.py linux-dev chrome chromedriver vietbrowser_browser_tests --detach` | exit 0, 553 steps, peak 8.6 GB | 1.1 min |
+    | `python3 -m unittest discover -s fork/scripts/tests` | 51 of 51 passed | 2.3 s |
+    | `smoke_test.py --target linux-dev` | 11 of 11 checks passed | 2.5 s |
+    | `vietbrowser_browser_tests` | 43 of 43 passed, no retries | 21.2 s |
+    | `verify.py all --target linux-dev` | strings, keys and the 3 currency checks PASS; traffic FAIL on the 5 hosts `pending` decisions 0.4(d) and 0.4(i), as the runbook expects; exit 1 | 841 s |
+
+    The run turned up one fault in the runbook, now fixed. It ran `traffic_test.py` and then `verify.py all`, which runs the traffic test again: 14 minutes more for nothing. The step now runs `verify.py all` only.
+
+    A same-version run does not exercise everything: no tag moved and no hunk was rejected. Those paths have only the `test_rebase.py` cases above, until gates F3 and F4.
+- **Not covered:** the scenarios of `engine-security-currency/security-fixes-within-the-target-time` stay unverified until releases are published (`add-installer-and-updates`). Gates F3 and F4 wait for the next releases of the tracked channel.
 
 ### 2026-12-09: password breach warnings turned off without a key, for F5 (task 3.7)
 

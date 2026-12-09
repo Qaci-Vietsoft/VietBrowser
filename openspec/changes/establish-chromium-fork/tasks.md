@@ -44,7 +44,8 @@ flowchart LR
   - (e) the phishing-protection provider;
   - (f) the Widevine licence application, to start early because of its lead time;
   - (g) proprietary codec licensing;
-  - (h) staffing for fork maintenance, decided after gates F3 and F4.
+  - (h) staffing for fork maintenance, decided after gates F3 and F4;
+  - (i) Google's other key-free services found by the traffic test: network time and spell-check dictionary downloads (added 2026-12-09, task 3.8).
 - [x] 0.5 `READY` Terms review, as desk research with dated sources, written to `docs/architecture/fork-terms-review.md`. Cover: Chromium's component-update service; installing from the Chrome Web Store in a Chromium-based browser; Google sign-in in a fork; Chromium's API-key terms; and the licences of any ungoogled-chromium or Brave patches considered for reuse. State for each item whether legal advice is needed; this review is not legal advice. Verify that every finding cites a source and date.
 
 ## 1. Build environment and vanilla Chromium (gate F1)
@@ -84,14 +85,27 @@ flowchart LR
   - `background-connections/no-google-private-apis#build-without-google-api-keys` (verify.py inspects the build arguments and binary strings for keys and client IDs);
   - browser tests showing that each turned-off entry point is hidden or unavailable.
 - [x] 3.2 `BLOCKED: 3.1` Show "unavailable" states in settings for phishing protection, translation and sync. Verify browser tests for `background-connections/unavailable-services-shown-as-unavailable#*`.
-- [ ] 3.3 `BLOCKED: 3.1` Make signing in to Google on a website leave the browser signed out. Verify a browser test that maps the Google accounts host to a local test server (no network) and checks that no browser sign-in, sync offer or profile link appears (`background-connections/no-google-private-apis#signing-in-to-google-on-a-website`).
-- [ ] 3.4 `BLOCKED: 3.1` Check the diagnostics defaults. Verify `background-connections/no-usage-statistics-or-crash-reports-without-consent#fresh-install`: both settings are off on a fresh profile, and the traffic test run after a forced renderer crash shows no reporting host.
-- [ ] 3.5 `BLOCKED: 3.1` Create `fork/connection-list.json` and the traffic test (a network namespace in the container, with DNS and TLS SNI capture), and add the test to verify.py. Verify that `background-connections/listed-background-connections#first-run-and-idle` passes, that `#password-submission` passes (the traffic test submits synthetic credentials on a local test page, so connections triggered by a password form are recorded too), and that `#unlisted-connection-added-by-a-code-change` fails a test build with a planted fetch. Record gate F5.
+- [x] 3.3 `BLOCKED: 3.1` Make signing in to Google on a website leave the browser signed out. Verify a browser test that maps the Google accounts host to a local test server (no network) and checks that no browser sign-in, sync offer or profile link appears (`background-connections/no-google-private-apis#signing-in-to-google-on-a-website`).
+- [x] 3.4 `BLOCKED: 3.1` Check the diagnostics defaults. Verify `background-connections/no-usage-statistics-or-crash-reports-without-consent#fresh-install`: both settings are off on a fresh profile, and the traffic test run after a forced renderer crash shows no reporting host.
+- [ ] 3.5 `BLOCKED: 0.4(d), 0.4(i)` Create `fork/connection-list.json` and the traffic test (a network namespace in the container, with DNS and TLS SNI capture), and add the test to verify.py. Verify that `background-connections/listed-background-connections#first-run-and-idle` passes, that `#password-submission` passes (the traffic test submits synthetic credentials on a local test page, so connections triggered by a password form are recorded too), and that `#unlisted-connection-added-by-a-code-change` fails a test build with a planted fetch. Record gate F5.
+
+  Status 2026-12-09: the traffic test, the connection list and the planted-fetch check are done (gate record in `docs/architecture/fork-gates.md`). `#first-run-and-idle` and `#password-submission` still fail on hosts listed as `pending` decisions 0.4(d) and 0.4(i).
 - [ ] 3.6 `BLOCKED: 0.4(d), 0.5, 3.5` Configure the security-data source chosen in 0.4(d). Verify `background-connections/security-data-kept-current-from-a-listed-source#*`: verify.py fails without a source and passes with one, and the traffic test shows the source host is on the list.
 - [x] 3.7 `BLOCKED: 3.2` Turn off password breach warnings when no API key is configured: the leak-check service makes no request for a signed-out user, whatever the setting, and the security settings show the feature as unavailable in English and Vietnamese. Keep Chromium's behavior when a key is configured. Verify:
   - a runtime check on the build before and after the change: synthetic credentials submitted on a local page, with the net log searched for the leak-check endpoint and no traffic leaving the machine;
   - browser tests for `background-connections/unavailable-services-shown-as-unavailable#password-breach-warnings-without-a-provider`, each with a positive control that configures a test API key;
   - Chromium's leak-check factory unit tests, updated for the no-key case.
+- [x] 3.8 `BLOCKED: 3.5 (the traffic test)` Turn off the background Google requests that the traffic test found and that need no owner decision. Keep Chromium's behavior where a key or browser sign-in is configured.
+  - Autofill's form queries and votes (`content-autofill.googleapis.com`), when no API key is configured;
+  - the accounts check (`accounts.google.com/ListAccounts`), when browser sign-in is not allowed;
+  - the AI Mode eligibility check (`www.google.com/async/folae`), with Google's AI Mode entry points in the address bar and new-tab page;
+  - the new-tab page's background suggestion prefetch (`www.google.com/complete/search`);
+  - preconnecting to the default search engine.
+
+  List the remaining hosts (component updates, network time, spell-check dictionaries) in `fork/connection-list.json` as `pending` owner decisions 0.4(d) and 0.4(i). Verify:
+  - browser tests for each request, each with a positive control that turns Chromium's behavior back on and sees the request;
+  - the unit tests of the patched Chromium components;
+  - the traffic test, showing no host other than the `pending` ones.
 
 ## 4. Localization (gate F9)
 
@@ -107,11 +121,11 @@ flowchart LR
 
 ## 5. Security currency (gates F3, F4)
 
-- [ ] 5.1 `BLOCKED: F2` Add the release record, and verify.py's version-currency and supported-branch checks, using the Chromium release dashboard data for the tracked channel. Verify the following with recorded fixture data (a past release list) plus one live run:
+- [x] 5.1 `BLOCKED: F2` Add the release record, and verify.py's version-currency and supported-branch checks, using the Chromium release dashboard data for the tracked channel. Verify the following with recorded fixture data (a past release list) plus one live run:
   - `engine-security-currency/built-from-a-tracked-chromium-branch#release-record`;
   - `engine-security-currency/release-blocked-when-security-fixes-are-missing#*`;
   - `engine-security-currency/supported-branch-only#*`.
-- [ ] 5.2 `BLOCKED: 5.1` Write `fork/scripts/rebase.py` (sync the new tag, apply, report rejected hunks and the footprint) and `docs/development/fork-maintenance.md` (the rebase and security-release runbook, and the security release log format). Verify that the runbook's commands run as written on the current tag.
+- [x] 5.2 `BLOCKED: 5.1` Write `fork/scripts/rebase.py` (sync the new tag, apply, report rejected hunks and the footprint) and `docs/development/fork-maintenance.md` (the rebase and security-release runbook, and the security release log format). Verify that the runbook's commands run as written on the current tag.
 - [ ] 5.3 `BLOCKED: 5.2, 2.6, 3.5, 4.1` Rebase dry run onto the next tracked major, ending with every check green. Record hours spent and conflicts (gate F3).
 - [ ] 5.4 `BLOCKED: 5.2` Security-update dry run: apply the next patch-level release of the tracked branch and reach a verified build. Record elapsed working time (gate F4) and a security release log entry. This is dry-run evidence for `engine-security-currency/security-fixes-within-the-target-time#*`; the scenarios stay unverified until releases are published (`add-installer-and-updates`).
 

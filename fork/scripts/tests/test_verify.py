@@ -279,5 +279,53 @@ class KeysTest(unittest.TestCase):
         self.assertEqual(len(list(verify.key_matches(f" {API_KEY} ".encode()))), 1)
 
 
+class TrafficCheckTest(unittest.TestCase):
+    """verify.py's traffic check reads the traffic test's report (task 3.5)."""
+
+    def run_check(self, scenarios: dict, passed: bool) -> verify.CheckResult:
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            report_path = Path(tmp) / "report.json"
+            report_path.write_text(json.dumps(
+                {"target": "linux-dev", "passed": passed, "scenarios": scenarios}))
+            run = mock.Mock(returncode=0 if passed else 1, stdout=f"report {report_path}\n",
+                            stderr="")
+            with mock.patch.object(verify.subprocess, "run", return_value=run):
+                return verify.check_traffic("linux-dev", 1)
+
+    @staticmethod
+    def host(name: str, status: str, decision: str | None = None) -> dict:
+        return {"host": name, "status": status, "decision": decision}
+
+    def test_listed_hosts_pass(self) -> None:
+        result = self.run_check({"first-run-idle": {"hosts": [
+            self.host("listed.example", "listed")]}}, passed=True)
+        self.assertTrue(result.passed)
+        self.assertEqual(result.findings, [])
+
+    def test_unlisted_and_pending_hosts_fail_and_are_named_apart(self) -> None:
+        result = self.run_check({
+            "first-run-idle": {"hosts": [
+                self.host("planted.example", "unlisted"),
+                self.host("update.example", "pending", "0.4(d)"),
+                self.host("listed.example", "listed")]},
+            "renderer-crash": {"hosts": [self.host("update.example", "pending", "0.4(d)")]},
+        }, passed=False)
+        self.assertFalse(result.passed)
+        self.assertIn("1 unlisted (planted.example)", result.summary)
+        self.assertIn("1 pending (update.example)", result.summary)
+        self.assertEqual([f["where"] for f in result.findings], [
+            "first-run-idle: planted.example", "first-run-idle: update.example",
+            "renderer-crash: update.example"])
+        self.assertEqual(result.findings[1]["value"], "(decision 0.4(d))")
+
+    def test_a_run_without_a_report_is_an_error_not_a_pass(self) -> None:
+        from unittest import mock
+        run = mock.Mock(returncode=2, stdout="", stderr="docker: not found")
+        with mock.patch.object(verify.subprocess, "run", return_value=run):
+            with self.assertRaises(verify.VerifyError):
+                verify.check_traffic("linux-dev", 1)
+
+
 if __name__ == "__main__":
     unittest.main()

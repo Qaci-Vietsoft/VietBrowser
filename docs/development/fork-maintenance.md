@@ -80,11 +80,10 @@ The dashboard does not say which fixes a release carries or how they are rated. 
    python3 -m unittest discover -s fork/scripts/tests
    python3 fork/scripts/smoke_test.py --target linux-dev
    ~/vb-chromium/src/out/linux-dev/vietbrowser_browser_tests --ozone-platform=headless --test-launcher-jobs=4
-   python3 fork/scripts/traffic_test.py --target linux-dev
    python3 fork/scripts/verify.py all --target linux-dev
    ```
 
-   `verify.py all` also writes the release record (`out/linux-dev/release-record.json`). Every result must pass. The traffic test fails while a connection on the list is still `pending` an owner decision; until then, record its hosts.
+   `verify.py all` runs the string audit, the key check, the release record and currency checks, and the traffic test. The traffic test takes about 14 minutes: first run plus 10 minutes idle, a password submission and a renderer crash. It also writes the release record (`out/linux-dev/release-record.json`). To see each host's requests, run `python3 fork/scripts/traffic_test.py --target linux-dev` on its own. Every result must pass. The traffic test fails while a connection on the list is still `pending` an owner decision; until then, record its hosts.
 
 4. **Record:**
    - Commit the new pin (`fork/chromium.version`) with the test results in the commit message.
