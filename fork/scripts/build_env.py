@@ -19,6 +19,11 @@ Run options:
   --network MODE    Docker network mode (default: bridge; "none" for tests
                     that must not reach the network).
   --env KEY=VALUE   Extra environment variable; may be repeated.
+  --browser-sandbox Lift Docker's own seccomp filter so Chrome can set up its
+                    sandbox (user namespaces) inside the container. Chrome's
+                    seccomp-bpf sandbox still applies to its child processes.
+  --cap-add CAP     Add a Linux capability, e.g. NET_RAW and NET_ADMIN for the
+                    traffic test's capture; may be repeated.
   --min-free-gb N   Refuse to start if the checkout's disk has less than N GB
                     free (default: 60, the floor set in task 1.2).
   --name NAME       Container name, e.g. to sample `docker stats` during a build.
@@ -160,6 +165,10 @@ def run_command(args: argparse.Namespace) -> int:
         if "=" not in item:
             raise EnvError(f"--env expects KEY=VALUE, got {item!r}")
         cmd += ["--env", item]
+    if args.browser_sandbox:
+        cmd += ["--security-opt", "seccomp=unconfined"]
+    for cap in args.cap_add:
+        cmd += ["--cap-add", cap]
     cmd.append(tag)
     cmd += args.command
     return subprocess.run(cmd).returncode
@@ -191,6 +200,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     run.add_argument("--workdir", help="directory inside /chromium")
     run.add_argument("--network", default="bridge", help="docker network mode")
     run.add_argument("--env", action="append", default=[], help="KEY=VALUE")
+    run.add_argument("--browser-sandbox", action="store_true",
+                     help="lift Docker's seccomp filter so Chrome's sandbox can start")
+    run.add_argument("--cap-add", action="append", default=[], metavar="CAP",
+                     help="add a Linux capability (repeatable)")
     run.add_argument("--min-free-gb", type=float, default=DEFAULT_MIN_FREE_GB)
     run.add_argument("--name", help="container name (for docker stats while it runs)")
     run.add_argument("--detach", action="store_true",

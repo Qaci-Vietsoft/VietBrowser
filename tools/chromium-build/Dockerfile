@@ -58,6 +58,14 @@ RUN git clone --quiet https://chromium.googlesource.com/chromium/tools/depot_too
  && test "$(git -C /opt/depot_tools rev-parse HEAD)" = "${DEPOT_TOOLS_COMMIT}" \
  && chown -R builder:builder /opt/depot_tools
 
+# Traffic test (design D7, task 3.5): tcpdump records DNS and TLS SNI while the
+# browser runs. File capabilities let the unprivileged builder user capture,
+# but only when the container is started with --cap-add NET_RAW and NET_ADMIN.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends tcpdump libcap2-bin \
+ && rm -rf /var/lib/apt/lists/* \
+ && setcap cap_net_raw,cap_net_admin=eip /usr/bin/tcpdump
+
 USER builder
 # No self-update (keeps the pin) and no usage metrics sent by depot_tools.
 ENV PATH=/opt/depot_tools:$PATH \
