@@ -16,6 +16,7 @@ test("vietbrowser_browser_tests") {
     "content_languages_browsertest.cc",
     "google_services_browsertest.cc",
     "identity_browsertest.cc",
+    "security_server_browsertest.cc",
     "ui_languages_browsertest.cc",
     "unavailable_services_browsertest.cc",
     "user_agent_browsertest.cc",
@@ -35,6 +36,12 @@ test("vietbrowser_browser_tests") {
     "//chrome/test/base:chrome_test_launcher",
     "//chrome/test/base:chrome_test_suite",
     "//chrome/browser/autocomplete:aim_eligibility_service",
+    "//chrome/browser/extensions/api/passwords_private",
+    "//chrome/browser/password_manager/factories",
+    "//chrome/common/extensions/api",
+    "//components/keyed_service/core",
+    "//components/password_manager/core/browser",
+    "//components/password_manager/core/browser/password_store:password_store_interface",
     "//chrome/browser/infobars",
     "//chrome/browser/navigation_predictor",
     "//chrome/browser/renderer_context_menu",
@@ -54,8 +61,11 @@ test("vietbrowser_browser_tests") {
     "//components/omnibox/browser",
     "//components/omnibox/browser:aim_eligibility_service_features",
     "//components/password_manager/core/browser/leak_detection",
+    "//components/password_manager/core/browser/leak_detection:leak_detection_interface_headers",
     "//components/password_manager/core/common",
     "//components/prefs",
+    "//components/safe_browsing/content/browser:client_side_detection_service",
+    "//components/safe_browsing/core/common",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
     "//components/signin/public/base",
     "//components/signin/public/identity_manager",
@@ -80,10 +90,14 @@ test("vietbrowser_browser_tests") {
     "//ui/gfx/codec",
     "//ui/menus",
     "//ui/strings",
+    "//ui/views",
+    "//url",
     "//vietbrowser/app:vietbrowser_ui_strings",
     "//vietbrowser/browser/l10n",
     "//vietbrowser/browser/services",
+    "//vietbrowser/common:security_services",
     "//vietbrowser/common:version",
+    "//vietbrowser/components/breach_check",
   ]
   if (is_linux) {
     deps += [ "//chrome/browser:shell_integration_linux" ]
@@ -94,4 +108,40 @@ test("vietbrowser_browser_tests") {
     "//chrome/app/theme/default_100_percent/chromium/product_logo_32.png",
   ]
   data_deps = [ "//chrome:packed_resources" ]
+}
+
+# VietBrowser's unit tests: tests of VietBrowser code that need no browser,
+# such as the password breach check against a test URL loader. Mojo is set up
+# by the test main, which the browser test binary only does inside a browser
+# test.
+#
+#   build.py linux-dev vietbrowser_unittests
+#   out/linux-dev/vietbrowser_unittests
+test("vietbrowser_unittests") {
+  sources = [
+    "//vietbrowser/common/security_services_unittest.cc",
+    "stored_key_names_unittest.cc",
+  ]
+  deps = [
+    "//base",
+    "//base/test:test_support",
+    "//build:branding_buildflags",
+    "//mojo/core/test:run_all_unittests",
+    "//testing/gtest",
+    "//vietbrowser/common:buildflags",
+    "//vietbrowser/common:security_services",
+    "//vietbrowser/components/breach_check:unit_tests",
+  ]
+  if (is_linux) {
+    # The provider's header also needs its D-Bus and key-provider headers.
+    deps += [
+      "//components/dbus",
+      "//components/os_crypt/async/browser:freedesktop_secret_key_provider",
+      "//components/os_crypt/async/browser:key_provider_interface",
+      "//dbus",
+    ]
+  }
+  if (is_mac) {
+    deps += [ "//components/os_crypt/common:keychain_password_mac" ]
+  }
 }

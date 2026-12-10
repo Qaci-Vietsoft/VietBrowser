@@ -12,6 +12,7 @@ source_set("services") {
     "//chrome/browser/navigation_predictor",
     "//components/omnibox/browser:aim_eligibility_service_features",
     "//components/pref_registry",
+    "//components/safe_browsing/core/common:features",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
     "//components/search",
     "//components/signin/public/base",
@@ -19,5 +20,6 @@ source_set("services") {
     "//components/variations",
     "//google_apis",
     "//vietbrowser/browser/l10n",
+    "//vietbrowser/common:security_services",
   ]
 }
