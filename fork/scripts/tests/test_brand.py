@@ -1,5 +1,5 @@
 """Tests for fork/scripts/brand.py (add-vietsoft-visual-identity, tasks 1.2,
-1.3 and 4.1).
+1.3 and 4.1; add-new-tab-page, task 1.1).
 
 Most tests need only the standard library. The ones that render the artwork
 need the tools in fork/scripts/requirements-brand.txt; run them with:
@@ -12,6 +12,7 @@ Without those tools they are reported as skipped, never as passed.
 from __future__ import annotations
 
 import io
+import re
 import shutil
 import struct
 import sys
@@ -302,6 +303,125 @@ class PageAssetsTest(unittest.TestCase):
         self.assertEqual(brand.generate(root, outputs)["removed"], 1)
         self.assertFalse(stale.exists())
         self.assertTrue(brand.check(root, outputs)["passed"])
+
+
+class NewTabAssetsTest(unittest.TestCase):
+    """The new-tab page's generated resources (add-new-tab-page task 1.1,
+    design D4). Standard library only."""
+
+    def outputs(self) -> dict[str, brand.Output]:
+        return {o.path: o for o in brand.new_tab_outputs()}
+
+    def test_fonts_logos_icons_and_licences_are_byte_for_byte_copies(self):
+        outputs = self.outputs()
+        copies = {p: o for p, o in outputs.items() if not p.endswith(".css")}
+        names = sorted(Path(p).relative_to(brand.NEW_TAB).as_posix() for p in copies)
+        self.assertEqual(len([n for n in names if n.endswith(".woff2")]), 9)
+        self.assertIn("fonts/OFL-be-vietnam-pro.txt", names)
+        self.assertEqual([n for n in names if n.startswith("logos/")],
+                         sorted(f"logos/{Path(r).name}" for r in brand.NEW_TAB_LOGOS))
+        self.assertEqual([n for n in names if n.startswith("icons/")],
+                         sorted(["icons/ISC-lucide.txt"] + [f"icons/{Path(r).name}" for r in brand.NEW_TAB_ICONS]))
+        for path, output in copies.items():
+            (source,) = output.sources
+            self.assertEqual(output.make(brand.Context(REPO)), (REPO / source).read_bytes(), path)
+
+    def test_token_stylesheet_has_nine_faces_and_the_dark_block(self):
+        css = self.outputs()[f"{brand.NEW_TAB}/vietsoft_tokens.css"].make(brand.Context(REPO)).decode()
+        faces = re.findall(r'@font-face \{[^}]*src: url\("fonts/([^"]+)"\)[^}]*unicode-range: [^;]+; \}', css)
+        self.assertEqual(len(faces), 9)
+        for name in faces:
+            self.assertTrue((REPO / brand.NEW_TAB / "fonts" / name).is_file(), name)
+        self.assertIn("color-scheme: light dark;", css)
+        self.assertIn("@media (prefers-color-scheme: dark) {\n  :root {", css)
+        tokens = brand.json.loads((REPO / brand.TOKENS).read_text(encoding="utf-8"))
+        self.assertIn(f"--vs-bg: {brand.token(tokens, 'vs-bg', 'light')};", css)
+        self.assertIn(f"--vs-bg: {brand.token(tokens, 'vs-bg', 'dark')};", css.split("prefers-color-scheme: dark")[1])
+
+    def test_server_stylesheet_shares_the_token_rules(self):
+        tokens = brand.json.loads((REPO / brand.TOKENS).read_text(encoding="utf-8"))
+        page = brand.page_css(tokens, (REPO / brand.BUNDLE).read_text(encoding="utf-8"),
+                              {Path(f["file"]).name: Path(f["file"]).name for f in tokens["type"]["fonts"]})
+        shared = brand.token_css(tokens, lambda name: f"/assets/{name}")
+        self.assertIn("\n".join(shared), page)
+
+    def test_stale_new_tab_file_is_reported_then_removed_on_generate(self):
+        root = Path(tempfile.mkdtemp(prefix="vb-brand-new-tab-"))
+        self.addCleanup(shutil.rmtree, root)
+        for rel in brand.RECORDS + ("src/a.svg",):
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text("x\n", encoding="utf-8")
+        outputs = [brand.Output(f"{brand.NEW_TAB}/logos/a.svg", ("src/a.svg",), lambda ctx: b"a")]
+        brand.generate(root, outputs)
+        stale = root / brand.NEW_TAB / "logos" / "old.svg"
+        stale.write_bytes(b"old")
+        self.assertEqual(brand.check(root, outputs)["findings"],
+                         [f"{brand.NEW_TAB}/logos/old.svg: not a generated file (regenerate, or remove it)"])
+        self.assertEqual(brand.generate(root, outputs)["removed"], 1)
+        self.assertFalse(stale.exists())
+        self.assertTrue(brand.check(root, outputs)["passed"])
+
+
+def relative_luminance(hex_colour: str) -> float:
+    def channel(c: int) -> float:
+        c = c / 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = brand.parse_colour(hex_colour)
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+
+
+def contrast_ratio(fg: str, bg: str) -> float:
+    a, b = sorted((relative_luminance(fg), relative_luminance(bg)), reverse=True)
+    return (a + 0.05) / (b + 0.05)
+
+
+NEW_TAB_CSS = REPO / "fork/src/vietbrowser/browser/new_tab/resources/new_tab_page.css"
+
+
+class NewTabContrastTest(unittest.TestCase):
+    """Every colour pair new_tab_page.css uses meets WCAG 2.2 AA in light and
+    dark mode (add-new-tab-page task 1.2;
+    covers: new-tab-page/new-tab-page-in-vietsoft-style#contrast).
+    Text needs 4.5:1; the search field's border, the search icon and the
+    focus outline need 3:1."""
+
+    # (what, foreground token, background token, minimum)
+    PAIRS = (
+        ("heading and tile names on the page", "vs-heading", "vs-bg", 4.5),
+        ("'coming soon' on the page", "vs-muted-fg", "vs-bg", 4.5),
+        ("card titles", "vs-heading", "vs-card", 4.5),
+        ("card text and shortcut", "vs-muted-fg", "vs-card", 4.5),
+        ("typed search text", "vs-heading", "vs-card", 4.5),
+        ("search placeholder", "vs-muted-fg", "vs-card", 4.5),
+        ("search button text", "vs-on-cta", "vs-cta", 4.5),
+        ("search button text, hovered", "vs-on-cta", "vs-cta-hover", 4.5),
+        ("search field border on the page", "vs-muted-fg", "vs-bg", 3.0),
+        ("search icon in the field", "vs-muted-fg", "vs-card", 3.0),
+        ("focus outline on the page", "vs-ring", "vs-bg", 3.0),
+        ("focus outline on a card or the field", "vs-ring", "vs-card", 3.0),
+    )
+
+    def test_every_pair_meets_its_minimum_in_light_and_dark(self):
+        tokens = brand.json.loads((REPO / brand.TOKENS).read_text(encoding="utf-8"))
+        failures = []
+        for theme in ("light", "dark"):
+            for what, fg, bg, minimum in self.PAIRS:
+                f, b = brand.token(tokens, fg, theme), brand.token(tokens, bg, theme)
+                ratio = contrast_ratio(f, b)
+                print(f"contrast {theme}: {what}: {fg} {f} on {bg} {b} = {ratio:.2f}:1 (minimum {minimum})")
+                if ratio < minimum:
+                    failures.append(f"{theme}: {what}: {ratio:.2f}:1 < {minimum}")
+        self.assertEqual(failures, [])
+
+    def test_the_stylesheet_uses_only_the_listed_colours(self):
+        """Keeps PAIRS in step with the page: every colour new_tab_page.css
+        names is a token from PAIRS (or a border or shadow token, which
+        carries no information), and it sets no literal colour."""
+        css = re.sub(r"/\*.*?\*/", "", NEW_TAB_CSS.read_text(encoding="utf-8"), flags=re.S)
+        used = set(re.findall(r"var\(--(vs-[a-z-]+)\)", css))
+        listed = {t for _, fg, bg, _ in self.PAIRS for t in (fg, bg)}
+        self.assertEqual(used - listed - {"vs-border", "vs-shadow"}, set())
+        self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", css), [])
 
 
 class RepositoryTest(unittest.TestCase):

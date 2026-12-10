@@ -78,12 +78,13 @@ What `brand.py` writes from `design/vietsoft/assets/Apps/VietBrowser.svg`, witho
 
 The designer's own exports replace the rendered square icons: put a `<size>.png` (for example `16.png`, exactly 16×16) in `design/vietsoft/assets/Apps/VietBrowser/` and regenerate. The variants above that are not plain renders are listed in `design/vietsoft/SOURCE.md` for the designer.
 
-`brand.py` also writes two things outside `overrides/`:
+`brand.py` also writes three things outside `overrides/`:
 
 | Files | How |
 |---|---|
 | `fork/src/vietbrowser/browser/appearance/vietsoft_colors.h` | The browser's default colour, `vs-primary-strong` (light) from `tokens.json` |
 | `services/security-server/vbsecurity/static/` | The security server's page assets (design D6), each named by its content hash: `page.<hash>.css`, built from `tokens.json` (light values, and a `prefers-color-scheme: dark` block), the rules of `components/bundle.css` the pages use, and VietBrowser's departures from the pack; Be Vietnam Pro 400, 500 and 700 in its three subsets, copied byte for byte; the logo; and the font licence. `assets.json` lists them, and the server serves no other file at `/assets/`. A regenerate removes files named by an older hash |
+| `fork/src/vietbrowser/browser/new_tab/resources/generated/` | The new-tab page's generated resources (change `add-new-tab-page`, design D4), packed into the browser and served at `chrome://vietbrowser-new-tab/`: `vietsoft_tokens.css`, the same `@font-face` and token rules as the server's stylesheet (one function writes both); Be Vietnam Pro 400, 500 and 700 in its three subsets with the font licence, under `fonts/`; and, under `logos/`, `VietBrowser.svg`, the VietSoft mark (the Store tile) and the five app logos, copied byte for byte. Names are not hashed: nothing is served over a network. A regenerate removes any other file in the folder |
 
 ## Development placeholders
 

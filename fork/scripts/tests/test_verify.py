@@ -411,7 +411,7 @@ class BrandCheckTest(unittest.TestCase):
     def test_matching_build(self) -> None:
         result = self.run_check()
         self.assertTrue(result.passed, result.findings)
-        self.assertEqual(result.summary, "56 brand files match the design source; "
+        self.assertEqual(result.summary, "76 brand files match the design source; "
                                          "43 copies in the checkout and the build output compared")
 
     def test_icon_different_in_the_checkout(self) -> None:

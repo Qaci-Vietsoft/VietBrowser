@@ -79,7 +79,7 @@ A Chromium-based browser for Vietnamese users on Windows and macOS. It combines 
 | Vertical tabs | Customize | V1 | `add-vertical-tabs` (revised) | Chromium's vertical tabs are in the build [K]; V1 applies our differences |
 | Command palette | New development | V1 | `add-tab-productivity` | |
 | Keyboard shortcuts | Inherited [K] | MVP | `establish-chromium-fork` | |
-| New tab page customization | Customize | V1 | `add-new-tab-page` | MVP ships Chromium's page without Google content (task 3.1) |
+| New tab page customization | Customize | V1 | `add-new-tab-page` | VietBrowser's own page replaces Chromium's in the Linux build (2026-12-10): search, fixed VietSoft app tiles, an incognito card and a device-only data card. Customization is not addressed: the page has no settings, and Chromium's Customize Chrome panel changes only Chromium's page. Windows and macOS: deferred (add-new-tab-page task 5.2) |
 | Tab suspension / memory policy | Inherited [K] | MVP | `establish-chromium-fork` | Memory Saver |
 | Error pages, offline behavior | Inherited [K] | MVP | `establish-chromium-fork` | |
 | Video and audio with open codecs | Inherited [K] | MVP | `establish-chromium-fork` | VP8, VP9, AV1, Opus |

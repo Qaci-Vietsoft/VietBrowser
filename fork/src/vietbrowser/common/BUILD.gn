@@ -31,3 +31,14 @@ source_set("security_services") {
   public_deps = [ ":buildflags" ]
   deps = [ "//base" ]
 }
+
+# VietBrowser's new-tab page: its address and the feature that turns it on
+# (add-new-tab-page, design D1). Depends on //base only, so that Chromium's
+# search code can use it (fork/patches/0022-ntp-vietbrowser-new-tab-page.patch).
+source_set("new_tab_page") {
+  sources = [
+    "new_tab_page.cc",
+    "new_tab_page.h",
+  ]
+  public_deps = [ "//base" ]
+}

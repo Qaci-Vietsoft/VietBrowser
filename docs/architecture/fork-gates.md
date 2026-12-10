@@ -20,6 +20,125 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-10: VietBrowser's new-tab page, on Linux with local test pages (add-new-tab-page, tasks 1.1 to 4.2, 5.1 not met)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`.
+- **Kinds of verification:**
+  - **Linux build:** every result below. It comes from the built browser and its test binaries, on this machine.
+  - **Local test pages:** browser tests use the embedded test server as a stand-in search engine. A URL loader interceptor logs every HTTP and HTTPS request and fails it, so that nothing reaches the network; it also answers the policy's start page. No real search engine, app address or other service was contacted.
+  - **Synthetic data:** a test search engine (`search.test`), a test app list with `https://mail.example.test/`, and the search text "phở hà nội".
+  - **Not verified:** Windows 11 and macOS. Task 5.2 is deferred to 0.4(a) and EC 7.1, 7.2.
+- **Generated resources** (task 1.1): `brand.py generate` writes 76 outputs, the 22 for the page included:
+  - the token stylesheet;
+  - the 9 font files with their OFL licence;
+  - 7 logos;
+  - the search icon with its ISC licence.
+
+  The first run wrote 18 files in 0.69 s, then 2 when the icon was added. A second run wrote nothing, in 0.68 s. The server's 13 static files are byte-identical to before, and `brand.py check` passes. `test_brand.py` in the brand environment: 34 of 34 in 0.32 s.
+- **Contrast** (task 1.2): `NewTabContrastTest` computes every pair from `tokens.json`; all 24 pass. The test also fails if the stylesheet uses a colour outside the list.
+
+  | Pair | Minimum | Light | Dark |
+  |---|---|---|---|
+  | Heading and tile names on the page | 4.5 | #1d1d1f on #f5f5f7, 15.46:1 | #f5f5f7 on #000000, 19.29:1 |
+  | "Coming soon" on the page | 4.5 | #626267 on #f5f5f7, 5.57:1 | #a1a1a6 on #000000, 8.16:1 |
+  | Card titles | 4.5 | #1d1d1f on #ffffff, 16.83:1 | #f5f5f7 on #1c1c1e, 15.63:1 |
+  | Card text and shortcut | 4.5 | #626267 on #ffffff, 6.07:1 | #a1a1a6 on #1c1c1e, 6.61:1 |
+  | Typed search text | 4.5 | #1d1d1f on #ffffff, 16.83:1 | #f5f5f7 on #1c1c1e, 15.63:1 |
+  | Search placeholder | 4.5 | #626267 on #ffffff, 6.07:1 | #a1a1a6 on #1c1c1e, 6.61:1 |
+  | Search button text | 4.5 | #ffffff on #4338ca, 7.90:1 | #ffffff on #5e5ce6, 5.06:1 |
+  | Search button text, hovered | 4.5 | #ffffff on #3730a3, 9.93:1 | #ffffff on #4b49d1, 6.62:1 |
+  | Search field border on the page | 3 | #626267 on #f5f5f7, 5.57:1 | #a1a1a6 on #000000, 8.16:1 |
+  | Search icon in the field | 3 | #626267 on #ffffff, 6.07:1 | #a1a1a6 on #1c1c1e, 6.61:1 |
+  | Focus outline on the page | 3 | #4338ca on #f5f5f7, 7.26:1 | #a5a4f7 on #000000, 9.25:1 |
+  | Focus outline on a card or the field | 3 | #4338ca on #ffffff, 7.90:1 | #a5a4f7 on #1c1c1e, 7.50:1 |
+
+- **Page and patches** (tasks 2.1, 2.2):
+  - The page is a WebUI page at `chrome://vietbrowser-new-tab/`, behind the feature `VietBrowserNewTabPage` (on by default). Its resources are packed into `vietbrowser_resources.pak`.
+  - Patch footprint: 22 patches over 73 files (+522 −61). It was 21 patches over 69 files (+487 −61):
+
+    | Patch | Change |
+    |---|---|
+    | 0022 (new) | `search.cc`: the branch in `NewTabURLDetails::ForProfile`; `chrome_web_ui_configs.cc`: the config registration; plus both `BUILD.gn` dependencies |
+    | 0003 | the pack's entry in `tools/gritsettings/resource_ids.spec` |
+    | 0001 | `vietbrowser_resources.pak` in Chrome's `packed_resources`, in `chrome/BUILD.gn` |
+
+    `chrome/chrome_paks.gni`, which the plan named, belongs to patch 0017. The fork keeps each file in one patch, so the pack went into `chrome/BUILD.gn` instead (design D4, updated).
+  - `apply.py --check`: exit 0 in 15.8 s; nothing would be written.
+- **Builds** (`build.py linux-dev ... --detach`):
+
+  | Build | Targets | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `vb-build-linux-dev-1796901955` | `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests` | exit 0, 267 steps | 0.8 min (ninja 46 s) | 8.1 GB |
+  | `vb-build-linux-dev-1796902191` | `chrome`, `vietbrowser_browser_tests` (page fix) | exit 0, 13 steps | 6 s (ninja 4.9 s) | 3.2 GB |
+  | Test-only rebuilds, 8 runs, the last `vb-build-linux-dev-1796903965` | `vietbrowser_browser_tests` | exit 0, except 1 compile error (fixed) | 0.3 to 0.4 min each | 4.3 to 5.5 GB |
+
+  The output folder is 12.8 GB.
+- **Manual start** (task 2.2): the first start aborted on a CHECK in `ui/base/template_expressions.cc`. The page's own HTML comment contained an empty i18n placeholder, which the WebUI data source treats as a key. The comment was reworded, and the page then rendered:
+  - English: tab title "New Tab", address bar empty;
+  - Vietnamese (`LANGUAGE=vi`): "Thẻ mới", "Tìm", "Sắp ra mắt", "Cửa sổ ẩn danh", "Dữ liệu trên thiết bị này".
+- **Unit tests:** `vietbrowser_unittests`, 18 of 18 in under 1 s, including the 4 `VietSoftAppsTest` tests:
+  - the six apps in order;
+  - every non-empty address is HTTPS;
+  - only HTTPS addresses with a host count;
+  - the test override.
+- **Browser tests** (tasks 3.1, 4.1, `new_tab_page_browsertest.cc`, 25 tests): the 25 new tests, the 2 existing `SuggestionPrefetch` tests and the 2 existing Google-content tests ran 3 times each, with no retries. 81 of 81 passed, in 121 s.
+
+  | Scenario | Test | What it checks |
+  |---|---|---|
+  | `#new-tab-with-google-as-the-search-engine` | `GoogleAsSearchEngineOpensOurPage` | Google is the default. A new tab (Ctrl+T path) is served from `chrome://vietbrowser-new-tab/`, not `new-tab-page`. The visible address is `chrome://newtab/`, the address bar is empty and has the focus |
+  | `#new-tab-with-another-search-engine` | `AnotherSearchEngineOpensOurPage`, control `ChromiumNewTabPageTest.SearchEngineNewTabIsRequested` | Our page; no request to the engine's new-tab address in 5 s. With the feature off, Chromium requests that address |
+  | `#administrator-sets-the-new-tab-location` | `NewTabPageLocationPolicyTest.PolicyPageIsShown` | The policy's page is served, with its title |
+  | `#incognito-window` | `IncognitoWindowKeepsItsPage` | An off-the-record tab is served `chrome://newtab/`, not our page |
+  | `#searching` | `EnterSearches`, `ButtonSearches` | Enter and a click on the button each open the test engine's `/search?q=` with "phở hà nội", in the same tab |
+  | `#typing-sends-nothing` | `TypingSendsNothing` | 10 key presses, then 5 s: no request of any kind |
+  | `#search-turned-off-by-policy` | `NewTabPageSearchOffTest.NoSearchBox` | With DefaultSearchProviderEnabled false, there is no default engine and the form is `display: none` |
+  | `#apps-not-yet-launched` | `AppsNotYetLaunched` | The 6 apps in order, with their names, the 6 logos decoded from the pack and 6 "Coming soon". There is no link, and Tab goes from the search button straight to the incognito card |
+  | `#app-with-an-address` | `NewTabPageAppAddressTest.AppWithAnAddressIsALink` | VietMail with an HTTPS address is a link and is reached by Tab. A plain-HTTP address is treated as empty |
+  | `#cards-in-this-build` | `CardsInThisBuild`, `NewTabPageIncognitoOffTest.NoIncognitoCard` | The 2 cards; the reused sentence; no "track", "sync", "đồng bộ" or "theo dõi" in the page text. With incognito off by policy, the card is hidden |
+  | `#opening-an-incognito-window-from-its-card` | `IncognitoCardOpensIncognitoWindow` | A mouse click opens an off-the-record window |
+  | `#shortcut-shown-for-the-platform` | `ShortcutShownForThePlatform` | "Ctrl + Shift + N" on Linux. The macOS text is compiled in but not run |
+  | `#opening-the-page` | `OpeningThePageMakesNoRequest`, control `LogSeesAPagesRequests` | No request at all in the 5 s after the page opens. The control: the same log sees a test page's image request, with the page as its initiator |
+  | `#strict-content-policy` | `StrictContentPolicy` | The served policy has `default-src 'none'`, `connect-src 'none'`, no `unsafe-inline` and no `unsafe-eval`. A `fetch` and an inline script are both refused, and no request is made |
+  | `#light-and-dark-mode` | `NewTabPageStyleTest.LightAndDarkMode`, `TextInBeVietnamPro` | Body background and text: rgb(245, 245, 247) and rgb(29, 29, 31) light; rgb(0, 0, 0) and rgb(245, 245, 247) dark. The body font is Be Vietnam Pro, and the faces for "ặữĐ" load from the page |
+  | `#keyboard-focus` | `KeyboardFocusIsVisible` | After each Tab, the search box, the button and the incognito card show a solid 3 px outline: rgb(67, 56, 202) light, rgb(165, 164, 247) dark |
+  | `#vietnamese-interface`, `#english-interface` | `NewTabPageVietnameseTest.VietnameseText`, `NewTabPageEnglishTest.EnglishText` | vi: "Thẻ mới", `lang="vi"`, "Tìm", "Tìm kiếm trên web", "Cửa sổ ẩn danh", "Dữ liệu trên thiết bị này", "Sắp ra mắt". en: "New Tab", `lang="en"`, "Search", "Coming soon", "Incognito window" |
+
+  - Faults found on the way, all in the tests:
+    - `WebContents::GetLastCommittedURL()` returns the virtual address, `chrome://newtab/`. The tests now read the main frame's address.
+    - Under the headless platform a test window is 500 × 87, which leaves the page no size. The tests now size it to 1280 × 860 first.
+    - The first key after the focus moves was sometimes lost. The tests now press Shift until the page sees a key.
+    - The incognito window could open before the wait for it began. The tests now create the observer first.
+  - The `SuggestionPrefetch` pair now turns `VietBrowserNewTabPage` off. The prefetch runs on Chromium's page, so the test and its positive control both run where it would happen. Our page's lack of requests is checked separately.
+  - All 10 background-request tests pass, in 26 s.
+  - `verify.py strings`: PASS in 0.31 s, 28,808 strings in en-US and vi, none naming Google Chrome, Chrome or Chromium.
+- **Review captures** (task 4.2):
+  - Location: the change's `review/` folder, as `vi-light.png`, `vi-dark.png`, `en-light.png` and `en-dark.png`, next to a copy of the owner's screenshot.
+  - Captured with: the built browser, headless, 1026 × 700 at scale 2, `--force-dark-mode` for the dark captures; 15 s each, no CHECK failure.
+  - Differences: `design.md` lists 12, 6 on the page and 6 in the frame. The page is about 16 % larger than the screenshot, with a 64 vs 45 px logo, 64 vs 44 px tiles and a 592 vs 510 px column. The screenshot's search-field border is 1.21:1, below the spec's 3:1.
+- **Integration run** (task 5.1):
+  - `fork/scripts` tests with the system Python: 225 run, 222 passed, 3 skipped, in 10.9 s. The 3 skipped tests are `test_brand.ArtworkUnchangedTest`, which needs the brand virtual environment. There, `test_brand.py` ran all 34 tests, those 3 included, and all passed in 0.32 s.
+  - Server tests (`services/security-server`): 42 of 42 in 15.9 s.
+  - `apply.py --check`: exit 0 in 15.8 s, as above.
+  - `verify.py brand --target linux-dev`: PASS in 0.07 s, "76 brand files match the design source; 43 copies in the checkout and the build output compared". `verify.py strings`: PASS, as above.
+  - `vietbrowser_unittests`: 18 of 18, as above.
+  - Full `vietbrowser_browser_tests` (4 jobs, no retries): 109 tests in 89 s; 104 passed, 5 failed, none disabled. All 25 new-tab tests passed.
+    - The 5 failures are the tests of the paused change add-scam-and-login-protection already recorded under add-vietsoft-visual-identity, failing the same way:
+      - `SecurityFeatureListTest.ListedFeaturesHaveTheirSetting` and `HttpsByDefaultTest.SiteAvailableOverHttps` find `IsFeatureOverriddenFromCommandLine(...)` true;
+      - `HttpsByDefaultTest.LocalNetworkAddress` and `All/HttpsByDefaultWarningTest.SiteOnlyOnHttp/English` and `/Vietnamese` time out after about 31 s.
+
+      This change touches none of their code.
+  - Traffic test, `traffic_test.py --target linux-dev --scenario first-run-idle`: 605 s, exit 1. Report: `~/vb-chromium/logs/traffic-20261210-200704/report.json`.
+    - The first page was VietBrowser's new-tab page (screen capture in the report folder).
+    - 5 hosts, 0 unlisted, 5 `pending`: `clients2.google.com` (network time), `update.googleapis.com`, `redirector.gvt1.com`, `rr4---sn-nu5gi0c-npoe7.gvt1.com` and `edgedl.me.gvt1.com` (component updates and the spell-check dictionary). They wait for decisions 0.4(d) and 0.4(i).
+    - The last recorded first-run-idle run (`traffic-20261209-231856`) had the same 5 hosts, so the list did not grow. The new page added no host.
+- **Docs:** roadmap item 21 and the capability map's "New tab page customization" row now say the page shipped on Linux with fixed tiles, and that customization is not addressed.
+- **Not met:** task 5.1. Every check for this change passed, but the full browser suite still has the 5 failing tests of the paused change. They are left for that change, as in the add-vietsoft-visual-identity record.
+- **Open:**
+  - Task 4.3: the owner reviews the captures and answers open questions 1 to 4 in `design.md`: tile addresses, the Store logo, the Vietnamese terms and the theme colour. The review also covers the page's scale against the screenshot.
+  - Task 5.2: Windows 11 and macOS, deferred to 0.4(a) and EC 7.1, 7.2.
+  - The two licence texts in the pack are not yet listed in `chrome://credits`.
+  - `search::IsNTPURL` still lists only Chromium's two new-tab origins (accepted risk, design.md).
+
 ### 2026-12-10: VietSoft icon, default colour and server pages, on Linux against a local test server (add-vietsoft-visual-identity, tasks 1.1 to 4.2, 5.1 not met)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. Builds `vb-build-linux-dev-1796894966` (`chrome`, `vietbrowser_browser_tests`) and `vb-build-linux-dev-1796895187` (`vietbrowser_browser_tests` only).

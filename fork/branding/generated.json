@@ -10,6 +10,13 @@
   },
   "sources": {
     "design/vietsoft/assets/Apps/VietBrowser.svg": "b9c84fbf633f1957e4296bfc66d2f857fe421b6ef55837215e1546fd3639b2a4",
+    "design/vietsoft/assets/Apps/VietCalendar.svg": "71b9d3c6233d1d1122ac22cb45a920de6194dc6f9f2547d205c48c729c540650",
+    "design/vietsoft/assets/Apps/VietCell.svg": "215838921fc6a4d68378ed0162f622d449bdebf89e4f05006052ec0a2e399771",
+    "design/vietsoft/assets/Apps/VietMail.svg": "a62d07c14140b9b761578c0d07238f8c4054d9167dbfd9349649cd1f295b288c",
+    "design/vietsoft/assets/Apps/VietNotion.svg": "09d44c72e4860f528c5571d75602363442c94ba48bb4f678053cab744feea989",
+    "design/vietsoft/assets/Apps/VietWord.svg": "b5b8562fea6cea7d0a34417a37c14b39feb6f6b91aa61b80ea41bab7c658dc82",
+    "design/vietsoft/assets/Icons/search.svg": "b36637c6f5143cb6ba01378026e96debbf93ed0f8f50c6882d6d22054e1a7afe",
+    "design/vietsoft/assets/Logos/vietsoft-mark.svg": "5946fc8cc9212bb1cc804f6c3f0543728092be8758a527fcb62374eaddb12c0d",
     "design/vietsoft/components/bundle.css": "cb831844df53f360d639d901945e6fffa01311cd11dce43b469d790a14d2a3ca",
     "design/vietsoft/fonts/be-vietnam-pro-latin-400-normal.woff2": "cefd95a324be2eaf3e23aff008a33cb029872f266d785204fd2f2eaac2abb0d3",
     "design/vietsoft/fonts/be-vietnam-pro-latin-500-normal.woff2": "b40e4c8545842cf1f409821bba82666eb9f98589e206082e7a94c61608be2e93",
@@ -20,9 +27,10 @@
     "design/vietsoft/fonts/be-vietnam-pro-vietnamese-400-normal.woff2": "a1a7de622e4266ff7d5fdef40712c3aa9fa0a7b1213219b4b172b41c62e9fd5a",
     "design/vietsoft/fonts/be-vietnam-pro-vietnamese-500-normal.woff2": "2ddb42e4f4368ac852f8b70f35ab0d07df9243f26112ced3e9baada0519adee3",
     "design/vietsoft/fonts/be-vietnam-pro-vietnamese-700-normal.woff2": "390d020c9aa37584d7b389dde664d6d8e202013d0d5b13ba6d2297d6f1865f6b",
+    "design/vietsoft/licenses/ISC-lucide.txt": "d1a88b5f77bb0bbe66533f1fa521d4856726c987b0d87e3c2b11d617ee65bd01",
     "design/vietsoft/licenses/OFL-be-vietnam-pro.txt": "a328e8cc7f0716a8d82a6e53b5d390df7384d7b6eb855db97a3a1e32134dec55",
     "design/vietsoft/tokens.json": "eed7a82f3301d506cf745565b76cd8fbd06e2e38bd7c39df963938462f54e8dd",
-    "fork/scripts/brand.py": "4c6cfa0cc5f75c64b5782aa0731803630e989af5ca93df10b7e9fd00071ae2e8"
+    "fork/scripts/brand.py": "67d67a702df5fba2613a721197028f266552bc7ea45eca233d6571cefde61d0c"
   },
   "outputs": {
     "fork/branding/overrides/chrome/app/theme/default_100_percent/vietbrowser/linux/product_logo_16.png": {
@@ -325,6 +333,127 @@
     },
     "fork/src/vietbrowser/browser/appearance/vietsoft_colors.h": {
       "sha256": "c1101d1f2030db1d1cac68ede22b35ec11d8bb6071356d6ede4ba3f1d507222c",
+      "sources": [
+        "design/vietsoft/tokens.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/fonts/OFL-be-vietnam-pro.txt": {
+      "sha256": "a328e8cc7f0716a8d82a6e53b5d390df7384d7b6eb855db97a3a1e32134dec55",
+      "sources": [
+        "design/vietsoft/licenses/OFL-be-vietnam-pro.txt"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/fonts/be-vietnam-pro-latin-400-normal.woff2": {
+      "sha256": "cefd95a324be2eaf3e23aff008a33cb029872f266d785204fd2f2eaac2abb0d3",
+      "sources": [
+        "design/vietsoft/fonts/be-vietnam-pro-latin-400-normal.woff2"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/fonts/be-vietnam-pro-latin-500-normal.woff2": {
+      "sha256": "b40e4c8545842cf1f409821bba82666eb9f98589e206082e7a94c61608be2e93",
+      "sources": [
+        "design/vietsoft/fonts/be-vietnam-pro-latin-500-normal.woff2"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/fonts/be-vietnam-pro-latin-700-normal.woff2": {
+      "sha256": "6ed20761ae0472f8f1ce186f64739c41787db04c881d5ba0530027dc4eddf4b6",
+      "sources": [
+        "design/vietsoft/fonts/be-vietnam-pro-latin-700-normal.woff2"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/fonts/be-vietnam-pro-latin-ext-400-normal.woff2": {
+      "sha256": "c481d1798fd5d657632f9e32c5489b729653d141f33570e4bbc2cfcb7c4cf5ea",
+      "sources": [
+        "design/vietsoft/fonts/be-vietnam-pro-latin-ext-400-normal.woff2"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/fonts/be-vietnam-pro-latin-ext-500-normal.woff2": {
+      "sha256": "584c50c34e0b6ff98b7614a7d4248720c57865329469f3e27f8186252da11b88",
+      "sources": [
+        "design/vietsoft/fonts/be-vietnam-pro-latin-ext-500-normal.woff2"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/fonts/be-vietnam-pro-latin-ext-700-normal.woff2": {
+      "sha256": "2a11d0d40a69fb7d3865463ad254fa393840b7d25c8207d60af3dc61f2235304",
+      "sources": [
+        "design/vietsoft/fonts/be-vietnam-pro-latin-ext-700-normal.woff2"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/fonts/be-vietnam-pro-vietnamese-400-normal.woff2": {
+      "sha256": "a1a7de622e4266ff7d5fdef40712c3aa9fa0a7b1213219b4b172b41c62e9fd5a",
+      "sources": [
+        "design/vietsoft/fonts/be-vietnam-pro-vietnamese-400-normal.woff2"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/fonts/be-vietnam-pro-vietnamese-500-normal.woff2": {
+      "sha256": "2ddb42e4f4368ac852f8b70f35ab0d07df9243f26112ced3e9baada0519adee3",
+      "sources": [
+        "design/vietsoft/fonts/be-vietnam-pro-vietnamese-500-normal.woff2"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/fonts/be-vietnam-pro-vietnamese-700-normal.woff2": {
+      "sha256": "390d020c9aa37584d7b389dde664d6d8e202013d0d5b13ba6d2297d6f1865f6b",
+      "sources": [
+        "design/vietsoft/fonts/be-vietnam-pro-vietnamese-700-normal.woff2"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/icons/ISC-lucide.txt": {
+      "sha256": "d1a88b5f77bb0bbe66533f1fa521d4856726c987b0d87e3c2b11d617ee65bd01",
+      "sources": [
+        "design/vietsoft/licenses/ISC-lucide.txt"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/icons/search.svg": {
+      "sha256": "b36637c6f5143cb6ba01378026e96debbf93ed0f8f50c6882d6d22054e1a7afe",
+      "sources": [
+        "design/vietsoft/assets/Icons/search.svg"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/logos/VietBrowser.svg": {
+      "sha256": "b9c84fbf633f1957e4296bfc66d2f857fe421b6ef55837215e1546fd3639b2a4",
+      "sources": [
+        "design/vietsoft/assets/Apps/VietBrowser.svg"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/logos/VietCalendar.svg": {
+      "sha256": "71b9d3c6233d1d1122ac22cb45a920de6194dc6f9f2547d205c48c729c540650",
+      "sources": [
+        "design/vietsoft/assets/Apps/VietCalendar.svg"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/logos/VietCell.svg": {
+      "sha256": "215838921fc6a4d68378ed0162f622d449bdebf89e4f05006052ec0a2e399771",
+      "sources": [
+        "design/vietsoft/assets/Apps/VietCell.svg"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/logos/VietMail.svg": {
+      "sha256": "a62d07c14140b9b761578c0d07238f8c4054d9167dbfd9349649cd1f295b288c",
+      "sources": [
+        "design/vietsoft/assets/Apps/VietMail.svg"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/logos/VietNotion.svg": {
+      "sha256": "09d44c72e4860f528c5571d75602363442c94ba48bb4f678053cab744feea989",
+      "sources": [
+        "design/vietsoft/assets/Apps/VietNotion.svg"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/logos/VietWord.svg": {
+      "sha256": "b5b8562fea6cea7d0a34417a37c14b39feb6f6b91aa61b80ea41bab7c658dc82",
+      "sources": [
+        "design/vietsoft/assets/Apps/VietWord.svg"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/logos/vietsoft-mark.svg": {
+      "sha256": "5946fc8cc9212bb1cc804f6c3f0543728092be8758a527fcb62374eaddb12c0d",
+      "sources": [
+        "design/vietsoft/assets/Logos/vietsoft-mark.svg"
+      ]
+    },
+    "fork/src/vietbrowser/browser/new_tab/resources/generated/vietsoft_tokens.css": {
+      "sha256": "c917b680030ba902bd3793a66f5718f777919d2e0a7d3154646d7bc48e96ce24",
       "sources": [
         "design/vietsoft/tokens.json",
         "fork/scripts/brand.py"
