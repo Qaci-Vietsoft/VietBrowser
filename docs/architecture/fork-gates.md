@@ -20,6 +20,111 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-11: VietBrowser's own browser frame, on Linux with local test pages (add-vietbrowser-frame, tasks 1.1 to 7.2, 7.1 not met)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`.
+- **Kinds of verification:**
+  - **Linux build:** every result below. It comes from the built browser and its test binaries, on this machine.
+  - **Local test pages:** browser tests load pages from the embedded test server. The review captures load two local files, with the container's network off. No service was contacted.
+  - **Synthetic data:** the test pages "Trang thử A" and "Trang thử B" ("Test page A" and "B"), and an unpacked test extension with no permissions.
+  - **Not verified:** Windows 11 and macOS. Task 7.4 is deferred to 0.4(a).
+  - **Human review:** task 7.3, the owner's review of the captures, is still open.
+- **Icons** (tasks 2.1 to 2.4):
+  - `brand.py icons` turns the 12 icons listed in `fork/branding/icons/manifest.json` into `.icon` files, from 10 SVG files:
+    - 4 from the VietSoft icon pack (`design/vietsoft/assets/Icons/`): the arrow, used for forward and, mirrored, for back; menu; download; search;
+    - 6 drawn for VietBrowser: reload, close (used for stop and for the tab's close button), ribbon, star, filled star and plus.
+  - `apply.py --check` listed the 12 copies as "would copy" before applying and "unchanged" after, and refused none.
+  - `verify.py brand`: PASS in 0.17 s, "100 brand files match the design source; 55 copies in the checkout and the build output compared".
+  - `test_brand.py` in the brand environment: 61 of 61 in 1.1 s.
+- **Colours** (tasks 3.1 to 3.3): `frame_colors.cc` adds the D2 table, behind the key check, through patch 0023.
+  - Two ids were added after the review captures showed Chromium's indigo tints (design D2):
+    - `kColorOmniboxIconBackground`, the disc behind the address bar's search icon, is now transparent. A first try that set it to the bar's resting colour left a faint grey disc on the focused bar, which takes the drop-down's colour; the traffic test's screen capture showed it.
+    - `kColorToolbarExtensionSeparatorEnabled`, the toolbar's dividers, is now the frame's grey line.
+  - `appearance_browsertest.cc`: all 9 tests, PRE steps included, passed 3 times in a row in 6.0 s, with the frame greys in place. That also met add-vietsoft-visual-identity task 3.4.
+  - Contrast: `BrowserFrameTest.ContrastCheck` reads every pair from the window's colour provider; all 24 pass.
+
+    | Pair | Minimum | Light | Dark |
+    |---|---|---|---|
+    | Tab title on the active tab | 4.5 | #1D1D1F on #FFFFFF, 16.83:1 | #F5F5F7 on #1C1C1E, 15.63:1 |
+    | Tab title on the strip | 4.5 | #1D1D1F on #EFEFF2, 14.67:1 | #F5F5F7 on #000000, 19.29:1 |
+    | Tab title on a hovered tab | 4.5 | #1D1D1F on #E0E0E5, 12.79:1 | #F5F5F7 on #2C2C2E, 12.80:1 |
+    | Toolbar icon | 3 | #1D1D1F on #FFFFFF, 16.83:1 | #F5F5F7 on #1C1C1E, 15.63:1 |
+    | Tab-strip button icon | 3 | #1D1D1F on #EFEFF2, 14.67:1 | #F5F5F7 on #000000, 19.29:1 |
+    | Address text | 4.5 | #1D1D1F on #F5F5F7, 15.46:1 | #F5F5F7 on #2C2C2E, 12.80:1 |
+    | Hint on the address bar | 4.5 | #626267 on #F5F5F7, 5.57:1 | #A1A1A6 on #2C2C2E, 5.42:1 |
+    | Search icon on the address bar | 3 | #626267 on #F5F5F7, 5.57:1 | #A1A1A6 on #2C2C2E, 5.42:1 |
+    | Search icon on the focused address bar | 3 | #626267 on #FCF8FF, 5.78:1 | #A1A1A6 on #3A394D, 4.36:1 |
+    | Focus ring on the toolbar | 3 | #4338CA on #FFFFFF, 7.90:1 | #A5A4F7 on #1C1C1E, 7.50:1 |
+    | Focus ring on the strip | 3 | #4338CA on #EFEFF2, 6.89:1 | #A5A4F7 on #000000, 9.25:1 |
+    | Focus ring on the address bar | 3 | #4338CA on #F5F5F7, 7.26:1 | #A5A4F7 on #2C2C2E, 6.14:1 |
+
+    A pair for the hint on the focused bar was tried and failed in dark mode, 4.36:1 against 4.5:1. That pair never appears: the search-engine hint shows only on a blurred address bar. `BrowserFrameHintTest.AnySearchEngine` now checks that rule (`omnibox::ShouldShowPlaceholderText` is true when blurred and false when focused), and the pair was dropped.
+
+- **Shapes** (tasks 4.1, 4.2): patch 0024 sets the tab's top corner radius to 8, removes the outward curves and sets `kTabHeight` to 30.
+  - Chromium's tab-strip browser tests, `TabStripBrowsertest.*:TabHoverCard*` in `browser_tests`, headless, no retries: 80 of 80 passed, in 17.9 s and again in 15.9 s on the last build. That is 71 `TabStripBrowsertest`, 8 `TabHoverCardControllerTest` and 1 `TabHoverCardPreviewsEnabledPrefTest`. No failure came from the shape change.
+- **Hint** (tasks 5.1, 5.2): `IDS_VIETBROWSER_OMNIBOX_HINT`, "Tìm kiếm hoặc nhập địa chỉ" / "Search or type an address", through patch 0025.
+  - The browser test found a design error. Chromium draws the search hint in the address text's colour on purpose, so it came out #1D1D1F instead of #626267. Patch 0025 now also changes that colour id, in `omnibox_view_views.cc` (design D2, D4).
+  - `verify.py strings`: PASS in 0.78 s, 28,810 strings in en-US and vi, none naming Google Chrome, Chrome or Chromium. It was 28,808: one new message in two languages.
+- **Buttons** (task 6.1): `OverrideFramePrefDefaults` pins the bookmarks and download buttons through the profile-pref default. No patch.
+- **Patch footprint:** 25 patches over 81 files (+549 −79). It was 22 patches over 73 files (+522 −61):
+
+  | Patch | Files | Lines |
+  |---|---|---|
+  | 0023 `frame-colours` (new) | 2 | +5 −0 |
+  | 0024 `frame-tab-shape` (new) | 3 | +10 −2 |
+  | 0025 `frame-address-bar-hint` (new) | 3 | +12 −16 |
+
+  There are 12 branding files and 466 Chromium files touched. `apply.py --check`: exit 0 in 16.5 s, all 25 patches already applied, nothing would be written. `gn check out/linux-dev "//vietbrowser/*"`: OK in 5.2 s, and in 1.7 s after the last test change. The new test's dependencies also fixed 4 missing-header findings in older tests.
+- **Builds** (`build.py linux-dev ... --detach`):
+
+  | Build | Targets | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `vb-build-linux-dev-1796914822` | `chrome`, `vietbrowser_browser_tests` | exit 1: `frame_colors.cc` mixed two colour-id enums in one list (fixed) | 0.1 min | 4.3 GB |
+  | `vb-build-linux-dev-1796914909` | the same | exit 1: compile errors in the new test (fixed) | 3.3 min | 20.8 GB |
+  | `vb-build-linux-dev-1796915282` | the same | exit 0, 8 steps | 0.9 min (ninja 51 s) | 8.2 GB |
+  | `vb-build-linux-dev-1796915549` | the same (hint colour) | exit 0, 4 steps | 0.5 min | 5.8 GB |
+  | `vb-build-linux-dev-1796915641` | `vietbrowser_browser_tests` | exit 0 | 0.5 min | 5.5 GB |
+  | `vb-build-linux-dev-1796915765` | `browser_tests` | exit 0, 2,567 steps | 23.8 min | 26.8 GB |
+  | `vb-build-linux-dev-1796917232` | `chrome`, `vietbrowser_browser_tests`, `browser_tests` (the two colours from the captures) | exit 0, 5 steps | 0.6 min | 8.0 GB |
+  | `vb-build-linux-dev-1796917397` | `vietbrowser_unittests` | exit 0, already up to date | 0.1 min | 2.8 GB |
+  | `vb-build-linux-dev-1796918001` | `chrome`, `vietbrowser_browser_tests`, `browser_tests` (transparent icon background) | exit 0, 5 steps | 0.6 min | 7.7 GB |
+  | `vb-build-linux-dev-1796918177` | `vietbrowser_browser_tests` (the focused-hint check) | exit 0, 2 steps | 0.5 min | 5.5 GB |
+
+  The output folder is 14.4 GB.
+- **Browser tests** (`browser_frame_browsertest.cc`, 30 tests): all 30 ran 3 times, headless, with no retries, on the last build. 87 passed and 3 were skipped, in 21.6 s.
+  - The 3 skipped runs are `BrowserFrameTest.GtkThemeOnLinux`: the headless platform loads no GTK theme, so the test skips with that reason instead of passing.
+  - Under X11 (Xvfb in the build container, `--no-sandbox`), the same test ran its real check and passed 3 of 3, with `NewProfileInLightMode` 3 of 3. With `XDG_CURRENT_DESKTOP=GNOME`, where Chromium would default a new profile to GTK, `NewProfileInLightMode` and `NewProfileInDarkMode` still found VietBrowser's colours. 5.5 s in all, on the last build.
+  - The full frame suite under X11 passed 29 of 30. `KeywordMode` failed its precondition, because without a window manager the address bar never gets the focus. Headless is the result of record.
+  - The tests logged that the first window paints as active, and that in a right-to-left language the back and forward arrows differ by 4 of 255 levels after mirroring.
+  - Faults found on the way:
+    - the hint colour, above;
+    - the headless test window is 500 dip wide, which hides the pinned buttons, so the button tests size it to 1280 × 860;
+    - the pinned buttons animate into place, so the order test waits for the layout to settle.
+- **Review captures** (task 7.2):
+  - Location: the change's `review/` folder, as `vi-light.png`, `vi-dark.png`, `en-light.png`, `en-dark.png` and `extension-menu.png`, next to a copy of the owner's screenshot.
+  - Captured with: the built browser on X11 with Xvfb in the build container, no window manager, network off, a new profile, 1026 × 700 at scale 2, `--force-dark-mode` for the dark captures. 17 to 20 s each, no CHECK failure. Two more captures with the address bar focused, kept with the build logs, show no disc behind the icon in that state either.
+  - Differences: `design.md` (D6) lists them by tabs, toolbar, address bar, buttons and colours. Two were fixed from the captures, as above. The extension menu shows ≡ on each extension's more button, as the shared icon file predicts.
+- **Integration run** (task 7.1):
+  - `fork/scripts` tests in the brand environment: 253 run, 251 passed, 2 skipped, in 14.8 s. The 2 skipped are `test_dbsc_crypto.CrossCheckTest`, "cryptography not installed", from add-scam-and-login-protection.
+  - `verify.py strings` and `verify.py brand`: PASS, as above.
+  - `apply.py --check`: exit 0 in 16.5 s, as above.
+  - `vietbrowser_unittests`: 18 of 18 in 0.02 s.
+  - Full `vietbrowser_browser_tests` (4 jobs, no retries), on the last build: 139 tests in 95.7 s; 134 passed, 5 failed, none disabled. All 30 frame tests passed.
+    - The 5 failures are the paused change add-scam-and-login-protection's tests, failing as recorded before:
+      - `SecurityFeatureListTest.ListedFeaturesHaveTheirSetting` and `HttpsByDefaultTest.SiteAvailableOverHttps` find `IsFeatureOverriddenFromCommandLine(...)` true;
+      - `HttpsByDefaultTest.LocalNetworkAddress` and `All/HttpsByDefaultWarningTest.SiteOnlyOnHttp/English` and `/Vietnamese` time out after about 31 s.
+
+      This change touches none of their code.
+  - Traffic test, `traffic_test.py --target linux-dev --scenario first-run-idle`, on the last build: 604 s, exit 1. Report: `~/vb-chromium/logs/traffic-20261210-235737/report.json`.
+    - The first page was VietBrowser's new-tab page, in the new frame (screen capture in the report folder).
+    - 5 hosts, 0 unlisted, 5 `pending`: `clients2.google.com`, `update.googleapis.com`, `redirector.gvt1.com`, `rr4---sn-nu5gi0c-npoe7.gvt1.com` and `edgedl.me.gvt1.com`. They wait for decisions 0.4(d) and 0.4(i).
+    - The last recorded run (`traffic-20261210-200704`) had the same 5 hosts, so the frame added none. An earlier run on the build before the transparent icon background (`traffic-20261210-234144`, 606 s) gave the same 5.
+- **Docs:** the capability map's "Browser identity" row now includes the frame, with the owner's review pending and Windows and macOS deferred.
+- **Not met:** task 7.1. Every check for this change passed, but the full browser suite still has the 5 failing tests of the paused change. They are left for that change, as in the add-new-tab-page record.
+- **Open:**
+  - Task 7.3: the owner reviews the captures and answers open questions 1 to 3 in `design.md`: the avatar, the window controls and the bookmarks button.
+  - Task 7.4: Windows 11 and macOS, deferred to 0.4(a).
+
 ### 2026-12-10: VietBrowser's new-tab page, on Linux with local test pages (add-new-tab-page, tasks 1.1 to 4.2, 5.1 not met)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`.

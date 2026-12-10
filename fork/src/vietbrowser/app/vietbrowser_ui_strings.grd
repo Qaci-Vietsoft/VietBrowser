@@ -176,6 +176,9 @@
       <message name="IDS_VIETBROWSER_NEW_TAB_DEVICE_DATA_TITLE" desc="New-tab page: title of the card saying that the user's bookmarks, passwords and settings are kept on this device only (this version of the browser has no sync).">
         Data on this device
       </message>
+      <message name="IDS_VIETBROWSER_OMNIBOX_HINT" desc="Address bar at the top of the browser window: hint shown in grey while the address bar is empty, saying that the user can type words to search for or a web address to open. It does not name the search engine. Short: it must fit in a narrow window.">
+        Search or type an address
+      </message>
     </messages>
   </release>
 </grit>

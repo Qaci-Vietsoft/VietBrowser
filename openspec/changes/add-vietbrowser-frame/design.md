@@ -101,8 +101,8 @@ See proposal.md (Why) for the owner's decisions and specs/browser-frame/spec.md 
 
 | Icon | Source | Transform | RTL flip |
 |---|---|---|---|
-| Back | pack `arrow` | mirror | yes |
-| Forward | pack `arrow` | none | yes |
+| Back | pack `arrow` | mirror | no (the button flips) |
+| Forward | pack `arrow` | none | no (the button flips) |
 | Reload | drawn: a clockwise arc of about 300° with an arrowhead at the top right | none | no |
 | Stop | drawn: × | none | no |
 | App menu | pack `menu` | none | no |
@@ -128,7 +128,13 @@ See proposal.md (Why) for the owner's decisions and specs/browser-frame/spec.md 
   ```
 
 - It adds `FLIPS_IN_RTL` where the manifest asks for it.
-- It adds a header comment naming the source and the licence. A filled icon (active star) omits `STROKE`.
+  - No icon asks for it. Chromium's `ToolbarButton` already mirrors its whole canvas in right-to-left languages (`SetFlipCanvasOnPaintForRTLUI(true)`), and Chromium's own back and forward icons have no `FLIPS_IN_RTL`.
+  - So back and forward point the other way without it; with it they would be mirrored twice. *(Corrected while building, 2026-12-10: the table first said "yes" for back and forward.)*
+- It adds a header comment naming the source and the licence.
+- Filled shapes are written first, as one path; stroked shapes follow in a second path with `STROKE`. An icon with only fills omits `STROKE`.
+  - The active star is drawn filled and then outlined, so it is exactly the size of the outline star, with the same rounded points. A fill alone would be smaller, with sharp points. *(Decided while building.)*
+  - Known limit: if a theme ever drew the star in a translucent colour, the inner half of the outline would look darker where it covers the fill.
+- **Round joins:** the format has round caps but no join setting, and Skia's default join is a mitre. So each segment of a stroked shape with round joins is written as a sub-path of its own. Their round caps overlap into exact round joins, and the stroke is still drawn once, so a translucent colour is not doubled. *(Decided while building.)*
 - Output is deterministic.
 - `generated.json` tracks every output, so `brand.py check` and `verify.py brand` fail on any difference.
 - A source without an origin or licence fails the generator.
@@ -163,7 +169,7 @@ See proposal.md (Why) for the owner's decisions and specs/browser-frame/spec.md 
 - forced colours are off;
 - the contrast mode is normal.
 
-The exact field names are confirmed while building it. Any change the user makes leaves this state and gives Chromium's own colours:
+Confirmed while building (`ui::ColorProviderKey`, `vietbrowser::IsDefaultFrameAppearance`): `custom_theme` is null, `user_color` is #4338CA, `user_color_source` is `kAccent`, `scheme_variant` is `kTonalSpot`, `system_theme` is `ui::SystemTheme::kDefault`, `forced_colors` is `kNone` and `contrast_mode` is `kNormal`. An incognito window's key has the `kGrayscale` source, so incognito keeps Chromium's own frame. Any change the user makes leaves this state and gives Chromium's own colours:
 - another colour;
 - the grey theme;
 - a theme;
@@ -179,18 +185,31 @@ Resetting to the default returns to it.
 | `kColorFrameActive`, `kColorFrameInactive` | #EFEFF2 | #000000 | muted / dark bg |
 | `kColorTabBackgroundInactive{,Hover}Frame{Active,Inactive}`: inactive same as frame, hover | #EFEFF2, hover #E0E0E5 | #000000, hover #2C2C2E | muted, border / dark muted |
 | `kColorTabBackgroundActiveFrame{Active,Inactive}`, `kColorToolbar` | #FFFFFF | #1C1C1E | card |
-| `kColorTabForeground{Active,Inactive}Frame{Active,Inactive}`, `kColorToolbarButtonIcon{,Hovered,Pressed}`, `kColorOmniboxText`, `kColorNewTabButtonForegroundFrame{Active,Inactive}`, the tab-strip control button icons | #1D1D1F | #F5F5F7 | heading |
+| `kColorTabForeground{Active,Inactive}Frame{Active,Inactive}`, `kColorToolbarButtonIcon{,Hovered,Pressed}`, `kColorOmniboxText`, `kColorNewTabButtonForegroundFrame{Active,Inactive}`, the tab-strip control button icons (`kColorNewTabButtonCRForegroundFrame{Active,Inactive}`, `kColorTabSearchButtonCRForegroundFrame{Active,Inactive}`) | #1D1D1F | #F5F5F7 | heading |
 | `kColorToolbarButtonIconInactive` (disabled) | #1D1D1F at 38% opacity | #F5F5F7 at 38% opacity | (the screenshot's #A1A1A6 within a few levels) |
 | `kColorLocationBarBackground`, hovered | #F5F5F7, hover #EFEFF2 | #2C2C2E, hover #38383A | bg, muted / dark muted, border |
+| `kColorOmniboxIconBackground` (behind the address bar's leading icon and its page chips) *(added from the captures, 2026-12-10)* | transparent | transparent | the address bar shows through |
 | `kColorLocationBarBorder` | #E0E0E5 | #38383A | border |
-| `kColorOmniboxTextDimmed` (hint), the address bar's leading search icon | #626267 | #A1A1A6 | muted-fg |
-| `kColorFocusableBorderFocused`, the address bar's focus outline | #4338CA | #A5A4F7 | ring |
+| `kColorOmniboxTextDimmed` (hint), `kColorOmniboxResultsIcon` (the address bar's leading search icon) | #626267 | #A1A1A6 | muted-fg |
+| `kColorFocusableBorderFocused` (toolbar buttons and the address bar's focus outline), `kColorTabFocusRing{Active,Inactive}`, `kColorTabCloseButtonFocusRing{Active,Inactive}`, `kColorNewTabButtonFocusRing` | #4338CA | #A5A4F7 | ring |
 | `kColorOmniboxSelectionBackground` | #DCDAF7 | #3F3D9E | indigo tints (12.35:1 and 8.13:1 with the text) |
 | `kColorToolbarTopSeparatorFrame{Active,Inactive}` | the toolbar colour (no line) | the toolbar colour | |
 | `kColorToolbarContentAreaSeparator` | #E0E0E5 | #38383A | border |
-| `kColorTabDividerFrame{Active,Inactive}` | #E0E0E5 | #38383A | border |
+| `kColorTabDividerFrame{Active,Inactive}`, `kColorToolbarExtensionSeparatorEnabled` (the toolbar's dividers between button groups; *added from the captures, 2026-12-10*: Chromium's is the indigo-tinted `kColorSysDivider`, #E3DFFF in light mode) | #E0E0E5 | #38383A | border |
 
-- The address bar's focus outline and leading icon are drawn from ids that are found and confirmed while building (the location bar's focus ring and the omnibox icon colour). Each goes into this table with its value.
+- Confirmed while building:
+  - **Focus outline:** the address bar's and the toolbar buttons' focus rings have no colour id of their own. They draw `views::GetCascadingAccentColor`, which is `kColorFocusableBorderFocused`, blended only when it would fall below 3:1 against the toolbar. Indigo is 7.90:1 there in light mode and 7.50:1 in dark mode, so it is drawn unchanged.
+  - **Tab-strip focus rings:** Chromium derives them from the focus colour with `PickGoogleColor`, which would snap indigo to the nearest Google palette colour, so the mixer sets them too.
+  - **Leading icon:** on an empty address bar, `OmniboxView::GetIcon` shows the default search engine's favicon when one is cached. A new profile has none, so it shows the generic search icon in `kColorOmniboxResultsIcon`. The same id colours the suggestion icons in the drop-down and the content-setting icons in the address bar; grey suits both.
+  - **Address bar edge:** Chromium draws `kColorLocationBarBorder` only in high contrast, or when the unfocused address bar holds unfinished input. In normal contrast the address bar has no edge, only its fill.
+  - **Hint colour** *(found by the browser test, 2026-12-10)*: the table row was wrong about the id. `OmniboxViewViews::UpdatePlaceholderTextColor` draws the search hint in `kColorOmniboxText`, the address text's colour, on purpose ("to draw attention to the omnibox"). Only keyword, AI-mode and contextual-tasks hints are dim, in `kColorOmniboxForegroundDisabled`. So the hint came out #1D1D1F, not the spec's #626267.
+    - Patch 0025 now also changes that one id: the search hint is drawn in `kColorOmniboxTextDimmed`, which this table sets to #626267 / #A1A1A6. The dim hints keep their colour.
+    - With a user colour, a theme, GTK or a policy colour, the hint takes that palette's dimmed text colour instead of its text colour. That is the one effect of this change outside the default appearance.
+  - **Disc behind the search icon** *(found in the captures, 2026-12-10)*: Chromium draws the address bar's leading icon on a disc in `kColorOmniboxIconBackground`. That id is `kColorSysBaseContainerElevated`, an indigo-tinted surface: #FCF8FF on the light bar, #3A394D on the dark one. The owner's screenshot shows the search icon straight on the bar.
+    - The mixer now makes that id transparent, so the bar shows through in every state. A focused bar takes the drop-down's colour (`kColorOmniboxResultsBackground`). A first try that set the id to the bar's resting colour left a faint grey disc on the focused bar; the traffic test's screen capture showed it.
+    - The same id fills the page chips that show a label, such as "ⓘ Tệp" on a local file. Those chips now sit straight on the bar too, and keep their hover and pressed states.
+    - A chip passes the id to its label as the label's background. `views::Label` adjusts its text colour for contrast only against an opaque background, so the text keeps its own colour.
+    - The contrast test now also checks the hint and the search icon on a focused bar.
 - Dialogs, prominent buttons, toggles and links are not listed. They keep the indigo tonal palette from `add-vietsoft-visual-identity`, which is the "indigo accents" part outside the frame.
 
 **Contrast:** every text, icon and focus pair meets AA (computed 2026-12-10):
@@ -201,6 +220,9 @@ Resetting to the default returns to it.
 | Tab title on the strip | 14.67 | 19.29 |
 | Toolbar icon | 16.83 | 15.63 |
 | Hint and search icon on the address bar | 5.57 | 5.42 |
+| Search icon on the focused address bar (the drop-down's colour; the hint is not shown there) *(added 2026-12-11)* | 5.78 | 4.36 |
+| Tab title on a hovered tab | 12.79 | 12.80 |
+| Focus ring on the address bar | 7.26 | 6.14 |
 | Address text | 15.46 | 12.80 |
 | Focus ring on the toolbar | 7.90 | 7.50 |
 | Focus ring on the strip | 6.89 | 9.25 |
@@ -216,7 +238,7 @@ The address bar's fill and edge against the toolbar are 1.09:1 and 1.32:1 in lig
 
 - **Top corners:** `chrome/browser/ui/tabs/tab_style.cc`. `GetTopCornerRadius()` returns 8.
 - **No outward curves:** `chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc`.
-  - `GetPath` sets `extension_corner_radius` to 0 for the paths that are drawn: fill, active tab, border and highlight.
+  - `GetPath` sets `extension_corner_radius` to 0 for the paths that are drawn: fill, active tab and border. The highlight path (hover and selection) is a detached rounded shape with no curves to remove. *(As built: one assignment after the stroke adjustments, so `extension`, which places the body, keeps its value.)*
   - The hit-test path and `GetBottomCornerRadius()` stay as they are, so tab widths, overlap and drag behaviour do not change.
   - The visible tab body becomes 12 dip narrower on each side than its slot. The captures show the resulting gap between tabs.
 - **Height:** `chrome/browser/ui/layout_constants.cc`. `kTabHeight` changes from 34 to 30 (+1 overlap), matching the screenshot's 28.5 dip within 2 dip. `kTabStripHeight` follows from it.
@@ -230,7 +252,8 @@ The address bar's fill and edge against the toolbar are 1.09:1 and 1.32:1 in lig
 - **Strings:** `IDS_VIETBROWSER_OMNIBOX_HINT` in `fork/src/vietbrowser/app/vietbrowser_ui_strings.grd`.
   - English: "Search or type an address".
   - The Vietnamese translation, in the existing `.xtb`: "Tìm kiếm hoặc nhập địa chỉ".
-- **Patch** (`frame-address-bar-hint`, in `omnibox_placeholder_util.cc`): in the default-search-engine branch of `ComputePlaceholderText`, both of its sub-branches set `out_placeholder_text = l10n_util::GetStringUTF16(IDS_VIETBROWSER_OMNIBOX_HINT)`. The patch adds the strings dependency to `chrome/browser/ui/views/omnibox/BUILD.gn`.
+- **Patch** (`frame-address-bar-hint`, in `omnibox_placeholder_util.cc`): in the default-search-engine branch of `ComputePlaceholderText`, both of its sub-branches set `out_placeholder_text = l10n_util::GetStringUTF16(IDS_VIETBROWSER_OMNIBOX_HINT)`. *(As built: the two sub-branches became one assignment.)* The patch adds the strings dependency to `chrome/browser/ui/views/omnibox/BUILD.gn`.
+  - *(Added while building, 2026-12-10:)* the patch also changes one colour id in `omnibox_view_views.cc`, so the hint is drawn grey as the spec requires (D2, "Hint colour"). It is the only patch that changes that file.
   - These branches are unchanged: keyword, AI-mode focus and contextual-tasks.
   - `ShouldShowPlaceholderText` is unchanged, so the hint shows in the same cases as before.
   - The accessible placeholder follows the visible one.
@@ -247,6 +270,7 @@ The address bar's fill and edge against the toolbar are 1.09:1 and 1.32:1 in lig
 - It does not add an entry that is already there. It sets the result as the new default.
 - A profile that has changed its pins keeps its own list. A user's unpin is stored like any other pin change.
 - No patch is needed. The menu button's ≡ comes from D1.
+- *(As built:)* the code is in `fork/src/vietbrowser/browser/frame/frame_defaults.cc`. It names the pref itself (`toolbar.pinned_actions`), because the target that declares `prefs::kPinnedActions` depends on most of the browser, and the profile-pref hook is part of `//chrome/browser`. A browser test checks that the two names are equal.
 
 ### D6. Tests and review
 
@@ -284,6 +308,56 @@ The address bar's fill and edge against the toolbar are 1.09:1 and 1.32:1 in lig
 - Saved in `review/` with the owner's screenshot.
 - Every visible difference is listed in this file.
 - This is a human review, recorded as such.
+
+**Captures (task 7.2, 2026-12-10)**, in `review/`:
+- `vi-light.png`, `vi-dark.png`, `en-light.png`, `en-dark.png`: the new-tab page in front of two local test pages.
+- `extension-menu.png`: the same window in Vietnamese and light mode, with a test extension loaded and its menu open.
+- `owner-screenshot.png`: the owner's screenshot, the same file as in the new-tab page's review.
+- How they were taken:
+  - the Linux development build, on X11 with Xvfb in the build container, with no window manager and the network off;
+  - a new profile, a 1026×700 window at scale 2;
+  - `--no-sandbox`, because the container has no user namespaces, and `--test-type`, which hides the warning bar about that flag;
+  - the new-tab page opened with the + button, then one click in the page, so the address bar loses focus and shows its hint;
+  - the script is `~/vb-chromium/logs/frame-review/frame_capture.py`, next to the build logs; each capture took 17 to 20 s, with no CHECK failure.
+- The text uses the container's only font, DejaVu Sans. On a desktop it is the platform's interface font.
+
+**Differences from the owner's screenshot.** Measured at 2×, in dip.
+
+*Tabs*
+- Matches: the #EFEFF2 strip; the white active tab with rounded top corners and no outward curves; inactive tabs drawn on the strip; a close button on every tab; + after the last tab.
+- The active tab is 30 dip tall; the screenshot's is about 28.5. 30 is the height set in D3.
+- Tabs are wider: 232 dip each with three tabs in the window, against about 175 in the screenshot. Chromium's tab-width layout is kept (Goals).
+- A tab-search button (⌄) sits at the start of the strip, on a tinted rounded square. It is Chromium's; the screenshot has none.
+- Thin #E0E0E5 dividers separate inactive tabs. They are Chromium's; the screenshot has none.
+- The new tab shows a generic globe icon and the title "Thẻ mới", Chromium's Vietnamese for "New Tab". The screenshot shows the VietBrowser icon and "Tab mới". Both belong to the new-tab page, not to the frame.
+- Tab titles use regular weight; the screenshot's look semibold and use VietSoft's typeface.
+
+*Toolbar*
+- Matches: white; back, forward and reload in VietSoft line icons; no line between the tab strip and the toolbar; a 1 px line under it.
+- It is 46 dip tall; the screenshot's is 45.
+- No window controls (– □ ×) appear, because the capture's X server has no window manager. On a desktop they come from Chromium's frame or the platform (open question 2).
+- The profile button shows Chromium's generic avatar icon where the screenshot shows an "L" on an #ECECFA rounded square (open question 1).
+- Dividers separate the button groups: one before the profile button, and one after the extensions button when an extension is installed. They are Chromium's; the screenshot has none. *Fixed while capturing:* they were indigo-tinted (#E3DFFF), and are now the frame's grey line (D2).
+
+*Address bar*
+- Matches: the pill shape; the #F5F5F7 fill; the hint "Tìm kiếm hoặc nhập địa chỉ" (English: "Search or type an address") in #626267; the search icon at the start, in #626267 (measured from the capture).
+- It is 34 dip tall and starts 121 dip from the window's left edge; the screenshot's is about 33 dip tall with its edge, and starts at 127.5.
+- The tracker-blocking chip ("Chặn theo dõi: Bật") is not built; it waits for that feature (earlier decision).
+- *Fixed while capturing:* the search icon sat on a tinted disc (#FCF8FF light, #3A394D dark). It is now drawn straight on the bar, focused or not (D2).
+- On a web page, Chromium's page chip (for example "ⓘ Tệp" on a local file) and the bookmark star show in the address bar. The screenshot shows only the new-tab page, where neither appears.
+- With the focus, the address bar takes the drop-down's colour, a light indigo tint (#FCF8FF; #3A394D in dark mode), inside the indigo focus outline, and shows no hint. This is Chromium's behaviour; the screenshot shows no focused state. Checked in two extra captures kept with the build logs, `check-focused-light.png` and `check-focused-dark.png`.
+
+*Buttons*
+- Matches: the bookmarks and download buttons pinned to the right of the address bar, then ≡.
+- When an extension is installed, Chromium's extensions (puzzle) button appears before them. Its icon is not replaced.
+- In the extension menu, each extension's "more" button shows ≡, because ⋮ and ≡ share an icon file (Risks).
+- The extension menu has no shadow in the capture, again because there is no window manager.
+
+*Colours*
+- Light mode matches the screenshot: strip #EFEFF2, toolbar and active tab #FFFFFF, address bar #F5F5F7, icons and text #1D1D1F, hint and search icon #626267.
+- The disabled forward icon is #1D1D1F at 38%, which measures #A9A9AA on white; the screenshot's is #A1A1A6 (D2).
+- Dark mode has no screenshot to compare against. It uses the dark tokens: strip #000000, toolbar and active tab #1C1C1E, address bar #2C2C2E, text #F5F5F7, hint #A1A1A6.
+- Menus and bubbles, such as the extension menu, keep the indigo tonal surfaces from `add-vietsoft-visual-identity`.
 
 ## Risks / Trade-offs
 

@@ -29,17 +29,17 @@ The build SHALL use VietBrowser's application icon from the design source in eve
 - **THEN** the application file, shortcut, and taskbar or dock entry show the VietBrowser icon
 
 ### Requirement: Default browser colour
-A new profile SHALL use VietSoft indigo (#4338CA) as the browser colour in light and dark mode, with no setting changed by the user. The window frame, tabs, buttons and focus indicators SHALL take their colours from it. The user SHALL be able to choose another colour or the grey theme, and resetting to the default SHALL return to indigo.
+A new profile SHALL use VietSoft indigo (#4338CA) as the browser colour in light and dark mode, with no setting changed by the user. Buttons, dialogs and focus indicators SHALL take their colours from it. While the profile uses the default appearance, the window frame and tabs SHALL take VietSoft greys instead, as `browser-frame` defines (owner's decision of 2026-12-10). The user SHALL be able to choose another colour or the grey theme, and resetting to the default SHALL return to indigo.
 
 #### Scenario: New profile in light mode
 - **GIVEN** a new profile and an operating system in light mode
 - **WHEN** the browser opens a window
-- **THEN** the browser colour is #4338CA and the window's colours are derived from it
+- **THEN** the browser colour is #4338CA, the buttons and focus indicators take colours derived from it, and the window frame and tabs take the light-mode greys of `browser-frame`
 
 #### Scenario: New profile in dark mode
 - **GIVEN** a new profile and an operating system in dark mode
 - **WHEN** the browser opens a window
-- **THEN** the window uses the dark colours derived from #4338CA
+- **THEN** the buttons and focus indicators take the dark colours derived from #4338CA, and the window frame and tabs take the dark-mode greys of `browser-frame`
 
 #### Scenario: User chooses another colour
 - **WHEN** the user picks another colour, or the grey theme, and restarts the browser

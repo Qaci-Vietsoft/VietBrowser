@@ -1,0 +1,53 @@
+VietBrowser patch 0023: frame: VietSoft greys and indigo accents
+
+Purpose:    give the window frame, the tabs, the toolbar and the address bar
+            VietSoft's neutral greys, with indigo focus and selection, while
+            the profile uses VietBrowser's default appearance. One call adds
+            vietbrowser::AddFrameColorMixer (//vietbrowser/browser/appearance,
+            which depends only on //ui/color, //skia and the colour-id
+            headers) right after the native mixer. The mixer adds nothing
+            unless the key is the default appearance (no theme, VietSoft
+            indigo from the accent source, tonal spot, Chromium's own theme,
+            no forced colours, normal contrast), and the custom-theme and app
+            mixers still run after it, so a theme, a user colour, the grey
+            theme, GTK, a policy colour and high contrast all keep Chromium's
+            colours.
+Files:      chrome/browser/ui/color/chrome_color_mixers.cc (one include, one
+            call),
+            chrome/browser/ui/color/BUILD.gn (one dependency)
+Capability: browser-frame (add-vietbrowser-frame, design D2)
+
+diff --git a/chrome/browser/ui/color/BUILD.gn b/chrome/browser/ui/color/BUILD.gn
+index 42f66c6cce..0e7554d4a5 100644
+--- a/chrome/browser/ui/color/BUILD.gn
++++ b/chrome/browser/ui/color/BUILD.gn
+@@ -63,6 +63,7 @@ source_set("mixers") {
+     "//ui/base:buildflags",
+     "//ui/color",
+     "//ui/color:mixers",
++    "//vietbrowser/browser/appearance:frame_colors",
+   ]
+ 
+   if (is_chromeos) {
+diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/color/chrome_color_mixers.cc
+index 8432f49468..05d3423b81 100644
+--- a/chrome/browser/ui/color/chrome_color_mixers.cc
++++ b/chrome/browser/ui/color/chrome_color_mixers.cc
+@@ -24,6 +24,7 @@
+ #include "chrome/browser/ui/color/product_specifications_color_mixer.h"
+ #include "chrome/browser/ui/color/tab_strip_color_mixer.h"
+ #include "ui/color/color_provider_utils.h"
++#include "vietbrowser/browser/appearance/frame_colors.h"
+ 
+ namespace {
+ 
+@@ -87,6 +88,9 @@ void AddChromeColorMixers(ui::ColorProvider* provider,
+ 
+   // Must be the last one in order to override other mixer colors.
+   AddNativeChromeColorMixer(provider, key);
++  // VietBrowser: the frame's VietSoft colours on the default appearance only;
++  // the theme and app mixers below still take precedence.
++  vietbrowser::AddFrameColorMixer(provider, key);
+ 
+   if (key.custom_theme) {
+     key.custom_theme->AddColorMixers(provider, key);

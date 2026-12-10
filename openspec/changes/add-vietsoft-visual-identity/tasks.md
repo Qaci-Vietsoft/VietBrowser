@@ -96,7 +96,11 @@ flowchart LR
   Record the times.
 - [x] 3.2 `BLOCKED: 3.1` Find what Customize Chrome's "Default colour" swatch writes, by reading the code and with a browser test that triggers its handler. Record the result under Risks in design.md. If it writes an explicit transparent colour, keep that behaviour (the user chose Chromium's colour) and add a test that asserts it. Verify that the test passes.
 - [x] 3.3 `BLOCKED: 3.1` Add the contrast browser test for the D5 pairs, in light and dark mode: `readable-browser-colours#contrast-check`. Verify that it passes, and record each pair's ratio in the fork-gates entry. If a pair fails, stop and report: changing the variant or the seed changes the design.
-- [ ] 3.4 `OWNER` `BLOCKED: 3.1` Capture screenshots of a browser window in light and dark mode, with `kTonalSpot` and with `kNeutral`, on the Linux desktop image or the host desktop. The owner chooses the variant (open question 4). Record the choice and the date in design.md, and change the default if it is neutral. Verify that the 3.1 and 3.3 tests still pass after any change.
+- [x] 3.4 `OWNER` `BLOCKED: 3.1` Capture screenshots of a browser window in light and dark mode, with `kTonalSpot` and with `kNeutral`, on the Linux desktop image or the host desktop. The owner chooses the variant (open question 4). Record the choice and the date in design.md, and change the default if it is neutral. Verify that the 3.1 and 3.3 tests still pass after any change.
+
+  Owner's answer, 2026-12-10: "Neutral grey, indigo accents". The variant stays tonal spot (no default changes here). The frame greys come from `add-vietbrowser-frame`, which reruns the 3.1 and 3.3 tests and marks this task done when they pass (its task 3.3).
+
+  Done 2026-12-10 by `add-vietbrowser-frame` task 3.3, citing the owner's answer above: the 9 `appearance_browsertest.cc` tests passed 3 times in a row with the frame greys in place (record in `docs/architecture/fork-gates.md`).
 
 ## 4. Server pages
 

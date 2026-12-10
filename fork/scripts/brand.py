@@ -13,6 +13,10 @@ Commands:
              fork/scripts/requirements-brand.txt (CairoSVG, fontTools,
              brotli, Pillow), for example from ~/.venvs/vietbrowser-brand:
                ~/.venvs/vietbrowser-brand/bin/python fork/scripts/brand.py generate
+  icons      Write only the frame icons (change add-vietbrowser-frame,
+             design D1) from fork/branding/icons/manifest.json, keeping the
+             other records in the manifest. Standard library only. generate
+             writes them too.
   check      Compare the committed files with the manifest. Standard library
              only, and fast: it never renders. Fails, naming the file, when a
              source changed since generation, an output was edited by hand or
@@ -35,7 +39,7 @@ square icon of that size. The mechanical variants (macOS margins, the
 monochrome tray icon, the logo-and-name images) are listed in
 design/vietsoft/SOURCE.md.
 
-Usage: brand.py {generate,check} [--root DIR]
+Usage: brand.py {generate,icons,check} [--root DIR]
 """
 
 from __future__ import annotations
@@ -205,7 +209,8 @@ def colour_outputs() -> list[Output]:
 
 
 def all_outputs(root: Path = REPO) -> list[Output]:
-    return icon_outputs() + colour_outputs() + static_outputs(root) + new_tab_outputs(root)
+    return (icon_outputs() + colour_outputs() + static_outputs(root) + new_tab_outputs(root)
+            + frame_icon_outputs(root))
 
 
 # --- The security server's page assets (design D6) --------------------------
@@ -818,6 +823,389 @@ def vector_icon(svg_text: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+# --- Frame icons (add-vietbrowser-frame, design D1) ---------------------------
+
+FRAME_ICONS = "fork/branding/icons"
+FRAME_MANIFEST = f"{FRAME_ICONS}/manifest.json"
+FRAME_COPIES = "fork/branding/frame-icons"
+FRAME_OVERLAY = "fork/src/vietbrowser/browser/frame/icons"
+PACK_ICONS = f"{DESIGN}/assets/Icons"
+FRAME_FIELDS = ("name", "source", "transform", "replaces", "flips_in_rtl", "origin", "licence")
+FRAME_ELEMENTS = {"svg", "g", "path", "line", "polyline", "circle", "rect"}
+FRAME_ATTRIBUTES = {"xmlns", "viewBox", "width", "height", "color", "fill", "stroke",
+                    "stroke-width", "stroke-linecap", "stroke-linejoin", "d", "points",
+                    "x1", "y1", "x2", "y2", "cx", "cy", "r", "x", "y", "rx", "ry"}
+STYLE_ATTRIBUTES = ("fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin")
+SVG_PATH_ARGS = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7, "Z": 0}
+NUMBER_RE = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+
+
+def frame_icon_manifest(root: Path) -> list[dict]:
+    """The entries of fork/branding/icons/manifest.json, unchecked."""
+    path = root / FRAME_MANIFEST
+    if not path.is_file():
+        return []
+    return json.loads(path.read_text(encoding="utf-8")).get("icons", [])
+
+
+def frame_icon_findings(root: Path) -> list[str]:
+    """Problems with the icon manifest, each naming the source: a missing
+    field, an empty origin or licence, a source outside the pack's icons and
+    fork/branding/icons, a transform other than none or mirror, or a name or
+    target used twice (spec: recorded-icon-sources)."""
+    findings: list[str] = []
+    names: set[str] = set()
+    targets: set[str] = set()
+    for index, entry in enumerate(frame_icon_manifest(root)):
+        source = entry.get("source") or f"{FRAME_MANIFEST} entry {index}"
+        for name in FRAME_FIELDS:
+            value = entry.get(name)
+            if value is None or (isinstance(value, str) and not value.strip()):
+                kind = "recorded origin" if name == "origin" else "recorded licence" if name == "licence" else name
+                findings.append(f"{source}: no {kind} in {FRAME_MANIFEST} (icon {entry.get('name', index)!r})")
+        if "source" in entry:
+            folder = str(Path(entry["source"]).parent)
+            if folder not in (PACK_ICONS, FRAME_ICONS) or not entry["source"].endswith(".svg"):
+                findings.append(f"{source}: not an SVG in {PACK_ICONS} or {FRAME_ICONS}")
+            elif not (root / entry["source"]).is_file():
+                findings.append(f"{source}: source is missing")
+        if entry.get("transform", "none") not in ("none", "mirror"):
+            findings.append(f"{source}: transform {entry.get('transform')!r} is not none or mirror")
+        if not isinstance(entry.get("flips_in_rtl", False), bool):
+            findings.append(f"{source}: flips_in_rtl is not true or false")
+        if entry.get("name") in names:
+            findings.append(f"{source}: icon name {entry['name']!r} is used twice")
+        if entry.get("replaces") in targets:
+            findings.append(f"{source}: {entry['replaces']} is replaced twice")
+        if "replaces" in entry and not str(entry["replaces"]).endswith(".icon"):
+            findings.append(f"{source}: {entry['replaces']} is not a .icon file")
+        names.add(entry.get("name"))
+        targets.add(entry.get("replaces"))
+    return findings
+
+
+def _svg_path_segments(d: str) -> list[dict]:
+    """SVG path data as subpaths of absolute segments:
+    {"start": (x, y), "segments": [("L", x, y) | ("C", x1, y1, x2, y2, x, y) |
+    ("Q", x1, y1, x, y) | ("A", rx, ry, angle, large, sweep, x, y)], "closed": bool}.
+    Every command of SVG 1.1 is accepted, absolute and relative."""
+    pos = 0
+    subpaths: list[dict] = []
+    current = None
+    x = y = 0.0
+    start = (0.0, 0.0)
+    last_control = None   # (command letter, control point) for S and T
+    command = None
+
+    def skip() -> None:
+        nonlocal pos
+        while pos < len(d) and (d[pos].isspace() or d[pos] == ","):
+            pos += 1
+
+    def number() -> float:
+        nonlocal pos
+        skip()
+        match = NUMBER_RE.match(d, pos)
+        if not match:
+            raise BrandError(f"path data {d!r}: number expected at {pos}")
+        pos = match.end()
+        return float(match.group())
+
+    def flag() -> int:
+        nonlocal pos
+        skip()
+        if pos >= len(d) or d[pos] not in "01":
+            raise BrandError(f"path data {d!r}: arc flag expected at {pos}")
+        pos += 1
+        return int(d[pos - 1])
+
+    def begin(at: tuple[float, float]) -> None:
+        nonlocal current
+        current = {"start": at, "segments": [], "closed": False}
+        subpaths.append(current)
+
+    while True:
+        skip()
+        if pos >= len(d):
+            break
+        if d[pos].isalpha():
+            command = d[pos]
+            pos += 1
+            if command.upper() not in SVG_PATH_ARGS:
+                raise BrandError(f"unsupported path command {command!r}")
+        elif command is None:
+            raise BrandError(f"path data {d!r} has a number without a command")
+        upper, relative = command.upper(), command.islower()
+        ox, oy = (x, y) if relative else (0.0, 0.0)
+        if upper == "Z":
+            if current is not None:
+                current["closed"] = True
+            x, y = start
+            current = None
+            last_control = None
+            command = None
+            continue
+        if upper == "A":
+            rx, ry, angle = number(), number(), number()
+            large, sweep = flag(), flag()
+            args = [rx, ry, angle, large, sweep, number() + ox, number() + oy]
+        elif upper == "H":
+            args = [number() + ox, y]
+        elif upper == "V":
+            args = [x, number() + oy]
+        else:
+            args = [number() + (ox if i % 2 == 0 else oy) for i in range(SVG_PATH_ARGS[upper])]
+        if upper == "M":
+            x, y = args
+            start = (x, y)
+            begin(start)
+            command = "l" if relative else "L"   # further pairs are line-tos
+            last_control = None
+            continue
+        if current is None:
+            begin((x, y))
+        if upper in ("L", "H", "V"):
+            current["segments"].append(("L", args[0], args[1]))
+            x, y = args[0], args[1]
+            last_control = None
+        elif upper in ("C", "S"):
+            if upper == "S":
+                reflected = (2 * x - last_control[1][0], 2 * y - last_control[1][1]) \
+                    if last_control and last_control[0] == "C" else (x, y)
+                args = [reflected[0], reflected[1]] + args
+            current["segments"].append(("C", *args))
+            last_control = ("C", (args[2], args[3]))
+            x, y = args[4], args[5]
+        elif upper in ("Q", "T"):
+            if upper == "T":
+                reflected = (2 * x - last_control[1][0], 2 * y - last_control[1][1]) \
+                    if last_control and last_control[0] == "Q" else (x, y)
+                args = [reflected[0], reflected[1]] + args
+            current["segments"].append(("Q", *args))
+            last_control = ("Q", (args[0], args[1]))
+            x, y = args[2], args[3]
+        elif upper == "A":
+            current["segments"].append(("A", *args))
+            x, y = args[5], args[6]
+            last_control = None
+    return subpaths
+
+
+def _frame_shapes(element: ET.Element) -> list[dict]:
+    """One SVG element as shapes: subpaths (as _svg_path_segments gives) or
+    {"circle": (cx, cy, r)} or {"round_rect": (x, y, w, h, r)}."""
+    tag = _local(element.tag)
+    get = element.get
+    if tag == "path":
+        return _svg_path_segments(get("d", ""))
+    if tag == "line":
+        x1, y1 = _num(get("x1"), "x1", 0), _num(get("y1"), "y1", 0)
+        return [{"start": (x1, y1), "segments": [("L", _num(get("x2"), "x2", 0), _num(get("y2"), "y2", 0))],
+                 "closed": False}]
+    if tag == "polyline":
+        values = [float(v) for v in NUMBER_RE.findall(get("points", ""))]
+        if len(values) < 4 or len(values) % 2:
+            raise BrandError(f"<polyline points={get('points')!r}> needs two or more points")
+        pairs = list(zip(values[::2], values[1::2]))
+        return [{"start": pairs[0], "segments": [("L", px, py) for px, py in pairs[1:]], "closed": False}]
+    if tag == "circle":
+        return [{"circle": (_num(get("cx"), "cx", 0), _num(get("cy"), "cy", 0), _num(get("r"), "r"))}]
+    if tag == "rect":
+        rx, ry = get("rx"), get("ry")
+        if rx is not None and ry is not None and rx != ry:
+            raise BrandError("<rect> with rx different from ry is not supported")
+        r = _num(rx if rx is not None else ry, "rx", 0)
+        x, y = _num(get("x"), "x", 0), _num(get("y"), "y", 0)
+        w, h = _num(get("width"), "width"), _num(get("height"), "height")
+        if r:
+            return [{"round_rect": (x, y, w, h, r)}]
+        return [{"start": (x, y), "segments": [("L", x + w, y), ("L", x + w, y + h), ("L", x, y + h)],
+                 "closed": True}]
+    raise BrandError(f"unsupported SVG element <{tag}>")
+
+
+def _mirror_shape(shape: dict, width: float) -> dict:
+    """The shape flipped left to right on a canvas of the given width."""
+    if "circle" in shape:
+        cx, cy, r = shape["circle"]
+        return {"circle": (width - cx, cy, r)}
+    if "round_rect" in shape:
+        x, y, w, h, r = shape["round_rect"]
+        return {"round_rect": (width - x - w, y, w, h, r)}
+    segments = []
+    for segment in shape["segments"]:
+        kind, values = segment[0], list(segment[1:])
+        if kind == "A":
+            rx, ry, angle, large, sweep, px, py = values
+            segments.append(("A", rx, ry, -angle, large, 1 - sweep, width - px, py))
+        else:
+            segments.append((kind, *[width - v if i % 2 == 0 else v for i, v in enumerate(values)]))
+    return {"start": (width - shape["start"][0], shape["start"][1]), "segments": segments,
+            "closed": shape["closed"]}
+
+
+def _icon_number(value: float) -> str:
+    value = round(value, 4)
+    return f"{value:g}" if value != 0 else "0"
+
+
+def _segment_command(segment: tuple) -> str:
+    kind, values = segment[0], segment[1:]
+    name = {"L": "LINE_TO", "C": "CUBIC_TO", "Q": "QUADRATIC_TO", "A": "ARC_TO"}[kind]
+    return f"{name}, " + ", ".join(_icon_number(v) for v in values) + ","
+
+
+def _segment_end(segment: tuple) -> tuple[float, float]:
+    return segment[-2], segment[-1]
+
+
+def _shape_commands(shape: dict, split_joins: bool) -> list[str]:
+    """Vector-icon commands for one shape. With split_joins, each segment of
+    a stroked subpath becomes a subpath of its own, so that the round caps of
+    neighbouring segments overlap into a round join: Chromium's icons have
+    round caps but no join setting (Skia's default is a mitre join)."""
+    if "circle" in shape:
+        return ["CIRCLE, " + ", ".join(_icon_number(v) for v in shape["circle"]) + ","]
+    if "round_rect" in shape:
+        return ["ROUND_RECT, " + ", ".join(_icon_number(v) for v in shape["round_rect"]) + ","]
+    segments = list(shape["segments"])
+    start = shape["start"]
+    if shape["closed"] and segments and _segment_end(segments[-1]) != start:
+        segments.append(("L", *start))
+    out: list[str] = []
+    if split_joins:
+        at = start
+        for segment in segments:
+            out.append(f"MOVE_TO, {_icon_number(at[0])}, {_icon_number(at[1])},")
+            out.append(_segment_command(segment))
+            at = _segment_end(segment)
+        return out
+    out.append(f"MOVE_TO, {_icon_number(start[0])}, {_icon_number(start[1])},")
+    out += [_segment_command(segment) for segment in segments]
+    if shape["closed"]:
+        out.append("CLOSE,")
+    return out
+
+
+def frame_icon(svg_text: str, *, mirror: bool = False, flips_in_rtl: bool = False,
+               header: tuple[str, ...] = ()) -> str:
+    """Translate a line icon into Chromium's vector-icon format, without a
+    colour, so the button's icon colour draws it. Filled shapes go into one
+    path, stroked shapes into another with STROKE; a stroke must have round
+    caps (the format's only cap besides square). Refuses any element or
+    attribute it does not handle."""
+    root = ET.fromstring(svg_text)
+    if _local(root.tag) != "svg":
+        raise BrandError("not an SVG document")
+    view_box = root.get("viewBox", "").split()
+    if len(view_box) != 4 or view_box[:2] != ["0", "0"] or view_box[2] != view_box[3]:
+        raise BrandError(f"unsupported viewBox {root.get('viewBox')!r} (needs 0 0 N N)")
+    size = float(view_box[2])
+    fills: list[list[str]] = []
+    strokes: list[list[str]] = []
+    widths: set[float] = set()
+
+    def walk(element: ET.Element, inherited: dict[str, str]) -> None:
+        tag = _local(element.tag)
+        if tag not in FRAME_ELEMENTS:
+            raise BrandError(f"unsupported SVG element <{tag}>")
+        for attribute in element.attrib:
+            if _local(attribute) not in FRAME_ATTRIBUTES:
+                raise BrandError(f"unsupported attribute {attribute!r} on <{tag}>")
+        style = {**inherited, **{k: v for k, v in element.attrib.items() if k in STYLE_ATTRIBUTES}}
+        if tag in ("svg", "g"):
+            for child in element:
+                walk(child, style)
+            return
+        shapes = _frame_shapes(element)
+        if mirror:
+            shapes = [_mirror_shape(shape, size) for shape in shapes]
+        if style.get("fill", "black") != "none":
+            fills.append([c for shape in shapes for c in _shape_commands(shape, False)])
+        if style.get("stroke", "none") != "none":
+            if style.get("stroke-linecap", "butt") != "round":
+                raise BrandError(f"<{tag}> stroke needs stroke-linecap=\"round\" (the icon format's cap)")
+            widths.add(_num(style.get("stroke-width"), "stroke-width", 1))
+            split = style.get("stroke-linejoin", "miter") == "round"
+            strokes.append([c for shape in shapes for c in _shape_commands(shape, split)])
+
+    walk(root, {})
+    if len(widths) > 1:
+        raise BrandError(f"strokes of different widths {sorted(widths)} in one icon")
+    lines = list(header) + ["", f"CANVAS_DIMENSIONS, {_icon_number(size)},"]
+    if flips_in_rtl:
+        lines.append("FLIPS_IN_RTL,")
+    paths = 0
+    if fills:
+        lines.append("FILL_RULE_NONZERO,")
+        lines += [c for shape in fills for c in shape]
+        paths += 1
+    if strokes:
+        if paths:
+            lines.append("NEW_PATH,")
+        lines.append(f"STROKE, {_icon_number(widths.pop())},")
+        lines += [c for shape in strokes for c in shape]
+        paths += 1
+    if not paths:
+        raise BrandError("the icon draws nothing")
+    return "\n".join(lines) + "\n"
+
+
+def frame_icon_file(ctx: "Context", entry: dict) -> bytes:
+    header = (f"// Generated by fork/scripts/brand.py from {entry['source']}",
+              "// (add-vietbrowser-frame, design D1). Do not edit: run brand.py generate instead.",
+              f"// Origin: {entry['origin']}",
+              f"// Licence: {entry['licence']}")
+    return frame_icon(ctx.read(entry["source"]).decode("utf-8"), mirror=entry["transform"] == "mirror",
+                      flips_in_rtl=entry["flips_in_rtl"], header=header).encode("utf-8")
+
+
+def frame_overlay_name(entry: dict) -> str:
+    return f"{FRAME_OVERLAY}/vietbrowser_frame_{entry['name']}.icon"
+
+
+def frame_icon_outputs(root: Path = REPO) -> list[Output]:
+    """Each manifest icon twice: as the Chromium file it replaces (copied by
+    apply.py, listed under "copy" in branding.json), and under its own name in
+    the overlay, where the browser tests read it as the expected image."""
+    outputs: list[Output] = []
+    for entry in frame_icon_manifest(root):
+        if any(entry.get(name) in (None, "") for name in FRAME_FIELDS):
+            continue   # reported by frame_icon_findings
+        make = (lambda e: lambda ctx: frame_icon_file(ctx, e))(entry)
+        sources = (entry["source"], FRAME_MANIFEST, GENERATOR)
+        outputs.append(Output(f"{FRAME_COPIES}/{entry['replaces']}", sources, make))
+        outputs.append(Output(frame_overlay_name(entry), sources, make))
+    return outputs
+
+
+def checkout_copies(root: Path = REPO) -> list[tuple[str, str]]:
+    """(generated file, path in the Chromium checkout) for every output that
+    apply.py puts into the checkout: the overrides it mirrors, and the frame
+    icons it copies over Chromium's files."""
+    pairs: list[tuple[str, str]] = []
+    for output in all_outputs(root):
+        for prefix in (OVERRIDES + "/", FRAME_COPIES + "/"):
+            if output.path.startswith(prefix):
+                pairs.append((output.path, output.path[len(prefix):]))
+    return pairs
+
+
+def frame_copy_findings(root: Path) -> list[str]:
+    """branding.json's "copy" list holds exactly the frame-icon copies."""
+    path = root / "fork/branding/branding.json"
+    if not path.is_file():
+        return []
+    listed = json.loads(path.read_text(encoding="utf-8")).get("copy", {})
+    prefix = FRAME_COPIES[len("fork/branding/"):] + "/"
+    wanted = {f"{prefix}{e['replaces']}": e["replaces"] for e in frame_icon_manifest(root) if e.get("replaces")}
+    findings = [f"fork/branding/branding.json: \"copy\" lacks {s} -> {d}"
+                for s, d in sorted(wanted.items()) if listed.get(s) != d]
+    findings += [f"fork/branding/branding.json: \"copy\" lists {s}, which no frame icon makes"
+                 for s in sorted(listed) if s.startswith(prefix) and s not in wanted]
+    return findings
+
+
 # --- Manifest and check -------------------------------------------------------
 
 
@@ -839,12 +1227,27 @@ def tool_versions() -> dict[str, str]:
     return versions
 
 
-def generate(root: Path = REPO, outputs: list[Output] | None = None) -> dict:
+def generate(root: Path = REPO, outputs: list[Output] | None = None, merge: bool = False) -> dict:
+    """Write the outputs and record them in generated.json. With merge, the
+    records of other outputs already in generated.json are kept (brand.py
+    icons, which regenerates only the frame icons)."""
+    findings = frame_icon_findings(root)
+    if findings:
+        raise BrandError("the frame icons cannot be generated:\n  " + "\n  ".join(findings))
     outputs = all_outputs(root) if outputs is None else outputs
     ctx = Context(root)
     extra = supplied_sources(root)
     sources: dict[str, str] = {}
     records: dict[str, dict] = {}
+    previous: dict = {}
+    manifest_path = root / MANIFEST
+    if merge and manifest_path.is_file():
+        previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+        records = dict(previous.get("outputs", {}))
+        for output in outputs:
+            records.pop(output.path, None)
+        used_elsewhere = {rel for record in records.values() for rel in record.get("sources", [])}
+        sources = {rel: digest for rel, digest in previous.get("sources", {}).items() if rel in used_elsewhere}
     written = 0
     for output in outputs:
         data = output.make(ctx)
@@ -866,12 +1269,13 @@ def generate(root: Path = REPO, outputs: list[Output] | None = None) -> dict:
     manifest = {
         "about": "Written by fork/scripts/brand.py generate; read by brand.py check and verify.py brand. "
                  "Every output's SHA-256, and the SHA-256 of each source it was made from. Do not edit.",
-        "generated_with": tool_versions(),
+        # The frame icons need no image library, so brand.py icons keeps the
+        # versions that made the other outputs.
+        "generated_with": previous.get("generated_with", tool_versions()) if merge else tool_versions(),
         "sources": dict(sorted(sources.items())),
         "outputs": dict(sorted(records.items())),
     }
     text = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
-    manifest_path = root / MANIFEST
     old = manifest_path.read_text(encoding="utf-8") if manifest_path.is_file() else None
     if old is None or json.loads(old) != manifest:
         manifest_path.parent.mkdir(parents=True, exist_ok=True)
@@ -882,10 +1286,10 @@ def generate(root: Path = REPO, outputs: list[Output] | None = None) -> dict:
 
 def unexpected_static_files(root: Path, outputs) -> list[str]:
     """Files in the folders that hold only generated files (the server's
-    assets and the new-tab page's generated resources) that are not generated
-    outputs."""
+    assets, the new-tab page's generated resources and the frame icons) that
+    are not generated outputs."""
     found: list[str] = []
-    for folder in (root / STATIC, root / NEW_TAB):
+    for folder in (root / STATIC, root / NEW_TAB, root / FRAME_COPIES, root / FRAME_OVERLAY):
         if folder.is_dir():
             found += (str(p.relative_to(root)) for p in folder.rglob("*") if p.is_file())
     return sorted(rel for rel in found if rel not in outputs)
@@ -912,6 +1316,8 @@ def check(root: Path = REPO, expected: list[Output] | None = None) -> dict:
     for rel in RECORDS:
         if not (root / rel).is_file():
             findings.append(f"{rel} is missing (design D1: the design source records its origin and licences)")
+    findings += frame_icon_findings(root)
+    findings += frame_copy_findings(root)
 
     changed = set()
     for rel, digest in recorded_sources.items():
@@ -963,12 +1369,16 @@ def check(root: Path = REPO, expected: list[Output] | None = None) -> dict:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("generate", "check"))
+    parser.add_argument("command", choices=("generate", "icons", "check"))
     parser.add_argument("--root", type=Path, default=REPO, help="the repository (default: this one)")
     args = parser.parse_args(argv)
     try:
         if args.command == "generate":
             result = generate(args.root)
+            print(json.dumps(result))
+            return 0
+        if args.command == "icons":
+            result = generate(args.root, frame_icon_outputs(args.root), merge=True)
             print(json.dumps(result))
             return 0
         result = check(args.root)

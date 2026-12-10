@@ -391,13 +391,10 @@ class BrandCheckTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         work = Path(self.tmp.name)
         self.checkout, self.out = work / "src", work / "src" / "out" / "linux-dev"
-        prefix = verify.brand.OVERRIDES + "/"
-        for output in verify.brand.all_outputs():
-            if not output.path.startswith(prefix):  # not mirrored into the checkout
-                continue
-            target = self.checkout / output.path[len(prefix):]
+        for rel, in_checkout in verify.brand.checkout_copies():
+            target = self.checkout / in_checkout
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes((verify.REPO / output.path).read_bytes())
+            target.write_bytes((verify.REPO / rel).read_bytes())
         self.out.mkdir(parents=True)
         for name, rel in verify.OUT_DIR_ICONS.items():
             (self.out / name).write_bytes((verify.REPO / rel).read_bytes())
@@ -411,8 +408,8 @@ class BrandCheckTest(unittest.TestCase):
     def test_matching_build(self) -> None:
         result = self.run_check()
         self.assertTrue(result.passed, result.findings)
-        self.assertEqual(result.summary, "76 brand files match the design source; "
-                                         "43 copies in the checkout and the build output compared")
+        self.assertEqual(result.summary, "100 brand files match the design source; "
+                                         "55 copies in the checkout and the build output compared")
 
     def test_icon_different_in_the_checkout(self) -> None:
         copy = self.checkout / "chrome/app/theme/vietbrowser/linux/product_logo_64.png"
@@ -428,6 +425,15 @@ class BrandCheckTest(unittest.TestCase):
         self.assertFalse(result.passed)
         self.assertEqual(result.findings[0]["kind"], "not in the build output")
         self.assertTrue(result.findings[0]["where"].endswith("product_logo_48.png"))
+
+    def test_frame_icon_edited_in_the_checkout(self) -> None:
+        """covers: browser-frame/recorded-icon-sources#generated-file-differs-from-its-source"""
+        copy = self.checkout / "components/vector_icons/back_arrow_chrome_refresh_old.icon"
+        copy.write_text(copy.read_text() + "LINE_TO, 1, 1,\n")
+        result = self.run_check()
+        self.assertFalse(result.passed)
+        self.assertEqual(result.findings, [{"kind": "differs from the generated file (run apply.py)",
+                                            "where": str(copy), "value": ""}])
 
     def test_icon_missing_from_the_checkout(self) -> None:
         (self.checkout / "components/vector_icons/vietbrowser/product.icon").unlink()

@@ -12,8 +12,9 @@ branding_path_product = "vietbrowser"
 | Logos, the BRANDING file, vector icons | Chromium's `chromium` folders, with the files under `overrides/` replacing theirs | `chrome/app/theme/vietbrowser/`, `chrome/app/theme/default_{100,200}_percent/vietbrowser/`, `components/vector_icons/vietbrowser/` |
 | Product strings, in every language | `chrome/app/chromium_strings.grd` (with `settings_chromium_strings.grdp`), `components/components_chromium_strings.grd`, and their `.xtb` translations | `chrome/app/vietbrowser_strings.grd`, `components/components_vietbrowser_strings.grd`, `…_vietbrowser_strings_<lang>.xtb` |
 | Product names in Chromium's general strings | The committed (git `HEAD`) version of the catalogs listed under `in_place_strings` | The same files, rebranded where they are (see below) |
+| The frame's icons: back, forward, reload, stop, app menu, download, bookmarks, star, search, new tab, tab close | `frame-icons/`, which `brand.py` generates (see [Frame icons](#frame-icons)), listed under `copy` | The 12 Chromium `.icon` files they replace, under the same paths |
 
-The branding arguments select only the product-string catalogs. Chromium's general catalogs, such as `generated_resources.grd`, also name "Chrome" or "Chromium" in hundreds of messages, and the build has no switch for them. So `apply.py` rebrands those catalogs where they are, which is the one place where branding changes Chromium files. apply.py's footprint counts them as `rebranded_in_place`.
+The branding arguments select only the product-string catalogs. Chromium's general catalogs, such as `generated_resources.grd`, also name "Chrome" or "Chromium" in hundreds of messages, and the build has no switch for them. So `apply.py` rebrands those catalogs where they are. apply.py's footprint counts them as `rebranded_in_place`. The other place where branding changes Chromium files is `copy`, which replaces the frame's icons; the footprint counts those as `branding_files`. `apply.py` refuses a `copy` target that a patch also changes.
 
 To regenerate after a Chromium update, or after changing anything here, run `apply.py` again. It writes only the files that differ, and removes mirrored files that Chromium no longer has.
 
@@ -78,13 +79,42 @@ What `brand.py` writes from `design/vietsoft/assets/Apps/VietBrowser.svg`, witho
 
 The designer's own exports replace the rendered square icons: put a `<size>.png` (for example `16.png`, exactly 16×16) in `design/vietsoft/assets/Apps/VietBrowser/` and regenerate. The variants above that are not plain renders are listed in `design/vietsoft/SOURCE.md` for the designer.
 
-`brand.py` also writes three things outside `overrides/`:
+`brand.py` also writes three things outside `overrides/`, and the frame icons (see [Frame icons](#frame-icons)):
 
 | Files | How |
 |---|---|
 | `fork/src/vietbrowser/browser/appearance/vietsoft_colors.h` | The browser's default colour, `vs-primary-strong` (light) from `tokens.json` |
 | `services/security-server/vbsecurity/static/` | The security server's page assets (design D6), each named by its content hash: `page.<hash>.css`, built from `tokens.json` (light values, and a `prefers-color-scheme: dark` block), the rules of `components/bundle.css` the pages use, and VietBrowser's departures from the pack; Be Vietnam Pro 400, 500 and 700 in its three subsets, copied byte for byte; the logo; and the font licence. `assets.json` lists them, and the server serves no other file at `/assets/`. A regenerate removes files named by an older hash |
 | `fork/src/vietbrowser/browser/new_tab/resources/generated/` | The new-tab page's generated resources (change `add-new-tab-page`, design D4), packed into the browser and served at `chrome://vietbrowser-new-tab/`: `vietsoft_tokens.css`, the same `@font-face` and token rules as the server's stylesheet (one function writes both); Be Vietnam Pro 400, 500 and 700 in its three subsets with the font licence, under `fonts/`; and, under `logos/`, `VietBrowser.svg`, the VietSoft mark (the Store tile) and the five app logos, copied byte for byte. Names are not hashed: nothing is served over a network. A regenerate removes any other file in the folder |
+
+## Frame icons
+
+The icons of the toolbar and the tab strip are VietSoft line icons (change `add-vietbrowser-frame`, design D1). Their sources are in `icons/`:
+
+- `manifest.json` lists the 12 icons. For each: its `name`, its `source` SVG, a `transform` (`none` or `mirror`), the Chromium file it `replaces`, `flips_in_rtl`, its `origin` and its `licence`.
+- Four sources are the design pack's own icons, referenced where they are: `design/vietsoft/assets/Icons/{arrow,menu,download,search}.svg` (ISC licence, `design/vietsoft/licenses/ISC-lucide.txt`). Back is `arrow`, mirrored.
+- Six are drawn for VietBrowser in the pack's style, on its 24-unit grid with a 2-unit stroke and round caps and joins: `reload.svg`, `close.svg` (stop and tab close), `ribbon.svg` (bookmarks), `star.svg`, `star-filled.svg` and `plus.svg` (new tab). They are simple geometric shapes, made from coordinates; nothing is taken from another browser.
+- `flips_in_rtl` is false for every icon. Chromium's toolbar buttons already mirror their whole canvas in right-to-left languages, so back and forward point the other way without it. Setting it would mirror them twice.
+
+`brand.py icons` converts them into Chromium's vector-icon format (standard library only; `brand.py generate` does the same as part of everything else):
+
+```
+python3 fork/scripts/brand.py icons
+```
+
+| Files | How |
+|---|---|
+| `frame-icons/<Chromium path>` | One `.icon` file per icon, under the path of the Chromium file it replaces. `branding.json`'s `copy` lists each one, so `apply.py` copies it over Chromium's |
+| `fork/src/vietbrowser/browser/frame/icons/vietbrowser_frame_<name>.icon` | The same files under VietBrowser's names, compiled by the overlay so the browser tests can compare each button's image with the expected icon |
+
+How the converter writes an icon:
+- It reads `path` (every command, absolute and relative), `line`, `polyline`, `circle` and `rect` (with one corner radius), and refuses any other element or attribute.
+- The icon has no colour, so it takes the button's colour in every state and theme.
+- Filled shapes come first. Stroked shapes follow in one `STROKE, 2` path. The filled star is drawn filled and then outlined, so it is the same size as the outline star.
+- The vector-icon format has round caps but no join setting, and Skia's default join is a mitre. So each segment of a shape with round joins becomes a sub-path of its own. Their round caps overlap into round joins, and the stroke is still drawn once.
+- A header comment names the source, its origin and its licence.
+
+`brand.py check` (and so `verify.py brand`) fails, naming the file, when a generated icon differs from its source, and fails naming the source when an entry has no origin or licence. `brand.py icons` and `brand.py generate` refuse to run in that case. `check` also fails when `copy` in `branding.json` doesn't list exactly the manifest's icons. `verify.py brand` also compares the 12 copies in the checkout with `frame-icons/`.
 
 ## Development placeholders
 

@@ -1,6 +1,19 @@
 {
   "_comment": "Read by fork/scripts/apply.py (branding step) and fork/scripts/rebrand.py. 'copy' replaces Chromium files (source under fork/branding -> path in src); 'mirror' and 'strings' only add new files beside Chromium's; 'in_place_strings' rebrands Chromium's general catalogs where they are, from the committed files; 'product_names' holds the replacement rules both string steps use. See fork/branding/README.md.",
-  "copy": {},
+  "copy": {
+    "frame-icons/components/vector_icons/back_arrow_chrome_refresh_old.icon": "components/vector_icons/back_arrow_chrome_refresh_old.icon",
+    "frame-icons/components/vector_icons/forward_arrow_chrome_refresh_old.icon": "components/vector_icons/forward_arrow_chrome_refresh_old.icon",
+    "frame-icons/components/vector_icons/reload_chrome_refresh_old.icon": "components/vector_icons/reload_chrome_refresh_old.icon",
+    "frame-icons/chrome/app/vector_icons/navigate_stop_chrome_refresh_old.icon": "chrome/app/vector_icons/navigate_stop_chrome_refresh_old.icon",
+    "frame-icons/chrome/app/vector_icons/browser_tools_chrome_refresh_old.icon": "chrome/app/vector_icons/browser_tools_chrome_refresh_old.icon",
+    "frame-icons/chrome/app/vector_icons/download_toolbar_button_chrome_refresh_old.icon": "chrome/app/vector_icons/download_toolbar_button_chrome_refresh_old.icon",
+    "frame-icons/chrome/app/vector_icons/bookmarks_side_panel_refresh_old.icon": "chrome/app/vector_icons/bookmarks_side_panel_refresh_old.icon",
+    "frame-icons/components/omnibox/browser/vector_icons/star_chrome_refresh_old.icon": "components/omnibox/browser/vector_icons/star_chrome_refresh_old.icon",
+    "frame-icons/components/omnibox/browser/vector_icons/star_active_chrome_refresh_old.icon": "components/omnibox/browser/vector_icons/star_active_chrome_refresh_old.icon",
+    "frame-icons/components/vector_icons/search_chrome_refresh_old.icon": "components/vector_icons/search_chrome_refresh_old.icon",
+    "frame-icons/components/vector_icons/add_old.icon": "components/vector_icons/add_old.icon",
+    "frame-icons/chrome/app/vector_icons/close_tab_chrome_refresh_old.icon": "chrome/app/vector_icons/close_tab_chrome_refresh_old.icon"
+  },
   "overrides": "overrides",
   "mirror": [
     {

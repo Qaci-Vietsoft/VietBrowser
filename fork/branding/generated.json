@@ -15,6 +15,9 @@
     "design/vietsoft/assets/Apps/VietMail.svg": "a62d07c14140b9b761578c0d07238f8c4054d9167dbfd9349649cd1f295b288c",
     "design/vietsoft/assets/Apps/VietNotion.svg": "09d44c72e4860f528c5571d75602363442c94ba48bb4f678053cab744feea989",
     "design/vietsoft/assets/Apps/VietWord.svg": "b5b8562fea6cea7d0a34417a37c14b39feb6f6b91aa61b80ea41bab7c658dc82",
+    "design/vietsoft/assets/Icons/arrow.svg": "2fc4e67f46a5ebf298c357023f490971e58874fecd872ada2242ce68919ee8fc",
+    "design/vietsoft/assets/Icons/download.svg": "b03993531e261f09b86eff710a9b43b34ab9748ce12bace5a8969e85207bf27d",
+    "design/vietsoft/assets/Icons/menu.svg": "cb003e02259303d11c2349fd52249fedea7ad9a746ec687ae6cb26e25987d0e8",
     "design/vietsoft/assets/Icons/search.svg": "b36637c6f5143cb6ba01378026e96debbf93ed0f8f50c6882d6d22054e1a7afe",
     "design/vietsoft/assets/Logos/vietsoft-mark.svg": "5946fc8cc9212bb1cc804f6c3f0543728092be8758a527fcb62374eaddb12c0d",
     "design/vietsoft/components/bundle.css": "cb831844df53f360d639d901945e6fffa01311cd11dce43b469d790a14d2a3ca",
@@ -30,9 +33,112 @@
     "design/vietsoft/licenses/ISC-lucide.txt": "d1a88b5f77bb0bbe66533f1fa521d4856726c987b0d87e3c2b11d617ee65bd01",
     "design/vietsoft/licenses/OFL-be-vietnam-pro.txt": "a328e8cc7f0716a8d82a6e53b5d390df7384d7b6eb855db97a3a1e32134dec55",
     "design/vietsoft/tokens.json": "eed7a82f3301d506cf745565b76cd8fbd06e2e38bd7c39df963938462f54e8dd",
-    "fork/scripts/brand.py": "67d67a702df5fba2613a721197028f266552bc7ea45eca233d6571cefde61d0c"
+    "fork/branding/icons/close.svg": "638719434698b986fa0e76d30a446a7bec61b16c09d6789bb51ff3ecd6fd3475",
+    "fork/branding/icons/manifest.json": "3a48373d85424e8d4868103a9eb9b29bb56653a9002c15bb1372da95a1fbe07d",
+    "fork/branding/icons/plus.svg": "2e58412991e9f91188b38f3dd2bc188f2e764398cbe44159a881bf648197fa9e",
+    "fork/branding/icons/reload.svg": "95857362c809e8546598d61cbd78de04fcc151d3d0b64833d623feb34792f9f5",
+    "fork/branding/icons/ribbon.svg": "c393d9e57692ac5930c363e44125febfff6ab7877ced6c822b137088fcc8ed4b",
+    "fork/branding/icons/star-filled.svg": "465b7c280174a1ee8e31f5a46bca92db3e6b46426ee2f8215718b16483eba586",
+    "fork/branding/icons/star.svg": "b4aefd21c745664c54421d527b6d3e0df394a715cc57417840a81c69d1629413",
+    "fork/scripts/brand.py": "299ff0cd2af0f01b8bcdcf7e722ae66d80d5271a5678208ce9c7d5733afe8c3c"
   },
   "outputs": {
+    "fork/branding/frame-icons/chrome/app/vector_icons/bookmarks_side_panel_refresh_old.icon": {
+      "sha256": "e922966e1c70671708800e6dc5f8eaaa64e4afa395672bedd286251be3ba84da",
+      "sources": [
+        "fork/branding/icons/manifest.json",
+        "fork/branding/icons/ribbon.svg",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/branding/frame-icons/chrome/app/vector_icons/browser_tools_chrome_refresh_old.icon": {
+      "sha256": "9131afb1ac43fcf06e5811c3aa38c4bb11f0de8ead3a40db913043be70633ede",
+      "sources": [
+        "design/vietsoft/assets/Icons/menu.svg",
+        "fork/branding/icons/manifest.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/branding/frame-icons/chrome/app/vector_icons/close_tab_chrome_refresh_old.icon": {
+      "sha256": "1f2c25989a8b96c2408f9a00ea4c580bb824704f719e93fd033b79b023db3364",
+      "sources": [
+        "fork/branding/icons/close.svg",
+        "fork/branding/icons/manifest.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/branding/frame-icons/chrome/app/vector_icons/download_toolbar_button_chrome_refresh_old.icon": {
+      "sha256": "15e6cf2ff4053223587cfeade0ed7fa24df2bf05e6cc1402a2716149e0c6e364",
+      "sources": [
+        "design/vietsoft/assets/Icons/download.svg",
+        "fork/branding/icons/manifest.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/branding/frame-icons/chrome/app/vector_icons/navigate_stop_chrome_refresh_old.icon": {
+      "sha256": "1f2c25989a8b96c2408f9a00ea4c580bb824704f719e93fd033b79b023db3364",
+      "sources": [
+        "fork/branding/icons/close.svg",
+        "fork/branding/icons/manifest.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/branding/frame-icons/components/omnibox/browser/vector_icons/star_active_chrome_refresh_old.icon": {
+      "sha256": "15406b5b355fc47a3aba5312c5b1fc78676ebd213fdffe601e6a7654674f4e94",
+      "sources": [
+        "fork/branding/icons/manifest.json",
+        "fork/branding/icons/star-filled.svg",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/branding/frame-icons/components/omnibox/browser/vector_icons/star_chrome_refresh_old.icon": {
+      "sha256": "339c6151f8fa061548b329ec15985afd840c251cd4e1ee33f8f7d07c14fedce3",
+      "sources": [
+        "fork/branding/icons/manifest.json",
+        "fork/branding/icons/star.svg",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/branding/frame-icons/components/vector_icons/add_old.icon": {
+      "sha256": "abfd4d5b9b4b1e733d3b19f27b9fc8cda80a4b8897530fc408c7daaaf2d0b4b0",
+      "sources": [
+        "fork/branding/icons/manifest.json",
+        "fork/branding/icons/plus.svg",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/branding/frame-icons/components/vector_icons/back_arrow_chrome_refresh_old.icon": {
+      "sha256": "e929662bc869e147475f60c30ae58af0433178e2c6d65450809d447dd150ad39",
+      "sources": [
+        "design/vietsoft/assets/Icons/arrow.svg",
+        "fork/branding/icons/manifest.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/branding/frame-icons/components/vector_icons/forward_arrow_chrome_refresh_old.icon": {
+      "sha256": "a3079c4fe91fab40463b4f9992783d6f21e4490f807d67073086b7c11d08355a",
+      "sources": [
+        "design/vietsoft/assets/Icons/arrow.svg",
+        "fork/branding/icons/manifest.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/branding/frame-icons/components/vector_icons/reload_chrome_refresh_old.icon": {
+      "sha256": "5dbf99b5ddaf3c18f9b32a9e31b0f405ad22d5cbab3fe7381ab208d4c073004d",
+      "sources": [
+        "fork/branding/icons/manifest.json",
+        "fork/branding/icons/reload.svg",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/branding/frame-icons/components/vector_icons/search_chrome_refresh_old.icon": {
+      "sha256": "4875a5664e8bd290727c178cd180bf93bf58581c5cba0eec55878477be9d930a",
+      "sources": [
+        "design/vietsoft/assets/Icons/search.svg",
+        "fork/branding/icons/manifest.json",
+        "fork/scripts/brand.py"
+      ]
+    },
     "fork/branding/overrides/chrome/app/theme/default_100_percent/vietbrowser/linux/product_logo_16.png": {
       "sha256": "55eb47c28a3ec2b5cb8b8e888b3fb218a9f5cb0557a7a97af9bec8157052345a",
       "sources": [
@@ -335,6 +441,102 @@
       "sha256": "c1101d1f2030db1d1cac68ede22b35ec11d8bb6071356d6ede4ba3f1d507222c",
       "sources": [
         "design/vietsoft/tokens.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/src/vietbrowser/browser/frame/icons/vietbrowser_frame_back.icon": {
+      "sha256": "e929662bc869e147475f60c30ae58af0433178e2c6d65450809d447dd150ad39",
+      "sources": [
+        "design/vietsoft/assets/Icons/arrow.svg",
+        "fork/branding/icons/manifest.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/src/vietbrowser/browser/frame/icons/vietbrowser_frame_bookmarks.icon": {
+      "sha256": "e922966e1c70671708800e6dc5f8eaaa64e4afa395672bedd286251be3ba84da",
+      "sources": [
+        "fork/branding/icons/manifest.json",
+        "fork/branding/icons/ribbon.svg",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/src/vietbrowser/browser/frame/icons/vietbrowser_frame_download.icon": {
+      "sha256": "15e6cf2ff4053223587cfeade0ed7fa24df2bf05e6cc1402a2716149e0c6e364",
+      "sources": [
+        "design/vietsoft/assets/Icons/download.svg",
+        "fork/branding/icons/manifest.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/src/vietbrowser/browser/frame/icons/vietbrowser_frame_forward.icon": {
+      "sha256": "a3079c4fe91fab40463b4f9992783d6f21e4490f807d67073086b7c11d08355a",
+      "sources": [
+        "design/vietsoft/assets/Icons/arrow.svg",
+        "fork/branding/icons/manifest.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/src/vietbrowser/browser/frame/icons/vietbrowser_frame_menu.icon": {
+      "sha256": "9131afb1ac43fcf06e5811c3aa38c4bb11f0de8ead3a40db913043be70633ede",
+      "sources": [
+        "design/vietsoft/assets/Icons/menu.svg",
+        "fork/branding/icons/manifest.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/src/vietbrowser/browser/frame/icons/vietbrowser_frame_new_tab.icon": {
+      "sha256": "abfd4d5b9b4b1e733d3b19f27b9fc8cda80a4b8897530fc408c7daaaf2d0b4b0",
+      "sources": [
+        "fork/branding/icons/manifest.json",
+        "fork/branding/icons/plus.svg",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/src/vietbrowser/browser/frame/icons/vietbrowser_frame_reload.icon": {
+      "sha256": "5dbf99b5ddaf3c18f9b32a9e31b0f405ad22d5cbab3fe7381ab208d4c073004d",
+      "sources": [
+        "fork/branding/icons/manifest.json",
+        "fork/branding/icons/reload.svg",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/src/vietbrowser/browser/frame/icons/vietbrowser_frame_search.icon": {
+      "sha256": "4875a5664e8bd290727c178cd180bf93bf58581c5cba0eec55878477be9d930a",
+      "sources": [
+        "design/vietsoft/assets/Icons/search.svg",
+        "fork/branding/icons/manifest.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/src/vietbrowser/browser/frame/icons/vietbrowser_frame_star.icon": {
+      "sha256": "339c6151f8fa061548b329ec15985afd840c251cd4e1ee33f8f7d07c14fedce3",
+      "sources": [
+        "fork/branding/icons/manifest.json",
+        "fork/branding/icons/star.svg",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/src/vietbrowser/browser/frame/icons/vietbrowser_frame_star_active.icon": {
+      "sha256": "15406b5b355fc47a3aba5312c5b1fc78676ebd213fdffe601e6a7654674f4e94",
+      "sources": [
+        "fork/branding/icons/manifest.json",
+        "fork/branding/icons/star-filled.svg",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/src/vietbrowser/browser/frame/icons/vietbrowser_frame_stop.icon": {
+      "sha256": "1f2c25989a8b96c2408f9a00ea4c580bb824704f719e93fd033b79b023db3364",
+      "sources": [
+        "fork/branding/icons/close.svg",
+        "fork/branding/icons/manifest.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/src/vietbrowser/browser/frame/icons/vietbrowser_frame_tab_close.icon": {
+      "sha256": "1f2c25989a8b96c2408f9a00ea4c580bb824704f719e93fd033b79b023db3364",
+      "sources": [
+        "fork/branding/icons/close.svg",
+        "fork/branding/icons/manifest.json",
         "fork/scripts/brand.py"
       ]
     },

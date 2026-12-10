@@ -87,9 +87,12 @@ class AppearanceTest : public InProcessBrowserTest {
               std::make_optional(SchemeVariant::kTonalSpot));
   }
 
-  // Checks that the window's colours derive from the browser colour and are
-  // not Chromium's own (the baseline colours of the same key).
-  void ExpectColoursDifferFromChromiums() {
+  // Checks that the window's accents derive from the browser colour and are
+  // not Chromium's own (the baseline colours of the same key), and that the
+  // window frame and the toolbar take VietSoft greys instead
+  // (add-vietbrowser-frame; the requirement as revised on 2026-12-10, owner's
+  // answer "Neutral grey, indigo accents").
+  void ExpectIndigoAccentsAndGreyFrame(SkColor frame, SkColor toolbar) {
     ui::ColorProviderKey chromium_key = key();
     chromium_key.user_color = std::nullopt;
     chromium_key.user_color_source = UserColorSource::kBaseline;
@@ -97,12 +100,13 @@ class AppearanceTest : public InProcessBrowserTest {
     const ui::ColorProvider* chromium =
         ui::ColorProviderManager::Get().GetColorProviderFor(chromium_key);
     const ui::ColorProvider* ours = window()->GetColorProvider();
-    for (ui::ColorId id :
-         {ui::ColorId(ui::kColorSysPrimary), ui::ColorId(ui::kColorFrameActive),
-          ui::ColorId(kColorToolbar)}) {
+    for (ui::ColorId id : {ui::ColorId(ui::kColorSysPrimary),
+                           ui::ColorId(ui::kColorButtonBackgroundProminent)}) {
       EXPECT_NE(ours->GetColor(id), chromium->GetColor(id))
           << "colour id " << id << " is Chromium's";
     }
+    EXPECT_EQ(ours->GetColor(ui::kColorFrameActive), frame);
+    EXPECT_EQ(ours->GetColor(kColorToolbar), toolbar);
   }
 
   ui::MockOsSettingsProvider os_settings_;
@@ -114,7 +118,7 @@ IN_PROC_BROWSER_TEST_F(AppearanceTest, NewProfileInLightModeIsIndigo) {
       ui::NativeTheme::PreferredColorScheme::kLight);
   ExpectVietSoftDefault();
   EXPECT_EQ(key().color_mode, ColorMode::kLight);
-  ExpectColoursDifferFromChromiums();
+  ExpectIndigoAccentsAndGreyFrame(SkColorSetRGB(0xEF, 0xEF, 0xF2), SK_ColorWHITE);
 }
 
 // covers: visual-identity/default-browser-colour#new-profile-in-dark-mode
@@ -123,7 +127,7 @@ IN_PROC_BROWSER_TEST_F(AppearanceTest, NewProfileInDarkModeIsIndigo) {
       ui::NativeTheme::PreferredColorScheme::kDark);
   ExpectVietSoftDefault();
   EXPECT_EQ(key().color_mode, ColorMode::kDark);
-  ExpectColoursDifferFromChromiums();
+  ExpectIndigoAccentsAndGreyFrame(SK_ColorBLACK, SkColorSetRGB(0x1C, 0x1C, 0x1E));
 }
 
 // covers: visual-identity/default-browser-colour#user-chooses-another-colour

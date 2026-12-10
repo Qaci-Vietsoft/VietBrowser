@@ -1,0 +1,16 @@
+// vector_icons.cc.template is used to generate vector_icons.cc (see BUILD.gn).
+// Edit the former rather than the latter.
+
+#include "vietbrowser/browser/frame/vector_icons.h"
+
+#include "components/vector_icons/cc_macros.h"
+#include "ui/gfx/vector_icon_types.h"
+
+#define DECLARE_VECTOR_COMMAND(x) using gfx::x;
+DECLARE_VECTOR_COMMANDS
+
+namespace vietbrowser {
+
+TEMPLATE_PLACEHOLDER
+
+}  // namespace vietbrowser

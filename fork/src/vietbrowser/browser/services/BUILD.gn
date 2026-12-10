@@ -33,6 +33,7 @@ source_set("services") {
     "//components/variations",
     "//google_apis",
     "//vietbrowser/browser/appearance",
+    "//vietbrowser/browser/frame:frame_defaults",
     "//vietbrowser/browser/l10n",
     "//vietbrowser/common:security_services",
   ]

@@ -501,13 +501,10 @@ def check_brand(out: Path, checkout: Path, repo: Path = REPO) -> CheckResult:
     build use them (task 1.4)."""
     result = brand.check(repo)
     findings = [{"kind": "brand", "where": f, "value": ""} for f in result["findings"]]
-    prefix = brand.OVERRIDES + "/"
     compared = 0
-    for output in brand.all_outputs(repo):
-        if not output.path.startswith(prefix):
-            continue
-        generated = repo / output.path
-        copy = checkout / output.path[len(prefix):]
+    for rel, in_checkout in brand.checkout_copies(repo):
+        generated = repo / rel
+        copy = checkout / in_checkout
         compared += 1
         if not copy.is_file():
             findings.append({"kind": "not in the checkout (run apply.py)", "where": str(copy), "value": ""})

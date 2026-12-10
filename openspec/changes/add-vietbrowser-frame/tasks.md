@@ -24,7 +24,7 @@ flowchart LR
 
 ## 1. Colour decision in visual-identity
 
-- [ ] 1.1 `READY` Record the owner's answer to open question 4 in `openspec/changes/add-vietsoft-visual-identity/design.md`: "Neutral grey, indigo accents", 2026-12-10, built by `add-vietbrowser-frame`. Then make these updates in that change:
+- [x] 1.1 `READY` Record the owner's answer to open question 4 in `openspec/changes/add-vietsoft-visual-identity/design.md`: "Neutral grey, indigo accents", 2026-12-10, built by `add-vietbrowser-frame`. Then make these updates in that change:
   - **Spec, requirement "Default browser colour":** while the profile uses the default appearance, the window frame and tabs take VietSoft greys (`browser-frame`), and buttons and focus indicators keep indigo. Update the light and dark scenarios to match. The user-choice and reset scenarios stay.
   - **Task 3.4:** note that the variant stays tonal spot and that the frame greys come from this change.
 
@@ -34,7 +34,7 @@ flowchart LR
 
 ## 2. Icons
 
-- [ ] 2.1 `READY` Add the icon sources in `fork/branding/icons/` (D1):
+- [x] 2.1 `READY` Add the icon sources in `fork/branding/icons/` (D1):
   - **References to pack icons:** `arrow`, `menu`, `download`, `search`.
   - **Drawn SVGs:** reload, ×, ribbon, star outline, filled star, +. Use the pack's 24-unit grid, 2-unit stroke, and round caps and joins.
   - **`manifest.json`:** for each icon, its source, transform, target Chromium file, right-to-left flip, origin and licence.
@@ -45,7 +45,7 @@ flowchart LR
   - every manifest entry has every field;
   - pack sources resolve to files in `design/vietsoft/assets/Icons/`;
   - drawn SVGs use only the allowed elements, a `0 0 24 24` view box, a stroke of 2, and round caps and joins.
-- [ ] 2.2 `BLOCKED: 2.1` Add `brand.py icons`, also run by `brand.py generate` (D1). It converts the SVGs into `.icon` files:
+- [x] 2.2 `BLOCKED: 2.1` Add `brand.py icons`, also run by `brand.py generate` (D1). It converts the SVGs into `.icon` files:
   - in `fork/branding/frame-icons/<chromium path>`, listed under "copy" in `fork/branding/branding.json`;
   - in `fork/src/vietbrowser/browser/frame/icons/`, under VietBrowser's names.
 
@@ -62,12 +62,12 @@ flowchart LR
   - `brand.py check` and `verify.py brand` pass;
   - a source with no recorded origin makes the generator fail and name it: `recorded-icon-sources#source-without-a-recorded-origin`;
   - a hand-edited copy makes `brand.py check` fail and name the file: `#generated-file-differs-from-its-source`.
-- [ ] 2.3 `BLOCKED: 2.2` Add the overlay `aggregate_vector_icons` target in `fork/src/vietbrowser/browser/frame/`. Run `apply.py`, then build `chrome` and `browser_tests` with a detached `build.py linux-dev` build.
+- [x] 2.3 `BLOCKED: 2.2` Add the overlay `aggregate_vector_icons` target in `fork/src/vietbrowser/browser/frame/`. Run `apply.py`, then build `chrome` and `browser_tests` with a detached `build.py linux-dev` build.
 
   Verify:
   - `apply.py --check` lists the 12 copies as "would copy" before applying and "unchanged" after, and refuses none;
   - the build passes.
-- [ ] 2.4 `BLOCKED: 2.3` Add the icon browser tests in `fork/src/vietbrowser/test/browser_frame_browsertest.cc`:
+- [x] 2.4 `BLOCKED: 2.3` Add the icon browser tests in `fork/src/vietbrowser/test/browser_frame_browsertest.cc`:
   - `vietsoft-icons-in-the-frame#icons-in-a-new-window`: every button in the D1 table, compared with the overlay copy;
   - `#menu-button`: the ≡ image, and an accessible name equal to Chromium's string;
   - `#right-to-left-language`;
@@ -79,7 +79,7 @@ flowchart LR
 
 ## 3. Colours
 
-- [ ] 3.1 `BLOCKED: 1.1` Add `fork/src/vietbrowser/browser/appearance/frame_colors.cc` with the key check and the D2 colour table. Then add patch 0023 `frame-colours`:
+- [x] 3.1 `BLOCKED: 1.1` Add `fork/src/vietbrowser/browser/appearance/frame_colors.cc` with the key check and the D2 colour table. Then add patch 0023 `frame-colours`:
   - the call in `chrome/browser/ui/color/chrome_color_mixers.cc`, right after `AddNativeChromeColorMixer`;
   - the dependency in `chrome/browser/ui/color/BUILD.gn`.
 
@@ -89,7 +89,7 @@ flowchart LR
   - `gn check` on `//chrome/browser/ui/color` and `//vietbrowser/...` passes;
   - the build passes;
   - `apply.py --check` reports 23 patches.
-- [ ] 3.2 `BLOCKED: 3.1` Add the colour browser tests:
+- [x] 3.2 `BLOCKED: 3.1` Add the colour browser tests:
   - `neutral-grey-frame-in-light-mode#new-profile-in-light-mode`;
   - `#window-not-in-focus`;
   - `neutral-grey-frame-in-dark-mode#new-profile-in-dark-mode`;
@@ -105,7 +105,7 @@ flowchart LR
   If GTK cannot load in the test environment, record why. In that case, verify `#gtk-theme-on-linux` with a recorded manual start on the host desktop instead; it is not reported as a test pass.
 
   Verify that the tests pass three times in a row.
-- [ ] 3.3 `BLOCKED: 3.2` Add the contrast test `readable-frame#contrast-check` for the D2 pairs in light and dark mode. Rerun `appearance_browsertest.cc` (visual-identity tasks 3.1 and 3.3), and update its frame-colour expectations to the requirement as revised in 1.1.
+- [x] 3.3 `BLOCKED: 3.2` Add the contrast test `readable-frame#contrast-check` for the D2 pairs in light and dark mode. Rerun `appearance_browsertest.cc` (visual-identity tasks 3.1 and 3.3), and update its frame-colour expectations to the requirement as revised in 1.1.
 
   Verify:
   - both test files pass;
@@ -117,7 +117,7 @@ flowchart LR
 
 ## 4. Tab shape
 
-- [ ] 4.1 `READY` Add patch 0024 `frame-tab-shape` (D3):
+- [x] 4.1 `READY` Add patch 0024 `frame-tab-shape` (D3):
   - `chrome/browser/ui/tabs/tab_style.cc`: top corner radius 8;
   - `chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc`: no outward curves on the drawn paths;
   - `chrome/browser/ui/layout_constants.cc`: `kTabHeight` 30.
@@ -126,7 +126,7 @@ flowchart LR
   - the build passes;
   - Chromium's own tab-strip browser tests (`TabStripBrowsertest.*`, `TabHoverCard*`) pass, or each failure is shown to come from the intended shape change and recorded;
   - `apply.py --check` reports the patch.
-- [ ] 4.2 `BLOCKED: 4.1` Add the shape browser tests:
+- [x] 4.2 `BLOCKED: 4.1` Add the shape browser tests:
   - `rounded-active-tab-without-curved-feet#active-tab-outline`;
   - `#inactive-tab`;
   - `#tab-height`;
@@ -136,12 +136,12 @@ flowchart LR
 
 ## 5. Address-bar hint
 
-- [ ] 5.1 `READY` Add `IDS_VIETBROWSER_OMNIBOX_HINT` to `vietbrowser_ui_strings.grd`, with its Vietnamese translation in `vietbrowser_ui_strings_vi.xtb`. Add patch 0025 `frame-address-bar-hint`, covering `omnibox_placeholder_util.cc` and `chrome/browser/ui/views/omnibox/BUILD.gn` (D4).
+- [x] 5.1 `READY` Add `IDS_VIETBROWSER_OMNIBOX_HINT` to `vietbrowser_ui_strings.grd`, with its Vietnamese translation in `vietbrowser_ui_strings_vi.xtb`. Add patch 0025 `frame-address-bar-hint`, covering `omnibox_placeholder_util.cc` and `chrome/browser/ui/views/omnibox/BUILD.gn` (D4).
 
   Verify:
   - `verify.py strings` passes, and its string count rises by one;
   - the build passes.
-- [ ] 5.2 `BLOCKED: 5.1` Add the hint browser tests:
+- [x] 5.2 `BLOCKED: 5.1` Add the hint browser tests:
   - `address-bar-hint#vietnamese`;
   - `#english` (both with the `LANGUAGE` fixtures, Linux only);
   - `#any-search-engine`;
@@ -151,7 +151,7 @@ flowchart LR
 
 ## 6. Default buttons
 
-- [ ] 6.1 `READY` Add `vietbrowser::OverrideFramePrefDefaults`, called from the existing profile-pref hook (D5). Add the browser tests:
+- [x] 6.1 `READY` Add `vietbrowser::OverrideFramePrefDefaults`, called from the existing profile-pref hook (D5). Add the browser tests:
   - `bookmarks-and-download-buttons-shown-by-default#new-profile`;
   - `#bookmarks-button`;
   - `#unpinned-button` (a `PRE_` test that unpins, and a main test after the restart).
@@ -174,7 +174,7 @@ flowchart LR
   - the traffic test shows no unlisted host and the same pending hosts as its last recorded run.
 
   The paused security change's known failures (5 on 2026-12-10) block this task, as in `add-new-tab-page` task 5.1.
-- [ ] 7.2 `BLOCKED: 7.1` Capture the window (D6) in Vietnamese and English, light and dark, plus one capture with an extension menu open. Save the captures in `review/` with the owner's screenshot, and list every visible difference in design.md. Update the capability map's "Browser identity" row.
+- [x] 7.2 `BLOCKED: 7.1` Capture the window (D6) in Vietnamese and English, light and dark, plus one capture with an extension menu open. Save the captures in `review/` with the owner's screenshot, and list every visible difference in design.md. Update the capability map's "Browser identity" row.
 
   Verify that the five captures exist, and that the differences list covers tabs, toolbar, address bar, buttons and colours.
 - [ ] 7.3 `OWNER` `BLOCKED: 7.2` The owner reviews the captures and answers open questions 1 to 3. Record the answers and the date in design.md.

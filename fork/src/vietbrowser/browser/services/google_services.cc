@@ -11,6 +11,7 @@
 #include "components/variations/feature_overrides.h"
 #include "google_apis/google_api_keys.h"
 #include "vietbrowser/browser/appearance/appearance_defaults.h"
+#include "vietbrowser/browser/frame/frame_defaults.h"
 #include "vietbrowser/browser/l10n/content_languages.h"
 #include "vietbrowser/browser/services/security_features.h"
 #include "vietbrowser/common/security_services.h"
@@ -68,6 +69,9 @@ void OverrideProfilePrefDefaults(user_prefs::PrefRegistrySyncable* registry) {
   // Not a Google service either: VietBrowser's default browser colour
   // (add-vietsoft-visual-identity, design D4).
   OverrideAppearancePrefDefaults(registry);
+  // Nor this: the toolbar's default buttons (add-vietbrowser-frame, design
+  // D5).
+  OverrideFramePrefDefaults(registry);
 }
 
 void OverrideFeatureDefaults(variations::FeatureOverrides& overrides) {

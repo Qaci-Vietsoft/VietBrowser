@@ -1,0 +1,113 @@
+{
+  "_comment": "Frame icons (change add-vietbrowser-frame, design D1). brand.py turns each source into Chromium's .icon format: into fork/branding/frame-icons/<replaces>, which apply.py copies over Chromium's file, and into fork/src/vietbrowser/browser/frame/icons/ under the icon's name. transform: none or mirror (left-right). flips_in_rtl adds FLIPS_IN_RTL; it is false for every toolbar icon because Chromium's toolbar buttons already mirror their canvas in right-to-left languages (ToolbarButton::SetFlipCanvasOnPaintForRTLUI), and Chromium's own files carry none. Every source records its origin and licence; nothing is taken from another browser.",
+  "icons": [
+    {
+      "name": "back",
+      "source": "design/vietsoft/assets/Icons/arrow.svg",
+      "transform": "mirror",
+      "replaces": "components/vector_icons/back_arrow_chrome_refresh_old.icon",
+      "flips_in_rtl": false,
+      "origin": "VietSoft design pack, design/vietsoft/assets/Icons/arrow.svg, delivered by the owner on 2026-12-10 (design/vietsoft/SOURCE.md)",
+      "licence": "ISC (Lucide-style icons), design/vietsoft/licenses/ISC-lucide.txt"
+    },
+    {
+      "name": "forward",
+      "source": "design/vietsoft/assets/Icons/arrow.svg",
+      "transform": "none",
+      "replaces": "components/vector_icons/forward_arrow_chrome_refresh_old.icon",
+      "flips_in_rtl": false,
+      "origin": "VietSoft design pack, design/vietsoft/assets/Icons/arrow.svg, delivered by the owner on 2026-12-10 (design/vietsoft/SOURCE.md)",
+      "licence": "ISC (Lucide-style icons), design/vietsoft/licenses/ISC-lucide.txt"
+    },
+    {
+      "name": "reload",
+      "source": "fork/branding/icons/reload.svg",
+      "transform": "none",
+      "replaces": "components/vector_icons/reload_chrome_refresh_old.icon",
+      "flips_in_rtl": false,
+      "origin": "Drawn for VietBrowser on 2026-12-10 in the pack's style: a geometric shape on the 24-unit grid, 2-unit stroke, round caps and joins",
+      "licence": "None needed: VietBrowser's own drawing, with no third-party material"
+    },
+    {
+      "name": "stop",
+      "source": "fork/branding/icons/close.svg",
+      "transform": "none",
+      "replaces": "chrome/app/vector_icons/navigate_stop_chrome_refresh_old.icon",
+      "flips_in_rtl": false,
+      "origin": "Drawn for VietBrowser on 2026-12-10 in the pack's style: a geometric shape on the 24-unit grid, 2-unit stroke, round caps and joins",
+      "licence": "None needed: VietBrowser's own drawing, with no third-party material"
+    },
+    {
+      "name": "menu",
+      "source": "design/vietsoft/assets/Icons/menu.svg",
+      "transform": "none",
+      "replaces": "chrome/app/vector_icons/browser_tools_chrome_refresh_old.icon",
+      "flips_in_rtl": false,
+      "origin": "VietSoft design pack, design/vietsoft/assets/Icons/menu.svg, delivered by the owner on 2026-12-10 (design/vietsoft/SOURCE.md)",
+      "licence": "ISC (Lucide-style icons), design/vietsoft/licenses/ISC-lucide.txt"
+    },
+    {
+      "name": "download",
+      "source": "design/vietsoft/assets/Icons/download.svg",
+      "transform": "none",
+      "replaces": "chrome/app/vector_icons/download_toolbar_button_chrome_refresh_old.icon",
+      "flips_in_rtl": false,
+      "origin": "VietSoft design pack, design/vietsoft/assets/Icons/download.svg, delivered by the owner on 2026-12-10 (design/vietsoft/SOURCE.md)",
+      "licence": "ISC (Lucide-style icons), design/vietsoft/licenses/ISC-lucide.txt"
+    },
+    {
+      "name": "bookmarks",
+      "source": "fork/branding/icons/ribbon.svg",
+      "transform": "none",
+      "replaces": "chrome/app/vector_icons/bookmarks_side_panel_refresh_old.icon",
+      "flips_in_rtl": false,
+      "origin": "Drawn for VietBrowser on 2026-12-10 in the pack's style: a geometric shape on the 24-unit grid, 2-unit stroke, round caps and joins",
+      "licence": "None needed: VietBrowser's own drawing, with no third-party material"
+    },
+    {
+      "name": "star",
+      "source": "fork/branding/icons/star.svg",
+      "transform": "none",
+      "replaces": "components/omnibox/browser/vector_icons/star_chrome_refresh_old.icon",
+      "flips_in_rtl": false,
+      "origin": "Drawn for VietBrowser on 2026-12-10 in the pack's style: a geometric shape on the 24-unit grid, 2-unit stroke, round caps and joins",
+      "licence": "None needed: VietBrowser's own drawing, with no third-party material"
+    },
+    {
+      "name": "star_active",
+      "source": "fork/branding/icons/star-filled.svg",
+      "transform": "none",
+      "replaces": "components/omnibox/browser/vector_icons/star_active_chrome_refresh_old.icon",
+      "flips_in_rtl": false,
+      "origin": "Drawn for VietBrowser on 2026-12-10 in the pack's style: a geometric shape on the 24-unit grid, 2-unit stroke, round caps and joins",
+      "licence": "None needed: VietBrowser's own drawing, with no third-party material"
+    },
+    {
+      "name": "search",
+      "source": "design/vietsoft/assets/Icons/search.svg",
+      "transform": "none",
+      "replaces": "components/vector_icons/search_chrome_refresh_old.icon",
+      "flips_in_rtl": false,
+      "origin": "VietSoft design pack, design/vietsoft/assets/Icons/search.svg, delivered by the owner on 2026-12-10 (design/vietsoft/SOURCE.md)",
+      "licence": "ISC (Lucide-style icons), design/vietsoft/licenses/ISC-lucide.txt"
+    },
+    {
+      "name": "new_tab",
+      "source": "fork/branding/icons/plus.svg",
+      "transform": "none",
+      "replaces": "components/vector_icons/add_old.icon",
+      "flips_in_rtl": false,
+      "origin": "Drawn for VietBrowser on 2026-12-10 in the pack's style: a geometric shape on the 24-unit grid, 2-unit stroke, round caps and joins",
+      "licence": "None needed: VietBrowser's own drawing, with no third-party material"
+    },
+    {
+      "name": "tab_close",
+      "source": "fork/branding/icons/close.svg",
+      "transform": "none",
+      "replaces": "chrome/app/vector_icons/close_tab_chrome_refresh_old.icon",
+      "flips_in_rtl": false,
+      "origin": "Drawn for VietBrowser on 2026-12-10 in the pack's style: a geometric shape on the 24-unit grid, 2-unit stroke, round caps and joins",
+      "licence": "None needed: VietBrowser's own drawing, with no third-party material"
+    }
+  ]
+}
