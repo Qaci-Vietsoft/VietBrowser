@@ -10,6 +10,8 @@
                                               more" opens (pages.py)
   GET  /report?url=...&hl=...                 the page a warning's "report a
   POST /report                                mistake" opens, and its form
+  GET  /assets/<file>                         those pages' stylesheet, fonts,
+                                              logo and font licence (pages.py)
 
 With --feed, a list builder (builder.py) merges the feeds into the lists every
 --rebuild-every seconds, applies the allowlist (--allow) and holds back any
@@ -221,16 +223,18 @@ class Handler(BaseHTTPRequestHandler):
             return "test" + path[len("/test"):]
         if path.startswith("/help/"):
             return "help"
+        if path.startswith("/assets/"):
+            return "assets"
         return path[1:] if path in ("/health", "/report") else "other"
 
     # --- Responses ----------------------------------------------------------
 
     def _send(self, status: int, body: bytes, content_type: str,
-              headers: dict | None = None) -> None:
+              headers: dict | None = None, cache_control: str = "no-store") -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache_control)
         for name, value in (headers or {}).items():
             self.send_header(name, value)
         self.end_headers()
@@ -286,6 +290,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, self.service.health())
             if path.startswith("/help/") and self.command == "GET":
                 return self._help(path[len("/help/"):], parts.query)
+            if path.startswith("/assets/") and self.command == "GET":
+                return self._asset(path[len("/assets/"):])
             if path == "/report":
                 return (self._report_form(body) if self.command == "POST"
                         else self._report_page(parts.query))
@@ -358,6 +364,14 @@ class Handler(BaseHTTPRequestHandler):
                              "headers": self._headers_for_log()})
         status, body = pages.help_page(name, hl, self.service.help_dir)
         self._html(status, body)
+
+    def _asset(self, file: str) -> None:
+        self.service.record({"endpoint": "asset", "path": "/assets/" + file})
+        found = pages.asset(file)
+        if found is None:
+            return self._json(404, {"error": "not found"})
+        body, content_type, cache = found
+        self._send(200, body, content_type, pages.ASSET_HEADERS, cache)
 
     def _report_page(self, query: str) -> None:
         params = parse_qs(query)

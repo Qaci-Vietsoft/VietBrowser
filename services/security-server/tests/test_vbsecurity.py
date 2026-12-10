@@ -29,7 +29,10 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from vbsecurity import breach, builder, feeds, lists, proto, server, urlhash  # noqa: E402
+from vbsecurity import breach, builder, feeds, lists, pages, proto, server, urlhash  # noqa: E402
+
+REPO = ROOT.parents[1]
+TOKENS = REPO / "design/vietsoft/tokens.json"
 
 CHROMIUM_PROTO = Path(os.environ.get("VB_CHROMIUM_ROOT", Path.home() / "vb-chromium")) / \
     "src/components/safe_browsing/core/browser/db/safebrowsing.proto"
@@ -718,6 +721,185 @@ class PagesTest(ServerTestCase):
         self.assertIn("GET help 200", log)
         self.assertIn("GET report 200", log)
         self.assertNotIn("scam.test", log)
+
+
+def relative_luminance(colour: str) -> float:
+    channels = [int(colour.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    r, g, b = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast_ratio(a: str, b: str) -> float:
+    high, low = sorted((relative_luminance(a), relative_luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+class PageStyleTest(PagesTest):
+    """The pages in the VietSoft style (add-vietsoft-visual-identity, D6)."""
+
+    EXPECTED_CSP = ("default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; "
+                    "form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+
+    def every_page(self):
+        """(name, status, headers, html) of every page the server shows."""
+        self.service.add_urls("SOCIAL_ENGINEERING", "URL", ["http://scam.test/"], "site",
+                              "test-feed-vn")
+        url = urllib.parse.quote("http://scam.test/dang-nhap", safe="")
+        form = urllib.parse.urlencode({"url": "http://scam.test/", "hl": "vi"}).encode()
+        for name, path, data in (
+                ("help vi", "/help/safe-browsing?hl=vi", None),
+                ("help en", "/help/safe-browsing?hl=en", None),
+                ("help not found", "/help/nothing?hl=vi", None),
+                ("report", f"/report?url={url}&hl=vi", None),
+                ("report without address", "/report?hl=en", None),
+                ("report received", "/report", form),
+                ("report refused", "/report", b"url=javascript%3Ax")):
+            yield (name, *self.page(path, data))
+
+    # covers: visual-identity/page-resources-from-vietbrowsers-own-server#strict-content-policy
+    def test_strict_content_policy_and_no_inline_style_or_script(self):
+        for name, status, headers, text in self.every_page():
+            with self.subTest(page=name, status=status):
+                self.assertEqual(headers["Content-Security-Policy"], self.EXPECTED_CSP)
+                self.assertNotIn("unsafe-inline", headers["Content-Security-Policy"])
+                self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+                for inline in (r"<script", r"<style", r"\sstyle=", r"javascript:",
+                               r"<[^>]*\son[a-z]+="):  # event-handler attributes
+                    self.assertIsNone(re.search(inline, text), inline)
+                # Every resource the page loads is one of this server's assets.
+                resources = re.findall(r'<(?:link|img)\b[^>]*?(?:href|src)="([^"]+)"', text)
+                self.assertEqual(len(resources), 2, resources)
+                for resource in resources:
+                    self.assertTrue(resource.startswith("/assets/"), resource)
+                    self.assertIn(resource[len("/assets/"):], pages.assets().values())
+
+    def test_pages_use_the_vietsoft_markup(self):
+        pages_by_name = {name: text for name, _, _, text in self.every_page()}
+        for name, text in pages_by_name.items():
+            with self.subTest(page=name):
+                self.assertIn('<header class="topbar"><span class="brand"><img class="brand-logo"',
+                              text)
+                self.assertIn('alt="" width="32" height="32">VietBrowser</span></header>', text)
+                self.assertIn('<main><div class="card">', text)
+                self.assertNotIn("<blockquote", text)
+        self.assertIn('<p class="msg warn"><span>', pages_by_name["report"])
+        self.assertIn('<p class="msg warn"><span><strong>', pages_by_name["help vi"])
+        self.assertIn('<label for="comment">', pages_by_name["report"])
+        self.assertIn('<button type="submit">', pages_by_name["report"])
+
+    def fetch(self, path, data=None):
+        """status, headers and body bytes."""
+        request = urllib.request.Request(self.base + path, data=data)
+        try:
+            with urllib.request.urlopen(request) as r:
+                return r.status, dict(r.headers), r.read()
+        except urllib.error.HTTPError as error:
+            return error.code, dict(error.headers), error.read()
+
+    def test_assets_are_the_generated_files_with_their_types_and_caching(self):
+        files = pages.assets()
+        self.assertEqual(len(files), 12, sorted(files))  # 9 fonts, stylesheet, logo, licence
+        self.assertEqual(sorted(n for n in files if n.endswith(".woff2")),
+                         sorted(f"be-vietnam-pro-{subset}-{weight}-normal.woff2"
+                                for subset in ("latin", "latin-ext", "vietnamese")
+                                for weight in (400, 500, 700)))
+        types = {".css": "text/css; charset=utf-8", ".woff2": "font/woff2",
+                 ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8"}
+        for name, file in files.items():
+            with self.subTest(file=file):
+                status, headers, body = self.fetch(f"/assets/{file}")
+                self.assertEqual(status, 200)
+                self.assertEqual(headers["Content-Type"], types[Path(file).suffix])
+                self.assertEqual(headers["Content-Security-Policy"], "default-src 'none'")
+                self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+                hashed = file != name
+                self.assertEqual(headers["Cache-Control"],
+                                 "public, max-age=31536000, immutable" if hashed else "no-cache")
+                self.assertTrue(body == (pages.STATIC_DIR / file).read_bytes())
+                if hashed:
+                    self.assertIn(hashlib.sha256(body).hexdigest()[:10], file)
+                if file.endswith(".woff2"):  # copied byte for byte from the pack
+                    self.assertTrue(body == (REPO / "design/vietsoft/fonts" / name).read_bytes())
+        self.assertEqual(files["OFL-be-vietnam-pro.txt"], "OFL-be-vietnam-pro.txt")
+        self.assertEqual((pages.STATIC_DIR / "OFL-be-vietnam-pro.txt").read_bytes(),
+                         (REPO / "design/vietsoft/licenses/OFL-be-vietnam-pro.txt").read_bytes())
+
+    def test_only_the_listed_assets_are_served(self):
+        weight_800 = "be-vietnam-pro-latin-800-normal.woff2"
+        for path in ("/assets/", "/assets/assets.json", "/assets/page.css",
+                     "/assets/vietbrowser.svg", f"/assets/{weight_800}",
+                     "/assets/../pages.py", "/assets/%2e%2e/pages.py",
+                     "/assets/..%2Fpages.py", "/assets/static/assets.json"):
+            with self.subTest(path=path):
+                status, headers, _ = self.fetch(path)
+                self.assertEqual(status, 404)
+                self.assertEqual(headers["Cache-Control"], "no-store")
+        stylesheet = pages.assets()["page.css"]
+        status, _, _ = self.fetch(f"/assets/{stylesheet}", data=b"x")  # POST
+        self.assertEqual(status, 404)
+
+    def test_stylesheet_has_the_dark_block_and_vietbrowsers_departures(self):
+        css = (pages.STATIC_DIR / pages.assets()["page.css"]).read_text(encoding="utf-8")
+        rules = re.sub(r"/\*.*?\*/", "", css, flags=re.S)  # without comments
+        for present in ("@media (prefers-color-scheme: dark) {\n  :root {",
+                        "input[type=text], textarea { border-color: var(--vs-muted-fg); }",
+                        "input:focus-visible, textarea:focus-visible { outline: 3px solid "
+                        "var(--vs-ring); outline-offset: 3px;",
+                        ":focus-visible { outline:3px solid var(--vs-ring); outline-offset:3px;",
+                        "a:not([class]) { color: var(--vs-secondary); }"):
+            self.assertTrue(present in rules, present)
+        for absent in ("data-theme", "outline:none", "url(http", "@import", "//fonts."):
+            self.assertFalse(absent in rules, absent)
+        for file in pages.assets().values():
+            if file.endswith(".woff2"):
+                self.assertTrue(f'url("/assets/{file}")' in rules, file)
+
+    # covers: visual-identity/accessible-vietbrowser-pages#form-field-boundary
+    def test_page_colours_meet_wcag_aa_in_light_and_dark(self):
+        """Every colour pair the stylesheet uses, from design/vietsoft/tokens.json."""
+        entries = {e["name"]: e["value"] for e in json.loads(TOKENS.read_text())["color"]["tokens"]}
+
+        def colour(name, theme):
+            if name.startswith("#"):
+                return name
+            value = entries[name]
+            return value[theme] if isinstance(value, dict) else value
+
+        text, boundary = 4.5, 3.0
+        pairs = {  # what: (foreground, background, minimum), per theme where they differ
+            "body text on the card": ("vs-fg", "vs-card", text),
+            "headings and labels on the card": ("vs-heading", "vs-card", text),
+            "the name in the top bar": ("vs-heading", "vs-bg", text),
+            "secondary text (.muted) on the card": ("vs-muted-fg", "vs-card", text),
+            "code and the address box": ("vs-heading", "vs-muted", text),
+            "button text": ("vs-on-primary", "vs-primary-strong", text),
+            "text in the comment field": ("vs-heading", "vs-bg", text),
+            "notice text (.msg.warn)": ("vs-wait-fg", "vs-wait-bg", text),
+            "comment field border on the card": ("vs-muted-fg", "vs-card", boundary),
+            "comment field border on its own background": ("vs-muted-fg", "vs-bg", boundary),
+            "comment field border when hovered": ("vs-secondary", "vs-card", boundary),
+            "focus outline on the card": ("vs-ring", "vs-card", boundary),
+        }
+        themed = {
+            # In light mode a link in a notice takes the notice's text colour
+            # (.msg a); in dark mode the dark link colour wins, as in the pack.
+            "light": {"links on the card": ("vs-primary-strong", "vs-card", text),
+                      "button text when hovered": ("#ffffff", "vs-heading", text)},
+            "dark": {"links on the card": ("vs-secondary", "vs-card", text),
+                     "links in a notice": ("vs-secondary", "vs-wait-bg", text),
+                     "button text when hovered": ("#0e0c29", "vs-primary", text)},
+        }
+        for theme in ("light", "dark"):
+            for what, (fg, bg, minimum) in {**pairs, **themed[theme]}.items():
+                with self.subTest(theme=theme, pair=what):
+                    ratio = contrast_ratio(colour(fg, theme), colour(bg, theme))
+                    self.assertGreaterEqual(
+                        ratio, minimum,
+                        f"{theme}: {what}: {colour(fg, theme)} on {colour(bg, theme)} "
+                        f"is {ratio:.2f}:1")
+        # The pack's own field border would fail: the reason for the departure.
+        self.assertLess(contrast_ratio(colour("vs-border", "light"), colour("vs-card", "light")),
+                        boundary)
 
 
 if __name__ == "__main__":

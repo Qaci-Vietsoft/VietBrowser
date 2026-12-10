@@ -10,6 +10,7 @@
 #include "components/translate/core/browser/translate_pref_names.h"
 #include "components/variations/feature_overrides.h"
 #include "google_apis/google_api_keys.h"
+#include "vietbrowser/browser/appearance/appearance_defaults.h"
 #include "vietbrowser/browser/l10n/content_languages.h"
 #include "vietbrowser/browser/services/security_features.h"
 #include "vietbrowser/common/security_services.h"
@@ -64,6 +65,9 @@ void OverrideProfilePrefDefaults(user_prefs::PrefRegistrySyncable* registry) {
   // Not a Google service, but set through the same hook: the default
   // content-language list follows the interface language (task 4.4).
   SetDefaultAcceptLanguages(registry);
+  // Not a Google service either: VietBrowser's default browser colour
+  // (add-vietsoft-visual-identity, design D4).
+  OverrideAppearancePrefDefaults(registry);
 }
 
 void OverrideFeatureDefaults(variations::FeatureOverrides& overrides) {

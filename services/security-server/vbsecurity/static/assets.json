@@ -1,0 +1,17 @@
+{
+  "about": "Written by fork/scripts/brand.py generate (design D6). The security server serves only these files at /assets/<file>. Do not edit.",
+  "files": {
+    "OFL-be-vietnam-pro.txt": "OFL-be-vietnam-pro.txt",
+    "be-vietnam-pro-latin-400-normal.woff2": "be-vietnam-pro-latin-400-normal.cefd95a324.woff2",
+    "be-vietnam-pro-latin-500-normal.woff2": "be-vietnam-pro-latin-500-normal.b40e4c8545.woff2",
+    "be-vietnam-pro-latin-700-normal.woff2": "be-vietnam-pro-latin-700-normal.6ed20761ae.woff2",
+    "be-vietnam-pro-latin-ext-400-normal.woff2": "be-vietnam-pro-latin-ext-400-normal.c481d1798f.woff2",
+    "be-vietnam-pro-latin-ext-500-normal.woff2": "be-vietnam-pro-latin-ext-500-normal.584c50c34e.woff2",
+    "be-vietnam-pro-latin-ext-700-normal.woff2": "be-vietnam-pro-latin-ext-700-normal.2a11d0d40a.woff2",
+    "be-vietnam-pro-vietnamese-400-normal.woff2": "be-vietnam-pro-vietnamese-400-normal.a1a7de622e.woff2",
+    "be-vietnam-pro-vietnamese-500-normal.woff2": "be-vietnam-pro-vietnamese-500-normal.2ddb42e4f4.woff2",
+    "be-vietnam-pro-vietnamese-700-normal.woff2": "be-vietnam-pro-vietnamese-700-normal.390d020c9a.woff2",
+    "page.css": "page.95f3ed9ef9.css",
+    "vietbrowser.svg": "vietbrowser.b9c84fbf63.svg"
+  }
+}

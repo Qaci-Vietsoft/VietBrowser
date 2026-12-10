@@ -20,6 +20,71 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-10: VietSoft icon, default colour and server pages, on Linux against a local test server (add-vietsoft-visual-identity, tasks 1.1 to 4.2, 5.1 not met)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. Builds `vb-build-linux-dev-1796894966` (`chrome`, `vietbrowser_browser_tests`) and `vb-build-linux-dev-1796895187` (`vietbrowser_browser_tests` only).
+- **Kinds of verification:**
+  - Fixture data: the unit tests in `fork/scripts/tests/` and `services/security-server/tests/`.
+  - Mock: `page_style_check.py` runs the built browser against `services/security-server` in test mode, on this machine.
+  - Linux: the browser tests and the page check, headless (Ozone headless).
+  - Native Windows or macOS: nothing. Task 2.2 (the icon on Windows 11 and macOS, and the macOS compiled icon files) is deferred.
+- **Generator** (tasks 1.1 to 1.4):
+  - `brand.py` writes 56 outputs from 14 sources; the manifest is `fork/branding/generated.json`.
+  - Generating host: Python 3.10.12, cairosvg 2.9.1, libcairo 1.16.0, fontTools 4.65.0, Pillow 12.3.0.
+  - `brand.py generate` run twice: 0 files written each time, 0.7 s each; `git status` unchanged.
+  - `brand.py check`: passes, no findings.
+  - `test_brand.py` in the brand virtual environment: 28 of 28 passed in 0.58 s.
+- **Builds and apply:**
+  - `apply.py`: 42 icon files written into the checkout, 16 s.
+  - `chrome` and `vietbrowser_browser_tests`: exit 0 in 1.9 min, 289 steps, peak memory 16.6 GB.
+  - The rebuild of `vietbrowser_browser_tests` after the BrandTest fix: exit 0 in 0.3 min.
+- **Icon in the Linux build** (task 2.1):
+  - `BrandTest.ProductLogosAreTheGeneratedFiles` compares the 16 and 32 px product logos the browser loads, at 100% and 200%, with the generated files. Its first run failed on the 16 px image at 200%. On Linux, Chromium takes the 16 px logo from `linux/product_logo_16.png`, which has no 200% copy, and at 2x it scales up the 1x image. The test now checks that image's width at 2x, not its pixels. Chromium's layout was kept.
+  - BrandTest and AboutPageTest after the fix: passed in 6.3 s.
+  - `verify.py brand --target linux-dev`: PASS in 0.07 s, "56 brand files match the design source; 43 copies in the checkout and the build output compared".
+- **Default colour** (tasks 3.1, 3.2):
+  - `AppearanceTest` covers indigo for a new profile in light mode and in dark mode, a user's colour and the grey theme surviving restarts (`PRE_PRE_`, `PRE_`, main), and reset back to indigo. `AppearancePolicyTest.PolicyColourWins` sets BrowserThemeColor through the policy test provider. All passed. The targeted run took 11.3 s.
+  - Task 3.2: the colour picker's "Default colour" swatch (`ThemeColorPickerHandler::SetDefaultColor`) writes an explicit transparent colour, which gives Chromium's colours, not indigo. That behaviour is kept, and `PickersDefaultSwatchChoosesChromiums` asserts it. Customize Chrome's own reset and the settings page's reset both return to indigo. Details are under Risks in the change's `design.md`; the swatch's selection is open question 5.
+- **Contrast** (task 3.3): `DerivedColoursMeetContrastMinimums` passed for every D5 pair in both modes.
+
+  | Pair | Light | Dark |
+  |---|---|---|
+  | Toolbar text on toolbar | #464559 on #FCF8FF, 8.87:1 | #C7C4DD on #3A394D, 6.61:1 |
+  | Toolbar icons on toolbar | #464559 on #FCF8FF, 8.87:1 | #C7C4DD on #3A394D, 6.61:1 |
+  | Active-tab text on active tab | #1C1B21 on #FCF8FF, 16.29:1 | #E5E1E9 on #3A394D, 8.69:1 |
+  | Inactive-tab text on frame | #464559 on #E3E0F9, 7.22:1 | #C7C4DD on #1E1E30, 9.64:1 |
+  | Omnibox text on omnibox | #1C1B21 on #EBE8F3, 14.14:1 | #E5E1E9 on #252436, 11.76:1 |
+  | Prominent-button text on button | #FFFFFF on #595799, 6.47:1 | #2B2867 on #C3C0FF, 7.68:1 |
+  | Focus ring on toolbar | #595799 on #FCF8FF, 6.16:1 | #C3C0FF on #3A394D, 6.57:1 |
+  | Focus ring on omnibox | #595799 on #EBE8F3, 5.35:1 | #C3C0FF on #252436, 8.89:1 |
+
+- **Variant** (task 3.4): window captures for tonal spot and neutral, light and dark, are in the change's `review/` folder. The owner has not chosen yet; the default stays tonal spot.
+- **Server pages** (tasks 4.1, 4.2):
+  - Server tests: 42 of 42 passed in 15.9 s. They include the exact CSP, no inline style or script on any of the 7 pages, the `/assets/` allowlist with its types and caching, and WCAG AA for every text pair the stylesheet uses, in light and dark.
+  - `page_style_check.py --target linux-dev` (test-mode server, Linux headless): 26 of 26 checks passed in 2.7 s.
+    - Each page made 12 or 13 requests, all to the server's own host.
+    - All 9 font faces loaded; `document.fonts.check` for "ặữĐ" is true, and the body font is Be Vietnam Pro.
+    - In emulated dark mode, the computed colours equal the dark tokens.
+    - After Tab, the text field, button and link each show a 3 px solid outline in rgb(67, 56, 202).
+    - The console showed no CSP violation.
+  - Three departures from the pack (field borders, the focus outline on text fields, dark-mode links) are listed in `design/vietsoft/SOURCE.md`. They have not been sent to the pack's owner yet.
+- **Integration run** (task 5.1):
+  - `fork/scripts` tests with the system Python: 219 run, 216 passed, 3 skipped, in 10.3 s. The 3 skipped tests are `test_brand.ArtworkUnchangedTest`, which needs the brand virtual environment (CairoSVG, Pillow). In that environment `test_brand.py` ran all 28 tests, these 3 included, and all passed.
+  - Server tests: 42 of 42, as above.
+  - `apply.py --check`: exit 0 in 17.9 s. All 21 patches were already applied and nothing would be written.
+  - `verify.py brand`: PASS, as above. `verify.py strings`: PASS in 0.29 s, 28,796 strings in en-US and vi, none naming Google Chrome, Chrome or Chromium.
+  - Full `vietbrowser_browser_tests` (4 jobs, no retries): 83 tests in 82 s; 78 passed, 5 failed, none disabled. Every Appearance, Brand and AboutPage test passed.
+    - The 5 failures are tests of the paused change add-scam-and-login-protection (tasks 2.3, 2.4, committed as work in progress in 82fc792). This was their first run. This change touches none of their code.
+      - `SecurityFeatureListTest.ListedFeaturesHaveTheirSetting` and `HttpsByDefaultTest.SiteAvailableOverHttps` assert that `IsFeatureOverriddenFromCommandLine(...)` is false, and it is true. The browser-test launcher passes feature overrides on the command line.
+      - `HttpsByDefaultTest.LocalNetworkAddress` and `All/HttpsByDefaultWarningTest.SiteOnlyOnHttp/English` and `/Vietnamese` time out after about 31 s; the navigation they wait for does not succeed.
+- **Patch footprint:** unchanged, 21 patches over 69 files (+487 −61). This change adds no Chromium patch: the default colour is set by overriding pref defaults in `//vietbrowser`.
+- **Not met:** task 5.1 requires that nothing fail. The 5 failing tests belong to the paused change and are left for it.
+- **Open:**
+  - Open question 4: tonal spot or neutral (task 3.4).
+  - Open question 5: the picker's default swatch, and which swatch it shows as selected on a new profile. Changing either needs a Chromium patch.
+  - The departures in `SOURCE.md` are still to be sent to the pack's owner.
+  - Task 2.2 is deferred until Windows 11 and macOS machines are available.
+
 ### 2026-12-10: reviewed list of security features, checked against the Chromium 156 checkout on Linux (add-scam-and-login-protection, task 2.2)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149 checkout at `~/vb-chromium/src`. No build: nothing in the browser changed.

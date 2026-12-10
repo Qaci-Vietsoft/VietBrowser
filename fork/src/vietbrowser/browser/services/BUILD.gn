@@ -32,6 +32,7 @@ source_set("services") {
     "//components/translate/core/browser:translate_pref_names",
     "//components/variations",
     "//google_apis",
+    "//vietbrowser/browser/appearance",
     "//vietbrowser/browser/l10n",
     "//vietbrowser/common:security_services",
   ]

@@ -205,6 +205,9 @@ class Browser:
         os.close(from_browser_w)
         self._next_id = 0
         self._results: dict[int, dict] = {}
+        # Protocol events (messages without an id), in arrival order, for
+        # checks that need them (page_style_check.py).
+        self.events: list[dict] = []
         self._lock = threading.Condition()
         self._closed = False
         threading.Thread(target=self._read, daemon=True).start()
@@ -226,6 +229,9 @@ class Browser:
                     with self._lock:
                         self._results[data["id"]] = data
                         self._lock.notify_all()
+                else:
+                    with self._lock:
+                        self.events.append(data)
         with self._lock:
             self._closed = True
             self._lock.notify_all()

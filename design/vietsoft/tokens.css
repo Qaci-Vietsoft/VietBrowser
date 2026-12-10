@@ -1,0 +1,306 @@
+/* VietSoft — generated from tokens.json */
+:root, [data-theme="light"] {
+  --vs-bg: #f5f5f7; /* Nền trang (body), nền ô nhập, nền đầu bảng. */
+  --vs-card: #ffffff; /* Nền thẻ, panel, bảng, menu thả, chân trang. */
+  --vs-heading: #1d1d1f; /* Chữ tiêu đề và chữ nhấn trên vs-bg, vs-card, vs-muted. */
+  --vs-fg: #3a3a3c; /* Chữ thân trên vs-bg và vs-card. */
+  --vs-muted: #efeff2; /* Nền phụ: nút secondary, hover menu, code nội dòng, badge trung tính; đường kẻ nhạt giữa hàng. */
+  --vs-muted-fg: #626267; /* Chữ phụ (mô tả, nhãn bảng, placeholder) trên vs-bg, vs-card, vs-muted. */
+  --vs-border: #e0e0e5; /* Viền 1px của thẻ, ô nhập, bảng, thanh trên cùng. Chỉ để chia khối, không dùng cho viền ô nhập cần tương phản 3:1. Lưu ý: 1,32:1 (sáng) và 1,45:1 (tối) so với vs-card, dưới mức 3:1 cho viền ô nhập; ô nhập dựa vào nền vs-bg khác thẻ và viền vs-primary khi focus. Cặp này lấy nguyên từ mã, chưa sửa. */
+  --vs-primary-strong: #4338ca; /* Màu nhấn chàm của logo: nút chính, link, mục đang chọn, chip đang chọn. Chữ trắng (vs-on-primary) trên nền này. Nền tối: chỉ 3,36:1 trên vs-card và 2,75:1 trên vs-muted, nên base.html đổi link sang vs-secondary và mục đang chọn sang vs-heading ở chế độ tối; làm theo như vậy. */
+  --vs-primary: #5b5bd6; /* Chàm nhạt hơn: viền hover/focus của thẻ và ô nhập, thanh biểu đồ. */
+  --vs-secondary: #6366f1; /* Viền hover ô nhập; ở nền tối là màu link và tóm tắt <details>. */
+  --vs-on-primary: #ffffff; /* Chữ trên vs-primary-strong và vs-cta. */
+  --vs-cta: #4338ca; /* Nút hành động chính của trang (Tìm, Mua, Cài). Trùng vs-primary-strong: một trang chỉ một CTA. */
+  --vs-cta-hover: #3730a3; /* Nút CTA khi hover. */
+  --vs-on-cta: #ffffff; /* Chữ trên vs-cta. */
+  --vs-ring: #4338ca; /* Vòng focus bàn phím: outline 3px, cách 3px. */
+  --vs-price: #1d1d1f; /* Giá tiền (V-Coin) trên thẻ và trang chi tiết. */
+  --vs-danger: #dc2626; /* Nền nút xoá/huỷ (chữ trắng), chấm số trên icon thông báo, viền thông báo lỗi. */
+  --vs-danger-fg: #b91c1c; /* Chữ lỗi của ô nhập và link nguy hiểm, trên vs-card/vs-bg. */
+  --vs-ok-bg: #e8f5ec; /* Nền badge/thông báo thành công (đã duyệt, đã thanh toán). */
+  --vs-ok-fg: #166534; /* Chữ trên vs-ok-bg; chữ tag Đã kiểm. */
+  --vs-wait-bg: #fdf3dc; /* Nền badge/thông báo chờ, cảnh báo; nền hàng bảng cần chú ý. */
+  --vs-wait-fg: #8a4b08; /* Chữ trên vs-wait-bg. */
+  --vs-bad-bg: #fdecec; /* Nền badge/thông báo lỗi, bị từ chối. */
+  --vs-bad-fg: #991b1b; /* Chữ trên vs-bad-bg. */
+  --vs-info-bg: #ececfb; /* Nền badge/thông báo thông tin, tin nhắn của mình, ô chữ cái app. */
+  --vs-info-fg: #3730a3; /* Chữ trên vs-info-bg. */
+  --warn-line: #f59e0b; /* Viền trái thông báo cảnh báo và vạch KPI cần chú ý (base.html viết thẳng #F59E0B). Chỉ là vạch, không làm chữ. */
+  --vs-vn-red: #da251d; /* Đỏ cờ Việt Nam: dấu Việt Nam, cờ nhỏ, hoạ tiết mặt trống. Dùng tiết chế, không làm nền nút hay chữ thân. */
+  --vs-vn-gold: #ffcd00; /* Vàng sao: đi cùng vs-vn-red trong dấu Việt Nam. Không đặt chữ trắng lên nền này. */
+  --vs-band: #1d1d1f; /* Dải nền tối toàn chiều ngang (dải cuối trang chủ). */
+  --vs-pattern: rgba(29,29,31,0.06); /* Hoạ tiết lưới mờ trên dải nền. */
+  --code-bg: #0e0c29; /* Nền khối code <pre> (base.html viết thẳng, cả hai chế độ). */
+  --code-fg: #e0e7ff; /* Chữ khối code trên code-bg. */
+  --vs-sun: #f2b705; /* Cũ, từ template flat: chưa thấy dùng ở giao diện trung tính. Giữ để tương thích. */
+  --vs-on-sun: #1d1d1f; /* Cũ: chữ trên vs-sun. */
+  --vs-violet: #6d5bd0; /* Cũ, từ template flat. Giữ để tương thích. */
+  --vs-green: #2f9e5b; /* Chấm mốc mới nhất của timeline (đơn hàng, phiên bản). */
+  --vs-on-green: #ffffff; /* Cũ: chữ trên vs-green. */
+  --vs-pink: #c2477a; /* Cũ, từ template flat. Giữ để tương thích. */
+  --vs-indigo: #4338ca; /* Cũ: trùng vs-primary-strong ở chế độ sáng. */
+  --vs-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06); /* Đổ bóng duy nhất: ô tìm kiếm hero, thẻ app khi hover. Nền tối không đổ bóng. */
+  --menu-shadow: 0 12px 32px rgba(14,12,41,0.14); /* Menu thả của thanh trên cùng (base.html viết thẳng). */
+}
+[data-theme="dark"] {
+  --vs-bg: #000000;
+  --vs-card: #1c1c1e;
+  --vs-heading: #f5f5f7;
+  --vs-fg: #d1d1d6;
+  --vs-muted: #2c2c2e;
+  --vs-muted-fg: #a1a1a6;
+  --vs-border: #38383a;
+  --vs-primary-strong: #5e5ce6;
+  --vs-primary: #8e8cf5;
+  --vs-secondary: #a5a4f7;
+  --vs-cta: #5e5ce6;
+  --vs-cta-hover: #4b49d1;
+  --vs-ring: #a5a4f7;
+  --vs-price: #f5f5f7;
+  --vs-danger-fg: #fca5a5;
+  --vs-ok-bg: #163a24;
+  --vs-ok-fg: #bbf7d0;
+  --vs-wait-bg: #3d2a06;
+  --vs-wait-fg: #fde68a;
+  --vs-bad-bg: #3f1010;
+  --vs-bad-fg: #fecaca;
+  --vs-info-bg: #25244a;
+  --vs-info-fg: #d6d5fb;
+  --vs-band: #000000;
+  --vs-pattern: rgba(255,255,255,0.06);
+  --vs-shadow: none;
+}
+:root {
+  --pad: 32px; /* Đệm trong của .card/.panel. */
+  --gap: 16px; /* Khoảng giữa thẻ, lề dưới h1, lưới stat. */
+  --pad-compact: 20px; /* pad khi data-density=compact. */
+  --gap-compact: 10px; /* gap khi data-density=compact. */
+  --r-sm: 8px; /* Nút, ô nhập, thông báo, mục menu. */
+  --r: 12px; /* Menu thả, fieldset, ảnh chụp, bảng trong thẻ. */
+  --r-lg: 20px; /* Thẻ, panel, bảng, thẻ app, ô tìm kiếm hero. */
+  --r-xl: 28px; /* Khối lớn nhất (khung hero). */
+  --r-pill: 999px; /* Badge, chip, kicker, bộ đếm (base.html viết thẳng 999px). */
+  --main-narrow: 640px; /* Bề rộng tối đa của main (form, tài khoản). */
+  --main-wide: 1216px; /* main.wide: Store, trang chủ. */
+  --shell: 1280px; /* Khung quản trị và thanh trên cùng. */
+  --topbar-height: 76px; /* Chiều cao tối thiểu thanh trên cùng (sticky). */
+  --tap-target: 44px; /* Vùng bấm tối thiểu: mục menu, nút icon. */
+  --control-height: 48px; /* Chiều cao nút và ô nhập. */
+  --dur-fast: 150ms; /* Nhấn nút (transform). */
+  --dur: 220ms; /* Hover màu, viền. */
+  --dur-slow: 400ms; /* Hiện dần khi cuộn tới, icon app nghiêng khi hover. */
+  --ease: cubic-bezier(.2,.8,.2,1); /* Chuyển động mặc định. */
+  --ease-back: cubic-bezier(.34,1.4,.64,1); /* Nảy nhẹ: thẻ nhấc lên, hiện dần. Tắt hết khi prefers-reduced-motion. */
+  --font-heading: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, "Yu Gothic UI", "Hiragino Sans", "Noto Sans CJK JP", Roboto, sans-serif;
+  --font-body: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, "Yu Gothic UI", "Hiragino Sans", "Noto Sans CJK JP", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --text-display: 800 60px/1.1 var(--font-heading); /* h1 của hero trang chủ: clamp(2.4rem, 4.4vw, 3.75rem); đây là cỡ lớn nhất. */
+  --text-page-title: 700 57.6px/1.15 var(--font-heading); /* h1 trong .page-head (Store, Đơn hàng…): clamp(2.2rem, 4.4vw, 3.6rem). */
+  --text-h1: 700 44px/1.15 var(--font-heading); /* h1 thường: clamp(1.9rem, 3.4vw, 2.75rem). */
+  --text-stat-value: 700 32px/1.1 var(--font-heading); /* Số lớn trong .stat/.kpi và trust__fig (800). */
+  --text-card-title: 800 24.8px/1.15 var(--font-heading); /* Tên app trên thẻ .acard. */
+  --text-h2: 700 21.6px/1.15 var(--font-heading); /* h2: 1.35rem. */
+  --text-h3: 700 18.4px/1.15 var(--font-heading); /* h3: 1.15rem. */
+  --text-body: 400 16px/1.6 var(--font-body); /* Chữ thân mặc định (font: 400 1rem/1.6). */
+  --text-body-ui: 500 15.2px/1.5 var(--font-body); /* Menu, link, chữ trong bảng: .95rem 500. */
+  --text-label: 700 15.2px/1.4 var(--font-body); /* Nhãn ô nhập, chữ nút: .95rem 700. */
+  --text-small: 500 14px/1.45 var(--font-body); /* Chữ phụ, breadcrumb, kicker: .875rem. */
+  --text-badge: 700 12.5px/1.4 var(--font-body); /* Badge trạng thái: .78rem 700. */
+  --text-code: 400 14.4px/1.8 var(--font-mono); /* Code nội dòng và khối <pre>: .9rem. */
+  --text-tag: 500 11.2px/1.6 var(--font-mono); /* Tag viết hoa trên thẻ app: .7rem, uppercase. */
+}
+.display {
+  font-family: var(--font-heading);
+  font-size: 60px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.page-title {
+  font-family: var(--font-heading);
+  font-size: 57.6px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.h1 {
+  font-family: var(--font-heading);
+  font-size: 44px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.stat-value {
+  font-family: var(--font-heading);
+  font-size: 32px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.card-title {
+  font-family: var(--font-heading);
+  font-size: 24.8px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.h2 {
+  font-family: var(--font-heading);
+  font-size: 21.6px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.h3 {
+  font-family: var(--font-heading);
+  font-size: 18.4px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.body {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-ui {
+  font-family: var(--font-body);
+  font-size: 15.2px;
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-body);
+  font-size: 15.2px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.small {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.badge {
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.code {
+  font-family: var(--font-mono);
+  font-size: 14.4px;
+  line-height: 1.8;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.tag {
+  font-family: var(--font-mono);
+  font-size: 11.2px;
+  line-height: 1.6;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("fonts/be-vietnam-pro-vietnamese-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("fonts/be-vietnam-pro-latin-ext-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("fonts/be-vietnam-pro-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("fonts/be-vietnam-pro-vietnamese-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("fonts/be-vietnam-pro-latin-ext-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("fonts/be-vietnam-pro-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("fonts/be-vietnam-pro-vietnamese-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("fonts/be-vietnam-pro-latin-ext-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("fonts/be-vietnam-pro-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("fonts/be-vietnam-pro-vietnamese-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("fonts/be-vietnam-pro-latin-ext-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("fonts/be-vietnam-pro-latin-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}

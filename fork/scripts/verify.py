@@ -60,10 +60,20 @@ far:
             be in the build or in its list of features this platform does not
             have. Reports the number of features checked.
 
+  brand     Brand files (add-vietsoft-visual-identity task 1.4,
+            visual-identity/application-icon-from-the-design-source and
+            design-source-in-the-repository). Runs fork/scripts/brand.py
+            check (the committed icons match the manifest, nothing is out of
+            date, edited by hand or a placeholder, and design/vietsoft has its
+            SOURCE.md and licences). Then compares every generated icon with
+            its copy in the Chromium checkout, where apply.py puts it and the
+            build and the Linux installer read it, and the icon in the build
+            output (<out>/product_logo_48.png) with the generated Linux icon.
+
 Later tasks add: security-data source and signing.
 
 Usage:
-  verify.py [all | strings | keys | currency | catalogs | traffic | features]
+  verify.py [all | strings | keys | currency | catalogs | traffic | features | brand]
             [--target linux-dev | --out DIR] [--browser FILE]
             [--json] [--limit N] [--releases FILE] [--today YYYY-MM-DD]
             [--idle-minutes N]
@@ -91,6 +101,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brand  # noqa: E402
 import catalogs  # noqa: E402
 import currency  # noqa: E402
 import security_features  # noqa: E402
@@ -479,6 +490,45 @@ def check_features(browser: Path, list_path: Path = security_features.LIST) -> C
     return CheckResult("features", result["passed"], summary, findings)
 
 
+# The build copies this one icon into its output folder (chrome/BUILD.gn,
+# "linux_cros_extra_data"); the Linux installer reads the others from the
+# checkout's theme folder.
+OUT_DIR_ICONS = {"product_logo_48.png": f"{brand.THEME}/linux/product_logo_48.png"}
+
+
+def check_brand(out: Path, checkout: Path, repo: Path = REPO) -> CheckResult:
+    """The brand files match the design source, and the checkout and the
+    build use them (task 1.4)."""
+    result = brand.check(repo)
+    findings = [{"kind": "brand", "where": f, "value": ""} for f in result["findings"]]
+    prefix = brand.OVERRIDES + "/"
+    compared = 0
+    for output in brand.all_outputs(repo):
+        if not output.path.startswith(prefix):
+            continue
+        generated = repo / output.path
+        copy = checkout / output.path[len(prefix):]
+        compared += 1
+        if not copy.is_file():
+            findings.append({"kind": "not in the checkout (run apply.py)", "where": str(copy), "value": ""})
+        elif generated.is_file() and copy.read_bytes() != generated.read_bytes():
+            findings.append({"kind": "differs from the generated file (run apply.py)",
+                             "where": str(copy), "value": ""})
+    for name, rel in OUT_DIR_ICONS.items():
+        built = out / name
+        compared += 1
+        if not built.is_file():
+            findings.append({"kind": "not in the build output", "where": str(built), "value": ""})
+        elif built.read_bytes() != (repo / rel).read_bytes():
+            findings.append({"kind": "differs from the generated file (rebuild)", "where": str(built),
+                             "value": ""})
+    summary = (f"{result.get('checked_outputs', 0)} brand files match the design source; "
+               f"{compared} copies in the checkout and the build output compared")
+    if findings:
+        summary += f"; {len(findings)} findings"
+    return CheckResult("brand", not findings, summary, findings)
+
+
 def report(results: list[CheckResult], as_json: bool, limit: int) -> None:
     if as_json:
         print(json.dumps([asdict(r) for r in results], indent=2, ensure_ascii=False))
@@ -500,7 +550,7 @@ def main(argv: list[str]) -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mode", nargs="?",
                         choices=["all", "strings", "keys", "currency", "catalogs", "traffic",
-                                 "features"], default="all")
+                                 "features", "brand"], default="all")
     parser.add_argument("--target", default="linux-dev")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--pak", action="append", default=[], metavar="LANG=FILE")
@@ -538,8 +588,10 @@ def main(argv: list[str]) -> int:
             results.append(check_traffic(out.name, args.idle_minutes))
         if args.mode in ("all", "features"):
             results.append(check_features(args.browser or out / "chrome"))
+        if args.mode in ("all", "brand"):
+            results.append(check_brand(out, root / "src"))
     except (VerifyError, currency.CurrencyError, catalogs.CatalogError,
-            security_features.FeatureError, OSError, ValueError) as error:
+            security_features.FeatureError, brand.BrandError, OSError, ValueError) as error:
         print(f"verify.py: {error}", file=sys.stderr)
         return 2
     report(results, args.json, args.limit)

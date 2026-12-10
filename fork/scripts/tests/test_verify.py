@@ -381,3 +381,56 @@ class FeaturesCheckTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BrandCheckTest(unittest.TestCase):
+    """verify.py brand (add-vietsoft-visual-identity task 1.4), with a fake
+    checkout and build output made from this repository's generated icons."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        work = Path(self.tmp.name)
+        self.checkout, self.out = work / "src", work / "src" / "out" / "linux-dev"
+        prefix = verify.brand.OVERRIDES + "/"
+        for output in verify.brand.all_outputs():
+            if not output.path.startswith(prefix):  # not mirrored into the checkout
+                continue
+            target = self.checkout / output.path[len(prefix):]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((verify.REPO / output.path).read_bytes())
+        self.out.mkdir(parents=True)
+        for name, rel in verify.OUT_DIR_ICONS.items():
+            (self.out / name).write_bytes((verify.REPO / rel).read_bytes())
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def run_check(self) -> verify.CheckResult:
+        return verify.check_brand(self.out, self.checkout)
+
+    def test_matching_build(self) -> None:
+        result = self.run_check()
+        self.assertTrue(result.passed, result.findings)
+        self.assertEqual(result.summary, "56 brand files match the design source; "
+                                         "43 copies in the checkout and the build output compared")
+
+    def test_icon_different_in_the_checkout(self) -> None:
+        copy = self.checkout / "chrome/app/theme/vietbrowser/linux/product_logo_64.png"
+        copy.write_bytes(b"old placeholder")
+        result = self.run_check()
+        self.assertFalse(result.passed)
+        self.assertEqual(result.findings, [{"kind": "differs from the generated file (run apply.py)",
+                                            "where": str(copy), "value": ""}])
+
+    def test_icon_missing_from_the_build_output(self) -> None:
+        (self.out / "product_logo_48.png").unlink()
+        result = self.run_check()
+        self.assertFalse(result.passed)
+        self.assertEqual(result.findings[0]["kind"], "not in the build output")
+        self.assertTrue(result.findings[0]["where"].endswith("product_logo_48.png"))
+
+    def test_icon_missing_from_the_checkout(self) -> None:
+        (self.checkout / "components/vector_icons/vietbrowser/product.icon").unlink()
+        result = self.run_check()
+        self.assertFalse(result.passed)
+        self.assertEqual(result.findings[0]["kind"], "not in the checkout (run apply.py)")

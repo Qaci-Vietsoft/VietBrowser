@@ -157,7 +157,7 @@ Chromium's own AI features (`chrome/browser/glic/`) depend on Google's services 
 
 | Capability | Class | Release | Delivered by | Notes |
 |---|---|---|---|---|
-| Browser identity (name, icons, about page, profile folder) | Customize | MVP | `establish-chromium-fork` | Done on Linux (F2). Windows and macOS identifiers: 0.4(b) |
+| Browser identity (name, icons, about page, profile folder) | Customize | MVP | `establish-chromium-fork`, `add-vietsoft-visual-identity` | Done on Linux (F2). The real VietBrowser icon from the VietSoft design source replaces the placeholder in the Linux build (2026-12-10). Icon checks on Windows and macOS: deferred (add-vietsoft-visual-identity task 2.2). Windows and macOS identifiers: 0.4(b) |
 | Settings framework | Inherited [K] | MVP | `establish-chromium-fork` | |
 | Default search engine | Customize | MVP | `add-vietbrowser-defaults` | Vietnam list in every region [P] |
 | Localization (vi, en) and Vietnamese input | Customize | MVP | `establish-chromium-fork` (tasks 4.1-4.5) | Gate F9 per platform |

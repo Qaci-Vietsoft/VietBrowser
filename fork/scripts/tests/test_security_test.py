@@ -73,6 +73,11 @@ class BrowserPipeTest(unittest.TestCase):
         result = self.browser.send("Runtime.evaluate", {"expression": "1"}, session="S1")
         self.assertEqual(result, {"echo": "Runtime.evaluate", "session": "S1"})
 
+    def test_events_are_kept_in_order(self) -> None:
+        self.browser.send("Target.getTargets")
+        self.browser.send("Page.enable")
+        self.assertEqual([e["method"] for e in self.browser.events], ["Some.event"] * 2)
+
     def test_an_error_answer_raises(self) -> None:
         with self.assertRaisesRegex(security_test.TestFailure, "no such method"):
             self.browser.send("Fail.me")
