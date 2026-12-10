@@ -150,8 +150,12 @@ flowchart LR
 ## 7. Stored-login protection
 
 - [ ] 7.1 `READY` Patch the Keychain service and account names, and the Linux key name, to VietBrowser's (D5). Verify by a unit test that a non-Google-branded build uses "VietBrowser Safe Storage" and "VietBrowser", and by a Linux build whose timing is recorded. The macOS scenarios run in 7.5.
-- [ ] 7.2 `READY` Write the profile-scan tool (`no-unencrypted-saved-passwords-on-release-platforms#profile-files-inspected`) and the Windows infostealer-simulation program (D5). Test both on fixture profiles on Linux. The simulation's real runs are 7.4's.
-- [ ] 7.3 `READY` Write the local device-bound-session test site (registration, refresh, ending the session on a failed proof), with a scripted client test on Linux. The browser runs are 7.6's.
+- [x] 7.2 `READY` Write the profile-scan tool (`no-unencrypted-saved-passwords-on-release-platforms#profile-files-inspected`) and the Windows infostealer-simulation program (D5). Test both on fixture profiles on Linux. The simulation's real runs are 7.4's.
+
+  Done on Linux with fixture profiles, 2026-12-10 (fork-gates.md). The simulation's Windows data-protection call has never run; it runs in 7.4. It reports only whether each key unwraps, and decrypts no stored value (D5).
+- [x] 7.3 `READY` Write the local device-bound-session test site (registration, refresh, ending the session on a failed proof), with a scripted client test on Linux. The browser runs are 7.6's.
+
+  Done on Linux with a scripted client, 2026-12-10 (fork-gates.md). The site needs HTTPS: Chromium ignores the session headers without valid TLS, even on `localhost` (D5).
 - [ ] 7.4 `DEFERRED: EC 7.1, add-installer-and-updates` Brand the elevation service in VietBrowser's install modes (D5), and build it into the system-wide installer. On Windows 11 x64, verify:
   - `stored-login-protection/app-bound-encryption-on-windows#same-user-program-tries-the-users-data-protection`, with 7.2's program;
   - `#vietbrowser-reads-its-own-data`;

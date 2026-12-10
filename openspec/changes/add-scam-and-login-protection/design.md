@@ -152,13 +152,23 @@ VietBrowser security server  -- logs no IP addresses
   - The service's CLSIDs, IIDs and names come from VietBrowser's install modes in `chrome/install_static/` [A: the exact files], not Chromium's.
   - System-wide installs use `PROTECTION_PATH_VALIDATION`. Per-user installs fall back to the user's data protection, and the scorecard says so [A: this matches Chrome's behaviour].
 - **macOS and Linux:** a patch renames the Keychain service and account to "VietBrowser Safe Storage" / "VietBrowser". The names are not localized, as Chromium's comment requires. The Linux key name is renamed in the same patch, for consistency.
-- **Device-bound sessions:** kept on. A local test site implements registration and refresh, to test the spec's scenarios on Windows and macOS [A: macOS needs the `DeviceBoundSessionCredentialsMac` feature on].
-- **Infostealer simulation:** a test program, run as the same user, does what common infostealers do:
-  - reads the encrypted key from `Local State`;
-  - calls the Windows data-protection API on it;
-  - tries to decrypt the cookie and password databases.
+- **Device-bound sessions:** kept on. A local test site implements registration and refresh, to test the spec's scenarios on Windows and macOS (`fork/scripts/dbsc_test_site.py`, task 7.3). The [A] that macOS needs a `DeviceBoundSessionCredentialsMac` feature looks out of date: no feature of that name is in Chromium 156, and `kDeviceBoundSessions` is on by default on Windows and macOS (`net/base/features.cc`). Task 2.2 records the answer. Found in task 7.3:
+  - Chromium handles the session headers only on a response with valid TLS and no certificate error, even on `localhost`. The test site therefore runs over HTTPS. Task 7.6 needs a test certificate that the Windows and macOS test machines trust, or the browser's `--ignore-certificate-errors-spki-list` switch, which shows a warning bar.
+  - The site cannot tell a hardware-backed key from a software one, so task 7.6 checks that on the client.
+- **Infostealer simulation** (`fork/scripts/infostealer_sim.py`, task 7.2): a test program, run as the same user, does what common infostealers do first:
+  - reads the wrapped keys from `Local State`: the app-bound key, and the legacy key if present;
+  - calls the Windows data-protection API on each.
+
+  Narrowed in task 7.2: it reports only whether each call succeeded. It never keeps what comes out, and it decrypts no cookie or password. Exposure is inferred from the stored values' version tags, read by `fork/scripts/profile_scan.py`. A `v10` value is open to anyone who unwrapped the legacy key, a bare data-protection blob is open to the user's key, and plaintext is open to everyone.
 
   It runs on Windows only when a Windows machine exists. Until then it is recorded as not measured.
+- **Profile scan** (`fork/scripts/profile_scan.py`, task 7.2): it classifies every stored secret by its version tag, and searches every profile file for the synthetic password. It prints no value or key. The expected tags:
+  - Windows system-wide: `v20` (app-bound);
+  - Windows per-user: `v10` (the user's key);
+  - macOS: `v10` (Keychain);
+  - Linux: `v11` or `v12`.
+
+  A Linux `v10` value fails, because on Linux `v10` uses Chromium's fixed built-in key.
 
 ### D6. Security feature parity
 

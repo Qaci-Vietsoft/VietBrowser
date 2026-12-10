@@ -20,6 +20,51 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-10: profile scan, infostealer simulation and device-bound session test site, on Linux (add-scam-and-login-protection, tasks 7.2, 7.3)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8). The tools and tests were written by a delegated agent. I reviewed the code and re-ran the tests.
+- **Kinds of verification in this record:**
+  | Kind | What it covers here |
+  |---|---|
+  | Fixture data | The unit tests. They use fixture profiles: small SQLite files with Chromium's tables and synthetic `v20`, `v10`, `v11`, data-protection and plaintext values. The infostealer tests use a fake Windows data-protection call. |
+  | Real data | Project Wycheproof's ES256 and RS256 test vectors, copied from the checkout (Apache-2.0). |
+  | Linux | Everything in this record. |
+  | Native Windows or macOS | **Nothing.** The simulation's `CryptUnprotectData` call has never run: Windows only, task 7.4. The spec scenarios' browser runs are tasks 7.4 to 7.6. |
+- **Tests:** `fork/scripts/tests` 145 of 145 passed in 7.9 s, with none skipped. 53 of them are new:
+  - profile scan: 15 tests;
+  - infostealer simulation: 10 tests;
+  - signature checking: 11 tests;
+  - test site: 17 tests, run by a scripted client that plays the browser, plus TLS tests.
+
+  All 262 ES256 and all 259 RS256 Wycheproof vectors give the expected result.
+- **What each tool does:**
+  - `profile_scan.py` classifies each stored password, password note, cookie, card and sign-in token by its version tag, and searches every profile file for the synthetic password, in UTF-8 and UTF-16LE. It reports counts, tags and file, table and column names only. Any plaintext value, any wrong tag for the platform, or any tagged value of the wrong length fails. The expected tags:
+    - Windows system-wide: `v20` (app-bound);
+    - Windows per-user: `v10` (the user's key);
+    - macOS: `v10` (Keychain);
+    - Linux: `v11` (Secret Service) or `v12` (portal).
+
+    A Linux `v10` value fails, because on Linux `v10` uses Chromium's fixed built-in key (`posix_key_provider.cc`).
+  - `infostealer_sim.py` reads the wrapped keys from `Local State` and calls the user's Windows data protection on each. It reports success, the error code, and whether the output is still a data-protection blob.
+    - The output is compared in place, zeroed and freed. It never becomes a Python object.
+    - It decrypts no cookie or password, which narrows design D5's third step (D5 is updated).
+    - It has no default profile path. On Linux it reports "not run: Windows only" and exits 2.
+  - `dbsc_test_site.py` covers registration, refresh, and ending the session on a failed proof. It listens on 127.0.0.1 and needs HTTPS: Chromium handles the session headers only on a response with valid TLS and no certificate error, even on `localhost`. Its `/status` page shows sessions and events, never cookie values.
+- **Beyond the tests (Linux, not a spec scenario):** the agent ran the Linux `linux-dev` build against the site, with a software key from a manual-testing feature. It took about 3 s per run.
+  - It registered with ES256 and with RS256 and sent a valid proof.
+  - It refreshed when the site asked for proof and when the cookie expired.
+  - A copied cookie in a second profile ended the session.
+
+  The script is not committed, and the profiles it made were deleted. The profile scan read a real Linux 156 profile, and every expected table and column was found.
+- **Findings for the design (D5, updated):**
+  - No `DeviceBoundSessionCredentialsMac` feature exists in Chromium 156, and `kDeviceBoundSessions` is on by default on Windows and macOS. Task 2.2 records the answer to D5's [A].
+  - Task 7.6 needs a test certificate that the Windows and macOS test machines trust, or the `--ignore-certificate-errors-spki-list` switch, which shows a warning bar.
+  - The site cannot tell a hardware-backed key from a software one, so task 7.6 checks that on the client.
+- **Not confirmed:**
+  - That a Windows profile holds `v20` for passwords as well as cookies. The password store's writes were not traced.
+  - The macOS `v10` layout, which was inferred from `keychain_key_provider.mm`.
+  - The scan's JSON is not yet in the scorecard's stored-login format. The runner of tasks 7.4 and 7.5 will translate it.
+
 ### 2026-12-10: warning-page links, help pages and the security server's feeds, against local test servers (add-scam-and-login-protection, tasks 4.4, 5.1)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` (a development build, not a release candidate). Times are UTC.
