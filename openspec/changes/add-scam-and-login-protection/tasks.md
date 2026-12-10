@@ -76,9 +76,11 @@ flowchart LR
 - [x] 2.1 `READY` Write `fork/security-study-rules.json` and the update-check script (D6). The script compares the studies in `fieldtrial_testing_config.json`, and the feature defaults in security directories, with `fork/security-features.json`. Run it on Chromium 156 to produce the candidate list. Verify with fixture configurations:
   - `security-feature-parity/new-security-studies-classified-on-each-chromium-update#unclassified-study-after-an-update`;
   - `#default-changed-upstream`.
-- [ ] 2.2 `BLOCKED: 2.1` Review every candidate, and write `fork/security-features.json` with evidence for Chrome's state and VietBrowser's choice, following D6's policy. A feature with no public evidence of a full Chrome Stable launch, and with no owner sign-off, stays off with that reason. Answer D5's [A] about `DeviceBoundSessionCredentialsMac` here. Verify:
+- [x] 2.2 `BLOCKED: 2.1` Review every candidate, and write `fork/security-features.json` with evidence for Chrome's state and VietBrowser's choice, following D6's policy. A feature with no public evidence of a full Chrome Stable launch, and with no owner sign-off, stays off with that reason. Answer D5's [A] about `DeviceBoundSessionCredentialsMac` here. Verify:
   - `reviewed-list-of-security-features#list-entries-complete`, by the list check;
   - `#feature-that-would-contact-google`: the Safe Browsing endpoints of design D2 (hash-prefix real-time lookups, download pings, password-reuse reports and the others) are listed off with that reason.
+
+  Done 2026-12-10 (fork-gates.md): 201 features and 28 studies, 78 on and 123 off. 24 entries differ from Chromium's default: HttpsFirstBalancedModeAutoEnable on (Google's 2026-10-21 post: on for all users), and 23 off because they report to Google; task 2.3 applies them. The list check now also fails on an incomplete entry. Every entry names its reviewer as the Claude Code agent: no person has reviewed the list yet. The Windows network-service sandbox stays off until the owner decides (s10). D5's [A] is answered.
 - [ ] 2.3 `BLOCKED: 2.2` Generate `OverrideFeatureDefaults`'s overrides from the list, add the `--vietbrowser-dump-security-features` switch, and add the comparison to `verify.py` (D6). Verify on a Linux build, recording build and test times:
   - `listed-features-hold-in-the-release-build#matching-build`;
   - `#feature-marked-on-but-off-in-the-build`, with a test build that adds one contradicting override.

@@ -20,6 +20,35 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-10: reviewed list of security features, checked against the Chromium 156 checkout on Linux (add-scam-and-login-protection, task 2.2)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149 checkout at `~/vb-chromium/src`. No build: nothing in the browser changed.
+- **Kinds of verification:**
+  - Checkout: `fork/scripts/security_features.py check` reads the feature declarations and `fieldtrial_testing_config.json`.
+  - Fixture data: the unit tests.
+  - Public sources: Google's posts for Chrome's state, read by a delegated agent.
+  - Running browser, Windows or macOS: nothing. Whether the build follows the list is task 2.3.
+- **The list** (`fork/security-features.json`):
+  - It was drafted by a delegated agent from the 2.1 candidates. I reviewed it against the checkout and corrected 10 entries (5 recorded defaults, and the wording of 5 others); no setting changed.
+  - Every entry names its reviewer as the Claude Code agent and says no person has reviewed it yet.
+  - It has 201 features (78 on, 123 off) and 28 studies (26 security-related).
+  - **24 entries differ from Chromium's default; task 2.3 applies them:**
+    - HttpsFirstBalancedModeAutoEnable on. D6's evidence is Google's post of 2026-10-21, which says the change was "rolled out" to all users by default for public sites. Its URL and quotes were checked.
+    - 23 features off because they report to Google.
+  - 31 other features stay off for lack of evidence that Chrome ships them to all Stable users.
+- **`#list-entries-complete`:**
+  - `check` now also fails on an entry without a name, Chromium's default, a setting (on or off), a reason, a reviewer or a date in YYYY-MM-DD form, and on a name listed twice.
+  - The new unit test covers each of these.
+- **`#feature-that-would-contact-google`:** the list's `google_endpoints` section names, for each D2 endpoint, the features or patches that keep it off.
+  - Every feature named there is off except ExtendedReportingRemovePrefDependency. It stays on: with it on, extended reporting follows Enhanced protection, which VietBrowser never offers.
+  - The draft said that `kSafeBrowsingExtendedReportingOptInAllowed` (false in `google_services.cc`) blocks those reports. With that feature on, it does not (`trigger_manager.cc:70, 166`). The 4 entries that said so were corrected.
+- **Bug fixed in the 2.1 script:** a declaration that ends with `);` inside each `#if` branch was read only up to its first branch. Five entries had lost the `#else` default. The parser now reads to the matching `#endif`, and the five entries were corrected.
+- **Results:**
+  - `security_features.py check`: exit 0 in 1.0 s. 5,149 features read, 201 security-related and all listed; 607 desktop studies, none unclassified; no changed defaults; no incomplete entries.
+  - `fork/scripts/tests`: 165 of 165 passed in 9.7 s (one new test), none skipped.
+- **Answered:** D5's [A]. `DeviceBoundSessionCredentialsMac` is a macOS study, not a feature, and it binds Google-account sessions. Browser sign-in is off, so it is not enabled.
+- **Open:** the Windows network-service sandbox stays off. Chromium 156 has it off, and the commit that made it the default was reverted on 2025-12-08 (crbug.com/466139402). The spec's requirement needs the owner's decision, (s10) in `fork-decisions.md`.
+
 ### 2026-12-10: phishing test-set tool and measurement harness, on Linux against a local test server (add-scam-and-login-protection, tasks 1.2, 1.3, not met yet)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`, build `vb-build-linux-dev-1796884805`.

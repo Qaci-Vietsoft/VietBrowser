@@ -28,6 +28,17 @@ BASE_FEATURE(kPlatformThing, base::FEATURE_ENABLED_BY_DEFAULT);
 BASE_FEATURE(kPlatformThing, base::FEATURE_DISABLED_BY_DEFAULT);
 #endif
 BASE_FEATURE(kComputed, kComputedDefault);
+
+#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+BASE_FEATURE(kBranchClosed,
+#if BUILDFLAG(IS_MAC)
+             base::FEATURE_ENABLED_BY_DEFAULT);
+#else
+             base::FEATURE_DISABLED_BY_DEFAULT);
+#endif
+#endif  // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+
+BASE_FEATURE(kAfterBranch, base::FEATURE_ENABLED_BY_DEFAULT);
 """
 OTHER_CC = "BASE_FEATURE(kTabStripColors, base::FEATURE_ENABLED_BY_DEFAULT);\n"
 RULES = {"directories": ["components/safe_browsing"], "platforms": ["windows", "mac", "linux"],
@@ -94,6 +105,12 @@ class SecurityFeaturesTest(unittest.TestCase):
                          "kHashPrefixRealTimeLookups")
         self.assertEqual(features["SuspiciousSiteWarnings"].default, "disabled")
         self.assertEqual(features["Computed"].default, "kComputedDefault")
+        # ');' inside each branch: the default keeps both branches, and the
+        # declaration after it is still read.
+        self.assertEqual(features["BranchClosed"].default,
+                         "#if BUILDFLAG(IS_MAC) base::FEATURE_ENABLED_BY_DEFAULT "
+                         "#else base::FEATURE_DISABLED_BY_DEFAULT #endif")
+        self.assertEqual(features["AfterBranch"].default, "enabled")
         self.write_config()
         read = sf.read_features(self.src, sf.Rules.load(self.rules_path))
         self.assertEqual(read["PlatformThing"].default, "conditional: enabled / disabled")
@@ -139,6 +156,38 @@ class SecurityFeaturesTest(unittest.TestCase):
         self.assertEqual(changed["SuspiciousSiteWarnings"]["problem"],
                          "Chromium default changed")
         self.assertEqual(changed["RemovedFeature"]["problem"], "no longer declared")
+
+    # covers: security-feature-parity/reviewed-list-of-security-features#list-entries-complete
+    def test_list_entries_complete(self) -> None:
+        covered = {"name": "HttpsFirstBalancedModeAutoEnableDesktop", "security_related": True,
+                   "reason": "r", "reviewer": "x", "date": "2026-12-10"}
+        good = self.entry("SuspiciousSiteWarnings", "disabled")
+        self.write_list(features=[good], studies=[covered])
+        code, _ = self.run_check()
+        self.assertEqual(code, 0)
+        self.assertEqual(sf.incomplete_entries(sf.load_list(self.list_path)), [])
+
+        no_reviewer = dict(good, reviewer="")
+        no_reason = {k: v for k, v in good.items() if k != "reason"}
+        bad_setting = dict(good, name="B", vietbrowser="maybe")
+        bad_date = dict(good, name="C", date="10/12/2026")
+        bad_study = {k: v for k, v in covered.items() if k != "security_related"}
+        self.write_list(features=[no_reviewer, bad_setting, bad_date],
+                        studies=[covered, dict(bad_study, name="Other")])
+        code, _ = self.run_check()
+        self.assertEqual(code, 1)
+        problems = {(p["entry"], p["problem"])
+                    for p in sf.incomplete_entries(sf.load_list(self.list_path))}
+        self.assertEqual(problems, {
+            ("SuspiciousSiteWarnings", "missing or invalid: reviewer"),
+            ("B", "missing or invalid: vietbrowser (on or off)"),
+            ("C", "missing or invalid: date (YYYY-MM-DD)"),
+            ("Other", "missing or invalid: security_related (true or false)"),
+        })
+        self.write_list(features=[no_reason, good], studies=[covered])
+        problems = sf.incomplete_entries(sf.load_list(self.list_path))
+        self.assertEqual([p["problem"] for p in problems],
+                         ["missing or invalid: reason", "listed twice"])
 
     def test_candidates_list_without_a_list_file(self) -> None:
         self.write_config()

@@ -119,10 +119,30 @@ def feature_default(expression: str) -> str:
     return DEFAULTS.get(expression, expression)
 
 
+def conditional_default(text: str, start: int, default: str) -> str:
+    """A declaration that closes with ');' inside each preprocessor branch
+    (BASE_FEATURE(kX,\\n#if A\\n ENABLED);\\n#else\\n DISABLED);\\n#endif) matches
+    FEATURE_RE only up to the first ');'. Read on to the #endif that closes
+    the open #if, so the default records every branch."""
+    def directives(part: str):
+        return re.finditer(r"^[ \t]*#[ \t]*(if(?:n?def)?|endif)\b", part, re.M)
+
+    if sum(1 if d.group(1) != "endif" else -1 for d in directives(default)) <= 0:
+        return default
+    depth = 0
+    for directive in directives(text[start:]):
+        depth += 1 if directive.group(1) != "endif" else -1
+        if depth == 0:
+            block = text[start:start + directive.start()] + "#endif"
+            return block.replace(");", " ")
+    return default
+
+
 def parse_features(text: str, path: str) -> list[Feature]:
     features = []
     for match in FEATURE_RE.finditer(text):
         symbol, name, default = match.groups()
+        default = conditional_default(text, match.start(3), default)
         features.append(Feature(name or symbol[1:], symbol, path, feature_default(default)))
     return features
 
@@ -214,6 +234,47 @@ def load_list(path: Path) -> dict:
     return data
 
 
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+FEATURE_FIELDS = ("name", "chromium_default", "vietbrowser", "reason", "reviewer", "date")
+STUDY_FIELDS = ("name", "reason", "reviewer", "date")
+
+
+def incomplete_entries(listed: dict) -> list[dict]:
+    """Spec security-feature-parity, 'List entries complete': every entry has a
+    name, Chromium's default, VietBrowser's setting, a reason, a reviewer and a
+    review date. Studies have no setting of their own; they record whether
+    they are security-related instead."""
+    problems = []
+
+    def text(entry: dict, key: str) -> bool:
+        return isinstance(entry.get(key), str) and entry[key].strip() != ""
+
+    for kind, entries, fields in (("feature", listed["features"], FEATURE_FIELDS),
+                                  ("study", listed["studies"], STUDY_FIELDS)):
+        seen: set[str] = set()
+        for index, entry in enumerate(entries):
+            label = entry.get("name") if isinstance(entry, dict) else None
+            label = label or f"#{index}"
+            if not isinstance(entry, dict):
+                problems.append({"kind": kind, "entry": label, "problem": "not an object"})
+                continue
+            missing = [key for key in fields if not text(entry, key)]
+            if kind == "feature" and text(entry, "vietbrowser") and \
+                    entry["vietbrowser"] not in ("on", "off"):
+                missing.append("vietbrowser (on or off)")
+            if kind == "study" and not isinstance(entry.get("security_related"), bool):
+                missing.append("security_related (true or false)")
+            if text(entry, "date") and not DATE_RE.match(entry["date"]):
+                missing.append("date (YYYY-MM-DD)")
+            if missing:
+                problems.append({"kind": kind, "entry": label, "problem": "missing or invalid: "
+                                 + ", ".join(missing)})
+            if label in seen:
+                problems.append({"kind": kind, "entry": label, "problem": "listed twice"})
+            seen.add(label)
+    return problems
+
+
 # --- Comparing ------------------------------------------------------------------
 
 def compare(src: Path, rules: Rules, listed: dict) -> dict:
@@ -302,9 +363,14 @@ def main(argv: list[str]) -> int:
         else:
             sys.stdout.write(text)
         return 0
+    report["incomplete_entries"] = incomplete_entries(listed)
     public = {k: v for k, v in report.items() if not k.startswith("_")}
     print(json.dumps(public, indent=2))
-    failed = bool(report["unclassified_studies"] or report["changed_defaults"])
+    failed = bool(report["unclassified_studies"] or report["changed_defaults"]
+                  or report["incomplete_entries"])
+    for item in report["incomplete_entries"]:
+        print(f"FAIL incomplete list entry: {item['kind']} {item['entry']}: {item['problem']}",
+              file=sys.stderr)
     for item in report["unclassified_studies"]:
         print(f"FAIL unclassified security-related study: {item['study']}", file=sys.stderr)
     for item in report["changed_defaults"]:
