@@ -20,6 +20,36 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-10: phishing test-set tool and measurement harness, on Linux against a local test server (add-scam-and-login-protection, tasks 1.2, 1.3, not met yet)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`, build `vb-build-linux-dev-1796884805`.
+- **Kinds of verification:**
+  - Fixture data: the unit tests.
+  - Mock: the harness self-test uses `services/security-server` in test mode and made-up `*.test` sites on this machine.
+  - Real data, real feeds or other browsers: none.
+  - Native Windows or macOS: nothing.
+- **`fork/scripts/testsets.py`** (task 1.2):
+  - It builds the Vietnamese, global and clean sets from source files. The address files go to a folder outside the repository, and it refuses one inside.
+  - It writes `fork/testsets-manifest.json` with each set's sources, date, size and SHA-256.
+  - A dangerous set is "not independent" when every address comes only from feeds the list server uses.
+  - The clean set needs at least 250 addresses, including banks, e-wallets, government portals and shops. An address cannot be both clean and dangerous.
+  - `check` fails when a file's hash or size is not the manifest's.
+  - `summarize` turns one browser's results into the scorecard's phishing fragment, leaving dead addresses out of the rate.
+- **`fork/scripts/phishing_harness.py`** (task 1.3):
+  - A template profile first runs until its lists are in place.
+  - Each address then opens in its own copy of the template, over the DevTools protocol. The harness records whether a Safe Browsing or lookalike warning appeared, after one HTTP request that checks liveness.
+  - It writes `results.jsonl`, `run.json` (browser, version, times) and `phishing.json`.
+  - It never interacts with a page.
+- **Tests:** 15 unit tests on fixture sets, plus 4 liveness tests, passed in 2.1 s. The `covers:` scenarios are `independent-phishing-test-sets#set-built-from-the-feeds-only` and `#dead-addresses`, and the manifest check fails on a changed or missing file. The whole `fork/scripts/tests` folder passed, 164 of 164 in 9.3 s. One bug was found and fixed: "javascript:alert(1)" was taken for a bare domain and crashed the address parser.
+- **Harness self-test** (`phishing_harness.py selftest`, mock): VietBrowser's build opened 266 addresses, each in a fresh profile, 4 at a time. It took 95.5 s in all, with a 30 s warm-up, and 0 errors. Every count was the expected one:
+  | Set | Live | Detected | Dead, left out | Clean warned | Independent |
+  |---|---|---|---|---|---|
+  | Vietnamese (8 listed, 2 unlisted, 2 dead; 1 dead one listed) | 8 | 6 | 2 | 0 of 250 | yes (held-out source) |
+  | Global (5 listed, 1 unlisted) | 6 | 5 | 0 | 0 of 250 | no (the server's own feed) |
+- **Not met, and why:**
+  - **Task 1.2's real sets** need live data: public phishing and malware feeds, Vietnamese scam reports, and a sourced list of global clean sites. Each feed's terms of use have to be accepted first. That is close to the provider questions of decision 0.2, so no feed was downloaded.
+  - **Task 1.3's baseline** needs stable Chrome, Brave and Cốc Cốc (if it has a Linux build), downloaded and run against live scam pages. D7 requires a disposable container or VM for that, with only the output folder mounted. The build container mounts the whole Chromium root, so a separate container is still to be made. Neither the downloads nor the live visits were done without the owner's approval.
+
 ### 2026-12-10: profile scan, infostealer simulation and device-bound session test site, on Linux (add-scam-and-login-protection, tasks 7.2, 7.3)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8). The tools and tests were written by a delegated agent. I reviewed the code and re-ran the tests.

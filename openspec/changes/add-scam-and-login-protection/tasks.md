@@ -59,7 +59,11 @@ flowchart LR
   - `independent-phishing-test-sets#set-built-from-the-feeds-only`;
   - `#dead-addresses`;
   - the manifest check, which fails when a file's hash does not match.
+
+  Not met yet (fork-gates.md, 2026-12-10). `fork/scripts/testsets.py` and its tests on fixture sets are done, and they cover the three checks. The real sets need public feeds whose terms the owner has to accept first, so none has been downloaded.
 - [ ] 1.3 `READY` Write the DevTools-protocol harness that opens each address in a fresh profile and records whether a warning appeared. It runs in a disposable container with no saved logins and no host mounts beyond its output folder (D7). Run it on today's VietBrowser build, the current stable Chrome and Brave, and on Cốc Cốc if it installs on Linux. Otherwise record Cốc Cốc as not measured on Linux. Verify `comparison-with-other-browsers#comparison-recorded`, and record the baseline, with each browser's version and the run's duration, in `fork-gates.md`.
+
+  Not met yet (fork-gates.md, 2026-12-10). `fork/scripts/phishing_harness.py` passed its self-test with VietBrowser's build against the local test server: 266 addresses, every count as expected. Still to do, with the owner's approval: the disposable container, the downloads of Chrome, Brave and Cốc Cốc, and the runs against live addresses (needs 1.2's real sets).
 - [x] 1.4 `BLOCKED: 1.1` Add the measures that can run now:
   - the patch gap, from the engine-security-currency data;
   - the age of the built-in certificate-transparency data, read from the build;
