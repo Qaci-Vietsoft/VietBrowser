@@ -177,5 +177,5 @@ flowchart LR
 - [x] 7.2 `BLOCKED: 7.1` Capture the window (D6) in Vietnamese and English, light and dark, plus one capture with an extension menu open. Save the captures in `review/` with the owner's screenshot, and list every visible difference in design.md. Update the capability map's "Browser identity" row.
 
   Verify that the five captures exist, and that the differences list covers tabs, toolbar, address bar, buttons and colours.
-- [ ] 7.3 `OWNER` `BLOCKED: 7.2` The owner reviews the captures and answers open questions 1 to 3. Record the answers and the date in design.md.
+- [x] 7.3 `OWNER` `BLOCKED: 7.2` The owner reviews the captures and answers open questions 1 to 3. Record the answers and the date in design.md.
 - [ ] 7.4 `DEFERRED: 0.4(a)` On Windows and macOS development packages, verify `same-frame-on-every-desktop-platform#windows-and-macos-packages` with a recorded manual procedure, including the caption buttons beside a 30 dip tab strip on Windows.

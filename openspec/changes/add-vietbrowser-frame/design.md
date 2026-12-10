@@ -335,8 +335,8 @@ The address bar's fill and edge against the toolbar are 1.09:1 and 1.32:1 in lig
 *Toolbar*
 - Matches: white; back, forward and reload in VietSoft line icons; no line between the tab strip and the toolbar; a 1 px line under it.
 - It is 46 dip tall; the screenshot's is 45.
-- No window controls (– □ ×) appear, because the capture's X server has no window manager. On a desktop they come from Chromium's frame or the platform (open question 2).
-- The profile button shows Chromium's generic avatar icon where the screenshot shows an "L" on an #ECECFA rounded square (open question 1).
+- No window controls (– □ ×) appear, because the capture's X server has no window manager. On a desktop they come from Chromium's frame or the platform (open question 2: not required, answered 2026-12-11).
+- The profile button shows Chromium's generic avatar icon where the screenshot shows an "L" on an #ECECFA rounded square (open question 1: no letter, answered 2026-12-11).
 - Dividers separate the button groups: one before the profile button, and one after the extensions button when an extension is installed. They are Chromium's; the screenshot has none. *Fixed while capturing:* they were indigo-tinted (#E3DFFF), and are now the frame's grey line (D2).
 
 *Address bar*
@@ -385,13 +385,18 @@ The address bar's fill and edge against the toolbar are 1.09:1 and 1.32:1 in lig
 
 ## Open Questions
 
+The owner answered questions 1 to 3 on 2026-12-11, in reply to the review of the captures (task 7.3). No change to the listed differences was asked for.
+
 1. **Avatar.** Should the avatar button show a letter in an indigo-tinted rounded square, like the screenshot's "L"?
    - Sign-in is disabled, so there is no account letter.
    - A local-profile initial would need a patch to the avatar button.
    - Not in this change; a follow-up if the owner wants it.
+   - **Answered 2026-12-11: "No".** The profile button keeps Chromium's avatar icon. No follow-up.
 2. **Window controls.** Should Linux's own-frame window controls get VietSoft line icons, like the screenshot's – □ ×?
    - Today they come from Chromium's frame or the platform.
    - Not in this change; a follow-up if the owner wants it.
+   - **Answered 2026-12-11: "Not obligation".** Not required: the window controls stay Chromium's or the platform's. VietSoft line icons for them remain optional, with no change planned.
 3. **Bookmarks button.** Should it bookmark the current page instead of opening the bookmark list?
    - The screenshot does not say which. This change builds the bookmark list, which needs no patch.
    - Bookmarking the page from that button would move the star out of the address bar. That needs a patch, so it would be a follow-up change.
+   - **Answered 2026-12-11: "Not obligation".** Not required: the button keeps opening the bookmark list, and the star stays in the address bar. Bookmarking from the button remains optional, with no change planned.
