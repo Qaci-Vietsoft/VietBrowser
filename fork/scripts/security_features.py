@@ -16,8 +16,17 @@ fork/security-features.json (task 2.2).
       list: the input to the review of task 2.2
   security_features.py check [--src DIR]
       fails (exit 1) and names each security-related study the list does not
-      cover, and each listed feature whose Chromium default is no longer the
-      one recorded in the list
+      cover, each listed feature whose Chromium default is no longer the one
+      recorded in the list, each incomplete list entry, and fails when the
+      compiled list (below) is out of date
+  security_features.py generate [--src DIR]
+      writes the compiled list, fork/src/vietbrowser/browser/services/
+      security_feature_list.cc (task 2.3): a declaration of each listed
+      feature, under the platform conditions of its definition, and its
+      setting. The browser overrides a feature only where the setting differs
+      from Chromium's compiled-in default (security_features.cc), and
+      --vietbrowser-dump-security-features writes the states that verify.py
+      features compares with the list (compare_dump below).
 
 A study is covered when the list names it (under "studies", reviewed as
 security-related or not), or when every feature it turns on or off is in the
@@ -28,7 +37,9 @@ The list's format (written in task 2.2):
   {"features": [{"name": "SafeBrowsingHashPrefixRealTimeLookups",
                  "symbol": "kHashPrefixRealTimeLookups", "file": "...",
                  "chromium_default": "enabled" | "disabled" | "<expression>",
-                 "chrome": "...", "evidence": "...", "vietbrowser": "on" | "off",
+                 "chrome": "...", "evidence": "...",
+                 "vietbrowser": "on" | "off"
+                                | {"windows": ..., "mac": ..., "linux": ...},
                  "reason": "...", "reviewer": "...", "date": "2026-12-10"}],
    "studies": [{"name": "...", "security_related": true | false,
                 "reason": "...", "reviewer": "...", "date": "..."}]}
@@ -235,8 +246,24 @@ def load_list(path: Path) -> dict:
 
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-FEATURE_FIELDS = ("name", "chromium_default", "vietbrowser", "reason", "reviewer", "date")
+FEATURE_FIELDS = ("name", "chromium_default", "reason", "reviewer", "date")
 STUDY_FIELDS = ("name", "reason", "reviewer", "date")
+# The platforms a per-platform setting names: the release platforms and the
+# development platform (platform-support spec).
+PLATFORMS = ("windows", "mac", "linux")
+SETTINGS = ("on", "off")
+
+
+def setting_valid(value) -> bool:
+    """"on", "off", or one of them for each of PLATFORMS."""
+    if isinstance(value, str):
+        return value in SETTINGS
+    return (isinstance(value, dict) and sorted(value) == sorted(PLATFORMS)
+            and all(v in SETTINGS for v in value.values()))
+
+
+def setting_on(value, platform: str) -> bool:
+    return (value if isinstance(value, str) else value[platform]) == "on"
 
 
 def incomplete_entries(listed: dict) -> list[dict]:
@@ -259,9 +286,11 @@ def incomplete_entries(listed: dict) -> list[dict]:
                 problems.append({"kind": kind, "entry": label, "problem": "not an object"})
                 continue
             missing = [key for key in fields if not text(entry, key)]
-            if kind == "feature" and text(entry, "vietbrowser") and \
-                    entry["vietbrowser"] not in ("on", "off"):
-                missing.append("vietbrowser (on or off)")
+            if kind == "feature" and "vietbrowser" not in entry:
+                missing.append("vietbrowser")
+            elif kind == "feature" and not setting_valid(entry["vietbrowser"]):
+                missing.append("vietbrowser (on or off, or one of them for each of "
+                               + ", ".join(PLATFORMS) + ")")
             if kind == "study" and not isinstance(entry.get("security_related"), bool):
                 missing.append("security_related (true or false)")
             if text(entry, "date") and not DATE_RE.match(entry["date"]):
@@ -336,21 +365,285 @@ def candidates(report: dict, listed: dict, src: Path) -> dict:
     }
 
 
+# --- Generating the compiled list (task 2.3) -------------------------------------
+
+GENERATED = FORK / "src" / "vietbrowser" / "browser" / "services" / "security_feature_list.cc"
+PLATFORM_FLAGS = {"windows": "IS_WIN", "mac": "IS_MAC", "linux": "IS_LINUX"}
+# Files that Chromium's build compiles for one platform only, by path.
+PATH_CONDITIONS = [
+    (re.compile(r"(^|/)ios/|_ios\.(cc|mm)$"), "BUILDFLAG(IS_IOS)"),
+    (re.compile(r"^android_webview/|(^|/)android/|_android\.cc$"), "BUILDFLAG(IS_ANDROID)"),
+    (re.compile(r"(^|/)win/|_win\.cc$"), "BUILDFLAG(IS_WIN)"),
+    (re.compile(r"(^|/)mac/|_mac\.(cc|mm)$"), "BUILDFLAG(IS_MAC)"),
+    (re.compile(r"(^|/)chromeos/|_chromeos\.cc$"), "BUILDFLAG(IS_CHROMEOS)"),
+    (re.compile(r"(^|/)linux/|_linux\.cc$"), "BUILDFLAG(IS_LINUX)"),
+    (re.compile(r"\.mm$"), "BUILDFLAG(IS_APPLE)"),
+]
+DIRECTIVE_RE = re.compile(r"^[ \t]*#[ \t]*(if|ifdef|ifndef|elif|else|endif)\b(.*)$")
+# The only conditions the generator copies: platform build flags.
+CONDITION_RE = re.compile(r"^(?:BUILDFLAG\(IS_[A-Z0-9_]+\)|&&|\|\||!|\(|\)|\s)+$")
+
+
+@dataclass
+class Definition:
+    name: str
+    symbol: str
+    file: str
+    condition: str          # C++ preprocessor condition, "" when always built
+
+
+def top_level_operator(condition: str) -> bool:
+    """Whether && or || appears outside parentheses."""
+    depth = 0
+    for i, ch in enumerate(condition):
+        depth += (ch == "(") - (ch == ")")
+        if depth == 0 and condition[i:i + 2] in ("&&", "||"):
+            return True
+    return False
+
+
+def term(condition: str) -> str:
+    """`condition`, parenthesized if it needs to be to combine with others."""
+    condition = condition.strip()
+    return f"({condition})" if top_level_operator(condition) else condition
+
+
+def negate(condition: str) -> str:
+    condition = term(condition)
+    if condition.startswith("!") and not top_level_operator(condition[1:]):
+        return condition[1:]
+    return "!" + condition
+
+
+def strip_comment(text: str) -> str:
+    return re.sub(r"/\*.*?\*/", "", text.split("//")[0]).strip()
+
+
+def preprocessor_condition(text: str, path: str) -> str:
+    """The condition under which code at the end of `text` is compiled: the
+    open #if, #elif and #else branches, combined. Fails on anything but
+    platform build flags, so that a Chromium change gets reviewed."""
+    frames: list[list] = []          # per open #if: [earlier conditions, current]
+    lines = text.replace("\\\n", " ").splitlines()
+    for line in lines:
+        match = DIRECTIVE_RE.match(line)
+        if not match:
+            continue
+        kind, rest = match.group(1), strip_comment(match.group(2))
+        if kind == "ifdef":
+            rest = f"defined({rest})"
+        elif kind == "ifndef":
+            rest = f"!defined({rest})"
+        if kind in ("if", "ifdef", "ifndef"):
+            frames.append([[], rest])
+        elif kind == "elif" and frames:
+            frames[-1] = [frames[-1][0] + [frames[-1][1]], rest]
+        elif kind == "else" and frames:
+            frames[-1] = [frames[-1][0] + [frames[-1][1]], None]
+        elif kind == "endif" and frames:
+            frames.pop()
+    parts = []
+    for earlier, current in frames:
+        parts += [negate(c) for c in earlier]
+        if current is not None:
+            parts.append(term(current))
+    for part in parts:
+        if not CONDITION_RE.match(part):
+            raise FeatureError(f"{path}: condition '{part}' around a listed feature is not a "
+                               "platform build flag; review it and extend the generator")
+    return " && ".join(parts)
+
+
+def find_definitions(src: Path, rules: Rules, names: set[str]) -> dict[str, list[Definition]]:
+    found: dict[str, list[Definition]] = {}
+    for rel in source_files(src, rules):
+        try:
+            text = (src / rel).read_text(errors="replace")
+        except OSError:
+            continue
+        if "BASE_FEATURE" not in text:
+            continue
+        for match in FEATURE_RE.finditer(text):
+            symbol, name = match.group(1), match.group(2) or match.group(1)[1:]
+            if name not in names:
+                continue
+            parts = [c for pattern, c in PATH_CONDITIONS if pattern.search(rel)][:1]
+            in_source = preprocessor_condition(text[:match.start()], rel)
+            if in_source:
+                parts.append(in_source)
+            declared = re.compile(r"BASE_DECLARE_FEATURE\(\s*%s\s*\)" % symbol)
+            headers = [h for h in sorted((src / rel).parent.glob("*.h"))
+                       if declared.search(h.read_text(errors="replace"))]
+            if not headers and not declared.search(text[:match.start()]):
+                raise FeatureError(
+                    f"{name} ({symbol}, {rel}) has no BASE_DECLARE_FEATURE: its definition has "
+                    "internal linkage, so the browser cannot override or read it. Declare it in "
+                    "its header with a patch.")
+            found.setdefault(name, []).append(
+                Definition(name, symbol, rel, " && ".join(term(p) if len(parts) > 1 else p
+                                                          for p in parts)))
+    return found
+
+
+def either(conditions: list[str]) -> str:
+    """Code built under any of `conditions`; "" (always) if one is always."""
+    if any(c == "" for c in conditions):
+        return ""
+    unique = list(dict.fromkeys(term(c) for c in conditions))
+    if any(negate(c) in unique for c in unique):      # an #if branch and its #else
+        return ""
+    return unique[0] if len(unique) == 1 else " || ".join(unique)
+
+
+def cpp_setting(value) -> str:
+    def one(v: str) -> str:
+        return "SecurityFeatureSetting::kOn" if v == "on" else "SecurityFeatureSetting::kOff"
+    if isinstance(value, str):
+        return one(value)
+    return ("PlatformSetting(" + ", ".join(f"/*{p}=*/{one(value[p])}" for p in PLATFORMS)
+            + ")")
+
+
+def generate(src: Path, rules: Rules, listed: dict) -> str:
+    """The C++ file that compiles the list into the browser (design D6)."""
+    entries = {f["name"]: f for f in listed["features"]}
+    for name, entry in entries.items():
+        if not setting_valid(entry.get("vietbrowser")):
+            raise FeatureError(f"{name}: invalid setting {entry.get('vietbrowser')!r}")
+    definitions = find_definitions(src, rules, set(entries))
+    missing = sorted(set(entries) - set(definitions))
+    if missing:
+        raise FeatureError("listed features not declared in the checkout: " + ", ".join(missing))
+
+    declarations, table, absent = [], [], []
+    for name in sorted(entries):
+        by_symbol: dict[str, list[str]] = {}
+        for d in definitions[name]:
+            by_symbol.setdefault(d.symbol, []).append(d.condition)
+        for symbol, conditions in sorted(by_symbol.items()):
+            condition = either(conditions)
+            setting = cpp_setting(entries[name]["vietbrowser"])
+            if condition:
+                declarations += [f"#if {condition}", f"BASE_DECLARE_FEATURE({symbol});", "#endif"]
+                table += [f"#if {condition}", f"      {{{symbol}, {setting}}},", "#endif"]
+            else:
+                declarations.append(f"BASE_DECLARE_FEATURE({symbol});")
+                table.append(f"      {{{symbol}, {setting}}},")
+        anywhere = either([d.condition for d in definitions[name]])
+        if anywhere:
+            absent += [f"#if {negate(anywhere)}", f'      "{name}",', "#endif"]
+    version = chromium_version(src)
+    return "\n".join([
+        "// Generated by fork/scripts/security_features.py generate from",
+        f"// fork/security-features.json and the Chromium {version} checkout. Do not",
+        "// edit: change the list and run the generator. `security_features.py check`",
+        "// fails when this file is out of date (design D6).",
+        "",
+        "#include <string_view>",
+        "#include <vector>",
+        "",
+        '#include "base/feature_list.h"',
+        '#include "build/build_config.h"',
+        '#include "vietbrowser/browser/services/security_features.h"',
+        "",
+        "// BASE_DECLARE_FEATURE gives a feature C linkage, so these declarations name",
+        "// the features Chromium defines, whatever namespace their headers use.",
+        *declarations,
+        "",
+        "namespace vietbrowser {",
+        "",
+        "std::vector<ListedSecurityFeature> ListedSecurityFeatures() {",
+        "  return {",
+        *table,
+        "  };",
+        "}",
+        "",
+        "std::vector<std::string_view> ListedSecurityFeaturesNotInThisBuild() {",
+        "  return {",
+        *absent,
+        "  };",
+        "}",
+        "",
+        "}  // namespace vietbrowser",
+        "",
+    ])
+
+
+# --- Comparing a build with the list (task 2.3) ----------------------------------
+
+def compare_dump(listed: dict, dump: dict) -> dict:
+    """Spec security-feature-parity, 'Listed features hold in the release
+    build': the states the built browser wrote with
+    --vietbrowser-dump-security-features against the list."""
+    platform = dump.get("platform")
+    if platform not in PLATFORMS:
+        raise FeatureError(f"the dump names no known platform: {platform!r}")
+    entries = {f["name"]: f for f in listed["features"]}
+    findings = []
+    seen: dict[str, int] = {}
+    for feature in dump.get("features", []):
+        name = feature["name"]
+        seen[name] = seen.get(name, 0) + 1
+        entry = entries.get(name)
+        if entry is None:
+            findings.append({"feature": name, "problem": "in the build but not in the list"})
+            continue
+        if not setting_valid(entry.get("vietbrowser")):
+            findings.append({"feature": name, "problem": "the list has no valid setting"})
+            continue
+        expected = setting_on(entry["vietbrowser"], platform)
+        if feature["enabled"] != expected:
+            findings.append({"feature": name, "problem": "listed as " +
+                             ("on" if expected else "off") + " but " +
+                             ("on" if feature["enabled"] else "off") + " in the build"})
+        if feature.get("from_command_line"):
+            findings.append({"feature": name, "problem": "set by a command-line switch"})
+        if feature.get("field_trial"):
+            findings.append({"feature": name,
+                             "problem": f"set by the field trial {feature['field_trial']}"})
+    findings += [{"feature": n, "problem": f"reported {count} times"}
+                 for n, count in seen.items() if count > 1]
+    not_built = set(dump.get("not_in_this_build", []))
+    for name in sorted(not_built - set(entries)):
+        findings.append({"feature": name, "problem": "in the build's table but not in the list"})
+    for name in sorted(set(entries) - set(seen) - not_built):
+        findings.append({"feature": name, "problem": "in the list but not in the build "
+                         "(regenerate security_feature_list.cc and rebuild)"})
+    return {"platform": platform, "checked": len(seen), "not_in_this_build": len(not_built),
+            "findings": findings, "passed": not findings}
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("candidates", "check"))
+    parser.add_argument("command", choices=("candidates", "check", "generate"))
     parser.add_argument("--src", type=Path,
                         default=Path(os.environ.get("VB_CHROMIUM_ROOT", "~/vb-chromium"))
                         .expanduser() / "src")
     parser.add_argument("--rules", type=Path, default=RULES)
     parser.add_argument("--list", type=Path, default=LIST)
     parser.add_argument("--out", type=Path, help="candidates: write here, not to stdout")
+    parser.add_argument("--generated", type=Path, default=GENERATED,
+                        help="generate, check: the compiled list's C++ file")
     args = parser.parse_args(argv)
     try:
         rules = Rules.load(args.rules)
         listed = load_list(args.list)
+        if args.command == "generate":
+            text = generate(args.src, rules, listed)
+            args.generated.write_text(text)
+            print(f"wrote {args.generated}: {len(listed['features'])} features")
+            return 0
         report = compare(args.src, rules, listed)
+        if args.command == "check":
+            try:
+                fresh = generate(args.src, rules, listed)
+                current = args.generated.read_text() if args.generated.is_file() else ""
+                report["generated_up_to_date"] = fresh == current
+                report["generate_error"] = None
+            except FeatureError as error:
+                report["generated_up_to_date"] = False
+                report["generate_error"] = str(error)
     except (FeatureError, OSError, json.JSONDecodeError) as error:
         print(f"security_features.py: {error}", file=sys.stderr)
         return 2
@@ -367,7 +660,13 @@ def main(argv: list[str]) -> int:
     public = {k: v for k, v in report.items() if not k.startswith("_")}
     print(json.dumps(public, indent=2))
     failed = bool(report["unclassified_studies"] or report["changed_defaults"]
-                  or report["incomplete_entries"])
+                  or report["incomplete_entries"] or not report["generated_up_to_date"])
+    if report["generate_error"]:
+        print(f"FAIL the compiled list cannot be generated: {report['generate_error']}",
+              file=sys.stderr)
+    elif not report["generated_up_to_date"]:
+        print(f"FAIL {args.generated} is out of date: run security_features.py generate",
+              file=sys.stderr)
     for item in report["incomplete_entries"]:
         print(f"FAIL incomplete list entry: {item['kind']} {item['entry']}: {item['problem']}",
               file=sys.stderr)

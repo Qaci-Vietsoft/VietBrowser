@@ -18,6 +18,12 @@ declare_args() {
   # --vietbrowser-breach-check-url, for tests against local servers.
   vietbrowser_safe_browsing_url = ""
   vietbrowser_breach_check_url = ""
+
+  # Test builds only (add-scam-and-login-protection, task 2.3): turn off one
+  # feature that the security feature list marks as on, so that release
+  # verification (verify.py features) can be seen to fail and name it.
+  #   build.py linux-dev --gn-arg vietbrowser_contradicting_feature_override_for_testing=true
+  vietbrowser_contradicting_feature_override_for_testing = false
 }
 
 # VietBrowser's own version, e.g. "0.1.0". The Chromium version comes from
@@ -27,6 +33,10 @@ vietbrowser_version = read_file("//vietbrowser/VERSION", "trim string")
 assert(!(is_linux && vietbrowser_release_build),
        "Linux builds are development builds only " +
            "(platform-support/linux-development-builds)")
+
+assert(!(vietbrowser_release_build &&
+             vietbrowser_contradicting_feature_override_for_testing),
+       "Release builds follow the security feature list")
 
 foreach(url,
         [

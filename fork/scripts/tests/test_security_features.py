@@ -40,6 +40,9 @@ BASE_FEATURE(kBranchClosed,
 
 BASE_FEATURE(kAfterBranch, base::FEATURE_ENABLED_BY_DEFAULT);
 """
+FEATURES_H = "".join(f"BASE_DECLARE_FEATURE({s});\n" for s in (
+    "kHashPrefixRealTimeLookups", "kSuspiciousSiteWarnings", "kPlatformThing", "kComputed",
+    "kBranchClosed", "kAfterBranch"))
 OTHER_CC = "BASE_FEATURE(kTabStripColors, base::FEATURE_ENABLED_BY_DEFAULT);\n"
 RULES = {"directories": ["components/safe_browsing"], "platforms": ["windows", "mac", "linux"],
          "name_patterns": ["SafeBrowsing", "HttpsFirst"], "not_security_patterns": ["^IPH_"]}
@@ -57,6 +60,7 @@ class SecurityFeaturesTest(unittest.TestCase):
         common = self.src / "components/safe_browsing/core/common"
         common.mkdir(parents=True)
         (common / "features.cc").write_text(FEATURES_CC)
+        (common / "features.h").write_text(FEATURES_H)
         ui = self.src / "chrome/browser/ui"
         ui.mkdir(parents=True)
         (ui / "ui_features.cc").write_text(OTHER_CC)
@@ -73,6 +77,7 @@ class SecurityFeaturesTest(unittest.TestCase):
         self.rules_path = Path(self.tmp.name) / "rules.json"
         self.rules_path.write_text(json.dumps(RULES))
         self.list_path = Path(self.tmp.name) / "list.json"
+        self.generated = Path(self.tmp.name) / "security_feature_list.cc"
 
     def tearDown(self) -> None:
         self.tmp.cleanup()
@@ -86,13 +91,17 @@ class SecurityFeaturesTest(unittest.TestCase):
         self.list_path.write_text(json.dumps({"features": list(features),
                                               "studies": list(studies)}))
 
-    def run_check(self) -> tuple[int, dict]:
+    def args(self, command: str) -> list[str]:
+        return [command, "--src", str(self.src), "--rules", str(self.rules_path),
+                "--list", str(self.list_path), "--generated", str(self.generated)]
+
+    def run_check(self, generate_first: bool = True) -> tuple[int, dict]:
         self.write_config()
         report = sf.compare(self.src, sf.Rules.load(self.rules_path),
                             sf.load_list(self.list_path))
-        code = sf.main(["check", "--src", str(self.src), "--rules", str(self.rules_path),
-                        "--list", str(self.list_path)])
-        return code, report
+        if generate_first:
+            self.assertEqual(sf.main(self.args("generate")), 0)
+        return sf.main(self.args("check")), report
 
     def entry(self, name, default) -> dict:
         return {"name": name, "chromium_default": default, "vietbrowser": "off",
@@ -149,7 +158,7 @@ class SecurityFeaturesTest(unittest.TestCase):
             studies=[{"name": "HttpsFirstBalancedModeAutoEnableDesktop",
                       "security_related": True, "reason": "r", "reviewer": "x",
                       "date": "2026-12-10"}])
-        code, report = self.run_check()
+        code, report = self.run_check(generate_first=False)
         self.assertEqual(code, 1)
         changed = {c["feature"]: c for c in report["changed_defaults"]}
         self.assertEqual(changed["SuspiciousSiteWarnings"]["default"], "disabled")
@@ -174,13 +183,14 @@ class SecurityFeaturesTest(unittest.TestCase):
         bad_study = {k: v for k, v in covered.items() if k != "security_related"}
         self.write_list(features=[no_reviewer, bad_setting, bad_date],
                         studies=[covered, dict(bad_study, name="Other")])
-        code, _ = self.run_check()
+        code, _ = self.run_check(generate_first=False)
         self.assertEqual(code, 1)
         problems = {(p["entry"], p["problem"])
                     for p in sf.incomplete_entries(sf.load_list(self.list_path))}
         self.assertEqual(problems, {
             ("SuspiciousSiteWarnings", "missing or invalid: reviewer"),
-            ("B", "missing or invalid: vietbrowser (on or off)"),
+            ("B", "missing or invalid: vietbrowser (on or off, or one of them for each of "
+                  "windows, mac, linux)"),
             ("C", "missing or invalid: date (YYYY-MM-DD)"),
             ("Other", "missing or invalid: security_related (true or false)"),
         })
@@ -188,6 +198,130 @@ class SecurityFeaturesTest(unittest.TestCase):
         problems = sf.incomplete_entries(sf.load_list(self.list_path))
         self.assertEqual([p["problem"] for p in problems],
                          ["missing or invalid: reason", "listed twice"])
+
+    def test_per_platform_setting_is_complete_only_with_every_platform(self) -> None:
+        self.assertTrue(sf.setting_valid({"windows": "on", "mac": "on", "linux": "off"}))
+        self.assertFalse(sf.setting_valid({"windows": "on", "mac": "on"}))
+        self.assertFalse(sf.setting_valid({"windows": "on", "mac": "on", "linux": "maybe"}))
+
+    def full_list(self) -> None:
+        self.write_list(
+            features=[dict(self.entry("SafeBrowsingHashPrefixRealTimeLookups", "enabled")),
+                      dict(self.entry("SuspiciousSiteWarnings", "disabled"), vietbrowser="on"),
+                      dict(self.entry("PlatformThing", "conditional: enabled / disabled"),
+                           vietbrowser={"windows": "on", "mac": "off", "linux": "off"}),
+                      self.entry("BranchClosed", "#if BUILDFLAG(IS_MAC) "
+                                 "base::FEATURE_ENABLED_BY_DEFAULT #else "
+                                 "base::FEATURE_DISABLED_BY_DEFAULT #endif")],
+            studies=[{"name": "HttpsFirstBalancedModeAutoEnableDesktop",
+                      "security_related": True, "reason": "r", "reviewer": "x",
+                      "date": "2026-12-10"}])
+
+    def test_generate_compiled_list(self) -> None:
+        self.full_list()
+        self.write_config()
+        text = sf.generate(self.src, sf.Rules.load(self.rules_path),
+                           sf.load_list(self.list_path))
+        # Always built: declared and listed with its setting.
+        self.assertIn("BASE_DECLARE_FEATURE(kHashPrefixRealTimeLookups);\n", text)
+        self.assertIn("      {kHashPrefixRealTimeLookups, SecurityFeatureSetting::kOff},", text)
+        self.assertIn("      {kSuspiciousSiteWarnings, SecurityFeatureSetting::kOn},", text)
+        # Defined in an #if branch and its #else: always built, one setting per platform.
+        self.assertIn("BASE_DECLARE_FEATURE(kPlatformThing);\n", text)
+        self.assertIn("{kPlatformThing, PlatformSetting(/*windows=*/SecurityFeatureSetting::kOn, "
+                      "/*mac=*/SecurityFeatureSetting::kOff, "
+                      "/*linux=*/SecurityFeatureSetting::kOff)},", text)
+        # Built on some platforms only: under its condition, and named as not
+        # in the build elsewhere.
+        condition = "(BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX))"
+        self.assertIn(f"#if {condition}\nBASE_DECLARE_FEATURE(kBranchClosed);\n#endif", text)
+        self.assertIn(f'#if !{condition}\n      "BranchClosed",\n#endif', text)
+        self.assertNotIn("kAfterBranch", text)                 # not listed
+
+    def test_generate_refuses_what_it_cannot_compile(self) -> None:
+        self.full_list()
+        self.write_config()
+        common = self.src / "components/safe_browsing/core/common"
+        (common / "features.h").write_text(FEATURES_H.replace(
+            "BASE_DECLARE_FEATURE(kSuspiciousSiteWarnings);\n", ""))
+        with self.assertRaisesRegex(sf.FeatureError, "SuspiciousSiteWarnings.*internal linkage"):
+            sf.generate(self.src, sf.Rules.load(self.rules_path), sf.load_list(self.list_path))
+        (common / "features.h").write_text(FEATURES_H)
+        (common / "features.cc").write_text(FEATURES_CC.replace(
+            "BASE_FEATURE(kSuspiciousSiteWarnings",
+            "#if BUILDFLAG(ENABLE_SOMETHING)\nBASE_FEATURE(kSuspiciousSiteWarnings", 1).replace(
+            "FEATURE_DISABLED_BY_DEFAULT);\n", "FEATURE_DISABLED_BY_DEFAULT);\n#endif\n", 1))
+        with self.assertRaisesRegex(sf.FeatureError, "not a platform build flag"):
+            sf.generate(self.src, sf.Rules.load(self.rules_path), sf.load_list(self.list_path))
+
+    def test_path_condition_for_platform_only_files(self) -> None:
+        win = self.src / "components/safe_browsing/win"
+        win.mkdir(parents=True)
+        (win / "win_features.cc").write_text(
+            "BASE_FEATURE(kWindowsThing, base::FEATURE_ENABLED_BY_DEFAULT);\n")
+        (win / "win_features.h").write_text("BASE_DECLARE_FEATURE(kWindowsThing);\n")
+        found = sf.find_definitions(self.src, sf.Rules.load(self.rules_path), {"WindowsThing"})
+        self.assertEqual(found["WindowsThing"][0].condition, "BUILDFLAG(IS_WIN)")
+
+    def test_check_fails_when_the_compiled_list_is_out_of_date(self) -> None:
+        self.full_list()
+        code, _ = self.run_check(generate_first=False)        # never generated
+        self.assertEqual(code, 1)
+        code, _ = self.run_check()
+        self.assertEqual(code, 0)
+        listed = json.loads(self.list_path.read_text())
+        listed["features"][0]["vietbrowser"] = "on"           # list changed, file not
+        self.list_path.write_text(json.dumps(listed))
+        code, _ = self.run_check(generate_first=False)
+        self.assertEqual(code, 1)
+
+    # --- compare_dump: the built browser's states against the list ---
+
+    def dump(self, platform="linux", **states) -> dict:
+        features = [{"name": n, "enabled": on, "default_enabled": on, "from_command_line": False}
+                    for n, on in states.items()]
+        return {"platform": platform, "features": features, "not_in_this_build": ["BranchClosed"]}
+
+    # covers: security-feature-parity/listed-features-hold-in-the-release-build#matching-build
+    def test_matching_build(self) -> None:
+        self.full_list()
+        result = sf.compare_dump(sf.load_list(self.list_path), self.dump(
+            SafeBrowsingHashPrefixRealTimeLookups=False, SuspiciousSiteWarnings=True,
+            PlatformThing=False))
+        self.assertTrue(result["passed"], result["findings"])
+        self.assertEqual((result["checked"], result["not_in_this_build"]), (3, 1))
+        # The per-platform setting: on on Windows.
+        result = sf.compare_dump(sf.load_list(self.list_path), self.dump(
+            "windows", SafeBrowsingHashPrefixRealTimeLookups=False,
+            SuspiciousSiteWarnings=True, PlatformThing=True))
+        self.assertTrue(result["passed"], result["findings"])
+
+    # covers: security-feature-parity/listed-features-hold-in-the-release-build#feature-marked-on-but-off-in-the-build
+    def test_feature_marked_on_but_off_in_the_build(self) -> None:
+        self.full_list()
+        result = sf.compare_dump(sf.load_list(self.list_path), self.dump(
+            SafeBrowsingHashPrefixRealTimeLookups=False, SuspiciousSiteWarnings=False,
+            PlatformThing=False))
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["findings"], [{"feature": "SuspiciousSiteWarnings",
+                                               "problem": "listed as on but off in the build"}])
+
+    def test_dump_that_does_not_cover_the_list(self) -> None:
+        self.full_list()
+        dump = self.dump(SafeBrowsingHashPrefixRealTimeLookups=False, Unlisted=True,
+                         PlatformThing=False)
+        dump["features"][0]["from_command_line"] = True
+        dump["features"][2]["field_trial"] = "Study"
+        problems = {(f["feature"], f["problem"].split(" (")[0])
+                    for f in sf.compare_dump(sf.load_list(self.list_path), dump)["findings"]}
+        self.assertEqual(problems, {
+            ("SafeBrowsingHashPrefixRealTimeLookups", "set by a command-line switch"),
+            ("Unlisted", "in the build but not in the list"),
+            ("PlatformThing", "set by the field trial Study"),
+            ("SuspiciousSiteWarnings", "in the list but not in the build"),
+        })
+        with self.assertRaises(sf.FeatureError):
+            sf.compare_dump(sf.load_list(self.list_path), {"platform": "beos"})
 
     def test_candidates_list_without_a_list_file(self) -> None:
         self.write_config()
@@ -203,8 +337,7 @@ class SecurityFeaturesTest(unittest.TestCase):
         self.assertTrue(all(not f["listed"] for f in data["features"]))
 
     def test_no_testing_config_cannot_run(self) -> None:
-        self.assertEqual(sf.main(["check", "--src", str(self.src), "--rules",
-                                  str(self.rules_path), "--list", str(self.list_path)]), 2)
+        self.assertEqual(sf.main(self.args("check")), 2)
 
 
 if __name__ == "__main__":

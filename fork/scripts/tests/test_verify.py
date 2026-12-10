@@ -327,5 +327,57 @@ class TrafficCheckTest(unittest.TestCase):
                 verify.check_traffic("linux-dev", 1)
 
 
+
+# A stand-in for the browser: writes the dump that FAKE_STATES describes to the
+# file given by --vietbrowser-dump-security-features, as the real switch does.
+FAKE_BROWSER = """#!/usr/bin/env python3
+import json, os, sys
+path = next(a.split("=", 1)[1] for a in sys.argv
+            if a.startswith("--vietbrowser-dump-security-features="))
+assert any(a.startswith("--user-data-dir=") for a in sys.argv)
+open(path, "w").write(os.environ["FAKE_STATES"])
+"""
+
+
+class FeaturesCheckTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        work = Path(self.tmp.name)
+        self.browser = work / "chrome"
+        self.browser.write_text(FAKE_BROWSER)
+        self.browser.chmod(0o755)
+        self.list = work / "list.json"
+        self.list.write_text(json.dumps({"features": [
+            {"name": "A", "vietbrowser": "on"}, {"name": "B", "vietbrowser": "off"},
+            {"name": "W", "vietbrowser": "on"}]}))
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+        os.environ.pop("FAKE_STATES", None)
+
+    def run_check(self, a: bool, b: bool) -> verify.CheckResult:
+        os.environ["FAKE_STATES"] = json.dumps({
+            "platform": "linux", "not_in_this_build": ["W"],
+            "features": [{"name": "A", "enabled": a}, {"name": "B", "enabled": b}]})
+        return verify.check_features(self.browser, self.list)
+
+    def test_matching_build_records_the_count(self) -> None:
+        result = self.run_check(True, False)
+        self.assertTrue(result.passed, result.findings)
+        self.assertEqual(result.summary, "2 listed features checked on linux, all as listed; "
+                                         "1 listed features not in this platform's build")
+
+    def test_feature_marked_on_but_off_names_it(self) -> None:
+        result = self.run_check(False, False)
+        self.assertFalse(result.passed)
+        self.assertEqual(result.findings, [{"kind": "listed as on but off in the build",
+                                            "where": "A", "value": ""}])
+
+    def test_browser_that_writes_nothing(self) -> None:
+        self.browser.write_text("#!/bin/sh\nexit 3\n")
+        with self.assertRaisesRegex(verify.VerifyError, "wrote no feature states"):
+            verify.check_features(self.browser, self.list)
+
+
 if __name__ == "__main__":
     unittest.main()

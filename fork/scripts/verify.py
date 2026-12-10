@@ -49,11 +49,22 @@ far:
             for a 'pending' host, the owner decision it waits on. Takes about
             15 minutes and needs Docker.
 
+  features  Security features (add-scam-and-login-protection task 2.3,
+            security-feature-parity/listed-features-hold-in-the-release-build).
+            Starts the built browser with
+            --vietbrowser-dump-security-features in an empty profile and no
+            other switch, and compares the state of each feature with the
+            reviewed list (fork/security-features.json): a feature listed as
+            on must be on, one listed as off must be off, none may be set by a
+            command-line switch or a field trial, and every listed feature must
+            be in the build or in its list of features this platform does not
+            have. Reports the number of features checked.
+
 Later tasks add: security-data source and signing.
 
 Usage:
-  verify.py [all | strings | keys | currency | catalogs | traffic]
-            [--target linux-dev | --out DIR]
+  verify.py [all | strings | keys | currency | catalogs | traffic | features]
+            [--target linux-dev | --out DIR] [--browser FILE]
             [--json] [--limit N] [--releases FILE] [--today YYYY-MM-DD]
             [--idle-minutes N]
   verify.py strings --pak en-US=FILE --pak vi=FILE [--names FILE.h ...]
@@ -74,6 +85,7 @@ import re
 import struct
 import subprocess
 import sys
+import tempfile
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from pathlib import Path
@@ -81,6 +93,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import catalogs  # noqa: E402
 import currency  # noqa: E402
+import security_features  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 AUDIT_FILE = REPO / "fork" / "string-audit.json"
@@ -427,6 +440,45 @@ def check_catalogs(out: Path) -> CheckResult:
     return CheckResult("catalogs", not findings, summary, findings)
 
 
+def dump_security_features(browser: Path, timeout: float = 120) -> dict:
+    """Starts `browser` once with --vietbrowser-dump-security-features, in an
+    empty profile and home folder, and returns what it wrote."""
+    if not browser.is_file():
+        raise VerifyError(f"no browser at {browser}")
+    with tempfile.TemporaryDirectory(prefix="vb-features-") as work:
+        work_dir = Path(work)
+        dump = work_dir / "features.json"
+        home = work_dir / "home"
+        env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(home / "config"),
+                   XDG_CACHE_HOME=str(home / "cache"), XDG_DATA_HOME=str(home / "data"))
+        command = [str(browser), f"--vietbrowser-dump-security-features={dump}",
+                   f"--user-data-dir={work_dir / 'profile'}", "--no-first-run",
+                   "--ozone-platform=headless"]
+        try:
+            run = subprocess.run(command, env=env, capture_output=True, text=True,
+                                 timeout=timeout)
+        except subprocess.TimeoutExpired as error:
+            raise VerifyError(f"{browser} did not exit within {timeout} s") from error
+        if run.returncode != 0 or not dump.is_file():
+            raise VerifyError(f"{browser} wrote no feature states (exit {run.returncode}): "
+                              f"{(run.stderr or run.stdout).strip()[-500:]}")
+        return json.loads(dump.read_text())
+
+
+def check_features(browser: Path, list_path: Path = security_features.LIST) -> CheckResult:
+    """The built browser's security features are as listed (task 2.3)."""
+    result = security_features.compare_dump(security_features.load_list(list_path),
+                                            dump_security_features(browser))
+    findings = [{"kind": f["problem"], "where": f["feature"], "value": ""}
+                for f in result["findings"]]
+    summary = (f"{result['checked']} listed features checked on {result['platform']}"
+               f"{', all as listed' if result['passed'] else ''}; "
+               f"{result['not_in_this_build']} listed features not in this platform's build")
+    if not result["passed"]:
+        summary += f"; {len(findings)} findings"
+    return CheckResult("features", result["passed"], summary, findings)
+
+
 def report(results: list[CheckResult], as_json: bool, limit: int) -> None:
     if as_json:
         print(json.dumps([asdict(r) for r in results], indent=2, ensure_ascii=False))
@@ -447,7 +499,8 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mode", nargs="?",
-                        choices=["all", "strings", "keys", "currency", "catalogs", "traffic"], default="all")
+                        choices=["all", "strings", "keys", "currency", "catalogs", "traffic",
+                                 "features"], default="all")
     parser.add_argument("--target", default="linux-dev")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--pak", action="append", default=[], metavar="LANG=FILE")
@@ -459,6 +512,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--today", type=date.fromisoformat, help="date of the check (tests)")
     parser.add_argument("--idle-minutes", type=float, default=10,
                         help="traffic test idle time (the spec says 10)")
+    parser.add_argument("--browser", type=Path,
+                        help="features: the browser executable (default: <out>/chrome)")
     args = parser.parse_args(argv)
     try:
         root = Path(os.environ.get("VB_CHROMIUM_ROOT", "~/vb-chromium")).expanduser()
@@ -481,8 +536,10 @@ def main(argv: list[str]) -> int:
             results.append(check_catalogs(out))
         if args.mode in ("all", "traffic"):
             results.append(check_traffic(out.name, args.idle_minutes))
-    except (VerifyError, currency.CurrencyError, catalogs.CatalogError, OSError,
-            ValueError) as error:
+        if args.mode in ("all", "features"):
+            results.append(check_features(args.browser or out / "chrome"))
+    except (VerifyError, currency.CurrencyError, catalogs.CatalogError,
+            security_features.FeatureError, OSError, ValueError) as error:
         print(f"verify.py: {error}", file=sys.stderr)
         return 2
     report(results, args.json, args.limit)

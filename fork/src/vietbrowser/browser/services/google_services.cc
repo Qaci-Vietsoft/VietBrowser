@@ -4,7 +4,6 @@
 #include "chrome/browser/navigation_predictor/search_engine_preconnector.h"
 #include "components/omnibox/browser/aim_eligibility_service_features.h"
 #include "components/pref_registry/pref_registry_syncable.h"
-#include "components/safe_browsing/core/common/features.h"
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
 #include "components/search/ntp_features.h"
 #include "components/signin/public/base/signin_pref_names.h"
@@ -12,6 +11,7 @@
 #include "components/variations/feature_overrides.h"
 #include "google_apis/google_api_keys.h"
 #include "vietbrowser/browser/l10n/content_languages.h"
+#include "vietbrowser/browser/services/security_features.h"
 #include "vietbrowser/common/security_services.h"
 
 namespace vietbrowser {
@@ -67,11 +67,11 @@ void OverrideProfilePrefDefaults(user_prefs::PrefRegistrySyncable* registry) {
 }
 
 void OverrideFeatureDefaults(variations::FeatureOverrides& overrides) {
+  // First, so that the reviewed list wins over any override below.
+  ApplySecurityFeatureList(overrides);
   overrides.DisableFeature(ntp_features::kNtpOneGoogleBar);
   overrides.DisableFeature(omnibox::kAimEnabled);
   overrides.DisableFeature(features::kPreconnectToSearch);
-  overrides.DisableFeature(safe_browsing::kHashPrefixRealTimeLookups);
-  overrides.DisableFeature(safe_browsing::kLocalListsUseSBv5);
 }
 
 }  // namespace vietbrowser

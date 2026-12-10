@@ -50,13 +50,12 @@ void OverrideProfilePrefDefaults(user_prefs::PrefRegistrySyncable* registry);
 //     still works as any website.
 //   - Preconnecting to the default search engine off: it opens connections to
 //     the search engine while the browser is idle.
-//   - Safe Browsing's hash-prefix real-time lookups off: Chromium enables
-//     them by default, and sends them through a Google relay with keys from
-//     www.gstatic.com. VietBrowser checks addresses against on-device lists
-//     only (design D2).
-//   - Safe Browsing's v5 on-device lists off (also Chromium's default): the
-//     list server speaks v4. Disabled explicitly, so that a Chromium update
-//     that changes the default is caught.
+//   - First, every security feature as the reviewed list sets it
+//     (security_features.h; add-scam-and-login-protection design D6). Among
+//     them, Safe Browsing's hash-prefix real-time lookups are off: Chromium
+//     enables them, and sends them through a Google relay with keys from
+//     www.gstatic.com (design D2). Safe Browsing's v5 on-device lists stay
+//     off: the list server speaks v4.
 void OverrideFeatureDefaults(variations::FeatureOverrides& overrides);
 
 // The new-tab page's doodle, fetched from www.google.com when Google is the

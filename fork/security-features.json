@@ -1,5 +1,5 @@
 {
-  "about": "Reviewed list of security-related features and field-trial studies (add-scam-and-login-protection, task 2.2, design D6; spec security-feature-parity). One entry per candidate of fork/security-feature-candidates.json (Chromium 156.0.8078.149). 'chromium_default' is the declaration as fork/scripts/security_features.py reads it; 'vietbrowser' is VietBrowser's state on its release platforms, Windows and macOS (entries whose reason says 'per-platform default' follow Chromium's default per platform). A reason that starts a sentence with 'Proposed:' is a change for task 2.3; every other entry matches what the fork does today.",
+  "about": "Reviewed list of security-related features and field-trial studies (add-scam-and-login-protection, task 2.2, design D6; spec security-feature-parity). One entry per candidate of fork/security-feature-candidates.json (Chromium 156.0.8078.149). 'chromium_default' is the declaration as fork/scripts/security_features.py reads it; 'vietbrowser' is VietBrowser's setting: \"on\" or \"off\" on every platform, or, for a feature whose setting differs by platform, one value each for \"windows\", \"mac\" (the release platforms) and \"linux\" (development builds). fork/scripts/security_features.py generate compiles the settings into vietbrowser/browser/services/security_feature_list.cc; the browser overrides a feature only where the setting differs from Chromium's compiled-in default, and verify.py features compares the built browser's states with this list (task 2.3). A reason that starts a sentence with 'Proposed:' is a change for task 2.3; every other entry matches what the fork does today.",
   "chromium_version": "156.0.8078.149",
   "features": [
     {
@@ -69,7 +69,7 @@
       "chromium_default": "#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_FUCHSIA) base::FEATURE_ENABLED_BY_DEFAULT #else base::FEATURE_DISABLED_BY_DEFAULT #endif",
       "chrome": "On by default on Windows and macOS (and Fuchsia), off elsewhere, in Chromium 156 code.",
       "evidence": "Checkout: content/public/common/content_features.cc:171.",
-      "vietbrowser": "on",
+      "vietbrowser": {"windows": "on", "mac": "on", "linux": "off"},
       "reason": "Sandboxes the audio service. Chromium's per-platform default is kept, no override: on on Windows and macOS (VietBrowser's release platforms), off on Linux (development only).",
       "reviewer": "Claude Code agent (draft; not yet reviewed by a person)",
       "date": "2026-12-10"
@@ -477,7 +477,7 @@
       "chromium_default": "conditional: enabled / disabled",
       "chrome": "On by default on Windows and macOS in Chromium 156 code. Public availability for Windows on Chrome 146 (Google security blog, 2026-04-09); macOS announced for an upcoming release (no later macOS launch statement found).",
       "evidence": "Checkout: net/base/features.cc:459-463 (#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) enabled, else disabled). D5 [A]: no feature named DeviceBoundSessionCredentialsMac exists in Chromium 156; grep of ~/vb-chromium/src finds the name only as a field-trial study in testing/variations/fieldtrial_testing_config.json (platforms: mac), which enables DeviceBoundSessionsForRestrictedSites, EnableChromeRefreshTokenBinding, EnableOAuthMultiloginStandardCookiesBinding and EnableOAuthMultiloginStandardCookiesBindingForSecondaryPartitions: binding of Google-account sessions (refresh tokens, multilogin cookies, and google.com/youtube.com per chrome/browser/net/profile_network_context_service.cc:1579-1583), not DBSC for other sites. Chrome: 'DBSC are now available in Chrome 145 on Windows' (https://developer.chrome.com/blog/dbsc-windows-announcement); 'now entering public availability for Windows users on Chrome 146', macOS 'in an upcoming Chrome release' (https://blog.google/security/protecting-cookies-with-device-bound-session-credentials/, 2026-04-09).",
-      "vietbrowser": "on",
+      "vietbrowser": {"windows": "on", "mac": "on", "linux": "off"},
       "reason": "Device Bound Session Credentials protect sites' session cookies against theft (design D5: kept on). Chromium's per-platform default is kept, no override: on on Windows and macOS (VietBrowser's release platforms), off on Linux (development only). Sessions are registered with the visited site, not Google.",
       "reviewer": "Claude Code agent (draft; not yet reviewed by a person)",
       "date": "2026-12-10"
@@ -1521,7 +1521,7 @@
       "chromium_default": "#if BUILDFLAG(IS_MAC) base::FEATURE_ENABLED_BY_DEFAULT #else base::FEATURE_DISABLED_BY_DEFAULT #endif",
       "chrome": "On by default on macOS only in Chromium 156 code.",
       "evidence": "Checkout: chrome/browser/ui/ui_features.cc:580.",
-      "vietbrowser": "on",
+      "vietbrowser": {"windows": "off", "mac": "on", "linux": "off"},
       "reason": "Infobar when the OS key store cannot be reached. Chromium's per-platform default is kept, no override: on on macOS, off on Windows and Linux.",
       "reviewer": "Claude Code agent (draft; not yet reviewed by a person)",
       "date": "2026-12-10"
@@ -1677,7 +1677,7 @@
       "chromium_default": "#if BUILDFLAG(IS_MAC) base::FEATURE_ENABLED_BY_DEFAULT #else base::FEATURE_DISABLED_BY_DEFAULT #endif",
       "chrome": "On by default on macOS (off on Linux; not declared on Windows) in Chromium 156 code.",
       "evidence": "Checkout: components/password_manager/core/browser/features/password_features.cc:191-197 (#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX); enabled on macOS).",
-      "vietbrowser": "on",
+      "vietbrowser": {"windows": "off", "mac": "on", "linux": "off"},
       "reason": "Offers a restart when the Keychain could not be read. Chromium's per-platform default is kept, no override: on on macOS, off on Linux, absent on Windows.",
       "reviewer": "Claude Code agent (draft; not yet reviewed by a person)",
       "date": "2026-12-10"

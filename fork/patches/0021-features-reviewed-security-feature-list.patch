@@ -1,0 +1,70 @@
+VietBrowser patch 0021: features: reviewed security feature list
+
+Purpose:    release verification reads the state of every feature in the
+            reviewed security feature list (fork/security-features.json,
+            design D6) from the built browser.
+            --vietbrowser-dump-security-features=<file> writes those states
+            as soon as the feature list exists, and the browser exits
+            (vietbrowser/browser/services/security_features.h). The list's
+            overrides themselves go through the hook of patch 0008. One
+            listed feature, SafeBrowsingExtensionTelemetryIncludePolicyData,
+            was defined in a .cc file only, with internal linkage; its
+            declaration in the header lets the list turn it off (it adds
+            data to extension telemetry reports sent to Google).
+Files:      chrome/app/chrome_main_delegate.cc (PostEarlyInitialization
+            calls vietbrowser::MaybeDumpSecurityFeatures);
+            chrome/browser/safe_browsing/extension_telemetry/
+            extension_telemetry_service.h (declares
+            kExtensionTelemetryIncludePolicyData)
+Capability: security-feature-parity/listed-features-hold-in-the-release-build
+
+diff --git a/chrome/app/chrome_main_delegate.cc b/chrome/app/chrome_main_delegate.cc
+index c6dfce70e6..8887c3a470 100644
+--- a/chrome/app/chrome_main_delegate.cc
++++ b/chrome/app/chrome_main_delegate.cc
+@@ -198,6 +198,7 @@
+ #include "chrome/gpu/chrome_content_gpu_client.h"  // nogncheck
+ #include "chrome/utility/chrome_content_utility_client.h"  // nogncheck
+ #include "components/devtools/devtools_pipe/devtools_pipe.h"  // nogncheck
++#include "vietbrowser/browser/services/security_features.h"  // nogncheck
+ 
+ #if BUILDFLAG(IS_WIN)
+ #include "chrome/browser/chrome_browser_main_win.h"  // nogncheck
+@@ -947,6 +948,13 @@ std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
+     chrome_feature_list_creator->CreateFeatureList();
+   }
+ 
++  // VietBrowser: --vietbrowser-dump-security-features writes the state of the
++  // reviewed security features and exits (add-scam-and-login-protection,
++  // design D6).
++  if (std::optional<int> exit_code = vietbrowser::MaybeDumpSecurityFeatures()) {
++    return exit_code;
++  }
++
+   content::InitializeMojoCore();
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+diff --git a/chrome/browser/safe_browsing/extension_telemetry/extension_telemetry_service.h b/chrome/browser/safe_browsing/extension_telemetry/extension_telemetry_service.h
+index 58514203dd..1ecc8fce6c 100644
+--- a/chrome/browser/safe_browsing/extension_telemetry/extension_telemetry_service.h
++++ b/chrome/browser/safe_browsing/extension_telemetry/extension_telemetry_service.h
+@@ -10,6 +10,7 @@
+ 
+ #include "base/containers/flat_map.h"
+ #include "base/containers/flat_set.h"
++#include "base/feature_list.h"
+ #include "base/files/file_path.h"
+ #include "base/gtest_prod_util.h"
+ #include "base/memory/raw_ptr.h"
+@@ -56,6 +57,11 @@ class SafeBrowsingTokenFetcher;
+ class SearchHijackingDetector;
+ class ActivityLogIngester;
+ 
++// Adds extension installation mode and managed status to extension telemetry
++// reports. VietBrowser: declared here so that the reviewed security feature
++// list can override and read it (add-scam-and-login-protection, design D6).
++BASE_DECLARE_FEATURE(kExtensionTelemetryIncludePolicyData);
++
+ // This class processes extension signals and reports telemetry for a given
+ // profile (regular profile only). It is used exclusively on the UI thread.
+ // Lifetime:
