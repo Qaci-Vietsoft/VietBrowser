@@ -1,0 +1,140 @@
+VietBrowser patch 0020: services: warning pages link to VietBrowser's server
+
+Purpose:    the Safe Browsing warning pages' links go to VietBrowser's
+            security server instead of Google, when the server is
+            configured (vietbrowser_safe_browsing_url): "Learn more" opens
+            its help page in the interface language, and the "recently found
+            ..." diagnostic link and "Let us know" (report a mistake) open
+            its report page for the blocked address. The report page always
+            opens in a new tab, and only on the user's click; nothing about
+            the warning is sent before. With no server configured the links
+            are Chromium's, and no Safe Browsing warning can appear
+            (patch 0011). The extended-reporting links stay Chromium's: their
+            opt-in is not offered (//vietbrowser/browser/services sets
+            kSafeBrowsingExtendedReportingOptInAllowed to false). The
+            warning no longer offers "Turn on Enhanced Protection": that
+            mode sends visited addresses to Google and the settings page
+            shows it as unavailable (patch 0011).
+Files:      components/security_interstitials/core/
+            safe_browsing_loud_error_ui.{cc,h} (OpenHelpCenter,
+            OpenDiagnostic, ReportPhishingError, VietBrowserReportUrl) and
+            BUILD.gn, which adds //vietbrowser/common:security_services;
+            chrome/browser/safe_browsing/
+            chrome_safe_browsing_blocking_page_factory.cc (the Enhanced
+            Protection message is off)
+Capability: phishing-protection/warning-pages-link-to-vietbrowser-and-the-data-provider
+            (add-scam-and-login-protection, design D2)
+
+diff --git a/chrome/browser/safe_browsing/chrome_safe_browsing_blocking_page_factory.cc b/chrome/browser/safe_browsing/chrome_safe_browsing_blocking_page_factory.cc
+index 8784498eab..013bbb69e2 100644
+--- a/chrome/browser/safe_browsing/chrome_safe_browsing_blocking_page_factory.cc
++++ b/chrome/browser/safe_browsing/chrome_safe_browsing_blocking_page_factory.cc
+@@ -82,7 +82,9 @@ ChromeSafeBrowsingBlockingPageFactory::CreateSafeBrowsingPage(
+           IsEnhancedProtectionEnabled(*prefs), is_proceed_anyway_disabled,
+           false,  // should_open_links_in_new_tab
+           true,   // always_show_back_to_safety
+-          true,   // is_enhanced_protection_message_enabled
++          // VietBrowser: Enhanced Protection is not offered (it sends visited
++          // addresses to Google), so the warning does not promote it.
++          false,  // is_enhanced_protection_message_enabled
+           IsSafeBrowsingPolicyManaged(*prefs), kHelpCenterLink);
+ 
+   auto* trigger_manager =
+diff --git a/components/security_interstitials/core/BUILD.gn b/components/security_interstitials/core/BUILD.gn
+index c4fda8cfb6..111b88baa3 100644
+--- a/components/security_interstitials/core/BUILD.gn
++++ b/components/security_interstitials/core/BUILD.gn
+@@ -72,6 +72,7 @@ static_library("core") {
+     "//net",
+     "//third_party/zlib/google:compression_utils",
+     "//ui/base",
++    "//vietbrowser/common:security_services",
+   ]
+ 
+   public_deps = [ "//components/security_interstitials/core/common/mojom" ]
+diff --git a/components/security_interstitials/core/safe_browsing_loud_error_ui.cc b/components/security_interstitials/core/safe_browsing_loud_error_ui.cc
+index a154c826e2..ebc25aa7ce 100644
+--- a/components/security_interstitials/core/safe_browsing_loud_error_ui.cc
++++ b/components/security_interstitials/core/safe_browsing_loud_error_ui.cc
+@@ -20,6 +20,7 @@
+ #include "components/strings/grit/components_strings.h"
+ #include "net/base/url_util.h"
+ #include "ui/base/l10n/l10n_util.h"
++#include "vietbrowser/common/security_services.h"
+ 
+ namespace security_interstitials {
+ namespace {
+@@ -371,6 +372,14 @@ void SafeBrowsingLoudErrorUI::OpenHelpCenter(bool always_open_in_new_tab) {
+                                              get_help_center_article_link());
+   learn_more_url =
+       google_util::AppendGoogleLocaleParam(learn_more_url, app_locale());
++  // VietBrowser: the lists come from VietBrowser's security server, so its
++  // help page explains them, in the interface language (design D2).
++  const std::string vietbrowser_help =
++      vietbrowser::SecurityServerPageUrl("help/safe-browsing");
++  if (!vietbrowser_help.empty()) {
++    learn_more_url = net::AppendQueryParameter(GURL(vietbrowser_help), "hl",
++                                               app_locale());
++  }
+   if (always_open_in_new_tab) {
+     controller()->OpenUrlInNewForegroundTab(learn_more_url);
+   } else {
+@@ -387,6 +396,12 @@ void SafeBrowsingLoudErrorUI::OpenDiagnostic(bool always_open_in_new_tab) {
+   GURL diagnostic_url(diagnostic);
+   diagnostic_url =
+       google_util::AppendGoogleLocaleParam(diagnostic_url, app_locale());
++  // VietBrowser: the security server's page for the address, which says why
++  // it is listed and takes reports of a mistake (design D2).
++  if (GURL vietbrowser_report = VietBrowserReportUrl();
++      vietbrowser_report.is_valid()) {
++    diagnostic_url = vietbrowser_report;
++  }
+   if (always_open_in_new_tab) {
+     controller()->OpenUrlInNewForegroundTab(diagnostic_url);
+   } else {
+@@ -403,6 +418,14 @@ void SafeBrowsingLoudErrorUI::ReportPhishingError(bool always_open_in_new_tab) {
+   GURL phishing_error_url(phishing_error);
+   phishing_error_url =
+       google_util::AppendGoogleLocaleParam(phishing_error_url, app_locale());
++  // VietBrowser: the security server's report page for the address, always
++  // in a new tab, opened only by the user's click (spec phishing-protection,
++  // "Reporting a wrong warning").
++  if (GURL vietbrowser_report = VietBrowserReportUrl();
++      vietbrowser_report.is_valid()) {
++    controller()->OpenUrlInNewForegroundTab(vietbrowser_report);
++    return;
++  }
+   if (always_open_in_new_tab) {
+     controller()->OpenUrlInNewForegroundTab(phishing_error_url);
+   } else {
+@@ -410,6 +433,16 @@ void SafeBrowsingLoudErrorUI::ReportPhishingError(bool always_open_in_new_tab) {
+   }
+ }
+ 
++GURL SafeBrowsingLoudErrorUI::VietBrowserReportUrl() const {
++  const std::string report = vietbrowser::SecurityServerPageUrl("report");
++  if (report.empty()) {
++    return GURL();
++  }
++  return net::AppendQueryParameter(
++      net::AppendQueryParameter(GURL(report), "url", request_url().spec()),
++      "hl", app_locale());
++}
++
+ int SafeBrowsingLoudErrorUI::GetHTMLTemplateId() const {
+   if (base::FeatureList::IsEnabled(safe_browsing::kEnhancedSafeBrowsingPromo)) {
+     return IDR_SECURITY_INTERSTITIAL_WITHOUT_PROMO_HTML;
+diff --git a/components/security_interstitials/core/safe_browsing_loud_error_ui.h b/components/security_interstitials/core/safe_browsing_loud_error_ui.h
+index b22534b2d6..17929659dd 100644
+--- a/components/security_interstitials/core/safe_browsing_loud_error_ui.h
++++ b/components/security_interstitials/core/safe_browsing_loud_error_ui.h
+@@ -61,6 +61,9 @@ class SafeBrowsingLoudErrorUI
+   void OpenHelpCenter(bool always_open_in_new_tab);
+   void OpenDiagnostic(bool always_open_in_new_tab);
+   void ReportPhishingError(bool always_open_in_new_tab);
++  // VietBrowser: the security server's report page for the request URL, or an
++  // empty URL when no server is configured.
++  GURL VietBrowserReportUrl() const;
+ 
+   const bool created_prior_to_navigation_;
+ };

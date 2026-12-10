@@ -95,8 +95,15 @@ VietBrowser security server  -- logs no IP addresses
   - It asks Web Risk only for a full-hash lookup of a prefix the client sent. **Still open after the research of task 0.1** ([`security-providers.md`](../../../docs/architecture/security-providers.md) 1.3): the Web Risk docs say its information "must not be redistributed", while the Cloud terms let a customer build Web Risk into its own application for end users. Only Google's written confirmation settles it; it is an input to owner decision 0.2.
   - **Correction from task 0.1** (1.2, 1.3): `computeDiff` is free, but `hashes.search` costs USD 50.00 per 1,000 calls with no free tier. Web Risk-derived warnings must say "Advisory provided by Google" and link to one of Google's set "learn more" pages; warnings from other sources must not carry that attribution. Merged lists therefore need a source per entry, and the client needs per-source attribution, if Web Risk is chosen.
 - **Warning pages:**
-  - Chromium's pages, with Vietnamese strings from Chromium's translations [A: complete for every Safe Browsing page].
-  - The "Learn more" and "report a mistake" links point to VietBrowser's help page and the list provider's form, through patches to the URL constants. If Web Risk is chosen, its warnings link to Google's set pages instead (see the correction above).
+  - Chromium's pages, with Vietnamese strings from Chromium's translations. [A] checked in task 4.4: on the phishing, malware and unwanted-software pages, every one of the 26 strings has a Vietnamese translation. The 3 messages that VietBrowser's branding rewrites ("like Google Safe Browsing, which ...") have Vietnamese replacements, which a native speaker has not reviewed yet.
+  - The links open pages on VietBrowser's security server, through patch 0020 to `safe_browsing_loud_error_ui.cc` (a change from the URL constants planned here):
+    - "Learn more" opens the help page `/help/safe-browsing?hl=<language>`, in Vietnamese or English, written in `docs/help/`;
+    - "Let us know" (report a mistake, on phishing pages) opens `/report?url=<blocked address>&hl=<language>` in a new tab;
+    - the "recently found ..." link opens the same page in the current tab, as Chromium does.
+  - The report page names the list that has the address and the source of the entry. It is the per-source attribution this design needs, and the place to report a mistake. Where reports go is open: fork-decisions (s9). The pages' host is the security server's, so it follows (s5) [P].
+  - If Web Risk is chosen, its warnings link to Google's set pages instead (see the correction above).
+  - The "Turn on Enhanced Protection" message is off on warnings: Enhanced protection is unavailable.
+  - The extended-reporting links are hidden, because their opt-in is off. Their hidden text still says that reports go to Google, which is true of that feature.
 - **False positives:** the server's allowlist removes an entry from the next list update. The browser updates at least every 60 minutes, which is the bound in the spec.
 
 **Alternatives:**

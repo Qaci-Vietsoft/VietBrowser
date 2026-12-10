@@ -1,28 +1,35 @@
 """Unit tests of the security server (add-scam-and-login-protection, tasks 4.2
-and 5.1). Run: python3 -m unittest discover -s services/security-server/tests
+and 5.1). Run: python3 services/security-server/tests/test_vbsecurity.py
+(or python3 -m unittest discover -s services/security-server/tests).
 """
 from __future__ import annotations
 
 import base64
 import hashlib
+import http.client
 import importlib
 import io
 import json
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+import urllib.error
+import urllib.parse
 import urllib.request
 from contextlib import redirect_stderr
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from vbsecurity import breach, lists, proto, server, urlhash  # noqa: E402
+from vbsecurity import breach, builder, feeds, lists, proto, server, urlhash  # noqa: E402
 
 CHROMIUM_PROTO = Path(os.environ.get("VB_CHROMIUM_ROOT", Path.home() / "vb-chromium")) / \
     "src/components/safe_browsing/core/browser/db/safebrowsing.proto"
@@ -182,7 +189,8 @@ class BreachTest(unittest.TestCase):
             data.range_answer("ABCD", pad=False)
 
 
-class ServerTest(unittest.TestCase):
+class ServerTestCase(unittest.TestCase):
+    """A test-mode server in a thread, with its stderr captured."""
     def setUp(self):
         self.service = server.Service(test_mode=True, minimum_wait_seconds=60)
         self.stderr = io.StringIO()
@@ -201,6 +209,8 @@ class ServerTest(unittest.TestCase):
                                                            headers=headers or {})) as r:
             return r.status, r.read()
 
+
+class ServerTest(ServerTestCase):
     def test_v4_update_over_http(self):
         self.service.add_urls("SOCIAL_ENGINEERING", "URL", ["http://scam.test/"], "site", "t")
         body = proto.Writer().message(3, proto.Writer().varint(1, 5).varint(2, 2)
@@ -240,6 +250,474 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.service.requests(), [])
         with self.assertRaises(urllib.error.HTTPError):
             self.get("/test/requests")
+
+
+
+# --- Task 5.1: feeds, allowlist, clean set, schedule, logging ---------------------
+
+SE_URL = (proto.THREAT_TYPES["SOCIAL_ENGINEERING"], proto.ENTRY_TYPES["URL"])
+
+
+def site_hash(host: str) -> bytes:
+    return urlhash.full_hash(host + "/")
+
+
+def update_request(state: bytes = b"") -> bytes:
+    """A v4 update request for SOCIAL_ENGINEERING/LINUX/URL, as Chromium's
+    client builds it."""
+    item = proto.Writer().varint(1, 5).varint(2, 2).varint(5, 1)
+    if state:
+        item.bytes(3, state)
+    client = proto.Writer().bytes(1, b"vietbrowser").bytes(2, b"156.0")
+    return proto.Writer().message(1, client).message(3, item).done()
+
+
+def decode_update(data: bytes) -> tuple[dict, int]:
+    """({(threat type, entry type): (response type, new state, prefixes)},
+    minimum wait in seconds) of a v4 update response."""
+    lists, wait = {}, 0
+    for number, _, value in proto.fields(data):
+        if number == 2:
+            wait = {n: v for n, _, v in proto.fields(value)}.get(1, 0)
+        if number != 1:
+            continue
+        item, prefixes = {}, set()
+        for n, _, v in proto.fields(value):
+            item[n] = v
+            if n == 5:  # additions
+                for an, _, av in proto.fields(v):
+                    if an == 2:  # raw hashes
+                        raw = {rn: rv for rn, _, rv in proto.fields(av)}
+                        size, blob = raw.get(1, 4), raw.get(2, b"")
+                        prefixes |= {blob[i:i + size] for i in range(0, len(blob), size)}
+        lists[(item[1], item[2])] = (item.get(4), item.get(7, b""), prefixes)
+    return lists, wait
+
+
+def full_hash_request(prefixes) -> bytes:
+    info = proto.Writer().varint(1, 5).varint(2, 2).varint(4, 1)
+    for prefix in prefixes:
+        info.message(3, proto.Writer().bytes(1, prefix))
+    return proto.Writer().message(3, info).done()
+
+
+def decode_full_hashes(data: bytes) -> list[bytes]:
+    out = []
+    for number, _, value in proto.fields(data):
+        if number == 1:
+            for n, _, v in proto.fields(value):
+                if n == 3:
+                    out += [tv for tn, _, tv in proto.fields(v) if tn == 1]
+    return out
+
+
+def write_feed(path: Path, entries: list) -> None:
+    """Replaces a file feed's content in one step, as a source publishing."""
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps({"entries": entries}), encoding="utf-8")
+    os.replace(temporary, path)
+
+
+class FeedServerTestCase(unittest.TestCase):
+    """A server in test mode, with the production minimum wait, and a list
+    builder over two test feeds: a global one in memory and a Vietnamese one
+    in a JSON file. stderr, where the server and the builder log, is
+    captured."""
+
+    CLEAN = ["https://vietcombank.com.vn/", "https://dichvucong.gov.vn/"]
+
+    def setUp(self):
+        self.stderr = io.StringIO()
+        self._redirect = redirect_stderr(self.stderr)
+        self._redirect.__enter__()
+        self.addCleanup(self._redirect.__exit__, None, None, None)
+        folder = Path(tempfile.mkdtemp(prefix="vbsecurity-feeds-"))
+        self.addCleanup(shutil.rmtree, folder, True)
+        self.vn_file = folder / "vn-feed.json"
+        write_feed(self.vn_file, [])
+        self.global_feed = feeds.MemoryFeed("test-global")
+        self.global_feed.add("http://global-scam.test/")
+        self.alerts_seen = []
+        self.service = server.Service(test_mode=True)
+        self.list_builder = builder.ListBuilder(
+            self.service.lists, [self.global_feed, feeds.FileFeed("test-vn", self.vn_file)],
+            builder.CleanSet(self.CLEAN), on_alert=[self.alerts_seen.append])
+        self.service.builder = self.list_builder
+        self.httpd, _ = server.serve_in_thread(self.service)
+        self.port = self.httpd.server_port
+        # Cleanups run last first: builder, server, files, stderr.
+        self.addCleanup(self.httpd.server_close)
+        self.addCleanup(self.httpd.shutdown)
+        self.addCleanup(self.list_builder.stop)
+
+    def get(self, path: str, headers=None) -> bytes:
+        request = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}",
+                                         headers=headers or {})
+        with urllib.request.urlopen(request, timeout=5) as answer:
+            return answer.read()
+
+    def call(self, endpoint: str, raw: bytes) -> bytes:
+        """A v4 call as Chromium makes it: GET, with the request in "$req"."""
+        req = base64.urlsafe_b64encode(raw).decode()
+        return self.get(f"/v4/{endpoint}?$req={req}&$ct=application/x-protobuf",
+                        {"X-HTTP-Method-Override": "POST"})
+
+    def update(self, state: bytes = b"") -> tuple[dict, int]:
+        return decode_update(self.call("threatListUpdates:fetch", update_request(state)))
+
+    def full_hashes(self, prefixes) -> list[bytes]:
+        return decode_full_hashes(self.call("fullHashes:find", full_hash_request(prefixes)))
+
+    def served(self) -> set[bytes]:
+        return set(self.service.lists.served_hashes(*SE_URL))
+
+
+class VietnameseFeedTest(FeedServerTestCase):
+    # covers: phishing-protection/vietnamese-scam-sites-covered#site-only-on-a-vietnamese-source
+    # On a shortened schedule: one hour is scaled to one second. The builder
+    # rebuilds every 0.25 s (15 minutes in production), and the spec's 2-hour
+    # bound becomes 2 s. A browser updates at least every 60 minutes (1 s
+    # here), so the server must serve the site within the remaining 1 s. The
+    # test counts from when the source published the site, which is before
+    # the server first received it, so it is stricter than the spec.
+    def test_site_only_on_a_vietnamese_source(self):
+        hour = 1.0
+        self.list_builder.build()
+        self.list_builder.start(builder.DEFAULT_REBUILD_SECONDS / 3600 * hour,
+                                build_now=False)
+        # A browser with up-to-date lists.
+        _, state, prefixes = self.update()[0][SE_URL]
+        global_prefix = site_hash("global-scam.test")[:4]
+        scam = site_hash("lua-dao-vn.test")
+        self.assertIn(global_prefix, prefixes)
+        self.assertNotIn(scam[:4], prefixes)
+
+        published = time.monotonic()
+        write_feed(self.vn_file, [{"url": "https://lua-dao-vn.test/dang-nhap",
+                                   "threat_type": "SOCIAL_ENGINEERING"}])
+        while True:  # the browser asks for an update with its list state
+            lists, wait = self.update(state)
+            response_type, _, prefixes = lists[SE_URL]
+            if scam[:4] in prefixes or time.monotonic() - published > 2 * hour:
+                break
+            time.sleep(0.02)
+        served_after = time.monotonic() - published
+
+        self.assertIn(scam[:4], prefixes, "the site never reached a v4 update")
+        self.assertEqual(response_type, proto.FULL_UPDATE)
+        self.assertIn(global_prefix, prefixes)
+        self.assertLessEqual(served_after, 2 * hour - 1 * hour,
+                             f"served {served_after:.2f} s after publication")
+        self.assertLessEqual(wait, 3600)  # the browser is asked back within 60 minutes
+        # The browser's full-hash lookup of the prefix confirms the warning.
+        self.assertEqual(self.full_hashes([scam[:4]]), [scam])
+        # The site is on the Vietnamese source only.
+        self.assertEqual(self.service.lists.sources(*SE_URL, scam), {"test-vn"})
+        # The production schedule fits the bound: one rebuild interval, then
+        # at most 60 minutes until the browser's next update.
+        self.assertLessEqual(builder.DEFAULT_REBUILD_SECONDS + 3600, 2 * 3600)
+        self.assertLessEqual(server.DEFAULT_MINIMUM_WAIT, 3600)
+
+
+class CleanSetTest(FeedServerTestCase):
+    def test_clean_set_address_in_a_feed_is_held_back_with_an_alert(self):
+        self.global_feed.add("http://scam-one.test/")
+        self.list_builder.build()
+        self.assertIn(site_hash("scam-one.test"), self.served())
+        # The global feed's next update lists a real bank and a new scam site;
+        # the Vietnamese feed's lists another scam site.
+        self.global_feed.add("https://vietcombank.com.vn/")
+        self.global_feed.add("http://scam-two.test/")
+        write_feed(self.vn_file, ["http://vn-scam.test/"])
+        report = self.list_builder.build()
+
+        served = self.served()
+        self.assertNotIn(site_hash("vietcombank.com.vn"), served)
+        self.assertIn(site_hash("scam-one.test"), served)  # the feed's previous good list
+        self.assertNotIn(site_hash("scam-two.test"), served)  # held back with its update
+        self.assertIn(site_hash("vn-scam.test"), served)  # other feeds' updates go out
+        prefixes = self.update()[0][SE_URL][2]
+        self.assertNotIn(site_hash("vietcombank.com.vn")[:4], prefixes)
+        self.assertIn(site_hash("vn-scam.test")[:4], prefixes)
+
+        alerts = self.list_builder.alerts()
+        self.assertEqual(report["alerts"], 1)
+        self.assertEqual([(a.kind, a.source, a.list, a.listed, a.clean_address) for a in alerts],
+                         [("clean-set", "test-global", "SOCIAL_ENGINEERING/URL",
+                           "vietcombank.com.vn/", "https://vietcombank.com.vn/")])
+        self.assertEqual(self.alerts_seen, alerts)  # the alert hook
+        self.assertIn("ALERT clean-set: feed test-global lists vietcombank.com.vn/",
+                      self.stderr.getvalue())
+        health = json.loads(self.get("/health"))["builder"]
+        self.assertEqual(health["alerts"], 1)
+        self.assertTrue(health["feeds"]["test-global"]["held_back"])
+
+        # Once the feed drops the address, its update goes out, with no new alert.
+        self.global_feed.remove("https://vietcombank.com.vn/")
+        self.list_builder.build()
+        self.assertIn(site_hash("scam-two.test"), self.served())
+        self.assertEqual(len(self.list_builder.alerts()), 1)
+        self.assertFalse(self.list_builder.status()["feeds"]["test-global"]["held_back"])
+
+    def test_broader_entry_that_would_warn_about_a_clean_address(self):
+        # "com.vn/" would make the browser warn about every .com.vn site.
+        write_feed(self.vn_file, ["http://com.vn/", "http://vn-scam.test/"])
+        self.list_builder.build()
+        self.assertEqual([(a.source, a.listed, a.clean_address)
+                          for a in self.list_builder.alerts()],
+                         [("test-vn", "com.vn/", "https://vietcombank.com.vn/")])
+        self.assertNotIn(site_hash("com.vn"), self.served())
+        # The feed had no good update before, so nothing of it is served yet.
+        self.assertNotIn(site_hash("vn-scam.test"), self.served())
+        self.assertIn(site_hash("global-scam.test"), self.served())
+
+
+class AllowlistTest(FeedServerTestCase):
+    def test_allowlisted_address_is_never_served(self):
+        self.global_feed.add("http://cua-hang.test/")  # the whole shop, wrongly
+        self.global_feed.add("http://cua-hang.test/khuyen-mai.html", scope="page")  # wrongly
+        self.global_feed.add("http://cua-hang.test/lua-dao.html", scope="page")  # a scam page
+        self.list_builder.build()
+        state = self.update()[0][SE_URL][1]
+
+        self.service.allow_urls(["http://cua-hang.test/khuyen-mai.html"])
+        # The next update drops every entry that would warn about the
+        # address, and nothing else.
+        response_type, _, prefixes = self.update(state)[0][SE_URL]
+        self.assertEqual(response_type, proto.FULL_UPDATE)
+        self.assertNotIn(site_hash("cua-hang.test")[:4], prefixes)
+        self.assertNotIn(urlhash.full_hash("cua-hang.test/khuyen-mai.html")[:4], prefixes)
+        self.assertIn(urlhash.full_hash("cua-hang.test/lua-dao.html")[:4], prefixes)
+        self.assertIn(site_hash("global-scam.test")[:4], prefixes)
+        self.assertEqual(self.full_hashes([site_hash("cua-hang.test")[:4]]), [])
+
+        # The builder applies it before the clean-set check: allowlisted
+        # entries raise no alert, and allowlisting a clean-set address that a
+        # feed lists releases that feed's held-back update.
+        self.list_builder.build()
+        self.assertEqual(self.list_builder.alerts(), [])
+        self.global_feed.add("https://dichvucong.gov.vn/")
+        self.global_feed.add("http://scam-three.test/")
+        self.list_builder.build()
+        self.assertNotIn(site_hash("scam-three.test"), self.served())
+        self.assertEqual(len(self.list_builder.alerts()), 1)
+        self.service.allow_urls(["https://dichvucong.gov.vn/"])
+        self.list_builder.build()
+        self.assertIn(site_hash("scam-three.test"), self.served())
+        self.assertNotIn(site_hash("dichvucong.gov.vn"), self.served())
+        self.assertEqual(len(self.list_builder.alerts()), 1)
+
+
+class FeedTest(FeedServerTestCase):
+    def test_failed_fetch_keeps_the_previous_entries_and_logs_no_message(self):
+        self.list_builder.build()
+        self.global_feed.fail = OSError("https://feed.example/v1?key=SECRET-KEY")
+        report = self.list_builder.build()
+        self.assertEqual(report["errors"], 1)
+        self.assertIn(site_hash("global-scam.test"), self.served())
+        self.assertEqual(self.list_builder.status()["feeds"]["test-global"]["last_error"],
+                         "OSError")
+        log = self.stderr.getvalue()
+        self.assertIn("feed test-global: fetch failed (OSError)", log)
+        self.assertNotIn("SECRET-KEY", log)
+        self.assertNotIn("feed.example", log)
+
+    def test_file_feed_entries_and_bad_entries(self):
+        malware = proto.THREAT_TYPES["MALWARE_THREAT"]
+        write_feed(self.vn_file, [
+            "http://mot.test/",
+            {"url": "http://hai.test/tai-ve.exe", "threat_type": "MALWARE_THREAT",
+             "scope": "page"},
+            {"url": "http://ba.test/", "threat_type": "NO_SUCH_LIST"},
+            {"url": "http://bon.test/", "scope": "everything"},
+            {"url": ""},
+        ])
+        self.list_builder.build()
+        self.assertIn(site_hash("mot.test"), self.served())
+        self.assertEqual(self.service.lists.served_hashes(malware, 1),
+                         [urlhash.full_hash("hai.test/tai-ve.exe")])
+        self.assertEqual(self.list_builder.status()["feeds"]["test-vn"]["bad_entries"], 3)
+        # An entry the feed drops leaves the lists; entries added otherwise stay.
+        self.service.add_urls("SOCIAL_ENGINEERING", "URL", ["http://mot.test/"], "site", "test")
+        write_feed(self.vn_file, [])
+        self.list_builder.build()
+        self.assertEqual(self.service.lists.sources(*SE_URL, site_hash("mot.test")), {"test"})
+        self.assertEqual(self.service.lists.served_hashes(malware, 1), [])
+
+
+class NoAddressLoggedTest(FeedServerTestCase):
+    # covers: phishing-protection/checks-reveal-no-visited-address (server side: D8
+    # logging, "logs no IP addresses")
+    def test_request_address_in_no_log(self):
+        forwarded = "203.0.113.7"  # what a proxy in front would pass on
+        client_ports = []
+
+        def request(method, path, body=None, headers=None):
+            connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            connection.connect()
+            client_ports.append(connection.sock.getsockname()[1])
+            # The Host header names the server, which is also at 127.0.0.1
+            # here: name it as the browser does, so that "127.0.0.1" in a log
+            # can only be the client's address.
+            sent = {"Host": "vbsecurity.test", "X-Forwarded-For": forwarded,
+                    "Forwarded": f"for={forwarded}", "X-Real-IP": forwarded,
+                    **(headers or {})}
+            try:
+                connection.request(method, path, body=body, headers=sent)
+                answer = connection.getresponse()
+                answer.read()
+                return answer.status
+            except (http.client.HTTPException, ConnectionError):
+                return None  # the server dropped the connection
+            finally:
+                connection.close()
+
+        def req(raw: bytes) -> str:
+            return "?$req=" + base64.urlsafe_b64encode(raw).decode() + "&$ct=application/x-protobuf"
+
+        self.list_builder.start(0.05)
+        scam = site_hash("global-scam.test")
+        statuses = {}
+        for test_mode in (True, False):
+            self.service.test_mode = test_mode
+            statuses[test_mode] = [
+                request("GET", "/v4/threatListUpdates:fetch" + req(update_request()),
+                        headers={"X-HTTP-Method-Override": "POST"}),
+                request("POST", "/v4/fullHashes:find", body=full_hash_request([scam[:4]])),
+                request("GET", "/breach/range/5BAA6"),
+                request("GET", "/health"),
+                request("GET", "/nothing?secret=1"),
+                request("POST", "/v4/fullHashes:find", headers={"Content-Length": "abc"}),
+                request("POST", "/v4/fullHashes:find", headers={"Content-Length": "-1"}),
+                request("POST", "/test/lists", body=b"[]"),  # test mode: an unexpected error
+            ]
+            # An error that escapes the handler reaches socketserver's report.
+            with mock.patch.object(server.Handler, "_dispatch",
+                                   side_effect=RuntimeError(f"from {forwarded}")):
+                statuses[test_mode].append(request("GET", "/health"))
+        self.list_builder.stop()
+        self.assertEqual(statuses[True], [200, 200, 200, 200, 404, 400, 400, 500, None])
+        self.assertEqual(statuses[False], [200, 200, 200, 200, 404, 400, 400, 404, None])
+
+        stderr = self.stderr.getvalue()
+        records = self.service.requests()
+        # The logs did record the requests and errors...
+        for line in ("GET v4-update 200", "POST v4-full-hashes 200", "GET breach-range 200",
+                     "POST v4-full-hashes 400", "POST test/lists error AttributeError at ",
+                     " error RuntimeError at ", " entries from feeds, "):
+            self.assertIn(line, stderr)
+        self.assertEqual([r["endpoint"] for r in records],
+                         ["update", "full_hash", "breach", "other", "bad-request",
+                          "bad-request", "error"])
+        self.assertTrue(all(r["headers"]["X-Forwarded-For"] == "[removed]"
+                            for r in records if "headers" in r))
+        # ...and no client address, in either mode.
+        everything = "\n".join([stderr, json.dumps(records), json.dumps(self.service.health()),
+                                repr(self.list_builder.alerts())])
+        self.assertNotIn("127.0.0.1", everything)
+        self.assertNotIn(forwarded, everything)
+        self.assertEqual(len(client_ports), 18)
+        for port in client_ports:
+            self.assertIsNone(re.search(rf"(?<!\d){port}(?!\d)", everything), port)
+
+
+# --- Task 4.4: the pages a warning links to ---------------------------------------
+
+class PagesTest(ServerTestCase):
+    def page(self, path, data=None):
+        request = urllib.request.Request(self.base + path, data=data)
+        try:
+            with urllib.request.urlopen(request) as r:
+                return r.status, dict(r.headers), r.read().decode("utf-8")
+        except urllib.error.HTTPError as error:
+            return error.code, dict(error.headers), error.read().decode("utf-8")
+
+    def test_help_page_in_the_interface_language(self):
+        for hl, lang, heading in (("vi", "vi", "<h1>Bảo vệ"), ("vi-VN", "vi", "<h1>Bảo vệ"),
+                                  ("en-US", "en", "<h1>Protection"), ("", "en", "<h1>Protection"),
+                                  ("fr", "en", "<h1>Protection")):
+            status, headers, text = self.page(f"/help/safe-browsing?hl={hl}")
+            self.assertEqual(status, 200, hl)
+            self.assertIn(f'<html lang="{lang}">', text, hl)
+            self.assertIn(heading, text, hl)
+            self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
+            self.assertNotIn("<script", text)
+        # The other language's file is linked by its address here.
+        _, _, english = self.page("/help/safe-browsing?hl=en")
+        self.assertIn('href="/help/safe-browsing?hl=vi"', english)
+        self.assertNotIn(".md", english)
+
+    def test_help_page_names_are_checked(self):
+        for path in ("/help/nothing", "/help/..%2F..%2FREADME", "/help/Safe-Browsing",
+                     "/help/safe-browsing.en.md"):
+            status, _, _ = self.page(path)
+            self.assertEqual(status, 404, path)
+
+    # covers: phishing-protection/warning-pages-link-to-vietbrowser-and-the-data-provider (server side: the report page names the list's source)
+    def test_report_page_names_the_list_and_its_source(self):
+        self.service.add_urls("SOCIAL_ENGINEERING", "URL", ["http://scam.test/"], "site",
+                              "test-feed-vn")
+        url = urllib.parse.quote("http://scam.test/dang-nhap", safe="")
+        status, _, text = self.page(f"/report?url={url}&hl=en-US")
+        self.assertEqual(status, 200)
+        self.assertIn("http://scam.test/dang-nhap", text)
+        self.assertIn("scam and phishing sites. Source: test-feed-vn.", text)
+        _, _, vietnamese = self.page(f"/report?url={url}&hl=vi")
+        self.assertIn("danh sách trang web lừa đảo của VietBrowser. Nguồn: test-feed-vn.",
+                      vietnamese)
+        _, _, clean = self.page("/report?url=" + urllib.parse.quote("http://ok.test/", safe=""))
+        self.assertIn("not on VietBrowser's lists now", clean)
+        # Allowlisted: no longer said to be listed.
+        self.service.allow_urls(["http://scam.test/"])
+        _, _, allowed = self.page(f"/report?url={url}")
+        self.assertIn("not on VietBrowser's lists now", allowed)
+
+    def test_report_page_escapes_the_address(self):
+        url = urllib.parse.quote('http://x.test/"><script>alert(1)</script>', safe="")
+        _, _, text = self.page(f"/report?url={url}")
+        self.assertNotIn("<script>", text)
+        self.assertIn("&lt;script&gt;", text)
+        for bad in ("javascript:alert(1)", "ftp://x.test/", "x" * 3000):
+            _, _, text = self.page("/report?url=" + urllib.parse.quote(bad, safe=""))
+            self.assertIn("No address was given.", text, bad[:20])
+
+    def test_report_received_without_the_address_in_any_log(self):
+        reported = "http://wrongly-listed.test/trang"
+        for test_mode in (True, False):
+            self.service.test_mode = test_mode
+            form = urllib.parse.urlencode({"url": reported, "comment": "Trang của tôi",
+                                           "hl": "vi"}).encode()
+            status, _, text = self.page("/report", data=form)
+            self.assertEqual(status, 200)
+            self.assertIn("Cảm ơn bạn", text)
+        self.assertEqual([r["url"] for r in self.service.reports], [reported, reported])
+        self.assertEqual(self.service.reports[0]["comment"], "Trang của tôi")
+        self.assertNotIn("127.0.0.1", json.dumps(self.service.reports))
+        self.assertEqual(self.service.health()["reports"], 2)
+        log = self.stderr.getvalue()
+        self.assertIn("POST report 200", log)
+        self.assertNotIn("wrongly-listed", log)
+        self.assertNotIn("127.0.0.1", log)
+        # A form without a usable address is refused and kept nowhere.
+        status, _, _ = self.page("/report", data=b"url=javascript%3Ax&comment=x")
+        self.assertEqual(status, 400)
+        self.assertEqual(len(self.service.reports), 2)
+
+    def test_report_form_size_is_capped(self):
+        status, _, _ = self.page("/report", data=b"url=http%3A%2F%2Fa.test%2F&comment=" +
+                                 b"x" * 10000)
+        self.assertEqual(status, 400)
+        self.assertEqual(self.service.reports, [])
+
+    def test_production_mode_keeps_no_page_visits(self):
+        self.service.test_mode = False
+        self.page("/help/safe-browsing?hl=vi")
+        self.page("/report?url=" + urllib.parse.quote("http://scam.test/", safe=""))
+        self.assertEqual(self.service.requests(), [])
+        log = self.stderr.getvalue()
+        self.assertIn("GET help 200", log)
+        self.assertIn("GET report 200", log)
+        self.assertNotIn("scam.test", log)
 
 
 if __name__ == "__main__":

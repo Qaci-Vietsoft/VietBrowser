@@ -15,6 +15,7 @@
 #define VIETBROWSER_COMMON_SECURITY_SERVICES_H_
 
 #include <string>
+#include <string_view>
 
 #include "base/feature_list.h"
 
@@ -41,6 +42,15 @@ std::string SafeBrowsingUrlPrefix();
 // "<url>/range/<5 hexadecimal characters>". Empty when no breach-check
 // provider is configured.
 std::string BreachCheckUrl();
+
+// A page on the security server that warning pages link to (design D2):
+// "help/safe-browsing" for "Learn more", "report" for "Let us know" about a
+// mistake. `path` has no leading slash. The server is the one of
+// SafeBrowsingUrlPrefix(), with its scheme, host and port, e.g.
+// "https://security.example.vn/report". Empty when no phishing-protection
+// provider is configured. Checked by
+// fork/patches/0020-services-warning-links-to-vietbrowser.patch.
+std::string SecurityServerPageUrl(std::string_view path);
 
 // Safe Browsing's pings and reports to Google: download pings, client-side
 // phishing reports and password-reuse reports. Off: each would send an

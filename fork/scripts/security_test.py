@@ -58,6 +58,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -69,7 +70,8 @@ from vbsecurity.server import Service, serve_in_thread  # noqa: E402
 LABEL = "mock: local test list server with synthetic lists (Linux)"
 FIRST_UPDATE_SECONDS = 60      # --safebrowsing-fast-initial-lists-update: 10 to 20 s
 SCENARIOS = ("update", "scam-page-en", "not-listed", "hash-prefix", "download",
-             "fifty-pages", "regular-update", "scam-page-vi")
+             "fifty-pages", "regular-update", "warning-links", "report-a-mistake",
+             "scam-page-vi", "vietnamese-strings")
 # downloads.mojom DangerType, in order.
 DANGER_TYPES = ["kNoApplicableDangerType", "kDangerousFile", "kDangerousUrl",
                 "kDangerousContent", "kCookieTheft", "kUncommonContent",
@@ -83,6 +85,25 @@ SCAM_URL = "http://scam.test/dang-nhap"
 LATER_URL = "http://later.test/"
 COLLIDE_URL = "http://collide.test/"
 DOWNLOAD_URL = "http://files.test/cai-dat.exe"
+MALWARE_URL = "http://malware.test/"
+UNWANTED_URL = "http://unwanted.test/"
+# The kinds of Safe Browsing warning page, each with a listed test address.
+WARNING_KINDS = (("phishing", SCAM_URL), ("malware", MALWARE_URL),
+                 ("harmful", UNWANTED_URL))
+# Strings of a warning page that are not text to translate.
+NOT_TEXT = {"type", "language", "textdirection", "fontfamily", "fontsize",
+            "url", "privacyurl", "is_giant", "overridable", "hide_primary_button",
+            "fontfamilyMd"}
+
+# The links of a warning page, its visible text and its strings.
+LINKS_JS = """(() => ({
+  links: [...document.querySelectorAll('a')].map(a => ({
+      id: a.id, href: a.getAttribute('href') || '', text: a.innerText.trim(),
+      visible: a.getClientRects().length > 0 &&
+               getComputedStyle(a).visibility !== 'hidden'})),
+  text: document.body ? document.body.innerText : '',
+  strings: window.loadTimeDataRaw || {},
+}))()"""
 
 # What the page reports about itself. An interstitial (committed as an error
 # page, chrome-error://chromewebdata/) gets its strings from C++ as
@@ -298,6 +319,8 @@ class SecurityTest:
         self.sb_port = self.list_server.server_address[1]
         self.pages = PageServer()
         self.collide_fake = b""
+        # Each warning page's strings, by language and kind.
+        self.page_strings: dict[str, dict[str, dict]] = {}
 
     # Checks and steps -----------------------------------------------------------
 
@@ -327,6 +350,8 @@ class SecurityTest:
         """Synthetic lists, in place before the browser's first update."""
         self.service.add_urls("SOCIAL_ENGINEERING", "URL", [SCAM_URL], "site", "test")
         self.service.add_urls("MALICIOUS_BINARY", "URL", [DOWNLOAD_URL], "site", "test")
+        self.service.add_urls("MALWARE_THREAT", "URL", [MALWARE_URL], "site", "test")
+        self.service.add_urls("UNWANTED_SOFTWARE", "URL", [UNWANTED_URL], "site", "test")
         # A full hash that shares collide.test's 4-byte prefix and nothing else.
         real = urlhash.full_hash(urlhash.site_expression(COLLIDE_URL))
         self.collide_fake = real[:4] + bytes(b ^ 0xFF for b in real[4:])
@@ -412,6 +437,41 @@ class SecurityTest:
                 return state
             time.sleep(0.2)
         return state
+
+    def follow_link(self, browser: Browser, tab: str, listed_url: str,
+                    link_id: str) -> dict:
+        """Shows the warning for `listed_url`, clicks one of its links, and
+        returns where it led: a new tab or the same one, and the address."""
+        state, _ = self.open_until_warned(browser, tab, listed_url)
+        if not state.get("type"):
+            raise TestFailure(f"no warning for {listed_url}: {state}")
+        before = {t["targetId"] for t in browser.send("Target.getTargets")["targetInfos"]
+                  if t["type"] == "page"}
+        browser.evaluate(tab, f"document.getElementById('{link_id}').click()")
+        deadline = time.monotonic() + 5   # a page here opens well within 1 s
+        while time.monotonic() < deadline:
+            new = [t for t in browser.send("Target.getTargets")["targetInfos"]
+                   if t["type"] == "page" and t["targetId"] not in before and t["url"]
+                   and t["url"] != "about:blank"]
+            if new:
+                for target in new:
+                    browser.send("Target.closeTarget", {"targetId": target["targetId"]})
+                return {"opened_in": "new tab", "url": new[0]["url"]}
+            try:
+                url = browser.evaluate(tab, "location.href") or ""
+            except TestFailure:
+                url = ""
+            if url and not url.startswith("chrome-error:"):
+                return {"opened_in": "same tab", "url": url}
+            time.sleep(0.2)
+        return {"opened_in": None, "url": None}
+
+    def collect_strings(self, browser: Browser, tab: str, language: str) -> None:
+        for kind, url in WARNING_KINDS:
+            state, _ = self.open_until_warned(browser, tab, url)
+            if state.get("type"):
+                page = browser.evaluate(tab, LINKS_JS) or {}
+                self.page_strings.setdefault(language, {})[kind] = page.get("strings", {})
 
     # Scenarios -----------------------------------------------------------------
 
@@ -524,6 +584,154 @@ class SecurityTest:
         return {"pages": 50, "browsing_seconds": seconds,
                 "list_server_requests_meanwhile": [r.get("endpoint") for r in new]}
 
+    # covers: phishing-protection/warning-pages-link-to-vietbrowser-and-the-data-provider#links-on-the-warning-page
+    def warning_links_scenario(self, browser: Browser, tab: str) -> dict:
+        """Lists every link of each kind of warning page, with its Details
+        open, and follows each one (hidden ones too, by script), except the
+        link that opens the site anyway: following it lets the site through
+        for the rest of the session."""
+        server = f"http://127.0.0.1:{self.sb_port}/"
+
+        def where(address: str, listed_url: str) -> str:
+            if address.startswith(server):
+                return "VietBrowser's server"
+            if address.startswith("chrome://"):
+                return "a page of the browser"
+            if address.rstrip("/") == listed_url.rstrip("/"):
+                return "the blocked site"
+            return "elsewhere"
+
+        result = {}
+        for kind, url in WARNING_KINDS:
+            state, _ = self.open_until_warned(browser, tab, url)
+            self.check("warning-links", f"{kind}: warning shown",
+                       state.get("type") == "SAFEBROWSING", state)
+            browser.evaluate(tab, "document.getElementById('details-button').click()")
+            time.sleep(0.3)
+            page = browser.evaluate(tab, LINKS_JS) or {}
+            self.page_strings.setdefault("en", {})[kind] = page.get("strings", {})
+            links = page.get("links", [])
+            targets = {}
+            for link in links:
+                if link["id"] == "proceed-link":
+                    target = {"opened_in": "not followed", "url": url}
+                elif link["id"]:
+                    target = self.follow_link(browser, tab, url, link["id"])
+                else:
+                    target = {"opened_in": "no id: not followed", "url": link["href"]}
+                target.update(text=link["text"], visible=link["visible"],
+                              goes_to=where(target["url"], url) if target["url"]
+                              else "nothing opens")
+                targets[link["id"] or link["text"]] = target
+            visible_targets = {k: t for k, t in targets.items() if t["visible"]}
+            addresses = [t["url"] or "" for t in targets.values()] + \
+                        [link["href"] for link in links]
+            self.check("warning-links", f"{kind}: no link points to a Google host",
+                       bool(targets) and not any("google" in a.lower() for a in addresses),
+                       targets)
+            self.check("warning-links", f"{kind}: every link opens VietBrowser's server, "
+                       "a browser page, nothing, or (proceed) the site",
+                       bool(targets) and all(t["goes_to"] != "elsewhere"
+                                             for t in targets.values()), targets)
+            self.check("warning-links", f"{kind}: with Details open, \"Learn more\", the "
+                       "found-on-list link and the proceed link are shown", all(
+                           k in visible_targets for k in
+                           ("learn-more-link", "diagnostic-link", "proceed-link")),
+                       sorted(visible_targets))
+            self.check("warning-links", f"{kind}: \"Learn more\" opens the help page",
+                       (targets.get("learn-more-link", {}).get("url") or "").startswith(
+                           server + "help/safe-browsing?hl="), targets.get("learn-more-link"))
+            self.check("warning-links", f"{kind}: the found-on-list link opens the "
+                       "report page for the address", (targets.get(
+                           "diagnostic-link", {}).get("url") or "").startswith(
+                           f"{server}report?url={urllib.parse.quote(url, safe='')}"),
+                       targets.get("diagnostic-link"))
+            if kind == "phishing":
+                self.check("warning-links", "phishing: \"Let us know\" is shown",
+                           "report-error-link" in visible_targets, sorted(visible_targets))
+            self.check("warning-links", f"{kind}: no \"Enhanced Protection\" offer shown",
+                       "enhanced-protection-link" not in visible_targets,
+                       targets.get("enhanced-protection-link"))
+            text = page.get("text", "")
+            self.check("warning-links", f"{kind}: with Details open, the page names no "
+                       "Google service",
+                       "Google" not in text, [line for line in text.splitlines()
+                                              if "Google" in line][:3])
+            result[kind] = {"links": targets,
+                            "hidden_strings_naming_google": sorted(
+                                k for k, v in page.get("strings", {}).items()
+                                if isinstance(v, str) and "Google" in v)}
+        return result
+
+    # covers: phishing-protection/warning-pages-link-to-vietbrowser-and-the-data-provider#reporting-a-wrong-warning
+    def report_scenario(self, browser: Browser, tab: str) -> dict:
+        def reports() -> list[dict]:
+            return [r for r in self.service.requests()
+                    if str(r.get("path", "")).startswith("/report")
+                    or r.get("endpoint") in ("report", "report-page")]
+        if "warning-links" not in self.skip and any(
+                s["step"] == "warning-links" for s in self.steps):
+            raise TestFailure("must run before warning-links, which lets sites through")
+        state, _ = self.open_until_warned(browser, tab, SCAM_URL)
+        time.sleep(3)   # anything the warning might send on its own
+        before = reports()
+        followed = self.follow_link(browser, tab, SCAM_URL, "report-error-link")
+        self.wait_for("report page request", reports, 10)
+        after = reports()
+        expected = (f"http://127.0.0.1:{self.sb_port}/report?url="
+                    f"{urllib.parse.quote(SCAM_URL, safe='')}")
+        self.check("report-a-mistake", "nothing about the warning sent before the click",
+                   state.get("type") == "SAFEBROWSING" and not before, before)
+        self.check("report-a-mistake", "the click opens a new tab",
+                   followed["opened_in"] == "new tab", followed)
+        self.check("report-a-mistake", "the new tab is the report page for that address",
+                   (followed["url"] or "").startswith(expected), followed["url"])
+        self.check("report-a-mistake", "one page visit reached the server",
+                   len(after) == 1, after)
+        page = self.server_page(browser, followed["url"]) if followed["url"] else ""
+        self.check("report-a-mistake", "the page names the list's source",
+                   "Source: test." in page, page[:300])
+        return {"before_click": before, "followed": followed, "after_click": after}
+
+    def server_page(self, browser: Browser, url: str) -> str:
+        """The text of one of the security server's pages, in a new tab."""
+        target = browser.send("Target.createTarget", {"url": url})["targetId"]
+        try:
+            session = browser.send("Target.attachToTarget",
+                                   {"targetId": target, "flatten": True})["sessionId"]
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
+                text = browser.evaluate(session, "document.readyState === 'complete' && "
+                                        "document.body ? document.body.innerText : ''")
+                if text:
+                    return text
+                time.sleep(0.2)
+            return ""
+        finally:
+            browser.send("Target.closeTarget", {"targetId": target})
+
+    def vietnamese_strings_scenario(self) -> dict:
+        """Design D2 [A]: every string of each kind of warning page has a
+        Vietnamese translation. A string that is the same in both languages
+        and has words in it was left in English."""
+        english, vietnamese = self.page_strings.get("en", {}), self.page_strings.get("vi", {})
+        untranslated = {}
+        for kind, _ in WARNING_KINDS:
+            en, vi = english.get(kind, {}), vietnamese.get(kind, {})
+            untranslated[kind] = sorted(
+                key for key, value in en.items()
+                if key not in NOT_TEXT and isinstance(value, str)
+                and len(value.split()) >= 2 and vi.get(key) == value)
+        for kind, _ in WARNING_KINDS:
+            self.check("vietnamese-strings", f"{kind}: every string is in Vietnamese",
+                       kind in english and kind in vietnamese and not untranslated[kind],
+                       untranslated[kind] or {"en": len(english.get(kind, {})),
+                                              "vi": len(vietnamese.get(kind, {}))})
+        return {"untranslated": untranslated,
+                "strings": {kind: len(english.get(kind, {})) for kind, _ in WARNING_KINDS},
+                "phishing_page": {"en": english.get("phishing", {}),
+                                  "vi": vietnamese.get("phishing", {})}}
+
     # With the server's shortened minimum wait (60 s): the mechanism of
     # phishing-protection/lists-kept-current#regular-update, not its 2-hour run
     # (task 4.3).
@@ -559,6 +767,8 @@ class SecurityTest:
             self.step("download", lambda: self.download_scenario(browser, tab))
             self.step("fifty-pages", lambda: self.fifty_pages_scenario(browser, tab))
             self.step("regular-update", lambda: self.regular_update_scenario(browser, tab))
+            self.step("report-a-mistake", lambda: self.report_scenario(browser, tab))
+            self.step("warning-links", lambda: self.warning_links_scenario(browser, tab))
         finally:
             browser.close()
         if "scam-page-vi" in self.skip:
@@ -580,11 +790,14 @@ class SecurityTest:
                        and page.get("heading") != english,
                        {"lang": page.get("lang"), "heading": page.get("heading"),
                         "english_heading": english})
+            if "vietnamese-strings" not in self.skip:
+                self.collect_strings(browser, tab, "vi")
             return result
         try:
             self.step("scam-page-vi", vietnamese)
         finally:
             browser.close()
+        self.step("vietnamese-strings", self.vietnamese_strings_scenario)
 
     def close(self) -> None:
         self.pages.close()

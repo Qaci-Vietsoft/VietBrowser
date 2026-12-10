@@ -57,9 +57,37 @@ class ListStore:
             for full_hash in wanted:
                 lst.hashes.setdefault(full_hash, set()).add(source)
 
+    def replace_sources(self, built: dict[str, dict[tuple[int, int], set[bytes]]]) -> None:
+        """Makes each named source's entries, in every list, exactly those in
+        `built` ({source: {(threat type, entry type): full hashes}}), in one
+        step, so that no client is served half a build. Sources not named,
+        such as entries added by tests, are left alone."""
+        for by_list in built.values():
+            for hashes in by_list.values():
+                if any(len(h) != 32 for h in hashes):
+                    raise ValueError("full hashes are 32 bytes")
+        with self._lock:
+            for key, lst in self._lists.items():
+                for full_hash in list(lst.hashes):
+                    sources = lst.hashes[full_hash]
+                    for source, by_list in built.items():
+                        if source in sources and full_hash not in by_list.get(key, ()):
+                            sources.discard(source)
+                    if not sources:
+                        del lst.hashes[full_hash]
+            for source, by_list in built.items():
+                for key, hashes in by_list.items():
+                    lst = self._lists.setdefault(key, ThreatList(*key))
+                    for full_hash in hashes:
+                        lst.hashes.setdefault(full_hash, set()).add(source)
+
     def allow(self, full_hashes) -> None:
         with self._lock:
             self._allowlist.update(full_hashes)
+
+    def is_allowed(self, full_hash: bytes) -> bool:
+        with self._lock:
+            return full_hash in self._allowlist
 
     def clear(self) -> None:
         with self._lock:
@@ -77,6 +105,27 @@ class ListStore:
     def served_hashes(self, threat_type: int, entry_type: int) -> list[bytes]:
         with self._lock:
             return list(self._served((threat_type, entry_type)))
+
+    def sources(self, threat_type: int, entry_type: int, full_hash: bytes) -> set[str]:
+        """The sources that list an entry (D2: attribution per source)."""
+        with self._lock:
+            lst = self._lists.get((threat_type, entry_type))
+            return set(lst.hashes.get(full_hash, ())) if lst else set()
+
+    def listings(self, full_hashes) -> list[tuple[int, int, set[str]]]:
+        """Each served list that has one of `full_hashes`, with the sources
+        that list them (the report page's attribution, D2)."""
+        wanted = set(full_hashes)
+        found = []
+        with self._lock:
+            for (threat_type, entry_type), lst in sorted(self._lists.items()):
+                sources = set()
+                for full_hash in wanted & lst.hashes.keys():
+                    if full_hash not in self._allowlist:
+                        sources |= lst.hashes[full_hash]
+                if sources:
+                    found.append((threat_type, entry_type, sources))
+        return found
 
     def sizes(self) -> dict[str, int]:
         names = {v: k for k, v in proto.THREAT_TYPES.items()}

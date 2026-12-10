@@ -109,9 +109,11 @@ flowchart LR
 - [ ] 4.3 `BLOCKED: 4.2` Verify with browser tests against the test server, using a shortened update wait from the server, and a profile whose last update time is set back:
   - `lists-kept-current#regular-update`;
   - `#server-unreachable-for-a-day`.
-- [ ] 4.4 `BLOCKED: 4.2` Patch the warning pages' "Learn more" and "report a mistake" links (D2). Write the help page they point to, in Vietnamese and English, in `docs/help/`: what is protected, what is sent, and to whom. Check D2's [A] that Chromium's Vietnamese strings cover every Safe Browsing page. Verify:
+- [x] 4.4 `BLOCKED: 4.2` Patch the warning pages' "Learn more" and "report a mistake" links (D2). Write the help page they point to, in Vietnamese and English, in `docs/help/`: what is protected, what is sent, and to whom. Check D2's [A] that Chromium's Vietnamese strings cover every Safe Browsing page. Verify:
   - `warning-pages-link-to-vietbrowser-and-the-data-provider#reporting-a-wrong-warning` and `#links-on-the-warning-page`, by browser tests;
   - no Google address in any warning page's links.
+
+  Done on Linux against a mock, 2026-12-10 (fork-gates.md). The links open pages on the security server (patch 0020), which serves the help page and a report page that names the list's source. Where reports go is open: fork-decisions (s9). The scenarios run in the built browser through `fork/scripts/security_test.py`. A native Vietnamese speaker has not yet reviewed the Vietnamese help and report texts.
 - [ ] 4.5 `BLOCKED: 4.2` Run the traffic test (EC 5.x) with protection on against the test server, and add the security server's host to `fork/connection-list.json` as `pending` until 0.2. Verify:
   - `checks-reveal-no-visited-address#connection-list`;
   - no request to a Google host during a browsing session with a listed page, a download and a password submission.
@@ -122,10 +124,12 @@ flowchart LR
 
 ## 5. Security server
 
-- [ ] 5.1 `BLOCKED: 4.2` Write `services/security-server/` (D8), grown from the test list server. It answers the v4 endpoints, merges feeds through adapters, applies the allowlist, checks every built list against the clean set before serving it, and logs no IP addresses. Use test feeds. Verify with its tests:
+- [x] 5.1 `BLOCKED: 4.2` Write `services/security-server/` (D8), grown from the test list server. It answers the v4 endpoints, merges feeds through adapters, applies the allowlist, checks every built list against the clean set before serving it, and logs no IP addresses. Use test feeds. Verify with its tests:
   - `phishing-protection/vietnamese-scam-sites-covered#site-only-on-a-vietnamese-source`, within the 2-hour bound on a shortened schedule;
   - a clean-set address in a feed is held back and raises an alert;
   - a request's IP address appears in no log.
+
+  Done on Linux with test feeds, 2026-12-10 (fork-gates.md). The real feeds' adapters are task 5.2's.
 - [ ] 5.2 `BLOCKED: 0.2, 5.1` Write the feed adapters for the chosen global feed and Vietnamese sources. Verify them with tests on recorded responses, and with one live update run whose timing is recorded.
 - [ ] 5.3 `BLOCKED: 0.2, 5.2` Deploy on the chosen hosting, with the monitoring of D8. Change the host's connection-list entry to its decided status, and point an internal build at it. Verify:
   - the traffic test passes against the real server;

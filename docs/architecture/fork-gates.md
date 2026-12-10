@@ -20,6 +20,88 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-10: warning-page links, help pages and the security server's feeds, against local test servers (add-scam-and-login-protection, tasks 4.4, 5.1)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` (a development build, not a release candidate). Times are UTC.
+- **Kinds of verification in this record:**
+  | Kind | What it covers here |
+  |---|---|
+  | Mock: local test server with synthetic data | Every result. `security_test.py` drives the built browser against `services/security-server` in test mode, with synthetic lists and made-up `*.test` sites. The server's own tests use test feeds (`MemoryFeed`, `FileFeed`). No real threat feed, provider or breach source was contacted. |
+  | Real data | None. |
+  | Linux | Everything in this record. |
+  | Native Windows or macOS | **Nothing.** |
+- **Builds** (`build.py linux-dev chrome vietbrowser_browser_tests vietbrowser_unittests --detach`):
+  - `vb-build-linux-dev-1796884227`: patch 0020's links, `SecurityServerPageUrl()` and the rebranded strings. 0.6 min, exit 0, peak 7.6 GB.
+  - `vb-build-linux-dev-1796884805`: the Enhanced Protection message turned off. 0.3 min, exit 0, peak 7.8 GB, output folder 12.7 GB.
+- **Patches and strings:**
+  - New patch 0020 (4 files):
+    - in `safe_browsing_loud_error_ui.cc`, the warning's links open the security server's pages;
+    - in `chrome_safe_browsing_blocking_page_factory.cc`, the "Turn on enhanced protection" message is off.
+  - Two new `branding.json` pairs rewrite "like Google Safe Browsing, which" in the 3 warning messages of `components_strings.grd`, in English and in the Vietnamese translation. The grd now has 0 "Google Safe Browsing" in them.
+  - `apply.py --check`: exit 0, 20 patches, 67 patched files, +473 −61 lines, 16.0 s.
+- **Unit tests** (`vietbrowser_unittests`): 14 of 14 passed in under 0.1 s. The new test is `PagesOnTheSecurityServer`: the pages' addresses are made from the configured server's origin, and none exist without a server.
+- **Browser tests** (`vietbrowser_browser_tests --ozone-platform=headless`, retry limit 0): 70 of 70 passed in 35.6 s, with none skipped or disabled. No test was added there for 4.4. As in task 4.2, the scenarios run in the built browser through `security_test.py`.
+- **End-to-end** (`fork/scripts/security_test.py --target linux-dev`, mock): 54 of 54 checks passed in 155.9 s (`~/vb-chromium/logs/security-test-20261210-0650.json`). The 8 scenarios of the record below passed again: update 18.0 s, regular update 56.8 s, Vietnamese page 21.0 s. The new scenarios:
+  | Scenario | Result | Time |
+  |---|---|---|
+  | `#reporting-a-wrong-warning` (phishing) | No request to `/report` in the 3 s the warning was open before the click. "Let us know" opens a new tab at `/report?url=http%3A%2F%2Fscam.test%2Fdang-nhap&hl=en-US`. One page request reached the server. The page says "It is on VietBrowser's list of scam and phishing sites. Source: test." | 3.8 s |
+  | `#links-on-the-warning-page`, for the phishing, malware and unwanted-software pages, with **Details** open | Every link is listed and followed, the hidden ones by script, except "this unsafe site" (see below). See the list of links after this table. Results: no link or target names a Google host, and with Details open the page's text has no "Google". | 51.7 s |
+  | Design D2's [A], Vietnamese strings | Each of the 3 pages has 26 strings in English and in Vietnamese, and 0 of them are left in English. Values that are not text are left out: type, language, text direction, fonts, address. | 0.0 s |
+
+  What each link opens:
+  - "Learn more about this warning" opens `/help/safe-browsing?hl=en-US` in the same tab.
+  - "recently found …" opens `/report?url=<address>` in the same tab.
+  - "Let us know" (on phishing pages only) opens `/report?url=<address>` in a new tab.
+  - The extended-reporting links and "Turn on enhanced protection" are hidden and open nothing.
+  - "this unsafe site" goes to the site, as the user chooses. It is not followed, because following it lets the site through for the rest of the session.
+
+  Earlier runs on the same day:
+  - Run 1 (127 s) found a font name that the Vietnamese check took for text.
+  - Run 2 (133 s) failed on two test bugs:
+    - it required every link to open the server, but "this unsafe site" opens the site, and "Turn on enhanced protection" opened `chrome://settings/security`;
+    - following "this unsafe site" let `scam.test` through, so the report check that came next saw no warning.
+  - Run 3 (92.1 s) passed 50 of 50. Its links were collected with Details closed, which hides the report link, the "recently found" link and the proceed link. The scenario now opens Details first.
+  - Run 4 (76 s) checked only the link scenarios and passed 36 of 36.
+- **Help pages:** `docs/help/safe-browsing.en.md` and `.vi.md` cover what is protected, what is sent and to whom, what the server keeps, where the lists come from, and how to report a mistake. The security server serves them at `/help/safe-browsing`, in Vietnamese for a `vi` locale and in English otherwise. After the runs, the steps were corrected in two places:
+  - "Let us know" is under **Details**, and malware pages do not have it;
+  - opening the link already sends the blocked address, as part of the page's address.
+- **Security server, task 4.4:** `vbsecurity/pages.py` adds three routes:
+  - the help page;
+  - the report page, which names the list and the entry's source;
+  - the report form.
+
+  The pages:
+  - have a no-script Content-Security-Policy;
+  - escape the reported address;
+  - refuse addresses other than http(s), and forms over 8 KB.
+
+  Reports are kept in memory only, without the sender's address. Where they go is new open decision (s9). The access log names the page only, never the address or the comment.
+- **Security server, task 5.1** (written by a delegated agent; I reviewed the code and re-ran the tests): `feeds.py` defines the feed adapters, and `builder.py` merges the feeds on a schedule, applies the allowlist and checks each feed's update against the clean set.
+  - `#site-only-on-a-vietnamese-source`: the schedule is shortened so that 1 hour takes 1 s. A site published only by the Vietnamese test feed was in the next v4 update 0.26 s after publication. The bound is 1 s, which is the 2 hours less the browser's 60-minute update interval. In production, a 15-minute rebuild plus at most 60 minutes until the browser's next update is within 2 hours.
+  - A clean-set address in a feed (`https://vietcombank.com.vn/`):
+    - the feed's whole update is held back with an alert, which appears as a stderr line, on `/health` and through a hook;
+    - the feed's previous entries and the other feeds' updates are served;
+    - the update is released once the feed drops the address.
+  - The no-IP check sent 18 HTTP requests, in test mode and in production mode, including 400, 404 and 500 answers and an exception that escapes the handler. Neither stderr, the request log nor `/health` contains `127.0.0.1`, a client port or a forwarded address.
+- **Python tests:**
+  - `services/security-server/tests`: 29 of 29 passed in 9.3 s. There are 7 new tests for 5.1 and 7 for 4.4.
+  - `fork/scripts/tests`: 144 of 144 passed in 8.2 s, with none skipped. The count includes the new tests of tasks 7.2 and 7.3, which are still in progress and not part of this record.
+- **Bugs found and fixed:**
+  - The warning page offered "Turn on enhanced protection", which links to a setting that VietBrowser shows as unavailable, because it sends visited addresses to Google. Patch 0020 turns the message off. Found by `security_test.py`.
+  - socketserver's default error report printed the client's address and port, with a traceback, on any exception in a request handler. This happened in production mode too, and a POST with `Content-Length: abc` was enough to trigger it. A negative Content-Length made the server wait until the client closed the connection. Found by the 5.1 work and covered by its no-IP test.
+- **Not verified, or not done:**
+  - A native Vietnamese speaker has not reviewed:
+    - the Vietnamese help page;
+    - the report page's text;
+    - the 3 rebranded warning messages.
+  - The extended-reporting opt-in's hidden text says that reports go to Google. That is true of the feature, whose opt-in is off.
+  - Task 5.1 has these limits:
+    - a running server does not reload the allowlist or the clean set from their files;
+    - nothing guards against a feed that suddenly returns 0 entries;
+    - entries from `--seed` or the test endpoints are not checked against the clean set, because they are test aids;
+    - the freshness alert is task 5.3.
+  - The pages' production host follows decision (s5). The help page names the providers once (s2) and (s3) are decided.
+
 ### 2026-12-10: traffic test with scam and login protection on, against a local test server (add-scam-and-login-protection, task 4.5, not met yet)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`, the build of the record below. Mock: `services/security-server` in test mode with synthetic lists, inside the build container. No real feed or breach source was contacted.

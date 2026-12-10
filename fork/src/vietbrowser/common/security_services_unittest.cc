@@ -34,6 +34,32 @@ TEST(SecurityServicesTest, ConfiguredByTheDevelopmentSwitches) {
   EXPECT_EQ(BreachCheckUrl(), "http://127.0.0.1:8080/breach");
 }
 
+TEST(SecurityServicesTest, PagesOnTheSecurityServer) {
+  {
+    base::test::ScopedCommandLine command_line;
+    EXPECT_EQ(SecurityServerPageUrl("report"), "");
+  }
+  {
+    base::test::ScopedCommandLine command_line;
+    command_line.GetProcessCommandLine()->AppendSwitchASCII(
+        switches::kSafeBrowsingUrl, "https://security.example/v4");
+    EXPECT_EQ(SecurityServerPageUrl("help/safe-browsing"),
+              "https://security.example/help/safe-browsing");
+  }
+  {
+    base::test::ScopedCommandLine command_line;
+    command_line.GetProcessCommandLine()->AppendSwitchASCII(
+        switches::kSafeBrowsingUrl, "http://127.0.0.1:8080/lists/v4/");
+    EXPECT_EQ(SecurityServerPageUrl("report"), "http://127.0.0.1:8080/report");
+  }
+  {
+    base::test::ScopedCommandLine command_line;
+    command_line.GetProcessCommandLine()->AppendSwitchASCII(
+        switches::kSafeBrowsingUrl, "http://security.test:8443");
+    EXPECT_EQ(SecurityServerPageUrl("report"), "http://security.test:8443/report");
+  }
+}
+
 TEST(SecurityServicesTest, OnlyWebAddressesCount) {
   for (const char* value :
        {"", "ftp://security.example/v4", "javascript:alert(1)",

@@ -53,6 +53,17 @@ std::string SafeBrowsingUrlPrefix() {
                     switches::kSafeBrowsingUrl);
 }
 
+std::string SecurityServerPageUrl(std::string_view path) {
+  const std::string prefix = SafeBrowsingUrlPrefix();
+  if (prefix.empty()) {
+    return std::string();
+  }
+  // Normalize() has checked that a host follows the scheme.
+  const size_t host = prefix.find("://") + 3;
+  const size_t path_start = prefix.find('/', host);
+  return prefix.substr(0, path_start) + "/" + std::string(path);
+}
+
 std::string BreachCheckUrl() {
   return Configured(BUILDFLAG(VIETBROWSER_BREACH_CHECK_URL),
                     switches::kBreachCheckUrl);
