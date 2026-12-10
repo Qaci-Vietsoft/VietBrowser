@@ -1,0 +1,68 @@
+VietBrowser patch 0019: identity: VietBrowser's own stored-key names
+
+Purpose:    Chromium encrypts saved passwords and cookies with a key kept in
+            the operating system's secret store. Every non-Google Chromium
+            build uses the same names for that key ("Chromium Safe Storage"),
+            so VietBrowser would share, and could be handed, another
+            Chromium browser's key. VietBrowser now uses its own names: on
+            macOS the Keychain item "VietBrowser Safe Storage" with account
+            "VietBrowser"; on Linux the libsecret/KWallet key "VietBrowser
+            Safe Storage" in "VietBrowser Keys", application "vietbrowser".
+            No public VietBrowser release exists, so no stored key needs
+            migrating (design D5).
+Files:      components/os_crypt/common/keychain_password_mac.mm (the
+            non-Google service and account names);
+            components/os_crypt/async/browser/
+            freedesktop_secret_key_provider.h (the non-Google Linux names,
+            and a friend declaration for VietBrowser's unit test of them,
+            //vietbrowser/test:vietbrowser_unittests)
+Capability: stored-login-protection/keychain-item-under-vietbrowsers-name-on-macos
+            (add-scam-and-login-protection, design D5)
+
+diff --git a/components/os_crypt/async/browser/freedesktop_secret_key_provider.h b/components/os_crypt/async/browser/freedesktop_secret_key_provider.h
+index e2eb3958ef..d76377a01f 100644
+--- a/components/os_crypt/async/browser/freedesktop_secret_key_provider.h
++++ b/components/os_crypt/async/browser/freedesktop_secret_key_provider.h
+@@ -81,6 +81,9 @@ class FreedesktopSecretKeyProvider : public KeyProvider {
+   FRIEND_TEST_ALL_PREFIXES(FreedesktopSecretKeyProviderTest,
+                            SearchItemsWithItemUnlockPrompt);
+   friend class FreedesktopSecretKeyProviderCompatTest;
++  // VietBrowser (patch 0019): checks VietBrowser's names.
++  FRIEND_TEST_ALL_PREFIXES(VietBrowserStoredKeyNamesTest,
++                           LinuxSecretStoreNames);
+ 
+   template <typename T>
+   class Prompter;
+@@ -158,9 +161,11 @@ class FreedesktopSecretKeyProvider : public KeyProvider {
+   static constexpr char kKeyName[] = "Chrome Safe Storage";
+   static constexpr char kAppName[] = "chrome";
+ #else
+-  static constexpr char kKWalletFolder[] = "Chromium Keys";
+-  static constexpr char kKeyName[] = "Chromium Safe Storage";
+-  static constexpr char kAppName[] = "chromium";
++  // VietBrowser (patch 0019): VietBrowser's own key, not the one every
++  // Chromium build shares (add-scam-and-login-protection, design D5).
++  static constexpr char kKWalletFolder[] = "VietBrowser Keys";
++  static constexpr char kKeyName[] = "VietBrowser Safe Storage";
++  static constexpr char kAppName[] = "vietbrowser";
+ #endif
+ 
+   void InitializeFreedesktopSecretService();
+diff --git a/components/os_crypt/common/keychain_password_mac.mm b/components/os_crypt/common/keychain_password_mac.mm
+index 212b930952..4cdfff6d09 100644
+--- a/components/os_crypt/common/keychain_password_mac.mm
++++ b/components/os_crypt/common/keychain_password_mac.mm
+@@ -35,8 +35,11 @@ namespace {
+ const char kDefaultServiceName[] = "Chrome Safe Storage";
+ const char kDefaultAccountName[] = "Chrome";
+ #else
+-const char kDefaultServiceName[] = "Chromium Safe Storage";
+-const char kDefaultAccountName[] = "Chromium";
++// VietBrowser (patch 0019): VietBrowser's own Keychain item, not the one every
++// Chromium build on the same Mac shares (add-scam-and-login-protection,
++// design D5).
++const char kDefaultServiceName[] = "VietBrowser Safe Storage";
++const char kDefaultAccountName[] = "VietBrowser";
+ #endif
+ 
+ // These values are persisted to logs. Entries should not be renumbered and

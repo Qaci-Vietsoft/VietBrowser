@@ -1,0 +1,102 @@
+# VietBrowser's new-tab page, chrome://vietbrowser-new-tab/ (change
+# add-new-tab-page, design D2 to D5). Chromium registers the page and opens it
+# in new tabs through fork/patches/0022-ntp-vietbrowser-new-tab-page.patch; the
+# resource pack joins resources.pak through //vietbrowser:resources and
+# fork/patches/0001-build-add-vietbrowser-overlay.patch.
+#
+# resources/generated/ is written by fork/scripts/brand.py from
+# design/vietsoft (design D4); the other resources are written by hand.
+
+import("//chrome/common/features.gni")
+import("//tools/grit/grit_rule.gni")
+import("//ui/webui/resources/tools/generate_grd.gni")
+
+# Every file the page serves, relative to resources/.
+_resource_files = [
+  "new_tab_page.css",
+  "new_tab_page.html",
+  "new_tab_page.js",
+  "generated/vietsoft_tokens.css",
+  "generated/fonts/OFL-be-vietnam-pro.txt",
+  "generated/fonts/be-vietnam-pro-latin-400-normal.woff2",
+  "generated/fonts/be-vietnam-pro-latin-500-normal.woff2",
+  "generated/fonts/be-vietnam-pro-latin-700-normal.woff2",
+  "generated/fonts/be-vietnam-pro-latin-ext-400-normal.woff2",
+  "generated/fonts/be-vietnam-pro-latin-ext-500-normal.woff2",
+  "generated/fonts/be-vietnam-pro-latin-ext-700-normal.woff2",
+  "generated/fonts/be-vietnam-pro-vietnamese-400-normal.woff2",
+  "generated/fonts/be-vietnam-pro-vietnamese-500-normal.woff2",
+  "generated/fonts/be-vietnam-pro-vietnamese-700-normal.woff2",
+  "generated/icons/ISC-lucide.txt",
+  "generated/icons/search.svg",
+  "generated/logos/VietBrowser.svg",
+  "generated/logos/VietCalendar.svg",
+  "generated/logos/VietCell.svg",
+  "generated/logos/VietMail.svg",
+  "generated/logos/VietNotion.svg",
+  "generated/logos/VietWord.svg",
+  "generated/logos/vietsoft-mark.svg",
+]
+
+generate_grd("build_grd") {
+  grd_prefix = "vietbrowser_new_tab"
+  out_grd = "$target_gen_dir/resources.grd"
+  input_files = _resource_files
+  input_files_base_dir = rebase_path("resources", "//")
+}
+
+# The ID range is in tools/gritsettings/resource_ids.spec
+# (fork/patches/0003-build-register-vietbrowser-resources.patch).
+grit("resources") {
+  defines = chrome_grit_defines
+  enable_input_discovery_for_gn_analyze = false
+  source = "$target_gen_dir/resources.grd"
+  inputs = rebase_path(_resource_files, ".", "resources")
+  deps = [ ":build_grd" ]
+  outputs = [
+    "grit/vietbrowser_new_tab_resources.h",
+    "grit/vietbrowser_new_tab_resources_map.cc",
+    "grit/vietbrowser_new_tab_resources_map.h",
+    "vietbrowser_new_tab_resources.pak",
+  ]
+}
+
+# The app list (design D5). No browser dependencies, so that
+# vietbrowser_unittests can test it.
+source_set("apps") {
+  sources = [
+    "vietsoft_apps.cc",
+    "vietsoft_apps.h",
+  ]
+  deps = [
+    "//base",
+    "//url",
+  ]
+}
+
+source_set("new_tab") {
+  sources = [
+    "new_tab_page_ui.cc",
+    "new_tab_page_ui.h",
+  ]
+  public_deps = [
+    ":apps",
+    "//content/public/browser",
+  ]
+  deps = [
+    ":resources",
+    "//base",
+    "//chrome/browser/prefs",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/search_engines",
+    "//chrome/common",
+    "//components/search_engines",
+    "//components/strings",
+    "//services/network/public/cpp",
+    "//services/network/public/mojom",
+    "//ui/base",
+    "//url",
+    "//vietbrowser/app:vietbrowser_ui_strings",
+    "//vietbrowser/common:new_tab_page",
+  ]
+}

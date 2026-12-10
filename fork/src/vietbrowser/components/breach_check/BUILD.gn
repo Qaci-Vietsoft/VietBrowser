@@ -1,0 +1,40 @@
+# VietBrowser's password breach check (add-scam-and-login-protection, design
+# D4; spec password-breach-check). Chromium's leak-check factory creates these
+# checks when a breach-check server is configured
+# (fork/patches/0012-services-password-breach-check.patch).
+#
+# It implements Chromium's leak-check interfaces but does not depend on the
+# leak_detection target that creates it, so that there is no dependency cycle.
+source_set("breach_check") {
+  sources = [
+    "breach_check.cc",
+    "breach_check.h",
+  ]
+  public_deps = [
+    "//components/password_manager/core/browser/leak_detection:leak_detection_interface_headers",
+    "//services/network/public/cpp",
+  ]
+  deps = [
+    "//base",
+    "//components/password_manager/core/browser:password_form",
+    "//net",
+    "//services/network/public/mojom",
+    "//url",
+  ]
+}
+
+source_set("unit_tests") {
+  testonly = true
+  sources = [ "breach_check_unittest.cc" ]
+  deps = [
+    ":breach_check",
+    "//base",
+    "//base/test:test_support",
+    "//components/password_manager/core/browser:password_form",
+    "//components/password_manager/core/browser/leak_detection",
+    "//services/network:test_support",
+    "//services/network/public/cpp",
+    "//testing/gmock",
+    "//testing/gtest",
+  ]
+}

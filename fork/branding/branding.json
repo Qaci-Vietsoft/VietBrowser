@@ -1,6 +1,19 @@
 {
   "_comment": "Read by fork/scripts/apply.py (branding step) and fork/scripts/rebrand.py. 'copy' replaces Chromium files (source under fork/branding -> path in src); 'mirror' and 'strings' only add new files beside Chromium's; 'in_place_strings' rebrands Chromium's general catalogs where they are, from the committed files; 'product_names' holds the replacement rules both string steps use. See fork/branding/README.md.",
-  "copy": {},
+  "copy": {
+    "frame-icons/components/vector_icons/back_arrow_chrome_refresh_old.icon": "components/vector_icons/back_arrow_chrome_refresh_old.icon",
+    "frame-icons/components/vector_icons/forward_arrow_chrome_refresh_old.icon": "components/vector_icons/forward_arrow_chrome_refresh_old.icon",
+    "frame-icons/components/vector_icons/reload_chrome_refresh_old.icon": "components/vector_icons/reload_chrome_refresh_old.icon",
+    "frame-icons/chrome/app/vector_icons/navigate_stop_chrome_refresh_old.icon": "chrome/app/vector_icons/navigate_stop_chrome_refresh_old.icon",
+    "frame-icons/chrome/app/vector_icons/browser_tools_chrome_refresh_old.icon": "chrome/app/vector_icons/browser_tools_chrome_refresh_old.icon",
+    "frame-icons/chrome/app/vector_icons/download_toolbar_button_chrome_refresh_old.icon": "chrome/app/vector_icons/download_toolbar_button_chrome_refresh_old.icon",
+    "frame-icons/chrome/app/vector_icons/bookmarks_side_panel_refresh_old.icon": "chrome/app/vector_icons/bookmarks_side_panel_refresh_old.icon",
+    "frame-icons/components/omnibox/browser/vector_icons/star_chrome_refresh_old.icon": "components/omnibox/browser/vector_icons/star_chrome_refresh_old.icon",
+    "frame-icons/components/omnibox/browser/vector_icons/star_active_chrome_refresh_old.icon": "components/omnibox/browser/vector_icons/star_active_chrome_refresh_old.icon",
+    "frame-icons/components/vector_icons/search_chrome_refresh_old.icon": "components/vector_icons/search_chrome_refresh_old.icon",
+    "frame-icons/components/vector_icons/add_old.icon": "components/vector_icons/add_old.icon",
+    "frame-icons/chrome/app/vector_icons/close_tab_chrome_refresh_old.icon": "chrome/app/vector_icons/close_tab_chrome_refresh_old.icon"
+  },
   "overrides": "overrides",
   "mirror": [
     {
@@ -24,7 +37,7 @@
     }
   ],
   "product_names": {
-    "_comment": "Product-name rules used by both 'strings' and 'in_place_strings' (a step may add its own keep_phrases and keep_messages). 'replace' pairs apply in order to whole words; 'keep_phrases' are regular expressions for names of other products and for attribution, in English and Vietnamese, that stay as they are.",
+    "_comment": "Product-name rules used by both 'strings' and 'in_place_strings' (a step may add its own keep_phrases and keep_messages). 'replace' pairs apply in order to whole words; 'keep_phrases' are regular expressions for names of other products and for attribution, in English and Vietnamese, that stay as they are. The last two pairs name VietBrowser's own protection, instead of Google Safe Browsing, in the Safe Browsing warning pages' explanations (add-scam-and-login-protection, task 4.4): the lists come from VietBrowser's security server.",
     "replace": [
       [
         "Google Chrome",
@@ -41,6 +54,14 @@
       [
         "Chromium",
         "VietBrowser"
+      ],
+      [
+        "like Google Safe Browsing, which",
+        "like VietBrowser's scam and malware protection, which"
+      ],
+      [
+        "chẳng hạn như Duyệt web An toàn của Google",
+        "chẳng hạn như tính năng chống lừa đảo và phần mềm độc hại của VietBrowser"
       ]
     ],
     "keep_phrases": [

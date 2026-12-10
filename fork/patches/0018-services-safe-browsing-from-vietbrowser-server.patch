@@ -1,0 +1,193 @@
+VietBrowser patch 0018: services: Safe Browsing lists from VietBrowser's server
+
+Purpose:    phishing and malware protection with Chromium's own Safe
+            Browsing client and on-device lists, but with list updates and
+            full-hash lookups going to VietBrowser's list server (the
+            security server) instead of Google. The server address comes
+            from the build setting vietbrowser_safe_browsing_url (or, in
+            development builds only, --vietbrowser-safe-browsing-url); with
+            no address the client is unchanged and protection stays
+            unavailable (patch 0011). Every Safe Browsing request that would
+            still go to Google with protection on is turned off behind one
+            feature, kVietBrowserGoogleSafeBrowsingPings (off by default),
+            so browser tests can turn it on as a positive control:
+            password-reuse and login reports, download and file-write
+            pings, and client-side phishing detection (its verdict reports
+            and its models). Hash-prefix real-time lookups and v5 lists are
+            off through //vietbrowser/browser/services, not this patch.
+Files:      components/safe_browsing/core/browser/db/
+            sb_protocol_manager_util.cc (the v4 URL prefix, and no API key
+            sent to VietBrowser's server: without one Chromium sends the
+            placeholder "dummytoken") and BUILD.gn;
+            chrome/browser/safe_browsing/chrome_password_protection_service.cc
+            (IsPingingEnabled); chrome/browser/safe_browsing/
+            download_protection/download_protection_delegate_desktop.cc
+            (MayCheckClientDownload, MayCheckFileSystemAccessWrite);
+            components/safe_browsing/core/browser/
+            client_side_detection_service_base.cc (OnPrefsUpdated) and
+            BUILD.gn; chrome/browser/safe_browsing/BUILD.gn. Each BUILD.gn
+            adds //vietbrowser/common:security_services
+Capability: phishing-protection/warning-before-a-known-dangerous-site,
+            phishing-protection/checks-reveal-no-visited-address
+            (add-scam-and-login-protection, design D2)
+
+diff --git a/chrome/browser/safe_browsing/BUILD.gn b/chrome/browser/safe_browsing/BUILD.gn
+index 091f14ebde..09e0c134a5 100644
+--- a/chrome/browser/safe_browsing/BUILD.gn
++++ b/chrome/browser/safe_browsing/BUILD.gn
+@@ -35,6 +35,7 @@ static_library("safe_browsing") {
+   ]
+ 
+   deps = [
++    "//vietbrowser/common:security_services",  # VietBrowser (patch 0018)
+     "//build:branding_buildflags",
+     "//chrome/app:generated_resources",
+     "//chrome/browser:browser_features",
+diff --git a/chrome/browser/safe_browsing/chrome_password_protection_service.cc b/chrome/browser/safe_browsing/chrome_password_protection_service.cc
+index 3c6378bdfb..100a165bb9 100644
+--- a/chrome/browser/safe_browsing/chrome_password_protection_service.cc
++++ b/chrome/browser/safe_browsing/chrome_password_protection_service.cc
+@@ -132,6 +132,7 @@
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"  // nogncheck crbug.com/40147906
+ #include "chrome/browser/ui/hats/trust_safety_sentiment_service.h"
+ #include "chrome/browser/ui/hats/trust_safety_sentiment_service_factory.h"
++#include "vietbrowser/common/security_services.h"
+ #endif
+ 
+ using base::RecordAction;
+@@ -1721,6 +1722,11 @@ bool ChromePasswordProtectionService::IsInPasswordAlertMode(
+ bool ChromePasswordProtectionService::IsPingingEnabled(
+     LoginReputationClientRequest::TriggerType trigger_type,
+     ReusedPasswordAccountType password_type) {
++  // VietBrowser (patch 0018): no password-reuse or login reports to Google.
++  if (!base::FeatureList::IsEnabled(
++          vietbrowser::kVietBrowserGoogleSafeBrowsingPings)) {
++    return false;
++  }
+   if (!IsSafeBrowsingEnabled()) {
+     return false;
+   }
+diff --git a/chrome/browser/safe_browsing/download_protection/download_protection_delegate_desktop.cc b/chrome/browser/safe_browsing/download_protection/download_protection_delegate_desktop.cc
+index e174a588b3..d3454f4aaf 100644
+--- a/chrome/browser/safe_browsing/download_protection/download_protection_delegate_desktop.cc
++++ b/chrome/browser/safe_browsing/download_protection/download_protection_delegate_desktop.cc
+@@ -19,6 +19,7 @@
+ #include "google_apis/google_api_keys.h"
+ #include "net/http/http_request_headers.h"
+ #include "services/network/public/cpp/resource_request.h"
++#include "vietbrowser/common/security_services.h"
+ 
+ namespace safe_browsing {
+ namespace {
+@@ -68,6 +69,13 @@ bool DownloadProtectionDelegateDesktop::ShouldCheckDownloadUrl(
+ 
+ bool DownloadProtectionDelegateDesktop::MayCheckClientDownload(
+     download::DownloadItem* item) const {
++  // VietBrowser (patch 0018): no download pings to Google. The download's
++  // address is still checked against the on-device lists
++  // (ShouldCheckDownloadUrl), and file-type warnings still apply.
++  if (!base::FeatureList::IsEnabled(
++          vietbrowser::kVietBrowserGoogleSafeBrowsingPings)) {
++    return false;
++  }
+   if (!IsSafeBrowsingEnabledForDownloadProfile(item)) {
+     return false;
+   }
+@@ -77,6 +85,11 @@ bool DownloadProtectionDelegateDesktop::MayCheckClientDownload(
+ 
+ bool DownloadProtectionDelegateDesktop::MayCheckFileSystemAccessWrite(
+     content::FileSystemAccessWriteItem* item) const {
++  // VietBrowser (patch 0018): no file-write pings to Google either.
++  if (!base::FeatureList::IsEnabled(
++          vietbrowser::kVietBrowserGoogleSafeBrowsingPings)) {
++    return false;
++  }
+   Profile* profile = Profile::FromBrowserContext(item->browser_context);
+   if (!profile || !IsSafeBrowsingEnabled(*profile->GetPrefs())) {
+     return false;
+diff --git a/components/safe_browsing/core/browser/BUILD.gn b/components/safe_browsing/core/browser/BUILD.gn
+index 4307d75936..32f9df34d2 100644
+--- a/components/safe_browsing/core/browser/BUILD.gn
++++ b/components/safe_browsing/core/browser/BUILD.gn
+@@ -98,6 +98,7 @@ source_set("client_side_detection_service_base") {
+ 
+   deps = [
+     "//base",
++    "//vietbrowser/common:security_services",  # VietBrowser (patch 0018)
+     "//components/keyed_service/core",
+     "//components/optimization_guide/core",
+     "//components/optimization_guide/proto:optimization_guide_proto",
+diff --git a/components/safe_browsing/core/browser/client_side_detection_service_base.cc b/components/safe_browsing/core/browser/client_side_detection_service_base.cc
+index 77274df0e4..c859ab7b0c 100644
+--- a/components/safe_browsing/core/browser/client_side_detection_service_base.cc
++++ b/components/safe_browsing/core/browser/client_side_detection_service_base.cc
+@@ -31,6 +31,7 @@
+ #include "tensorflow_lite_support/cc/port/statusor.h"
+ #include "third_party/tflite_support/src/tensorflow_lite_support/cc/task/vision/image_embedder.h"
+ #include "url/gurl.h"
++#include "vietbrowser/common/security_services.h"
+ 
+ namespace safe_browsing {
+ 
+@@ -147,7 +148,11 @@ void ClientSideDetectionServiceBase::OnPrefsUpdated() {
+     return;
+   }
+ 
+-  bool enabled = IsSafeBrowsingEnabled(*prefs_);
++  // VietBrowser (patch 0018): client-side phishing detection stays off. Its
++  // verdicts are reports to Google, and its models come from Google's servers.
++  bool enabled = IsSafeBrowsingEnabled(*prefs_) &&
++                 base::FeatureList::IsEnabled(
++                     vietbrowser::kVietBrowserGoogleSafeBrowsingPings);
+   bool extended_reporting = IsEnhancedProtectionEnabled(*prefs_) ||
+                             IsExtendedReportingEnabled(*prefs_);
+   if (enabled == IsEnabled() && extended_reporting_ == extended_reporting) {
+diff --git a/components/safe_browsing/core/browser/db/BUILD.gn b/components/safe_browsing/core/browser/db/BUILD.gn
+index eaeb1ad919..ff2938aeff 100644
+--- a/components/safe_browsing/core/browser/db/BUILD.gn
++++ b/components/safe_browsing/core/browser/db/BUILD.gn
+@@ -247,6 +247,7 @@ source_set("sb_protocol_manager_util") {
+     "//google_apis",
+     "//net",
+     "//url",
++    "//vietbrowser/common:security_services",  # VietBrowser (patch 0018)
+   ]
+ }
+ 
+diff --git a/components/safe_browsing/core/browser/db/sb_protocol_manager_util.cc b/components/safe_browsing/core/browser/db/sb_protocol_manager_util.cc
+index d40f18125f..e5c3ec32d6 100644
+--- a/components/safe_browsing/core/browser/db/sb_protocol_manager_util.cc
++++ b/components/safe_browsing/core/browser/db/sb_protocol_manager_util.cc
+@@ -31,6 +31,7 @@
+ #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
+ #include "net/http/http_request_headers.h"
+ #include "url/url_util.h"
++#include "vietbrowser/common/security_services.h"
+ 
+ using base::Time;
+ namespace safe_browsing {
+@@ -585,11 +586,22 @@ void SBProtocolManagerUtil::GetRequestUrlAndHeaders(
+     const SBProtocolConfig& config,
+     GURL* gurl,
+     net::HttpRequestHeaders* headers) {
++  // VietBrowser (patch 0018): list updates and full-hash lookups go to
++  // VietBrowser's list server when one is configured
++  // (add-scam-and-login-protection, design D2).
++  const std::string vietbrowser_prefix = vietbrowser::SafeBrowsingUrlPrefix();
+   const char* url_prefix = g_sbv4_url_prefix_for_testing
+                                ? g_sbv4_url_prefix_for_testing
++                           : !vietbrowser_prefix.empty()
++                               ? vietbrowser_prefix.c_str()
+                                : kSbV4UrlPrefix;
+-  *gurl = GURL(
+-      ComposeUrl(url_prefix, method_name, request_base64, config.key_param));
++  // VietBrowser (patch 0018): VietBrowser's server needs no Google API key,
++  // so none is sent to it (without a key, Chromium would send a placeholder).
++  const std::string key_param =
++      !g_sbv4_url_prefix_for_testing && !vietbrowser_prefix.empty()
++          ? std::string()
++          : config.key_param;
++  *gurl = GURL(ComposeUrl(url_prefix, method_name, request_base64, key_param));
+   UpdateHeaders(headers);
+ }
+ 

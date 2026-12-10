@@ -2,10 +2,26 @@
 # Chromium checkout as //vietbrowser (design D2); Chrome depends on the
 # "vietbrowser" group through fork/patches/0001-build-add-vietbrowser-overlay.patch.
 
+import("//tools/grit/repack.gni")
+
 group("vietbrowser") {
   deps = []
   if (is_linux) {
     deps += [ ":initial_preferences" ]
+  }
+}
+
+# VietBrowser's own resource packs, as one pack that joins resources.pak
+# through fork/patches/0001-build-add-vietbrowser-overlay.patch: adding an
+# overlay page adds its pack here, with no further Chromium change.
+repack("resources") {
+  output = "$root_gen_dir/vietbrowser/vietbrowser_resources.pak"
+  sources = []
+  deps = []
+  if (!is_android) {
+    # The new-tab page (add-new-tab-page, design D4).
+    sources += [ "$root_gen_dir/vietbrowser/browser/new_tab/vietbrowser_new_tab_resources.pak" ]
+    deps += [ "//vietbrowser/browser/new_tab:resources" ]
   }
 }
 
@@ -20,8 +36,12 @@ if (is_linux) {
   }
 }
 
-# VietBrowser's tests. Build with: build.py linux-dev vietbrowser_browser_tests
+# VietBrowser's tests. Build with:
+#   build.py linux-dev vietbrowser_browser_tests vietbrowser_unittests
 group("tests") {
   testonly = true
-  deps = [ "//vietbrowser/test:vietbrowser_browser_tests" ]
+  deps = [
+    "//vietbrowser/test:vietbrowser_browser_tests",
+    "//vietbrowser/test:vietbrowser_unittests",
+  ]
 }

@@ -12,10 +12,17 @@ test("vietbrowser_browser_tests") {
   sources = [
     "//chrome/test/base/browser_tests_main.cc",
     "about_page_browsertest.cc",
+    "appearance_browsertest.cc",
     "background_requests_browsertest.cc",
+    "brand_browsertest.cc",
+    "browser_frame_browsertest.cc",
     "content_languages_browsertest.cc",
     "google_services_browsertest.cc",
+    "https_by_default_browsertest.cc",
     "identity_browsertest.cc",
+    "new_tab_page_browsertest.cc",
+    "security_features_browsertest.cc",
+    "security_server_browsertest.cc",
     "ui_languages_browsertest.cc",
     "unavailable_services_browsertest.cc",
     "user_agent_browsertest.cc",
@@ -35,11 +42,57 @@ test("vietbrowser_browser_tests") {
     "//chrome/test/base:chrome_test_launcher",
     "//chrome/test/base:chrome_test_suite",
     "//chrome/browser/autocomplete:aim_eligibility_service",
+    "//chrome/browser/extensions/api/passwords_private",
+    "//chrome/browser/password_manager/factories",
+    "//chrome/common/extensions/api",
+    "//components/keyed_service/core",
+    "//components/password_manager/core/browser",
+    "//components/password_manager/core/browser/password_store:password_store_interface",
     "//chrome/browser/infobars",
+    "//chrome/browser/interstitials:test_support",
+    "//chrome/browser/ssl",
     "//chrome/browser/navigation_predictor",
     "//chrome/browser/renderer_context_menu",
+    "//chrome/browser/profiles:profile",
     "//chrome/browser/safe_browsing",
     "//chrome/browser/search",
+    "//chrome/browser/search/background",
+    "//chrome/browser/search_engines",
+    "//chrome/browser/themes",
+    "//chrome/browser/ui/color:color_headers",
+    "//chrome/app/vector_icons",
+    "//chrome/browser/ui/actions:actions_headers",
+    "//chrome/browser/ui/omnibox",
+    "//chrome/browser/ui/side_panel",
+    "//chrome/browser/ui/toolbar",
+    "//chrome/browser/ui/toolbar/pinned_toolbar",
+    "//chrome/browser/bookmarks",
+    "//chrome/browser/ui:browser_element_identifiers",
+    "//chrome/browser/ui:browser_window_header",
+    "//chrome/browser/ui:layout_constants",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/tabs",
+    "//chrome/browser/ui/tabs:tab_enums",
+    "//chrome/browser/ui/views/download",
+    "//chrome/browser/ui/views/frame:app_menu_button",
+    "//chrome/browser/ui/views/frame:browser_view_header",
+    "//chrome/browser/ui/views/frame:toolbar_button_provider",
+    "//chrome/browser/ui/views/location_bar",
+    "//chrome/browser/ui/views/omnibox",
+    "//chrome/browser/ui/views/page_action",
+    "//chrome/browser/ui/views/tabs:tab",
+    "//chrome/browser/ui/views/tabs:tab_strip",
+    "//chrome/browser/ui/views/tabs:tab_style_views",
+    "//chrome/browser/ui/views/tabs/tab",
+    "//chrome/browser/ui/views/toolbar",
+    "//chrome/browser/ui/views/toolbar:toolbar_button",
+    "//components/bookmarks/browser",
+    "//components/bookmarks/test",
+    "//components/history_embeddings/core",
+    "//components/omnibox/browser:vector_icons",
+    "//components/strings:components_strings",
+    "//components/vector_icons",
+    "//chrome/browser/ui/webui/cr_components/theme_color_picker:impl",
     "//chrome/browser/signin",
     "//chrome/browser/sync",
     "//chrome/browser/translate",
@@ -53,10 +106,19 @@ test("vietbrowser_browser_tests") {
     "//components/metrics_services_manager",
     "//components/omnibox/browser",
     "//components/omnibox/browser:aim_eligibility_service_features",
+    "//components/policy:generated",
+    "//components/policy/core/browser",
+    "//components/policy/core/common",
+    "//components/policy/core/common:test_support",
     "//components/password_manager/core/browser/leak_detection",
+    "//components/password_manager/core/browser/leak_detection:leak_detection_interface_headers",
     "//components/password_manager/core/common",
     "//components/prefs",
+    "//components/safe_browsing/content/browser:client_side_detection_service",
+    "//components/safe_browsing/core/common",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
+    "//components/search",
+    "//components/search_engines",
     "//components/signin/public/base",
     "//components/signin/public/identity_manager",
     "//components/spellcheck/browser",
@@ -65,6 +127,7 @@ test("vietbrowser_browser_tests") {
     "//components/translate/core/browser:translate_pref_names",
     "//components/version_info",
     "//google_apis",
+    "//mojo/public/cpp/bindings",
     "//content/public/browser",
     "//content/test:test_support",
     "//net",
@@ -76,22 +139,87 @@ test("vietbrowser_browser_tests") {
     "//testing/gtest",
     "//third_party/re2",
     "//ui/base",
+    "//ui/base/mojom",
+    "//ui/color",
+    "//ui/color:color_provider_key",
+    "//ui/events",
+    "//ui/events:events_base",
     "//ui/gfx",
+    "//ui/gfx/geometry",
     "//ui/gfx/codec",
     "//ui/menus",
+    "//ui/native_theme",
+    "//ui/native_theme:test_support",
     "//ui/strings",
+    "//ui/views",
+    "//ui/views:test_support",
+    "//ui/webui/resources/cr_components/theme_color_picker:mojom",
+    "//url",
     "//vietbrowser/app:vietbrowser_ui_strings",
+    "//vietbrowser/browser/appearance",
+    "//vietbrowser/browser/appearance:frame_colors",
+    "//vietbrowser/browser/appearance:vietsoft_colors",
+    "//vietbrowser/browser/frame:frame_defaults",
+    "//vietbrowser/browser/frame:vector_icons",
     "//vietbrowser/browser/l10n",
+    "//vietbrowser/browser/new_tab:apps",
     "//vietbrowser/browser/services",
+    "//vietbrowser/common:new_tab_page",
+    "//vietbrowser/common:security_services",
     "//vietbrowser/common:version",
+    "//vietbrowser/components/breach_check",
   ]
   if (is_linux) {
     deps += [ "//chrome/browser:shell_integration_linux" ]
   }
   data = [
     # Read by AboutPageTest.ShowsTheVietBrowserLogo.
-    "//chrome/app/theme/default_100_percent/vietbrowser/product_logo_32.png",
     "//chrome/app/theme/default_100_percent/chromium/product_logo_32.png",
+
+    # Read by AboutPageTest and BrandTest.ProductLogosAreTheGeneratedFiles.
+    "//chrome/app/theme/default_100_percent/vietbrowser/linux/product_logo_16.png",
+    "//chrome/app/theme/default_100_percent/vietbrowser/product_logo_16.png",
+    "//chrome/app/theme/default_100_percent/vietbrowser/product_logo_32.png",
+    "//chrome/app/theme/default_200_percent/vietbrowser/product_logo_16.png",
+    "//chrome/app/theme/default_200_percent/vietbrowser/product_logo_32.png",
   ]
   data_deps = [ "//chrome:packed_resources" ]
+}
+
+# VietBrowser's unit tests: tests of VietBrowser code that need no browser,
+# such as the password breach check against a test URL loader. Mojo is set up
+# by the test main, which the browser test binary only does inside a browser
+# test.
+#
+#   build.py linux-dev vietbrowser_unittests
+#   out/linux-dev/vietbrowser_unittests
+test("vietbrowser_unittests") {
+  sources = [
+    "//vietbrowser/browser/new_tab/vietsoft_apps_unittest.cc",
+    "//vietbrowser/common/security_services_unittest.cc",
+    "stored_key_names_unittest.cc",
+  ]
+  deps = [
+    "//base",
+    "//base/test:test_support",
+    "//build:branding_buildflags",
+    "//mojo/core/test:run_all_unittests",
+    "//testing/gtest",
+    "//vietbrowser/browser/new_tab:apps",
+    "//vietbrowser/common:buildflags",
+    "//vietbrowser/common:security_services",
+    "//vietbrowser/components/breach_check:unit_tests",
+  ]
+  if (is_linux) {
+    # The provider's header also needs its D-Bus and key-provider headers.
+    deps += [
+      "//components/dbus",
+      "//components/os_crypt/async/browser:freedesktop_secret_key_provider",
+      "//components/os_crypt/async/browser:key_provider_interface",
+      "//dbus",
+    ]
+  }
+  if (is_mac) {
+    deps += [ "//components/os_crypt/common:keychain_password_mac" ]
+  }
 }

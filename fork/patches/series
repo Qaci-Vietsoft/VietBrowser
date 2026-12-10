@@ -17,3 +17,11 @@
 0015-services-no-new-tab-suggestion-prefetch.patch
 0016-services-no-autofill-server-without-key.patch
 0017-l10n-only-chosen-interface-languages.patch
+0018-services-safe-browsing-from-vietbrowser-server.patch
+0019-identity-own-stored-key-names.patch
+0020-services-warning-links-to-vietbrowser.patch
+0021-features-reviewed-security-feature-list.patch
+0022-ntp-vietbrowser-new-tab-page.patch
+0023-frame-colours.patch
+0024-frame-tab-shape.patch
+0025-frame-address-bar-hint.patch

@@ -158,7 +158,7 @@ index 0dcc177daa..8ab43a12c6 100644
    protected accessor authToken_: string = '';
    protected accessor profileIconUrl_: string = '';
 diff --git a/chrome/browser/resources/settings/privacy_page/security/security_page.html b/chrome/browser/resources/settings/privacy_page/security/security_page.html
-index 8a3902248e..8edf5e5992 100644
+index 8a3902248e..8204d9e629 100644
 --- a/chrome/browser/resources/settings/privacy_page/security/security_page.html
 +++ b/chrome/browser/resources/settings/privacy_page/security/security_page.html
 @@ -3,12 +3,21 @@
@@ -183,7 +183,7 @@ index 8a3902248e..8edf5e5992 100644
      .bullet-line {
        align-items: center;
        display: flex;
-@@ -81,7 +90,19 @@
+@@ -81,11 +90,26 @@
        route-path$="[[routePath]]">
      <div id="safeBrowsingSection">
        <h2 class="cr-title-text">$i18n{safeBrowsingSectionLabel}</h2>
@@ -203,7 +203,14 @@ index 8a3902248e..8edf5e5992 100644
            pref="{{prefs.generated.safe_browsing}}"
            selectable-elements="cr-radio-button, settings-collapse-radio-button"
            on-change="onSafeBrowsingRadioChange_">
-@@ -241,7 +262,19 @@
++        <!-- VietBrowser: Enhanced protection sends visited addresses to
++             Google, so it is never offered (patch 0011). -->
+         <settings-collapse-radio-button id="safeBrowsingEnhanced"
++            hidden="[[enhancedProtectionUnavailable_]]"
+             name="[[safeBrowsingSettingEnum_.ENHANCED]]"
+             pref="[[prefs.generated.safe_browsing]]"
+             label="$i18n{safeBrowsingEnhanced}"
+@@ -241,7 +265,19 @@
      <div class="cr-row first">
        <h2 class="cr-title-text">$i18n{advancedPageTitle}</h2>
      </div>
@@ -224,10 +231,10 @@ index 8a3902248e..8edf5e5992 100644
            pref="{{prefs.generated.password_leak_detection}}"
            sub-label="[[getPasswordsLeakToggleSubLabel_(
 diff --git a/chrome/browser/resources/settings/privacy_page/security/security_page.ts b/chrome/browser/resources/settings/privacy_page/security/security_page.ts
-index f0ca661a05..c120742ce2 100644
+index f0ca661a05..bac52e29ea 100644
 --- a/chrome/browser/resources/settings/privacy_page/security/security_page.ts
 +++ b/chrome/browser/resources/settings/privacy_page/security/security_page.ts
-@@ -171,6 +171,26 @@ export class SettingsSecurityPageElement extends
+@@ -171,6 +171,36 @@ export class SettingsSecurityPageElement extends
          },
        },
  
@@ -238,6 +245,16 @@ index f0ca661a05..c120742ce2 100644
 +        value() {
 +          return loadTimeData.getBoolean(
 +              'vietbrowserPhishingProtectionUnavailable');
++        },
++      },
++
++      // VietBrowser: Enhanced protection is never offered (patch 0011).
++      enhancedProtectionUnavailable_: {
++        type: Boolean,
++        readOnly: true,
++        value() {
++          return loadTimeData.getBoolean(
++              'vietbrowserEnhancedProtectionUnavailable');
 +        },
 +      },
 +
@@ -254,12 +271,13 @@ index f0ca661a05..c120742ce2 100644
        enableHashPrefixRealTimeLookups_: {
          type: Boolean,
          value() {
-@@ -224,6 +244,8 @@ export class SettingsSecurityPageElement extends
+@@ -224,6 +254,9 @@ export class SettingsSecurityPageElement extends
    // </if>
  
    declare private enableSecurityKeysSubpage_: boolean;
 +  declare private phishingProtectionUnavailable_: boolean;
 +  declare private passwordLeakDetectionUnavailable_: boolean;
++  declare private enhancedProtectionUnavailable_: boolean;
    declare private showDisableSafebrowsingDialog_: boolean;
    declare private enableHashPrefixRealTimeLookups_: boolean;
    declare private httpsFirstModeUncheckedValues_: HttpsFirstModeSetting[];

@@ -1,0 +1,93 @@
+VietBrowser patch 0025: frame: the address bar's hint names no search engine
+
+Purpose:    an empty address bar shows "Search or type an address" ("Tìm
+            kiếm hoặc nhập địa chỉ" in Vietnamese), whichever search engine
+            is the default, instead of "Search Google or type a URL". In
+            ComputePlaceholderText, the default-search-engine branch (both
+            of its cases, the AI-mode one and the plain one) sets
+            IDS_VIETBROWSER_OMNIBOX_HINT from //vietbrowser/app. The keyword,
+            AI-mode-focus and contextual-tasks branches are unchanged, and
+            ShouldShowPlaceholderText is unchanged, so the hint shows in the
+            same cases as before; the accessible placeholder follows it.
+            UpdatePlaceholderTextColor draws that hint in
+            kColorOmniboxTextDimmed instead of the address text's colour
+            (Chromium draws it at full strength), so it reads as a hint; the
+            dim keyword and AI-mode hints keep their colour.
+Files:      chrome/browser/ui/views/omnibox/omnibox_placeholder_util.cc (one
+            include, one branch),
+            chrome/browser/ui/views/omnibox/omnibox_view_views.cc (one colour
+            id),
+            chrome/browser/ui/views/omnibox/BUILD.gn (one dependency)
+Capability: browser-frame (add-vietbrowser-frame, design D4)
+
+diff --git a/chrome/browser/ui/views/omnibox/BUILD.gn b/chrome/browser/ui/views/omnibox/BUILD.gn
+index 6d685e138b..4677a9b4f3 100644
+--- a/chrome/browser/ui/views/omnibox/BUILD.gn
++++ b/chrome/browser/ui/views/omnibox/BUILD.gn
+@@ -172,6 +172,7 @@ source_set("impl") {
+     "//ui/base:data_exchange",
+     "//ui/content_accelerators",
+     "//ui/strings:ui_strings_grit",
++    "//vietbrowser/app:vietbrowser_ui_strings",
+   ]
+ 
+   # These .cc files include headers still compiled in //chrome/browser/ui:ui:
+diff --git a/chrome/browser/ui/views/omnibox/omnibox_placeholder_util.cc b/chrome/browser/ui/views/omnibox/omnibox_placeholder_util.cc
+index 66378d0ace..3b87f60618 100644
+--- a/chrome/browser/ui/views/omnibox/omnibox_placeholder_util.cc
++++ b/chrome/browser/ui/views/omnibox/omnibox_placeholder_util.cc
+@@ -25,6 +25,7 @@
+ #include "content/public/browser/navigation_entry.h"
+ #include "content/public/browser/web_contents.h"
+ #include "ui/base/l10n/l10n_util.h"
++#include "vietbrowser/app/grit/vietbrowser_ui_strings.h"
+ 
+ namespace omnibox {
+ 
+@@ -75,21 +76,13 @@ void ComputePlaceholderText(
+   } else if (ShouldInstallContextualTasksPlaceholderText(location_bar)) {
+     // For Contextual Tasks page, use the page title as placeholder text.
+     out_placeholder_text = location_bar->GetWebContents()->GetTitle();
+-  } else if (const auto* default_provider = controller->client()
+-                                                ->GetTemplateURLService()
+-                                                ->GetDefaultSearchProvider()) {
+-    const bool aim_popup_enabled =
+-        omnibox::IsAimPopupEnabled(location_bar->GetProfile());
+-    if (aim_popup_enabled &&
+-        search::DefaultSearchProviderIsGoogle(
+-            controller->client()->GetTemplateURLService())) {
+-      out_placeholder_text = l10n_util::GetStringFUTF16(
+-          IDS_WEBUI_OMNIBOX_PLACEHOLDER_TEXT, default_provider->short_name());
+-    } else {
+-      // Otherwise, if a DSE is set, use the DSE placeholder text.
+-      out_placeholder_text = l10n_util::GetStringFUTF16(
+-          IDS_OMNIBOX_PLACEHOLDER_TEXT, default_provider->short_name());
+-    }
++  } else if (controller->client()
++                 ->GetTemplateURLService()
++                 ->GetDefaultSearchProvider()) {
++    // VietBrowser: one hint that names no search engine, whichever is the
++    // default (add-vietbrowser-frame, design D4).
++    out_placeholder_text =
++        l10n_util::GetStringUTF16(IDS_VIETBROWSER_OMNIBOX_HINT);
+   }
+ }
+ 
+diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
+index 6ac205d996..9b3ff8c3f4 100644
+--- a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
++++ b/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
+@@ -2536,10 +2536,12 @@ void OmniboxViewViews::PerformDrop(
+ }
+ 
+ void OmniboxViewViews::UpdatePlaceholderTextColor() {
++  // VietBrowser: the search hint is drawn in the dimmed text colour, not the
++  // address text's, so it reads as a hint (add-vietbrowser-frame, design D4).
+   SetPlaceholderTextColorId(
+       omnibox::ShouldUseDimPlaceholderColor(location_bar_view_)
+           ? kColorOmniboxForegroundDisabled
+-          : kColorOmniboxText);
++          : kColorOmniboxTextDimmed);
+ }
+ 
+ BEGIN_METADATA(OmniboxViewViews)

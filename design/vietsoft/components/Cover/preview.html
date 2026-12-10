@@ -1,0 +1,63 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>VietSoft</title>
+<style>
+  html, body { margin:0; height:100%; padding:0; min-height:0; }
+  body { background:var(--vs-bg); color:var(--vs-heading); font-family:var(--font-heading); overflow:hidden; }
+  .cover { position:relative; width:960px; height:288px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:288px; overflow:hidden; }
+  .art svg { display:block; width:480px; height:288px; }
+  .brand { fill:var(--vs-primary-strong); }
+  .deep { fill:var(--vs-heading); }
+  .red { fill:var(--vs-vn-red); }
+  .gold { fill:var(--vs-vn-gold); }
+  .tint { fill:var(--vs-info-bg); }
+  .lg { rx:var(--r-lg); }
+  .sm { rx:var(--r-sm); }
+  .ring { fill:none; stroke:var(--vs-bg); stroke-width:4; }
+  .ring.on-brand { stroke:var(--vs-primary); }
+  .words { position:absolute; left:32px; bottom:32px; max-width:440px; }
+  .name { margin:0; font-size:88px; line-height:.92; font-weight:800; letter-spacing:-.035em; color:var(--vs-heading); }
+  .tagline { margin:16px 0 0 4px; font-family:var(--font-body); font-size:14px; line-height:20px; font-weight:500; color:var(--vs-muted-fg); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      vs-primary-strong 176×248 bled off the top (the logo's indigo, largest) · vs-heading 296×176 bled off the right (ink) · vs-vn-red 64×40 and vs-vn-gold 40×40 small, side by side (the flag, used sparingly) · vs-info-bg 176×32 tint under the slab
+  arrangement one tall indigo slab with an ink slab beside it; red and gold sit on the ground above the ink, all bottoms on one line 16px (gap) above the edge
+  pattern     concentric rings, from the README's "hoạ tiết mặt trống" (bronze-drum-face motif): rings 16px (gap) apart cut into the ink slab in the ground colour, three echoing on the indigo slab in vs-primary
+  scales      sides and gutters in 8px (r-sm) multiples, gutter 16px (gap); block corners r-lg, small blocks r-sm; ring pitch gap, stroke 4px
+-->
+<defs><clipPath id="ink"><rect x="208" y="72" width="296" height="176" rx="20"/></clipPath><clipPath id="slab"><rect x="16" y="-20" width="176" height="252" rx="20"/></clipPath></defs>
+<rect class="brand lg" x="16" y="-20" width="176" height="252" rx="20"/>
+<rect class="tint sm" x="16" y="240" width="176" height="32" rx="8"/>
+<rect class="deep lg" x="208" y="72" width="296" height="176" rx="20"/>
+<rect class="red sm" x="208" y="16" width="64" height="40" rx="8"/>
+<rect class="gold sm" x="288" y="16" width="40" height="40" rx="8"/>
+<g clip-path="url(#ink)">
+  <circle class="ring" cx="400" cy="160" r="24"/>
+  <circle class="ring" cx="400" cy="160" r="40"/>
+  <circle class="ring" cx="400" cy="160" r="56"/>
+  <circle class="ring" cx="400" cy="160" r="72"/>
+  <circle class="ring" cx="400" cy="160" r="88"/>
+</g>
+<g clip-path="url(#slab)">
+  <circle class="ring on-brand" cx="192" cy="232" r="40"/>
+  <circle class="ring on-brand" cx="192" cy="232" r="56"/>
+  <circle class="ring on-brand" cx="192" cy="232" r="72"/>
+</g>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">VietSoft</h1>
+<p class="tagline">Phần mềm Việt Nam, kiểm tra trước khi cài.</p>
+</div>
+</div>
+</body>
+</html>

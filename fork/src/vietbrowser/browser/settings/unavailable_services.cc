@@ -15,6 +15,9 @@ void AddUnavailableServicesStrings(content::WebUIDataSource* html_source) {
   html_source->AddBoolean("vietbrowserSyncUnavailable", !IsSyncAvailable());
   html_source->AddBoolean("vietbrowserPasswordLeakDetectionUnavailable",
                           !IsPasswordLeakDetectionAvailable());
+  // Enhanced protection sends visited addresses to Google in real time, so
+  // VietBrowser never offers it (add-scam-and-login-protection, design D2).
+  html_source->AddBoolean("vietbrowserEnhancedProtectionUnavailable", true);
 
   static constexpr webui::LocalizedString kStrings[] = {
       {"vietbrowserPhishingProtectionUnavailableLabel",

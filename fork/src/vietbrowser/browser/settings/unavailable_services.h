@@ -13,7 +13,8 @@ namespace vietbrowser {
 // vietbrowser/browser/services/google_services.h):
 //   booleans  vietbrowserPhishingProtectionUnavailable,
 //             vietbrowserTranslationUnavailable, vietbrowserSyncUnavailable,
-//             vietbrowserPasswordLeakDetectionUnavailable;
+//             vietbrowserPasswordLeakDetectionUnavailable,
+//             vietbrowserEnhancedProtectionUnavailable (always true);
 //   strings   the same names with "Label" and "Reason" appended.
 void AddUnavailableServicesStrings(content::WebUIDataSource* html_source);
 

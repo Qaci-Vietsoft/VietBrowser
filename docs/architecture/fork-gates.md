@@ -20,6 +20,581 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-11: VietBrowser's own browser frame, on Linux with local test pages (add-vietbrowser-frame, tasks 1.1 to 7.2, 7.1 not met)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`.
+- **Kinds of verification:**
+  - **Linux build:** every result below. It comes from the built browser and its test binaries, on this machine.
+  - **Local test pages:** browser tests load pages from the embedded test server. The review captures load two local files, with the container's network off. No service was contacted.
+  - **Synthetic data:** the test pages "Trang thử A" and "Trang thử B" ("Test page A" and "B"), and an unpacked test extension with no permissions.
+  - **Not verified:** Windows 11 and macOS. Task 7.4 is deferred to 0.4(a).
+  - **Human review:** task 7.3, the owner's review of the captures, is still open.
+- **Icons** (tasks 2.1 to 2.4):
+  - `brand.py icons` turns the 12 icons listed in `fork/branding/icons/manifest.json` into `.icon` files, from 10 SVG files:
+    - 4 from the VietSoft icon pack (`design/vietsoft/assets/Icons/`): the arrow, used for forward and, mirrored, for back; menu; download; search;
+    - 6 drawn for VietBrowser: reload, close (used for stop and for the tab's close button), ribbon, star, filled star and plus.
+  - `apply.py --check` listed the 12 copies as "would copy" before applying and "unchanged" after, and refused none.
+  - `verify.py brand`: PASS in 0.17 s, "100 brand files match the design source; 55 copies in the checkout and the build output compared".
+  - `test_brand.py` in the brand environment: 61 of 61 in 1.1 s.
+- **Colours** (tasks 3.1 to 3.3): `frame_colors.cc` adds the D2 table, behind the key check, through patch 0023.
+  - Two ids were added after the review captures showed Chromium's indigo tints (design D2):
+    - `kColorOmniboxIconBackground`, the disc behind the address bar's search icon, is now transparent. A first try that set it to the bar's resting colour left a faint grey disc on the focused bar, which takes the drop-down's colour; the traffic test's screen capture showed it.
+    - `kColorToolbarExtensionSeparatorEnabled`, the toolbar's dividers, is now the frame's grey line.
+  - `appearance_browsertest.cc`: all 9 tests, PRE steps included, passed 3 times in a row in 6.0 s, with the frame greys in place. That also met add-vietsoft-visual-identity task 3.4.
+  - Contrast: `BrowserFrameTest.ContrastCheck` reads every pair from the window's colour provider; all 24 pass.
+
+    | Pair | Minimum | Light | Dark |
+    |---|---|---|---|
+    | Tab title on the active tab | 4.5 | #1D1D1F on #FFFFFF, 16.83:1 | #F5F5F7 on #1C1C1E, 15.63:1 |
+    | Tab title on the strip | 4.5 | #1D1D1F on #EFEFF2, 14.67:1 | #F5F5F7 on #000000, 19.29:1 |
+    | Tab title on a hovered tab | 4.5 | #1D1D1F on #E0E0E5, 12.79:1 | #F5F5F7 on #2C2C2E, 12.80:1 |
+    | Toolbar icon | 3 | #1D1D1F on #FFFFFF, 16.83:1 | #F5F5F7 on #1C1C1E, 15.63:1 |
+    | Tab-strip button icon | 3 | #1D1D1F on #EFEFF2, 14.67:1 | #F5F5F7 on #000000, 19.29:1 |
+    | Address text | 4.5 | #1D1D1F on #F5F5F7, 15.46:1 | #F5F5F7 on #2C2C2E, 12.80:1 |
+    | Hint on the address bar | 4.5 | #626267 on #F5F5F7, 5.57:1 | #A1A1A6 on #2C2C2E, 5.42:1 |
+    | Search icon on the address bar | 3 | #626267 on #F5F5F7, 5.57:1 | #A1A1A6 on #2C2C2E, 5.42:1 |
+    | Search icon on the focused address bar | 3 | #626267 on #FCF8FF, 5.78:1 | #A1A1A6 on #3A394D, 4.36:1 |
+    | Focus ring on the toolbar | 3 | #4338CA on #FFFFFF, 7.90:1 | #A5A4F7 on #1C1C1E, 7.50:1 |
+    | Focus ring on the strip | 3 | #4338CA on #EFEFF2, 6.89:1 | #A5A4F7 on #000000, 9.25:1 |
+    | Focus ring on the address bar | 3 | #4338CA on #F5F5F7, 7.26:1 | #A5A4F7 on #2C2C2E, 6.14:1 |
+
+    A pair for the hint on the focused bar was tried and failed in dark mode, 4.36:1 against 4.5:1. That pair never appears: the search-engine hint shows only on a blurred address bar. `BrowserFrameHintTest.AnySearchEngine` now checks that rule (`omnibox::ShouldShowPlaceholderText` is true when blurred and false when focused), and the pair was dropped.
+
+- **Shapes** (tasks 4.1, 4.2): patch 0024 sets the tab's top corner radius to 8, removes the outward curves and sets `kTabHeight` to 30.
+  - Chromium's tab-strip browser tests, `TabStripBrowsertest.*:TabHoverCard*` in `browser_tests`, headless, no retries: 80 of 80 passed, in 17.9 s and again in 15.9 s on the last build. That is 71 `TabStripBrowsertest`, 8 `TabHoverCardControllerTest` and 1 `TabHoverCardPreviewsEnabledPrefTest`. No failure came from the shape change.
+- **Hint** (tasks 5.1, 5.2): `IDS_VIETBROWSER_OMNIBOX_HINT`, "Tìm kiếm hoặc nhập địa chỉ" / "Search or type an address", through patch 0025.
+  - The browser test found a design error. Chromium draws the search hint in the address text's colour on purpose, so it came out #1D1D1F instead of #626267. Patch 0025 now also changes that colour id, in `omnibox_view_views.cc` (design D2, D4).
+  - `verify.py strings`: PASS in 0.78 s, 28,810 strings in en-US and vi, none naming Google Chrome, Chrome or Chromium. It was 28,808: one new message in two languages.
+- **Buttons** (task 6.1): `OverrideFramePrefDefaults` pins the bookmarks and download buttons through the profile-pref default. No patch.
+- **Patch footprint:** 25 patches over 81 files (+549 −79). It was 22 patches over 73 files (+522 −61):
+
+  | Patch | Files | Lines |
+  |---|---|---|
+  | 0023 `frame-colours` (new) | 2 | +5 −0 |
+  | 0024 `frame-tab-shape` (new) | 3 | +10 −2 |
+  | 0025 `frame-address-bar-hint` (new) | 3 | +12 −16 |
+
+  There are 12 branding files and 466 Chromium files touched. `apply.py --check`: exit 0 in 16.5 s, all 25 patches already applied, nothing would be written. `gn check out/linux-dev "//vietbrowser/*"`: OK in 5.2 s, and in 1.7 s after the last test change. The new test's dependencies also fixed 4 missing-header findings in older tests.
+- **Builds** (`build.py linux-dev ... --detach`):
+
+  | Build | Targets | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `vb-build-linux-dev-1796914822` | `chrome`, `vietbrowser_browser_tests` | exit 1: `frame_colors.cc` mixed two colour-id enums in one list (fixed) | 0.1 min | 4.3 GB |
+  | `vb-build-linux-dev-1796914909` | the same | exit 1: compile errors in the new test (fixed) | 3.3 min | 20.8 GB |
+  | `vb-build-linux-dev-1796915282` | the same | exit 0, 8 steps | 0.9 min (ninja 51 s) | 8.2 GB |
+  | `vb-build-linux-dev-1796915549` | the same (hint colour) | exit 0, 4 steps | 0.5 min | 5.8 GB |
+  | `vb-build-linux-dev-1796915641` | `vietbrowser_browser_tests` | exit 0 | 0.5 min | 5.5 GB |
+  | `vb-build-linux-dev-1796915765` | `browser_tests` | exit 0, 2,567 steps | 23.8 min | 26.8 GB |
+  | `vb-build-linux-dev-1796917232` | `chrome`, `vietbrowser_browser_tests`, `browser_tests` (the two colours from the captures) | exit 0, 5 steps | 0.6 min | 8.0 GB |
+  | `vb-build-linux-dev-1796917397` | `vietbrowser_unittests` | exit 0, already up to date | 0.1 min | 2.8 GB |
+  | `vb-build-linux-dev-1796918001` | `chrome`, `vietbrowser_browser_tests`, `browser_tests` (transparent icon background) | exit 0, 5 steps | 0.6 min | 7.7 GB |
+  | `vb-build-linux-dev-1796918177` | `vietbrowser_browser_tests` (the focused-hint check) | exit 0, 2 steps | 0.5 min | 5.5 GB |
+
+  The output folder is 14.4 GB.
+- **Browser tests** (`browser_frame_browsertest.cc`, 30 tests): all 30 ran 3 times, headless, with no retries, on the last build. 87 passed and 3 were skipped, in 21.6 s.
+  - The 3 skipped runs are `BrowserFrameTest.GtkThemeOnLinux`: the headless platform loads no GTK theme, so the test skips with that reason instead of passing.
+  - Under X11 (Xvfb in the build container, `--no-sandbox`), the same test ran its real check and passed 3 of 3, with `NewProfileInLightMode` 3 of 3. With `XDG_CURRENT_DESKTOP=GNOME`, where Chromium would default a new profile to GTK, `NewProfileInLightMode` and `NewProfileInDarkMode` still found VietBrowser's colours. 5.5 s in all, on the last build.
+  - The full frame suite under X11 passed 29 of 30. `KeywordMode` failed its precondition, because without a window manager the address bar never gets the focus. Headless is the result of record.
+  - The tests logged that the first window paints as active, and that in a right-to-left language the back and forward arrows differ by 4 of 255 levels after mirroring.
+  - Faults found on the way:
+    - the hint colour, above;
+    - the headless test window is 500 dip wide, which hides the pinned buttons, so the button tests size it to 1280 × 860;
+    - the pinned buttons animate into place, so the order test waits for the layout to settle.
+- **Review captures** (task 7.2):
+  - Location: the change's `review/` folder, as `vi-light.png`, `vi-dark.png`, `en-light.png`, `en-dark.png` and `extension-menu.png`, next to a copy of the owner's screenshot.
+  - Captured with: the built browser on X11 with Xvfb in the build container, no window manager, network off, a new profile, 1026 × 700 at scale 2, `--force-dark-mode` for the dark captures. 17 to 20 s each, no CHECK failure. Two more captures with the address bar focused, kept with the build logs, show no disc behind the icon in that state either.
+  - Differences: `design.md` (D6) lists them by tabs, toolbar, address bar, buttons and colours. Two were fixed from the captures, as above. The extension menu shows ≡ on each extension's more button, as the shared icon file predicts.
+- **Integration run** (task 7.1):
+  - `fork/scripts` tests in the brand environment: 253 run, 251 passed, 2 skipped, in 14.8 s. The 2 skipped are `test_dbsc_crypto.CrossCheckTest`, "cryptography not installed", from add-scam-and-login-protection.
+  - `verify.py strings` and `verify.py brand`: PASS, as above.
+  - `apply.py --check`: exit 0 in 16.5 s, as above.
+  - `vietbrowser_unittests`: 18 of 18 in 0.02 s.
+  - Full `vietbrowser_browser_tests` (4 jobs, no retries), on the last build: 139 tests in 95.7 s; 134 passed, 5 failed, none disabled. All 30 frame tests passed.
+    - The 5 failures are the paused change add-scam-and-login-protection's tests, failing as recorded before:
+      - `SecurityFeatureListTest.ListedFeaturesHaveTheirSetting` and `HttpsByDefaultTest.SiteAvailableOverHttps` find `IsFeatureOverriddenFromCommandLine(...)` true;
+      - `HttpsByDefaultTest.LocalNetworkAddress` and `All/HttpsByDefaultWarningTest.SiteOnlyOnHttp/English` and `/Vietnamese` time out after about 31 s.
+
+      This change touches none of their code.
+  - Traffic test, `traffic_test.py --target linux-dev --scenario first-run-idle`, on the last build: 604 s, exit 1. Report: `~/vb-chromium/logs/traffic-20261210-235737/report.json`.
+    - The first page was VietBrowser's new-tab page, in the new frame (screen capture in the report folder).
+    - 5 hosts, 0 unlisted, 5 `pending`: `clients2.google.com`, `update.googleapis.com`, `redirector.gvt1.com`, `rr4---sn-nu5gi0c-npoe7.gvt1.com` and `edgedl.me.gvt1.com`. They wait for decisions 0.4(d) and 0.4(i).
+    - The last recorded run (`traffic-20261210-200704`) had the same 5 hosts, so the frame added none. An earlier run on the build before the transparent icon background (`traffic-20261210-234144`, 606 s) gave the same 5.
+- **Docs:** the capability map's "Browser identity" row now includes the frame, with the owner's review pending and Windows and macOS deferred.
+- **Not met:** task 7.1. Every check for this change passed, but the full browser suite still has the 5 failing tests of the paused change. They are left for that change, as in the add-new-tab-page record.
+- **Open:**
+  - Task 7.3: the owner reviews the captures and answers open questions 1 to 3 in `design.md`: the avatar, the window controls and the bookmarks button.
+  - Task 7.4: Windows 11 and macOS, deferred to 0.4(a).
+
+### 2026-12-10: VietBrowser's new-tab page, on Linux with local test pages (add-new-tab-page, tasks 1.1 to 4.2, 5.1 not met)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`.
+- **Kinds of verification:**
+  - **Linux build:** every result below. It comes from the built browser and its test binaries, on this machine.
+  - **Local test pages:** browser tests use the embedded test server as a stand-in search engine. A URL loader interceptor logs every HTTP and HTTPS request and fails it, so that nothing reaches the network; it also answers the policy's start page. No real search engine, app address or other service was contacted.
+  - **Synthetic data:** a test search engine (`search.test`), a test app list with `https://mail.example.test/`, and the search text "phở hà nội".
+  - **Not verified:** Windows 11 and macOS. Task 5.2 is deferred to 0.4(a) and EC 7.1, 7.2.
+- **Generated resources** (task 1.1): `brand.py generate` writes 76 outputs, the 22 for the page included:
+  - the token stylesheet;
+  - the 9 font files with their OFL licence;
+  - 7 logos;
+  - the search icon with its ISC licence.
+
+  The first run wrote 18 files in 0.69 s, then 2 when the icon was added. A second run wrote nothing, in 0.68 s. The server's 13 static files are byte-identical to before, and `brand.py check` passes. `test_brand.py` in the brand environment: 34 of 34 in 0.32 s.
+- **Contrast** (task 1.2): `NewTabContrastTest` computes every pair from `tokens.json`; all 24 pass. The test also fails if the stylesheet uses a colour outside the list.
+
+  | Pair | Minimum | Light | Dark |
+  |---|---|---|---|
+  | Heading and tile names on the page | 4.5 | #1d1d1f on #f5f5f7, 15.46:1 | #f5f5f7 on #000000, 19.29:1 |
+  | "Coming soon" on the page | 4.5 | #626267 on #f5f5f7, 5.57:1 | #a1a1a6 on #000000, 8.16:1 |
+  | Card titles | 4.5 | #1d1d1f on #ffffff, 16.83:1 | #f5f5f7 on #1c1c1e, 15.63:1 |
+  | Card text and shortcut | 4.5 | #626267 on #ffffff, 6.07:1 | #a1a1a6 on #1c1c1e, 6.61:1 |
+  | Typed search text | 4.5 | #1d1d1f on #ffffff, 16.83:1 | #f5f5f7 on #1c1c1e, 15.63:1 |
+  | Search placeholder | 4.5 | #626267 on #ffffff, 6.07:1 | #a1a1a6 on #1c1c1e, 6.61:1 |
+  | Search button text | 4.5 | #ffffff on #4338ca, 7.90:1 | #ffffff on #5e5ce6, 5.06:1 |
+  | Search button text, hovered | 4.5 | #ffffff on #3730a3, 9.93:1 | #ffffff on #4b49d1, 6.62:1 |
+  | Search field border on the page | 3 | #626267 on #f5f5f7, 5.57:1 | #a1a1a6 on #000000, 8.16:1 |
+  | Search icon in the field | 3 | #626267 on #ffffff, 6.07:1 | #a1a1a6 on #1c1c1e, 6.61:1 |
+  | Focus outline on the page | 3 | #4338ca on #f5f5f7, 7.26:1 | #a5a4f7 on #000000, 9.25:1 |
+  | Focus outline on a card or the field | 3 | #4338ca on #ffffff, 7.90:1 | #a5a4f7 on #1c1c1e, 7.50:1 |
+
+- **Page and patches** (tasks 2.1, 2.2):
+  - The page is a WebUI page at `chrome://vietbrowser-new-tab/`, behind the feature `VietBrowserNewTabPage` (on by default). Its resources are packed into `vietbrowser_resources.pak`.
+  - Patch footprint: 22 patches over 73 files (+522 −61). It was 21 patches over 69 files (+487 −61):
+
+    | Patch | Change |
+    |---|---|
+    | 0022 (new) | `search.cc`: the branch in `NewTabURLDetails::ForProfile`; `chrome_web_ui_configs.cc`: the config registration; plus both `BUILD.gn` dependencies |
+    | 0003 | the pack's entry in `tools/gritsettings/resource_ids.spec` |
+    | 0001 | `vietbrowser_resources.pak` in Chrome's `packed_resources`, in `chrome/BUILD.gn` |
+
+    `chrome/chrome_paks.gni`, which the plan named, belongs to patch 0017. The fork keeps each file in one patch, so the pack went into `chrome/BUILD.gn` instead (design D4, updated).
+  - `apply.py --check`: exit 0 in 15.8 s; nothing would be written.
+- **Builds** (`build.py linux-dev ... --detach`):
+
+  | Build | Targets | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `vb-build-linux-dev-1796901955` | `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests` | exit 0, 267 steps | 0.8 min (ninja 46 s) | 8.1 GB |
+  | `vb-build-linux-dev-1796902191` | `chrome`, `vietbrowser_browser_tests` (page fix) | exit 0, 13 steps | 6 s (ninja 4.9 s) | 3.2 GB |
+  | Test-only rebuilds, 8 runs, the last `vb-build-linux-dev-1796903965` | `vietbrowser_browser_tests` | exit 0, except 1 compile error (fixed) | 0.3 to 0.4 min each | 4.3 to 5.5 GB |
+
+  The output folder is 12.8 GB.
+- **Manual start** (task 2.2): the first start aborted on a CHECK in `ui/base/template_expressions.cc`. The page's own HTML comment contained an empty i18n placeholder, which the WebUI data source treats as a key. The comment was reworded, and the page then rendered:
+  - English: tab title "New Tab", address bar empty;
+  - Vietnamese (`LANGUAGE=vi`): "Thẻ mới", "Tìm", "Sắp ra mắt", "Cửa sổ ẩn danh", "Dữ liệu trên thiết bị này".
+- **Unit tests:** `vietbrowser_unittests`, 18 of 18 in under 1 s, including the 4 `VietSoftAppsTest` tests:
+  - the six apps in order;
+  - every non-empty address is HTTPS;
+  - only HTTPS addresses with a host count;
+  - the test override.
+- **Browser tests** (tasks 3.1, 4.1, `new_tab_page_browsertest.cc`, 25 tests): the 25 new tests, the 2 existing `SuggestionPrefetch` tests and the 2 existing Google-content tests ran 3 times each, with no retries. 81 of 81 passed, in 121 s.
+
+  | Scenario | Test | What it checks |
+  |---|---|---|
+  | `#new-tab-with-google-as-the-search-engine` | `GoogleAsSearchEngineOpensOurPage` | Google is the default. A new tab (Ctrl+T path) is served from `chrome://vietbrowser-new-tab/`, not `new-tab-page`. The visible address is `chrome://newtab/`, the address bar is empty and has the focus |
+  | `#new-tab-with-another-search-engine` | `AnotherSearchEngineOpensOurPage`, control `ChromiumNewTabPageTest.SearchEngineNewTabIsRequested` | Our page; no request to the engine's new-tab address in 5 s. With the feature off, Chromium requests that address |
+  | `#administrator-sets-the-new-tab-location` | `NewTabPageLocationPolicyTest.PolicyPageIsShown` | The policy's page is served, with its title |
+  | `#incognito-window` | `IncognitoWindowKeepsItsPage` | An off-the-record tab is served `chrome://newtab/`, not our page |
+  | `#searching` | `EnterSearches`, `ButtonSearches` | Enter and a click on the button each open the test engine's `/search?q=` with "phở hà nội", in the same tab |
+  | `#typing-sends-nothing` | `TypingSendsNothing` | 10 key presses, then 5 s: no request of any kind |
+  | `#search-turned-off-by-policy` | `NewTabPageSearchOffTest.NoSearchBox` | With DefaultSearchProviderEnabled false, there is no default engine and the form is `display: none` |
+  | `#apps-not-yet-launched` | `AppsNotYetLaunched` | The 6 apps in order, with their names, the 6 logos decoded from the pack and 6 "Coming soon". There is no link, and Tab goes from the search button straight to the incognito card |
+  | `#app-with-an-address` | `NewTabPageAppAddressTest.AppWithAnAddressIsALink` | VietMail with an HTTPS address is a link and is reached by Tab. A plain-HTTP address is treated as empty |
+  | `#cards-in-this-build` | `CardsInThisBuild`, `NewTabPageIncognitoOffTest.NoIncognitoCard` | The 2 cards; the reused sentence; no "track", "sync", "đồng bộ" or "theo dõi" in the page text. With incognito off by policy, the card is hidden |
+  | `#opening-an-incognito-window-from-its-card` | `IncognitoCardOpensIncognitoWindow` | A mouse click opens an off-the-record window |
+  | `#shortcut-shown-for-the-platform` | `ShortcutShownForThePlatform` | "Ctrl + Shift + N" on Linux. The macOS text is compiled in but not run |
+  | `#opening-the-page` | `OpeningThePageMakesNoRequest`, control `LogSeesAPagesRequests` | No request at all in the 5 s after the page opens. The control: the same log sees a test page's image request, with the page as its initiator |
+  | `#strict-content-policy` | `StrictContentPolicy` | The served policy has `default-src 'none'`, `connect-src 'none'`, no `unsafe-inline` and no `unsafe-eval`. A `fetch` and an inline script are both refused, and no request is made |
+  | `#light-and-dark-mode` | `NewTabPageStyleTest.LightAndDarkMode`, `TextInBeVietnamPro` | Body background and text: rgb(245, 245, 247) and rgb(29, 29, 31) light; rgb(0, 0, 0) and rgb(245, 245, 247) dark. The body font is Be Vietnam Pro, and the faces for "ặữĐ" load from the page |
+  | `#keyboard-focus` | `KeyboardFocusIsVisible` | After each Tab, the search box, the button and the incognito card show a solid 3 px outline: rgb(67, 56, 202) light, rgb(165, 164, 247) dark |
+  | `#vietnamese-interface`, `#english-interface` | `NewTabPageVietnameseTest.VietnameseText`, `NewTabPageEnglishTest.EnglishText` | vi: "Thẻ mới", `lang="vi"`, "Tìm", "Tìm kiếm trên web", "Cửa sổ ẩn danh", "Dữ liệu trên thiết bị này", "Sắp ra mắt". en: "New Tab", `lang="en"`, "Search", "Coming soon", "Incognito window" |
+
+  - Faults found on the way, all in the tests:
+    - `WebContents::GetLastCommittedURL()` returns the virtual address, `chrome://newtab/`. The tests now read the main frame's address.
+    - Under the headless platform a test window is 500 × 87, which leaves the page no size. The tests now size it to 1280 × 860 first.
+    - The first key after the focus moves was sometimes lost. The tests now press Shift until the page sees a key.
+    - The incognito window could open before the wait for it began. The tests now create the observer first.
+  - The `SuggestionPrefetch` pair now turns `VietBrowserNewTabPage` off. The prefetch runs on Chromium's page, so the test and its positive control both run where it would happen. Our page's lack of requests is checked separately.
+  - All 10 background-request tests pass, in 26 s.
+  - `verify.py strings`: PASS in 0.31 s, 28,808 strings in en-US and vi, none naming Google Chrome, Chrome or Chromium.
+- **Review captures** (task 4.2):
+  - Location: the change's `review/` folder, as `vi-light.png`, `vi-dark.png`, `en-light.png` and `en-dark.png`, next to a copy of the owner's screenshot.
+  - Captured with: the built browser, headless, 1026 × 700 at scale 2, `--force-dark-mode` for the dark captures; 15 s each, no CHECK failure.
+  - Differences: `design.md` lists 12, 6 on the page and 6 in the frame. The page is about 16 % larger than the screenshot, with a 64 vs 45 px logo, 64 vs 44 px tiles and a 592 vs 510 px column. The screenshot's search-field border is 1.21:1, below the spec's 3:1.
+- **Integration run** (task 5.1):
+  - `fork/scripts` tests with the system Python: 225 run, 222 passed, 3 skipped, in 10.9 s. The 3 skipped tests are `test_brand.ArtworkUnchangedTest`, which needs the brand virtual environment. There, `test_brand.py` ran all 34 tests, those 3 included, and all passed in 0.32 s.
+  - Server tests (`services/security-server`): 42 of 42 in 15.9 s.
+  - `apply.py --check`: exit 0 in 15.8 s, as above.
+  - `verify.py brand --target linux-dev`: PASS in 0.07 s, "76 brand files match the design source; 43 copies in the checkout and the build output compared". `verify.py strings`: PASS, as above.
+  - `vietbrowser_unittests`: 18 of 18, as above.
+  - Full `vietbrowser_browser_tests` (4 jobs, no retries): 109 tests in 89 s; 104 passed, 5 failed, none disabled. All 25 new-tab tests passed.
+    - The 5 failures are the tests of the paused change add-scam-and-login-protection already recorded under add-vietsoft-visual-identity, failing the same way:
+      - `SecurityFeatureListTest.ListedFeaturesHaveTheirSetting` and `HttpsByDefaultTest.SiteAvailableOverHttps` find `IsFeatureOverriddenFromCommandLine(...)` true;
+      - `HttpsByDefaultTest.LocalNetworkAddress` and `All/HttpsByDefaultWarningTest.SiteOnlyOnHttp/English` and `/Vietnamese` time out after about 31 s.
+
+      This change touches none of their code.
+  - Traffic test, `traffic_test.py --target linux-dev --scenario first-run-idle`: 605 s, exit 1. Report: `~/vb-chromium/logs/traffic-20261210-200704/report.json`.
+    - The first page was VietBrowser's new-tab page (screen capture in the report folder).
+    - 5 hosts, 0 unlisted, 5 `pending`: `clients2.google.com` (network time), `update.googleapis.com`, `redirector.gvt1.com`, `rr4---sn-nu5gi0c-npoe7.gvt1.com` and `edgedl.me.gvt1.com` (component updates and the spell-check dictionary). They wait for decisions 0.4(d) and 0.4(i).
+    - The last recorded first-run-idle run (`traffic-20261209-231856`) had the same 5 hosts, so the list did not grow. The new page added no host.
+- **Docs:** roadmap item 21 and the capability map's "New tab page customization" row now say the page shipped on Linux with fixed tiles, and that customization is not addressed.
+- **Not met:** task 5.1. Every check for this change passed, but the full browser suite still has the 5 failing tests of the paused change. They are left for that change, as in the add-vietsoft-visual-identity record.
+- **Open:**
+  - Task 4.3: the owner reviews the captures and answers open questions 1 to 4 in `design.md`: tile addresses, the Store logo, the Vietnamese terms and the theme colour. The review also covers the page's scale against the screenshot.
+  - Task 5.2: Windows 11 and macOS, deferred to 0.4(a) and EC 7.1, 7.2.
+  - The two licence texts in the pack are not yet listed in `chrome://credits`.
+  - `search::IsNTPURL` still lists only Chromium's two new-tab origins (accepted risk, design.md).
+
+### 2026-12-10: VietSoft icon, default colour and server pages, on Linux against a local test server (add-vietsoft-visual-identity, tasks 1.1 to 4.2, 5.1 not met)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. Builds `vb-build-linux-dev-1796894966` (`chrome`, `vietbrowser_browser_tests`) and `vb-build-linux-dev-1796895187` (`vietbrowser_browser_tests` only).
+- **Kinds of verification:**
+  - Fixture data: the unit tests in `fork/scripts/tests/` and `services/security-server/tests/`.
+  - Mock: `page_style_check.py` runs the built browser against `services/security-server` in test mode, on this machine.
+  - Linux: the browser tests and the page check, headless (Ozone headless).
+  - Native Windows or macOS: nothing. Task 2.2 (the icon on Windows 11 and macOS, and the macOS compiled icon files) is deferred.
+- **Generator** (tasks 1.1 to 1.4):
+  - `brand.py` writes 56 outputs from 14 sources; the manifest is `fork/branding/generated.json`.
+  - Generating host: Python 3.10.12, cairosvg 2.9.1, libcairo 1.16.0, fontTools 4.65.0, Pillow 12.3.0.
+  - `brand.py generate` run twice: 0 files written each time, 0.7 s each; `git status` unchanged.
+  - `brand.py check`: passes, no findings.
+  - `test_brand.py` in the brand virtual environment: 28 of 28 passed in 0.58 s.
+- **Builds and apply:**
+  - `apply.py`: 42 icon files written into the checkout, 16 s.
+  - `chrome` and `vietbrowser_browser_tests`: exit 0 in 1.9 min, 289 steps, peak memory 16.6 GB.
+  - The rebuild of `vietbrowser_browser_tests` after the BrandTest fix: exit 0 in 0.3 min.
+- **Icon in the Linux build** (task 2.1):
+  - `BrandTest.ProductLogosAreTheGeneratedFiles` compares the 16 and 32 px product logos the browser loads, at 100% and 200%, with the generated files. Its first run failed on the 16 px image at 200%. On Linux, Chromium takes the 16 px logo from `linux/product_logo_16.png`, which has no 200% copy, and at 2x it scales up the 1x image. The test now checks that image's width at 2x, not its pixels. Chromium's layout was kept.
+  - BrandTest and AboutPageTest after the fix: passed in 6.3 s.
+  - `verify.py brand --target linux-dev`: PASS in 0.07 s, "56 brand files match the design source; 43 copies in the checkout and the build output compared".
+- **Default colour** (tasks 3.1, 3.2):
+  - `AppearanceTest` covers indigo for a new profile in light mode and in dark mode, a user's colour and the grey theme surviving restarts (`PRE_PRE_`, `PRE_`, main), and reset back to indigo. `AppearancePolicyTest.PolicyColourWins` sets BrowserThemeColor through the policy test provider. All passed. The targeted run took 11.3 s.
+  - Task 3.2: the colour picker's "Default colour" swatch (`ThemeColorPickerHandler::SetDefaultColor`) writes an explicit transparent colour, which gives Chromium's colours, not indigo. That behaviour is kept, and `PickersDefaultSwatchChoosesChromiums` asserts it. Customize Chrome's own reset and the settings page's reset both return to indigo. Details are under Risks in the change's `design.md`; the swatch's selection is open question 5.
+- **Contrast** (task 3.3): `DerivedColoursMeetContrastMinimums` passed for every D5 pair in both modes.
+
+  | Pair | Light | Dark |
+  |---|---|---|
+  | Toolbar text on toolbar | #464559 on #FCF8FF, 8.87:1 | #C7C4DD on #3A394D, 6.61:1 |
+  | Toolbar icons on toolbar | #464559 on #FCF8FF, 8.87:1 | #C7C4DD on #3A394D, 6.61:1 |
+  | Active-tab text on active tab | #1C1B21 on #FCF8FF, 16.29:1 | #E5E1E9 on #3A394D, 8.69:1 |
+  | Inactive-tab text on frame | #464559 on #E3E0F9, 7.22:1 | #C7C4DD on #1E1E30, 9.64:1 |
+  | Omnibox text on omnibox | #1C1B21 on #EBE8F3, 14.14:1 | #E5E1E9 on #252436, 11.76:1 |
+  | Prominent-button text on button | #FFFFFF on #595799, 6.47:1 | #2B2867 on #C3C0FF, 7.68:1 |
+  | Focus ring on toolbar | #595799 on #FCF8FF, 6.16:1 | #C3C0FF on #3A394D, 6.57:1 |
+  | Focus ring on omnibox | #595799 on #EBE8F3, 5.35:1 | #C3C0FF on #252436, 8.89:1 |
+
+- **Variant** (task 3.4): window captures for tonal spot and neutral, light and dark, are in the change's `review/` folder. The owner has not chosen yet; the default stays tonal spot.
+- **Server pages** (tasks 4.1, 4.2):
+  - Server tests: 42 of 42 passed in 15.9 s. They include the exact CSP, no inline style or script on any of the 7 pages, the `/assets/` allowlist with its types and caching, and WCAG AA for every text pair the stylesheet uses, in light and dark.
+  - `page_style_check.py --target linux-dev` (test-mode server, Linux headless): 26 of 26 checks passed in 2.7 s.
+    - Each page made 12 or 13 requests, all to the server's own host.
+    - All 9 font faces loaded; `document.fonts.check` for "ặữĐ" is true, and the body font is Be Vietnam Pro.
+    - In emulated dark mode, the computed colours equal the dark tokens.
+    - After Tab, the text field, button and link each show a 3 px solid outline in rgb(67, 56, 202).
+    - The console showed no CSP violation.
+  - Three departures from the pack (field borders, the focus outline on text fields, dark-mode links) are listed in `design/vietsoft/SOURCE.md`. They have not been sent to the pack's owner yet.
+- **Integration run** (task 5.1):
+  - `fork/scripts` tests with the system Python: 219 run, 216 passed, 3 skipped, in 10.3 s. The 3 skipped tests are `test_brand.ArtworkUnchangedTest`, which needs the brand virtual environment (CairoSVG, Pillow). In that environment `test_brand.py` ran all 28 tests, these 3 included, and all passed.
+  - Server tests: 42 of 42, as above.
+  - `apply.py --check`: exit 0 in 17.9 s. All 21 patches were already applied and nothing would be written.
+  - `verify.py brand`: PASS, as above. `verify.py strings`: PASS in 0.29 s, 28,796 strings in en-US and vi, none naming Google Chrome, Chrome or Chromium.
+  - Full `vietbrowser_browser_tests` (4 jobs, no retries): 83 tests in 82 s; 78 passed, 5 failed, none disabled. Every Appearance, Brand and AboutPage test passed.
+    - The 5 failures are tests of the paused change add-scam-and-login-protection (tasks 2.3, 2.4, committed as work in progress in 82fc792). This was their first run. This change touches none of their code.
+      - `SecurityFeatureListTest.ListedFeaturesHaveTheirSetting` and `HttpsByDefaultTest.SiteAvailableOverHttps` assert that `IsFeatureOverriddenFromCommandLine(...)` is false, and it is true. The browser-test launcher passes feature overrides on the command line.
+      - `HttpsByDefaultTest.LocalNetworkAddress` and `All/HttpsByDefaultWarningTest.SiteOnlyOnHttp/English` and `/Vietnamese` time out after about 31 s; the navigation they wait for does not succeed.
+- **Patch footprint:** unchanged, 21 patches over 69 files (+487 −61). This change adds no Chromium patch: the default colour is set by overriding pref defaults in `//vietbrowser`.
+- **Not met:** task 5.1 requires that nothing fail. The 5 failing tests belong to the paused change and are left for it.
+- **Open:**
+  - Open question 4: tonal spot or neutral (task 3.4).
+  - Open question 5: the picker's default swatch, and which swatch it shows as selected on a new profile. Changing either needs a Chromium patch.
+  - The departures in `SOURCE.md` are still to be sent to the pack's owner.
+  - Task 2.2 is deferred until Windows 11 and macOS machines are available.
+
+### 2026-12-10: reviewed list of security features, checked against the Chromium 156 checkout on Linux (add-scam-and-login-protection, task 2.2)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149 checkout at `~/vb-chromium/src`. No build: nothing in the browser changed.
+- **Kinds of verification:**
+  - Checkout: `fork/scripts/security_features.py check` reads the feature declarations and `fieldtrial_testing_config.json`.
+  - Fixture data: the unit tests.
+  - Public sources: Google's posts for Chrome's state, read by a delegated agent.
+  - Running browser, Windows or macOS: nothing. Whether the build follows the list is task 2.3.
+- **The list** (`fork/security-features.json`):
+  - It was drafted by a delegated agent from the 2.1 candidates. I reviewed it against the checkout and corrected 10 entries (5 recorded defaults, and the wording of 5 others); no setting changed.
+  - Every entry names its reviewer as the Claude Code agent and says no person has reviewed it yet.
+  - It has 201 features (78 on, 123 off) and 28 studies (26 security-related).
+  - **24 entries differ from Chromium's default; task 2.3 applies them:**
+    - HttpsFirstBalancedModeAutoEnable on. D6's evidence is Google's post of 2026-10-21, which says the change was "rolled out" to all users by default for public sites. Its URL and quotes were checked.
+    - 23 features off because they report to Google.
+  - 31 other features stay off for lack of evidence that Chrome ships them to all Stable users.
+- **`#list-entries-complete`:**
+  - `check` now also fails on an entry without a name, Chromium's default, a setting (on or off), a reason, a reviewer or a date in YYYY-MM-DD form, and on a name listed twice.
+  - The new unit test covers each of these.
+- **`#feature-that-would-contact-google`:** the list's `google_endpoints` section names, for each D2 endpoint, the features or patches that keep it off.
+  - Every feature named there is off except ExtendedReportingRemovePrefDependency. It stays on: with it on, extended reporting follows Enhanced protection, which VietBrowser never offers.
+  - The draft said that `kSafeBrowsingExtendedReportingOptInAllowed` (false in `google_services.cc`) blocks those reports. With that feature on, it does not (`trigger_manager.cc:70, 166`). The 4 entries that said so were corrected.
+- **Bug fixed in the 2.1 script:** a declaration that ends with `);` inside each `#if` branch was read only up to its first branch. Five entries had lost the `#else` default. The parser now reads to the matching `#endif`, and the five entries were corrected.
+- **Results:**
+  - `security_features.py check`: exit 0 in 1.0 s. 5,149 features read, 201 security-related and all listed; 607 desktop studies, none unclassified; no changed defaults; no incomplete entries.
+  - `fork/scripts/tests`: 165 of 165 passed in 9.7 s (one new test), none skipped.
+- **Answered:** D5's [A]. `DeviceBoundSessionCredentialsMac` is a macOS study, not a feature, and it binds Google-account sessions. Browser sign-in is off, so it is not enabled.
+- **Open:** the Windows network-service sandbox stays off. Chromium 156 has it off, and the commit that made it the default was reverted on 2025-12-08 (crbug.com/466139402). The spec's requirement needs the owner's decision, (s10) in `fork-decisions.md`.
+
+### 2026-12-10: phishing test-set tool and measurement harness, on Linux against a local test server (add-scam-and-login-protection, tasks 1.2, 1.3, not met yet)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`, build `vb-build-linux-dev-1796884805`.
+- **Kinds of verification:**
+  - Fixture data: the unit tests.
+  - Mock: the harness self-test uses `services/security-server` in test mode and made-up `*.test` sites on this machine.
+  - Real data, real feeds or other browsers: none.
+  - Native Windows or macOS: nothing.
+- **`fork/scripts/testsets.py`** (task 1.2):
+  - It builds the Vietnamese, global and clean sets from source files. The address files go to a folder outside the repository, and it refuses one inside.
+  - It writes `fork/testsets-manifest.json` with each set's sources, date, size and SHA-256.
+  - A dangerous set is "not independent" when every address comes only from feeds the list server uses.
+  - The clean set needs at least 250 addresses, including banks, e-wallets, government portals and shops. An address cannot be both clean and dangerous.
+  - `check` fails when a file's hash or size is not the manifest's.
+  - `summarize` turns one browser's results into the scorecard's phishing fragment, leaving dead addresses out of the rate.
+- **`fork/scripts/phishing_harness.py`** (task 1.3):
+  - A template profile first runs until its lists are in place.
+  - Each address then opens in its own copy of the template, over the DevTools protocol. The harness records whether a Safe Browsing or lookalike warning appeared, after one HTTP request that checks liveness.
+  - It writes `results.jsonl`, `run.json` (browser, version, times) and `phishing.json`.
+  - It never interacts with a page.
+- **Tests:** 15 unit tests on fixture sets, plus 4 liveness tests, passed in 2.1 s. The `covers:` scenarios are `independent-phishing-test-sets#set-built-from-the-feeds-only` and `#dead-addresses`, and the manifest check fails on a changed or missing file. The whole `fork/scripts/tests` folder passed, 164 of 164 in 9.3 s. One bug was found and fixed: "javascript:alert(1)" was taken for a bare domain and crashed the address parser.
+- **Harness self-test** (`phishing_harness.py selftest`, mock): VietBrowser's build opened 266 addresses, each in a fresh profile, 4 at a time. It took 95.5 s in all, with a 30 s warm-up, and 0 errors. Every count was the expected one:
+  | Set | Live | Detected | Dead, left out | Clean warned | Independent |
+  |---|---|---|---|---|---|
+  | Vietnamese (8 listed, 2 unlisted, 2 dead; 1 dead one listed) | 8 | 6 | 2 | 0 of 250 | yes (held-out source) |
+  | Global (5 listed, 1 unlisted) | 6 | 5 | 0 | 0 of 250 | no (the server's own feed) |
+- **Not met, and why:**
+  - **Task 1.2's real sets** need live data: public phishing and malware feeds, Vietnamese scam reports, and a sourced list of global clean sites. Each feed's terms of use have to be accepted first. That is close to the provider questions of decision 0.2, so no feed was downloaded.
+  - **Task 1.3's baseline** needs stable Chrome, Brave and Cốc Cốc (if it has a Linux build), downloaded and run against live scam pages. D7 requires a disposable container or VM for that, with only the output folder mounted. The build container mounts the whole Chromium root, so a separate container is still to be made. Neither the downloads nor the live visits were done without the owner's approval.
+
+### 2026-12-10: profile scan, infostealer simulation and device-bound session test site, on Linux (add-scam-and-login-protection, tasks 7.2, 7.3)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8). The tools and tests were written by a delegated agent. I reviewed the code and re-ran the tests.
+- **Kinds of verification in this record:**
+  | Kind | What it covers here |
+  |---|---|
+  | Fixture data | The unit tests. They use fixture profiles: small SQLite files with Chromium's tables and synthetic `v20`, `v10`, `v11`, data-protection and plaintext values. The infostealer tests use a fake Windows data-protection call. |
+  | Real data | Project Wycheproof's ES256 and RS256 test vectors, copied from the checkout (Apache-2.0). |
+  | Linux | Everything in this record. |
+  | Native Windows or macOS | **Nothing.** The simulation's `CryptUnprotectData` call has never run: Windows only, task 7.4. The spec scenarios' browser runs are tasks 7.4 to 7.6. |
+- **Tests:** `fork/scripts/tests` 145 of 145 passed in 7.9 s, with none skipped. 53 of them are new:
+  - profile scan: 15 tests;
+  - infostealer simulation: 10 tests;
+  - signature checking: 11 tests;
+  - test site: 17 tests, run by a scripted client that plays the browser, plus TLS tests.
+
+  All 262 ES256 and all 259 RS256 Wycheproof vectors give the expected result.
+- **What each tool does:**
+  - `profile_scan.py` classifies each stored password, password note, cookie, card and sign-in token by its version tag, and searches every profile file for the synthetic password, in UTF-8 and UTF-16LE. It reports counts, tags and file, table and column names only. Any plaintext value, any wrong tag for the platform, or any tagged value of the wrong length fails. The expected tags:
+    - Windows system-wide: `v20` (app-bound);
+    - Windows per-user: `v10` (the user's key);
+    - macOS: `v10` (Keychain);
+    - Linux: `v11` (Secret Service) or `v12` (portal).
+
+    A Linux `v10` value fails, because on Linux `v10` uses Chromium's fixed built-in key (`posix_key_provider.cc`).
+  - `infostealer_sim.py` reads the wrapped keys from `Local State` and calls the user's Windows data protection on each. It reports success, the error code, and whether the output is still a data-protection blob.
+    - The output is compared in place, zeroed and freed. It never becomes a Python object.
+    - It decrypts no cookie or password, which narrows design D5's third step (D5 is updated).
+    - It has no default profile path. On Linux it reports "not run: Windows only" and exits 2.
+  - `dbsc_test_site.py` covers registration, refresh, and ending the session on a failed proof. It listens on 127.0.0.1 and needs HTTPS: Chromium handles the session headers only on a response with valid TLS and no certificate error, even on `localhost`. Its `/status` page shows sessions and events, never cookie values.
+- **Beyond the tests (Linux, not a spec scenario):** the agent ran the Linux `linux-dev` build against the site, with a software key from a manual-testing feature. It took about 3 s per run.
+  - It registered with ES256 and with RS256 and sent a valid proof.
+  - It refreshed when the site asked for proof and when the cookie expired.
+  - A copied cookie in a second profile ended the session.
+
+  The script is not committed, and the profiles it made were deleted. The profile scan read a real Linux 156 profile, and every expected table and column was found.
+- **Findings for the design (D5, updated):**
+  - No `DeviceBoundSessionCredentialsMac` feature exists in Chromium 156, and `kDeviceBoundSessions` is on by default on Windows and macOS. Task 2.2 records the answer to D5's [A].
+  - Task 7.6 needs a test certificate that the Windows and macOS test machines trust, or the `--ignore-certificate-errors-spki-list` switch, which shows a warning bar.
+  - The site cannot tell a hardware-backed key from a software one, so task 7.6 checks that on the client.
+- **Not confirmed:**
+  - That a Windows profile holds `v20` for passwords as well as cookies. The password store's writes were not traced.
+  - The macOS `v10` layout, which was inferred from `keychain_key_provider.mm`.
+  - The scan's JSON is not yet in the scorecard's stored-login format. The runner of tasks 7.4 and 7.5 will translate it.
+
+### 2026-12-10: warning-page links, help pages and the security server's feeds, against local test servers (add-scam-and-login-protection, tasks 4.4, 5.1)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` (a development build, not a release candidate). Times are UTC.
+- **Kinds of verification in this record:**
+  | Kind | What it covers here |
+  |---|---|
+  | Mock: local test server with synthetic data | Every result. `security_test.py` drives the built browser against `services/security-server` in test mode, with synthetic lists and made-up `*.test` sites. The server's own tests use test feeds (`MemoryFeed`, `FileFeed`). No real threat feed, provider or breach source was contacted. |
+  | Real data | None. |
+  | Linux | Everything in this record. |
+  | Native Windows or macOS | **Nothing.** |
+- **Builds** (`build.py linux-dev chrome vietbrowser_browser_tests vietbrowser_unittests --detach`):
+  - `vb-build-linux-dev-1796884227`: patch 0020's links, `SecurityServerPageUrl()` and the rebranded strings. 0.6 min, exit 0, peak 7.6 GB.
+  - `vb-build-linux-dev-1796884805`: the Enhanced Protection message turned off. 0.3 min, exit 0, peak 7.8 GB, output folder 12.7 GB.
+- **Patches and strings:**
+  - New patch 0020 (4 files):
+    - in `safe_browsing_loud_error_ui.cc`, the warning's links open the security server's pages;
+    - in `chrome_safe_browsing_blocking_page_factory.cc`, the "Turn on enhanced protection" message is off.
+  - Two new `branding.json` pairs rewrite "like Google Safe Browsing, which" in the 3 warning messages of `components_strings.grd`, in English and in the Vietnamese translation. The grd now has 0 "Google Safe Browsing" in them.
+  - `apply.py --check`: exit 0, 20 patches, 67 patched files, +473 −61 lines, 16.0 s.
+- **Unit tests** (`vietbrowser_unittests`): 14 of 14 passed in under 0.1 s. The new test is `PagesOnTheSecurityServer`: the pages' addresses are made from the configured server's origin, and none exist without a server.
+- **Browser tests** (`vietbrowser_browser_tests --ozone-platform=headless`, retry limit 0): 70 of 70 passed in 35.6 s, with none skipped or disabled. No test was added there for 4.4. As in task 4.2, the scenarios run in the built browser through `security_test.py`.
+- **End-to-end** (`fork/scripts/security_test.py --target linux-dev`, mock): 54 of 54 checks passed in 155.9 s (`~/vb-chromium/logs/security-test-20261210-0650.json`). The 8 scenarios of the record below passed again: update 18.0 s, regular update 56.8 s, Vietnamese page 21.0 s. The new scenarios:
+  | Scenario | Result | Time |
+  |---|---|---|
+  | `#reporting-a-wrong-warning` (phishing) | No request to `/report` in the 3 s the warning was open before the click. "Let us know" opens a new tab at `/report?url=http%3A%2F%2Fscam.test%2Fdang-nhap&hl=en-US`. One page request reached the server. The page says "It is on VietBrowser's list of scam and phishing sites. Source: test." | 3.8 s |
+  | `#links-on-the-warning-page`, for the phishing, malware and unwanted-software pages, with **Details** open | Every link is listed and followed, the hidden ones by script, except "this unsafe site" (see below). See the list of links after this table. Results: no link or target names a Google host, and with Details open the page's text has no "Google". | 51.7 s |
+  | Design D2's [A], Vietnamese strings | Each of the 3 pages has 26 strings in English and in Vietnamese, and 0 of them are left in English. Values that are not text are left out: type, language, text direction, fonts, address. | 0.0 s |
+
+  What each link opens:
+  - "Learn more about this warning" opens `/help/safe-browsing?hl=en-US` in the same tab.
+  - "recently found …" opens `/report?url=<address>` in the same tab.
+  - "Let us know" (on phishing pages only) opens `/report?url=<address>` in a new tab.
+  - The extended-reporting links and "Turn on enhanced protection" are hidden and open nothing.
+  - "this unsafe site" goes to the site, as the user chooses. It is not followed, because following it lets the site through for the rest of the session.
+
+  Earlier runs on the same day:
+  - Run 1 (127 s) found a font name that the Vietnamese check took for text.
+  - Run 2 (133 s) failed on two test bugs:
+    - it required every link to open the server, but "this unsafe site" opens the site, and "Turn on enhanced protection" opened `chrome://settings/security`;
+    - following "this unsafe site" let `scam.test` through, so the report check that came next saw no warning.
+  - Run 3 (92.1 s) passed 50 of 50. Its links were collected with Details closed, which hides the report link, the "recently found" link and the proceed link. The scenario now opens Details first.
+  - Run 4 (76 s) checked only the link scenarios and passed 36 of 36.
+- **Help pages:** `docs/help/safe-browsing.en.md` and `.vi.md` cover what is protected, what is sent and to whom, what the server keeps, where the lists come from, and how to report a mistake. The security server serves them at `/help/safe-browsing`, in Vietnamese for a `vi` locale and in English otherwise. After the runs, the steps were corrected in two places:
+  - "Let us know" is under **Details**, and malware pages do not have it;
+  - opening the link already sends the blocked address, as part of the page's address.
+- **Security server, task 4.4:** `vbsecurity/pages.py` adds three routes:
+  - the help page;
+  - the report page, which names the list and the entry's source;
+  - the report form.
+
+  The pages:
+  - have a no-script Content-Security-Policy;
+  - escape the reported address;
+  - refuse addresses other than http(s), and forms over 8 KB.
+
+  Reports are kept in memory only, without the sender's address. Where they go is new open decision (s9). The access log names the page only, never the address or the comment.
+- **Security server, task 5.1** (written by a delegated agent; I reviewed the code and re-ran the tests): `feeds.py` defines the feed adapters, and `builder.py` merges the feeds on a schedule, applies the allowlist and checks each feed's update against the clean set.
+  - `#site-only-on-a-vietnamese-source`: the schedule is shortened so that 1 hour takes 1 s. A site published only by the Vietnamese test feed was in the next v4 update 0.26 s after publication. The bound is 1 s, which is the 2 hours less the browser's 60-minute update interval. In production, a 15-minute rebuild plus at most 60 minutes until the browser's next update is within 2 hours.
+  - A clean-set address in a feed (`https://vietcombank.com.vn/`):
+    - the feed's whole update is held back with an alert, which appears as a stderr line, on `/health` and through a hook;
+    - the feed's previous entries and the other feeds' updates are served;
+    - the update is released once the feed drops the address.
+  - The no-IP check sent 18 HTTP requests, in test mode and in production mode, including 400, 404 and 500 answers and an exception that escapes the handler. Neither stderr, the request log nor `/health` contains `127.0.0.1`, a client port or a forwarded address.
+- **Python tests:**
+  - `services/security-server/tests`: 29 of 29 passed in 9.3 s. There are 7 new tests for 5.1 and 7 for 4.4.
+  - `fork/scripts/tests`: 144 of 144 passed in 8.2 s, with none skipped. The count includes the new tests of tasks 7.2 and 7.3, which are still in progress and not part of this record.
+- **Bugs found and fixed:**
+  - The warning page offered "Turn on enhanced protection", which links to a setting that VietBrowser shows as unavailable, because it sends visited addresses to Google. Patch 0020 turns the message off. Found by `security_test.py`.
+  - socketserver's default error report printed the client's address and port, with a traceback, on any exception in a request handler. This happened in production mode too, and a POST with `Content-Length: abc` was enough to trigger it. A negative Content-Length made the server wait until the client closed the connection. Found by the 5.1 work and covered by its no-IP test.
+- **Not verified, or not done:**
+  - A native Vietnamese speaker has not reviewed:
+    - the Vietnamese help page;
+    - the report page's text;
+    - the 3 rebranded warning messages.
+  - The extended-reporting opt-in's hidden text says that reports go to Google. That is true of the feature, whose opt-in is off.
+  - Task 5.1 has these limits:
+    - a running server does not reload the allowlist or the clean set from their files;
+    - nothing guards against a feed that suddenly returns 0 entries;
+    - entries from `--seed` or the test endpoints are not checked against the clean set, because they are test aids;
+    - the freshness alert is task 5.3.
+  - The pages' production host follows decision (s5). The help page names the providers once (s2) and (s3) are decided.
+
+### 2026-12-10: traffic test with scam and login protection on, against a local test server (add-scam-and-login-protection, task 4.5, not met yet)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`, the build of the record below. Mock: `services/security-server` in test mode with synthetic lists, inside the build container. No real feed or breach source was contacted.
+- **Run:** `traffic_test.py --target linux-dev --scenario protection-on --scenario password-submission`: 4 min 9.5 s, exit 1 (hosts pending decisions). Report: `~/vb-chromium/logs/traffic-20261210-142135/report.json`.
+- **New scenario `protection-on`** (150 s):
+  - Setup:
+    - the security server runs on the container's own network address, under the test name `vbsecurity.test` (`--host-resolver-rules`), so the capture sees it; the test pages stay on loopback, which the capture leaves out;
+    - the browser is driven over `--remote-debugging-pipe`, which adds no other switch; every other name resolves as usual.
+  - Session:
+    - first list update after 18.5 s;
+    - a listed page shows the "Dangerous site" warning;
+    - a download from a listed address is marked `kDangerousUrl`;
+    - a synthetic login is submitted;
+    - the security server answered 3 list updates, 3 hash lookups and 1 breach range request, `47AFB`, which is the first 5 characters of the synthetic password's SHA-1.
+- **Hosts:**
+  | Host | Protection on | Protection off (`password-submission`, 90 s) | Status |
+  |---|---|---|---|
+  | `vbsecurity.test` | yes, from 19.2 s | no | `pending`, added to `fork/connection-list.json` with its purpose and data; the production name comes with decision (s5) |
+  | `clients2.google.com`, `update.googleapis.com`, `redirector.gvt1.com`, `edgedl.me.gvt1.com`, `rr4---sn-nu5gi0c-npoe7.gvt1.com` | yes, from 1.2 s | yes, from 1.2 s | `pending` on 0.4(d) and 0.4(i): network time, component updates, the spell-check dictionary |
+
+  0 unlisted hosts. No request in the net log goes to a Google Safe Browsing, leak-check or relay endpoint. The capture of everything leaving the container's loopback (22.5 MB) contains none of the visited test addresses, the synthetic username or password, or the rest of the password's hash.
+- **Result for task 4.5:**
+  - `checks-reveal-no-visited-address#connection-list`: the host is on the list, as `pending` until decision 0.2.
+  - "No request to a Google host" is not met. Protection adds no Google host, but the five hosts above remain until decisions 0.4(d) and 0.4(i). Task 4.5 stays open.
+
+### 2026-12-10: scam and login protection on Linux, against local test servers (add-scam-and-login-protection, tasks 0.1, 1.1, 1.4, 2.1, 4.1, 4.2, 6.1, 6.2, 6.3)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` (a development build, not a release candidate). Times are UTC.
+- **Kinds of verification in this record:**
+  | Kind | What it covers here |
+  |---|---|
+  | Mock: local test server with synthetic data | Every Safe Browsing and breach-check result. The browser tests use an in-process test server. `security_test.py` uses `services/security-server` in test mode, with synthetic lists and made-up `*.test` sites. No real threat feed and no real breach source was contacted. |
+  | Real data | The scorecard's patch gap (chromiumdash), the certificate-transparency data read from the build, and the connection-list result of the traffic run of 2026-12-09. |
+  | Linux | Everything in this record. |
+  | Native Windows or macOS | **Nothing.** The Keychain-name unit test (task 7.1) compiles only on macOS and has never run. |
+- **Builds** (`build.py linux-dev … --detach`): 22 builds, 6.6 min in all, peak memory 7.9 GB. Five stopped on compile errors in new code, each fixed in the next build:
+  - `PasswordSha1Hex` called with the wrong type;
+  - a `string_view` passed where a string was needed, and `BrowserWindowInterface` has no `profile()`;
+  - `vietbrowser_unittests` lacked the `//base` and D-Bus dependencies (`raw_ptr.h` not found);
+  - `base/containers/contains.h` does not exist in Chromium 156;
+  - `PasswordStoreInterface::AddLogin` takes a `StoredCredential`.
+
+  The final build (`vb-build-linux-dev-1796882801`, 06:06) of `chrome`, `vietbrowser_browser_tests` and `vietbrowser_unittests` took 0.2 min, exit 0. 423 GB free afterwards.
+- **Patches:**
+  - New: 0018 (Safe Browsing lists from VietBrowser's server, 7 files) and 0019 (stored-key names, 2 files). Refreshed: 0011 (Enhanced protection hidden) and 0012 (VietBrowser's breach check).
+  - `apply.py --check`: exit 0, 19 patches, 63 patched files, 15.5 s. The four changed patches match the checkout's diff line for line.
+  - `gn check out/linux-dev //vietbrowser/*`: OK, 1.2 s.
+- **Unit tests** (`vietbrowser_unittests`, new, with Mojo's test main): 13 of 13 passed, retry limit 0, under 0.1 s.
+  - Configuration: `NotConfiguredWithoutAnAddress`, `ConfiguredByTheDevelopmentSwitches`, `OnlyWebAddressesCount`.
+  - Breach check (9): hashing, range answers, prefix only, breached, not breached, unreachable, server error, bulk check, bulk check offline.
+  - Stored-key names on Linux (1).
+- **Browser tests** (`vietbrowser_browser_tests --ozone-platform=headless`, 4 jobs, retry limit 0): 70 of 70 passed in 56.9 s, none skipped or disabled. The 13 security tests:
+  | Test | Scenario (`covers:`) | Time |
+  |---|---|---|
+  | `ProtectionOnInAFreshProfile` | phishing `#fresh-profile` | 0.9 s |
+  | `ProtectionTurnedOff` | phishing `#turned-off` (no request at all) | 30.7 s |
+  | `ListsFromTheConfiguredServer` | lists from the configured server, with no `key` parameter | 19.9 s |
+  | `NoClientSidePhishingDetection`, `SecurityServerWithGooglePingsTest.ClientSidePhishingDetection` | Google pings stay off unless their feature is on | 0.7 s, 0.5 s |
+  | `BreachedPasswordWarned` | `#submitted-password-found-in-the-breach-data`, `#traffic-during-a-check` | 0.9 s |
+  | `CleanPasswordNotWarned` | `#password-not-in-the-breach-data` | 3.9 s |
+  | `BreachWarningsOnInAFreshProfile`, `BreachWarningsTurnedOff` | breach `#fresh-profile`, `#turned-off` | 1.3 s, 5.8 s |
+  | `SavedPasswordsChecked` (task 6.2) | `#saved-passwords-checked`: 5 saved passwords, the check reports 5 checked and the 2 breached ones, and the settings list `bank-a.test` and `shop-b.test`; 5 requests of 5 characters each; no suffix, password, host or username sent; no Google request | 0.8 s |
+  | `OfflineSubmission` (task 6.3) | `#offline-submission`: the server answers 503 after 4 s; the submission is not held up, no dialog, 1 or 2 attempts | 15.0 s |
+  | `OfflineCheckFromTheSettings` (task 6.3) | `#offline-check-from-the-settings`: state `kOffline` (the page's offline error, not "no compromised passwords"), no breached sites, no completed breach check recorded | 2.6 s |
+  | `SecurityServerNotConfiguredTest.NothingSent` | without a configured server: both services unavailable, Safe Browsing off, nothing sent to the server or to Google | 31.0 s |
+
+  In the same run, `UnavailableServicesTest` (security, Safety check, languages and people pages, 0.8 to 1.0 s each) shows that the settings still say "unavailable" in this build, whose build settings have no server address (task 4.1).
+- **End-to-end** (`fork/scripts/security_test.py --target linux-dev`, mock): the built `chrome`, driven over the DevTools protocol, against `services/security-server` in test mode. 20 of 20 checks passed in 101.5 s (`~/vb-chromium/logs/security-test-20261210-0620.json`):
+  | Scenario | Result | Time |
+  |---|---|---|
+  | First update | reached the test server; seven lists requested, among them `SOCIAL_ENGINEERING` and `MALICIOUS_BINARY` (all `LINUX_PLATFORM/URL` except `MALWARE_THREAT/CHROME_PLATFORM/CHROME_EXTENSION`); query parameters `$ct` and `$req` only, no `key` | 19.0 s |
+  | `#listed-scam-page`, English | "Dangerous site" warning; its main button goes back to the page before | 0.4 s |
+  | `#address-not-on-any-list` | opens with no warning and no lookup | 0.0 s |
+  | `#page-whose-hash-prefix-matches` | no warning (full hash differs); the lookup carries only the 4-byte prefix `e06f0df6`, and no address | 0.0 s |
+  | `#download-from-a-listed-malware-address` | `kDangerousUrl`, held in state `kDangerous` | 0.2 s |
+  | `#browsing-pages-on-no-list` | 50 pages, 0 lookups, nothing carrying an address | 2.8 s |
+  | Regular update, with the server's minimum wait shortened to 60 s | next update after 56.6 s; an address listed meanwhile is then warned about | 56.8 s |
+  | `#listed-scam-page`, Vietnamese (`LANGUAGE=vi`) | "Trang web nguy hiểm", title "Lỗi bảo mật"; the main button leaves the site | 20.8 s |
+
+  Earlier runs on the same day: run 1 failed on a wrong switch name and the interstitial detection (test bugs); run 2 found the API-key bug below; runs 3 and 4 passed 17 of 17 checks (100.4 s, 89.1 s) before the three new checks were added.
+- **Stored-key names (task 7.1, Linux only):** the final `chrome` binary holds "VietBrowser Safe Storage" once and "VietBrowser Keys" once, and "Chromium Safe Storage" and "Chromium Keys" 0 times (0.6 s scan).
+- **Python tests:** `fork/scripts/tests` 92 of 92 in 3.5 s; `services/security-server/tests` 15 of 15 in 2.2 s. None skipped.
+- **Scorecard (tasks 1.1, 1.4):** `scorecard.py` (13 unit tests) produced the first scorecard of this build (`~/vb-chromium/logs/scorecard-20261210/`), against `fork/security-thresholds.json` ("proposed, not agreed"):
+  - Engine patch gap: measured, no security release missing for more than 7 days (2.1 s).
+  - Certificate-transparency data: measured, **66 days old with no update source; fails the provisional 30-day threshold.** This depends on decision 0.4(d).
+  - Connection list: measured, fails on the 5 hosts still pending owner decisions (traffic run of 2026-12-09, 810.3 s).
+  - The other six measures are "not measured", each with its reason.
+- **Feature parity (task 2.1):** `security_features.py candidates` read 5,149 features and the 607 desktop studies of Chromium 156.0.8078.149. It lists 28 security studies and 201 security features for review (`fork/security-feature-candidates.json`). `check` exits 1 naming the 28 unclassified studies, as expected until task 2.2.
+- **Research (task 0.1):** `security-providers.md`, with sources accessed on 2026-12-10. Its findings replace the [A]s of design D2, D4 and D8. The citations were spot-checked, not all re-fetched.
+- **Bugs found and fixed:**
+  - The bulk breach check sent `/range/` followed by NUL bytes, and hung. The prefix was moved into the callback in the same call that still read it. Found by the unit tests.
+  - With no Google API key, the Safe Browsing client sent `key=dummytoken` to our server. Patch 0018 now sends no key there. Found by `security_test.py`, and asserted in `ListsFromTheConfiguredServer`.
+  - A server address of "http://" or "https:///" was accepted as "http:". Found by the new unit test.
+- **Not verified, or not done:**
+  - Task 3.1: `fork/lookalike/vn-domains.json` has 93 domains, each with category, source and review date: banks 47, e-wallets 13, government 8, shops 10, delivery 6, telecom 6, utilities 3. It is not complete against its sources yet. The State Bank's joint-stock bank list returned HTTP 403, so the VNBA directory was used. Some licensed institutions have no confirmed domain. A person has not reviewed it.
+  - Task 4.3: `#server-unreachable-for-a-day` needs an "out of date" message in the security settings, which Chromium does not have.
+  - Task 4.4: the warning's explanation says "like Google Safe Browsing", which is wrong with VietBrowser's server.
+  - Task 7.1: the macOS half has not run.
+  - Every owner decision of task 0.2.
+
 ### 2026-12-10: first-run language and content languages, on Linux (tasks 4.2, 4.4)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149.

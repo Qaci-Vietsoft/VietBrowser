@@ -4,6 +4,26 @@ declare_args() {
   # True only for builds that are published as releases. Development builds
   # say so on the about page (browser-identity/version-information).
   vietbrowser_release_build = false
+
+  # VietBrowser's security server (add-scam-and-login-protection, design D2
+  # and D4). Empty means the service is not configured, and the browser shows
+  # it as unavailable (background-connections spec). No provider is chosen
+  # yet (decision 0.2 of that change), so both are empty by default.
+  #   vietbrowser_safe_browsing_url  the Safe Browsing v4 API prefix of the
+  #                                  list server, e.g.
+  #                                  "https://security.example.vn/v4"
+  #   vietbrowser_breach_check_url   the breach-check base URL; the browser
+  #                                  asks "<url>/range/<5 hex characters>"
+  # Development builds also accept --vietbrowser-safe-browsing-url and
+  # --vietbrowser-breach-check-url, for tests against local servers.
+  vietbrowser_safe_browsing_url = ""
+  vietbrowser_breach_check_url = ""
+
+  # Test builds only (add-scam-and-login-protection, task 2.3): turn off one
+  # feature that the security feature list marks as on, so that release
+  # verification (verify.py features) can be seen to fail and name it.
+  #   build.py linux-dev --gn-arg vietbrowser_contradicting_feature_override_for_testing=true
+  vietbrowser_contradicting_feature_override_for_testing = false
 }
 
 # VietBrowser's own version, e.g. "0.1.0". The Chromium version comes from
@@ -13,3 +33,17 @@ vietbrowser_version = read_file("//vietbrowser/VERSION", "trim string")
 assert(!(is_linux && vietbrowser_release_build),
        "Linux builds are development builds only " +
            "(platform-support/linux-development-builds)")
+
+assert(!(vietbrowser_release_build &&
+             vietbrowser_contradicting_feature_override_for_testing),
+       "Release builds follow the security feature list")
+
+foreach(url,
+        [
+          vietbrowser_safe_browsing_url,
+          vietbrowser_breach_check_url,
+        ]) {
+  assert(url == "" || !vietbrowser_release_build ||
+             string_replace(url, "https://", "") != url,
+         "Release builds reach the security server over HTTPS only: $url")
+}

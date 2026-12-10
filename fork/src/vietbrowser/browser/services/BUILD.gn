@@ -1,23 +1,45 @@
+import("//build/buildflag_header.gni")
+import("//vietbrowser/build/config.gni")
+
 # Google services boundary (design D4, background-connections spec): default
 # values that turn off the Google services a build without keys would still
 # reach. Called by Chromium through
 # fork/patches/0008-services-hooks-for-pref-and-feature-defaults.patch.
+#
+# The reviewed security feature list (add-scam-and-login-protection, design
+# D6): security_feature_list.cc is generated from fork/security-features.json
+# by fork/scripts/security_features.py; security_features.cc applies it and
+# writes the states for release verification (patch 0021).
 source_set("services") {
   sources = [
     "google_services.cc",
     "google_services.h",
+    "security_feature_list.cc",
+    "security_features.cc",
+    "security_features.h",
   ]
   deps = [
+    ":buildflags",
     "//base",
+    "//base/version_info",
     "//chrome/browser/navigation_predictor",
     "//components/omnibox/browser:aim_eligibility_service_features",
     "//components/pref_registry",
+    "//components/safe_browsing/core/common:features",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
     "//components/search",
     "//components/signin/public/base",
     "//components/translate/core/browser:translate_pref_names",
     "//components/variations",
     "//google_apis",
+    "//vietbrowser/browser/appearance",
+    "//vietbrowser/browser/frame:frame_defaults",
     "//vietbrowser/browser/l10n",
+    "//vietbrowser/common:security_services",
   ]
+}
+
+buildflag_header("buildflags") {
+  header = "buildflags.h"
+  flags = [ "VIETBROWSER_CONTRADICTING_FEATURE_OVERRIDE_FOR_TESTING=$vietbrowser_contradicting_feature_override_for_testing" ]
 }

@@ -1,0 +1,494 @@
+{
+  "manifestVersion": 3,
+  "name": "VietSoft",
+  "namespace": "VietSoft",
+  "files": [
+    "assets/Apps/README.md",
+    "assets/Icons/README.md",
+    "assets/Logos/README.md",
+    "components/AppCard/README.md",
+    "components/Badge/README.md",
+    "components/Breadcrumbs/README.md",
+    "components/Button/README.md",
+    "components/Card/README.md",
+    "components/Chip/README.md",
+    "components/Kicker/README.md",
+    "components/Message/README.md",
+    "components/Stat/README.md",
+    "components/Table/README.md",
+    "components/Tag/README.md",
+    "components/TextField/README.md",
+    "components/Topbar/README.md",
+    "components/Trustbar/README.md",
+    "components/bundle.css",
+    "fonts/be-vietnam-pro-latin-400-normal.woff2",
+    "fonts/be-vietnam-pro-latin-500-normal.woff2",
+    "fonts/be-vietnam-pro-latin-700-normal.woff2",
+    "fonts/be-vietnam-pro-latin-800-normal.woff2",
+    "fonts/be-vietnam-pro-latin-ext-400-normal.woff2",
+    "fonts/be-vietnam-pro-latin-ext-500-normal.woff2",
+    "fonts/be-vietnam-pro-latin-ext-700-normal.woff2",
+    "fonts/be-vietnam-pro-latin-ext-800-normal.woff2",
+    "fonts/be-vietnam-pro-vietnamese-400-normal.woff2",
+    "fonts/be-vietnam-pro-vietnamese-500-normal.woff2",
+    "fonts/be-vietnam-pro-vietnamese-700-normal.woff2",
+    "fonts/be-vietnam-pro-vietnamese-800-normal.woff2",
+    "licenses/OFL-be-vietnam-pro.txt",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "AppCard",
+      "group": "Store",
+      "summary": "Thẻ ứng dụng của Store và trang chủ (templates/app_card.html): bìa nhuộm màu app, icon nổi, tên, nhà phát triển, mô tả hai dòng, tag, chân \"Xem app ↗\"."
+    },
+    {
+      "name": "Badge",
+      "group": "Trạng thái",
+      "summary": "Chip trạng thái hình viên thuốc, một hai chữ, đặt cạnh tên (đơn hàng, phiên bản, app chờ duyệt)."
+    },
+    {
+      "name": "Breadcrumbs",
+      "group": "Điều hướng",
+      "summary": "Đường dẫn vị trí phía trên .page-head: chữ small, ngăn bằng \"/\"."
+    },
+    {
+      "name": "Button",
+      "group": "Hành động",
+      "summary": "Nút bấm cao 48px, bo r-sm, chữ label (700, .95rem); mặc định nền vs-primary-strong, chữ vs-on-primary."
+    },
+    {
+      "name": "Card",
+      "group": "Bố cục",
+      "summary": "Khối nội dung chính: nền vs-card, viền 1px vs-border, bo r-lg, đệm pad."
+    },
+    {
+      "name": "Chip",
+      "group": "Điều hướng",
+      "summary": "Nút lọc hình viên thuốc cao 40px, viền vs-border, nền vs-card."
+    },
+    {
+      "name": "Kicker",
+      "group": "Store",
+      "summary": "Nhãn viên thuốc nhỏ phía trên tiêu đề hero: viền vs-border, nền vs-card, chữ small, phần nhấn in đậm vs-heading."
+    },
+    {
+      "name": "Message",
+      "group": "Phản hồi",
+      "summary": "Thông báo trong trang: viền trái 6px, nền và chữ theo trạng thái, bo r-sm."
+    },
+    {
+      "name": "Stat",
+      "group": "Dữ liệu",
+      "summary": "Ô số liệu: nhãn nhỏ, số lớn (stat-value), ghi chú tuỳ chọn. .stat và .kpi giống nhau."
+    },
+    {
+      "name": "Table",
+      "group": "Dữ liệu",
+      "summary": "Bảng viền 1px, bo r-lg, nền vs-card; đầu bảng nền vs-bg, chữ vs-muted-fg .8rem 700."
+    },
+    {
+      "name": "Tag",
+      "group": "Trạng thái",
+      "summary": "Nhãn mono viết hoa, viền 1px, bo 4px: thuộc tính của app trên thẻ Store (nền tảng, giá, đã kiểm)."
+    },
+    {
+      "name": "TextField",
+      "group": "Biểu mẫu",
+      "summary": "Ô nhập cao 48px, nền vs-bg, viền 1px vs-border, bo r-sm; nhãn label 700 đứng trên."
+    },
+    {
+      "name": "Topbar",
+      "group": "Điều hướng",
+      "summary": "Thanh trên cùng dính đầu trang, cao tối thiểu 76px: logo VietSoft, menu chính, công cụ (tìm, tin nhắn, thông báo, ví, ngôn ngữ, giao diện sáng/tối, tài khoản)."
+    },
+    {
+      "name": "Trustbar",
+      "group": "Store",
+      "summary": "Dải cam kết bảo mật dưới ô tìm kiếm của hero: tiêu đề nhỏ có icon khiên vs-ok-fg, rồi ba số liệu lớn (800, vs-heading) kèm chú thích vs-muted-fg."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "vietsoft-mark.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Logos/vietsoft-mark.svg",
+          "id": "cff9095f858b6dd22045dc8f307ddcf5"
+        }
+      ]
+    },
+    {
+      "name": "Apps",
+      "order": [
+        "VietBrowser.svg",
+        "VietCalendar.svg",
+        "VietCell.svg",
+        "VietMail.svg",
+        "VietNotion.svg",
+        "VietPDF.svg",
+        "VietSlide.svg",
+        "VietWord.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Apps/VietBrowser.svg",
+          "id": "35801c2fa22dcb4974cd19c4aa86a043"
+        },
+        {
+          "path": "assets/Apps/VietCalendar.svg",
+          "id": "7b4ec386dab6b474c4720d21be6975a2"
+        },
+        {
+          "path": "assets/Apps/VietCell.svg",
+          "id": "93fa3b312253dcb95bf34740df73af92"
+        },
+        {
+          "path": "assets/Apps/VietMail.svg",
+          "id": "86839ea05082e935e2d082e80213ae1c"
+        },
+        {
+          "path": "assets/Apps/VietNotion.svg",
+          "id": "45bda1ac8ca998739d1fd95b30bdc3b5"
+        },
+        {
+          "path": "assets/Apps/VietPDF.svg",
+          "id": "f3bbe1c47ef61aa5c65eb87514b6dc48"
+        },
+        {
+          "path": "assets/Apps/VietSlide.svg",
+          "id": "230fb6a29848bb937af929e0fe79ea52"
+        },
+        {
+          "path": "assets/Apps/VietWord.svg",
+          "id": "6ee2e4869a7fbaeebce8f17e22fb4035"
+        }
+      ]
+    },
+    {
+      "name": "Icons",
+      "tile": "xs",
+      "order": [
+        "arrow.svg",
+        "bell.svg",
+        "bot.svg",
+        "brief.svg",
+        "cap.svg",
+        "check.svg",
+        "chev.svg",
+        "code.svg",
+        "download.svg",
+        "globe.svg",
+        "image.svg",
+        "key.svg",
+        "lang.svg",
+        "menu.svg",
+        "moon.svg",
+        "msg.svg",
+        "pen.svg",
+        "search.svg",
+        "shield.svg",
+        "sun.svg",
+        "undo.svg",
+        "user.svg",
+        "wallet.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Icons/arrow.svg",
+          "id": "c1d45262115dacd6c82c66b6a29dd9dc"
+        },
+        {
+          "path": "assets/Icons/bell.svg",
+          "id": "99ab923addc9dd05e063de00feec60c6"
+        },
+        {
+          "path": "assets/Icons/bot.svg",
+          "id": "34a2ed87a2cae8509fdb46b9fe82e7f5"
+        },
+        {
+          "path": "assets/Icons/brief.svg",
+          "id": "94b6ebabf1d38823e5af36825417a6cd"
+        },
+        {
+          "path": "assets/Icons/cap.svg",
+          "id": "5219edb6268ef63a7ab0dc8428b1b9fa"
+        },
+        {
+          "path": "assets/Icons/check.svg",
+          "id": "b5451dceeafcccb40f2637dd259be4fd"
+        },
+        {
+          "path": "assets/Icons/chev.svg",
+          "id": "0677d5e4639777e3e5a9887557139e82"
+        },
+        {
+          "path": "assets/Icons/code.svg",
+          "id": "70f7f1162e1dd4afa0d22c2ec3cc528d"
+        },
+        {
+          "path": "assets/Icons/download.svg",
+          "id": "f4a78b1b99d697273408fca6b3a5dea4"
+        },
+        {
+          "path": "assets/Icons/globe.svg",
+          "id": "efdac1c8521f7619df6b15124cf53b69"
+        },
+        {
+          "path": "assets/Icons/image.svg",
+          "id": "3930412872f325f2e396dde6c70529e0"
+        },
+        {
+          "path": "assets/Icons/key.svg",
+          "id": "ed84b03e87c661a068befc6f70a6cac4"
+        },
+        {
+          "path": "assets/Icons/lang.svg",
+          "id": "b32488ee7131f9c0439d9aa70ebced9a"
+        },
+        {
+          "path": "assets/Icons/menu.svg",
+          "id": "acf5759b07c7edb9eb3c1631b5cef5b3"
+        },
+        {
+          "path": "assets/Icons/moon.svg",
+          "id": "c6aee067ebef6b7584ac49dd6b3f5509"
+        },
+        {
+          "path": "assets/Icons/msg.svg",
+          "id": "8313d81101e82a49e379e2cbeea845c7"
+        },
+        {
+          "path": "assets/Icons/pen.svg",
+          "id": "27829ea313c8d2eb632a656db51c8b68"
+        },
+        {
+          "path": "assets/Icons/search.svg",
+          "id": "661e9bb7af7d497c2996b423c6feac96"
+        },
+        {
+          "path": "assets/Icons/shield.svg",
+          "id": "1d7137c6827a5cf2da36982dc0e3373d"
+        },
+        {
+          "path": "assets/Icons/sun.svg",
+          "id": "565ced8b93c4a74ec00d6ac31f3dc48b"
+        },
+        {
+          "path": "assets/Icons/undo.svg",
+          "id": "65880860b5072ebddc668771070023d0"
+        },
+        {
+          "path": "assets/Icons/user.svg",
+          "id": "47289bda4ea10821643126b62b27c971"
+        },
+        {
+          "path": "assets/Icons/wallet.svg",
+          "id": "c821ae7af64898061df9c4cfadbf4aac"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Apps/VietBrowser.svg": {
+        "store": "blob",
+        "id": "35801c2fa22dcb4974cd19c4aa86a043",
+        "bytes": 472,
+        "type": "image/svg+xml"
+      },
+      "assets/Apps/VietCalendar.svg": {
+        "store": "blob",
+        "id": "7b4ec386dab6b474c4720d21be6975a2",
+        "bytes": 672,
+        "type": "image/svg+xml"
+      },
+      "assets/Apps/VietCell.svg": {
+        "store": "blob",
+        "id": "93fa3b312253dcb95bf34740df73af92",
+        "bytes": 542,
+        "type": "image/svg+xml"
+      },
+      "assets/Apps/VietMail.svg": {
+        "store": "blob",
+        "id": "86839ea05082e935e2d082e80213ae1c",
+        "bytes": 496,
+        "type": "image/svg+xml"
+      },
+      "assets/Apps/VietNotion.svg": {
+        "store": "blob",
+        "id": "45bda1ac8ca998739d1fd95b30bdc3b5",
+        "bytes": 602,
+        "type": "image/svg+xml"
+      },
+      "assets/Apps/VietPDF.svg": {
+        "store": "blob",
+        "id": "f3bbe1c47ef61aa5c65eb87514b6dc48",
+        "bytes": 673,
+        "type": "image/svg+xml"
+      },
+      "assets/Apps/VietSlide.svg": {
+        "store": "blob",
+        "id": "230fb6a29848bb937af929e0fe79ea52",
+        "bytes": 568,
+        "type": "image/svg+xml"
+      },
+      "assets/Apps/VietWord.svg": {
+        "store": "blob",
+        "id": "6ee2e4869a7fbaeebce8f17e22fb4035",
+        "bytes": 569,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/arrow.svg": {
+        "store": "blob",
+        "id": "c1d45262115dacd6c82c66b6a29dd9dc",
+        "bytes": 238,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/bell.svg": {
+        "store": "blob",
+        "id": "99ab923addc9dd05e063de00feec60c6",
+        "bytes": 276,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/bot.svg": {
+        "store": "blob",
+        "id": "34a2ed87a2cae8509fdb46b9fe82e7f5",
+        "bytes": 310,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/brief.svg": {
+        "store": "blob",
+        "id": "94b6ebabf1d38823e5af36825417a6cd",
+        "bytes": 319,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/cap.svg": {
+        "store": "blob",
+        "id": "5219edb6268ef63a7ab0dc8428b1b9fa",
+        "bytes": 281,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/check.svg": {
+        "store": "blob",
+        "id": "b5451dceeafcccb40f2637dd259be4fd",
+        "bytes": 233,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/chev.svg": {
+        "store": "blob",
+        "id": "0677d5e4639777e3e5a9887557139e82",
+        "bytes": 229,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/code.svg": {
+        "store": "blob",
+        "id": "70f7f1162e1dd4afa0d22c2ec3cc528d",
+        "bytes": 242,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/download.svg": {
+        "store": "blob",
+        "id": "f4a78b1b99d697273408fca6b3a5dea4",
+        "bytes": 265,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/globe.svg": {
+        "store": "blob",
+        "id": "efdac1c8521f7619df6b15124cf53b69",
+        "bytes": 263,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/image.svg": {
+        "store": "blob",
+        "id": "3930412872f325f2e396dde6c70529e0",
+        "bytes": 317,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/key.svg": {
+        "store": "blob",
+        "id": "ed84b03e87c661a068befc6f70a6cac4",
+        "bytes": 282,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/lang.svg": {
+        "store": "blob",
+        "id": "b32488ee7131f9c0439d9aa70ebced9a",
+        "bytes": 274,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/menu.svg": {
+        "store": "blob",
+        "id": "acf5759b07c7edb9eb3c1631b5cef5b3",
+        "bytes": 216,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/moon.svg": {
+        "store": "blob",
+        "id": "c6aee067ebef6b7584ac49dd6b3f5509",
+        "bytes": 239,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/msg.svg": {
+        "store": "blob",
+        "id": "8313d81101e82a49e379e2cbeea845c7",
+        "bytes": 247,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/pen.svg": {
+        "store": "blob",
+        "id": "27829ea313c8d2eb632a656db51c8b68",
+        "bytes": 286,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/search.svg": {
+        "store": "blob",
+        "id": "661e9bb7af7d497c2996b423c6feac96",
+        "bytes": 269,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/shield.svg": {
+        "store": "blob",
+        "id": "1d7137c6827a5cf2da36982dc0e3373d",
+        "bytes": 291,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/sun.svg": {
+        "store": "blob",
+        "id": "565ced8b93c4a74ec00d6ac31f3dc48b",
+        "bytes": 329,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/undo.svg": {
+        "store": "blob",
+        "id": "65880860b5072ebddc668771070023d0",
+        "bytes": 272,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/user.svg": {
+        "store": "blob",
+        "id": "47289bda4ea10821643126b62b27c971",
+        "bytes": 261,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/wallet.svg": {
+        "store": "blob",
+        "id": "c821ae7af64898061df9c4cfadbf4aac",
+        "bytes": 328,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/vietsoft-mark.svg": {
+        "store": "blob",
+        "id": "cff9095f858b6dd22045dc8f307ddcf5",
+        "bytes": 356,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 11217
+  }
+}

@@ -6,6 +6,8 @@ buildflag_header("buildflags") {
   flags = [
     "VIETBROWSER_VERSION=\"$vietbrowser_version\"",
     "VIETBROWSER_RELEASE_BUILD=$vietbrowser_release_build",
+    "VIETBROWSER_SAFE_BROWSING_URL=\"$vietbrowser_safe_browsing_url\"",
+    "VIETBROWSER_BREACH_CHECK_URL=\"$vietbrowser_breach_check_url\"",
   ]
 }
 
@@ -15,4 +17,28 @@ source_set("version") {
     "version.h",
   ]
   public_deps = [ ":buildflags" ]
+}
+
+# Where the browser finds its security services (add-scam-and-login-protection,
+# design D2 and D4), and the switch that keeps Safe Browsing's Google pings
+# off. Depends on //base only, so that Chromium components can use it
+# (fork/patches/0018-services-safe-browsing-from-vietbrowser-server.patch).
+source_set("security_services") {
+  sources = [
+    "security_services.cc",
+    "security_services.h",
+  ]
+  public_deps = [ ":buildflags" ]
+  deps = [ "//base" ]
+}
+
+# VietBrowser's new-tab page: its address and the feature that turns it on
+# (add-new-tab-page, design D1). Depends on //base only, so that Chromium's
+# search code can use it (fork/patches/0022-ntp-vietbrowser-new-tab-page.patch).
+source_set("new_tab_page") {
+  sources = [
+    "new_tab_page.cc",
+    "new_tab_page.h",
+  ]
+  public_deps = [ "//base" ]
 }

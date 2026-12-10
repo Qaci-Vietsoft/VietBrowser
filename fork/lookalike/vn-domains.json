@@ -1,0 +1,1386 @@
+{
+  "description": "Vietnamese sites added to Chromium's lookalike list (task 3.1 of add-scam-and-login-protection, design D3).",
+  "reviewed": "2026-12-10",
+  "reviewed_by": "Claude (research agent), to be checked by a person",
+  "sources": [
+    {
+      "id": "sbv-state-commercial-banks",
+      "name": "Ngân hàng Nhà nước Việt Nam (SBV) - Danh sách các ngân hàng thương mại nhà nước (đến 30/9/2026); lists Agribank only, no websites",
+      "url": "https://sbv.gov.vn/vi/ng%C3%A2n-h%C3%A0ng-th%C6%B0%C6%A1ng-m%E1%BA%A1i",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": "sbv-joint-stock-banks",
+      "name": "SBV - Danh sách ngân hàng thương mại cổ phần. The page returned HTTP 403 when fetched on 2026-12-10, as did the English 'Joint stock commercial banks' page and the SBV site search, so it could not be read. Joint-stock banks were taken from the VNBA member directory instead",
+      "url": "https://sbv.gov.vn/vi/nhtm-c%E1%BB%95-ph%E1%BA%A7n",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": "sbv-foreign-owned-banks",
+      "name": "SBV - Danh sách ngân hàng 100% vốn nước ngoài (đến 30/9/2026); no websites",
+      "url": "https://sbv.gov.vn/vi/ng%C3%A2n-h%C3%A0ng-100-v%E1%BB%91n-n%C6%B0%E1%BB%9Bc-ngo%C3%A0i",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": "sbv-joint-venture-banks",
+      "name": "SBV - Danh sách các ngân hàng liên doanh (đến 30/9/2026); no websites",
+      "url": "https://sbv.gov.vn/vi/ng%C3%A2n-h%C3%A0ng-li%C3%AAn-doanh",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": "sbv-policy-banks",
+      "name": "SBV - Danh sách các ngân hàng chính sách (đến 30/9/2026); no websites",
+      "url": "https://sbv.gov.vn/vi/ng%C3%A2n-h%C3%A0ng-ch%C3%ADnh-s%C3%A1ch-x%C3%A3-h%E1%BB%99i",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": "sbv-cooperative-bank",
+      "name": "SBV - Danh sách ngân hàng hợp tác xã (đến 30/9/2026); no websites",
+      "url": "https://sbv.gov.vn/vi/ng%C3%A2n-h%C3%A0ng-h%E1%BB%A3p-t%C3%A1c-x%C3%A3",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": "sbv-payment-intermediaries",
+      "name": "SBV - Danh sách các tổ chức không phải là ngân hàng được NHNN cấp giấy phép cung ứng dịch vụ trung gian thanh toán (tính đến 20/10/2026); company names and licence numbers, no websites",
+      "url": "https://sbv.gov.vn/vi/cac-to-chuc-cung-ung-dich-vu-khong-phai-tctd",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": "vnba-members",
+      "name": "Hiệp hội Ngân hàng Việt Nam (VNBA) - member directory; each member page has a Website field",
+      "url": "https://vnba.org.vn/vi/vnba/member",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": "gov-chinhphu",
+      "name": "Cổng Thông tin điện tử Chính phủ; links to dichvucong.gov.vn",
+      "url": "https://chinhphu.vn/",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": "gov-bocongan",
+      "name": "Cổng Thông tin điện tử Bộ Công an; links to dichvucong.bocongan.gov.vn, www.csgt.vn (Cục Cảnh sát giao thông) and xuatnhapcanh.gov.vn (Cục Quản lý xuất nhập cảnh)",
+      "url": "https://bocongan.gov.vn/",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": "gov-gdt",
+      "name": "Cổng thông tin Cục Thuế - Bộ Tài chính (own site); its link list names www.customs.gov.vn as Cục Hải quan",
+      "url": "https://gdt.gov.vn/wps/portal",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": "vss-portal",
+      "name": "Viet Nam Social Security English portal (© Viet Nam Social Security); its Tiếng Việt link goes to baohiemxahoi.gov.vn",
+      "url": "https://vss.gov.vn/english/news/Pages/default.aspx",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": "official-site",
+      "name": "The institution's own website, fetched on 2026-12-10, showing its name, legal name or licence; the page is in each entry's evidence",
+      "url": "",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": "wikipedia-vi",
+      "name": "Vietnamese Wikipedia article infobox (secondary source)",
+      "url": "https://vi.wikipedia.org/",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": "wikidata",
+      "name": "Wikidata official website (P856) statement (secondary source)",
+      "url": "https://www.wikidata.org/",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": "app-store-my-viettel",
+      "name": "Apple App Store listing of the My Viettel app, whose developer-supplied website is viettel.vn",
+      "url": "https://apps.apple.com/us/app/id1014838705",
+      "accessed": "2026-12-10"
+    }
+  ],
+  "domains": [
+    {
+      "domain": "abbank.vn",
+      "host": "www.abbank.vn",
+      "name": "Ngân hàng TMCP An Bình (ABBANK)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://vnba.org.vn/vi/vnba/member/ngan-hang-tcmp-an-binh--abbank-12.htm",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "acb.com.vn",
+      "host": "acb.com.vn",
+      "name": "Ngân hàng TMCP Á Châu (ACB)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://acb.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "agribank.com.vn",
+      "host": "www.agribank.com.vn",
+      "name": "Ngân hàng Nông nghiệp và Phát triển Nông thôn Việt Nam (Agribank)",
+      "category": "bank",
+      "source": "sbv-state-commercial-banks",
+      "evidence": "https://www.agribank.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "baca-bank.vn",
+      "host": "www.baca-bank.vn",
+      "name": "Ngân hàng TMCP Bắc Á (BAC A BANK)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://www.baca-bank.vn/SitePages/trang-chu.aspx",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "baovietbank.vn",
+      "host": "baovietbank.vn",
+      "name": "Ngân hàng TMCP Bảo Việt (BAOVIET Bank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://baovietbank.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "bidv.com.vn",
+      "host": "bidv.com.vn",
+      "name": "Ngân hàng TMCP Đầu tư và Phát triển Việt Nam (BIDV)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://vnba.org.vn/vi/vnba/member/ngan-hang-tmcp-dau-tu-va-phat-trien-viet-nam--bidv-86.htm",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "bvbank.net.vn",
+      "host": "bvbank.net.vn",
+      "name": "Ngân hàng TMCP Bản Việt (BVBank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://bvbank.net.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "cimbbank.com.vn",
+      "host": "www.cimbbank.com.vn",
+      "name": "Ngân hàng TNHH Một thành viên CIMB Việt Nam",
+      "category": "bank",
+      "source": "sbv-foreign-owned-banks",
+      "evidence": "https://www.cimb.com/en/who-we-are/our-presence/vietnam.html",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "co-opbank.vn",
+      "host": "www.co-opbank.vn",
+      "name": "Ngân hàng Hợp tác xã Việt Nam (Co-opBank)",
+      "category": "bank",
+      "source": "sbv-cooperative-bank",
+      "evidence": "https://www.co-opbank.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "eximbank.com.vn",
+      "host": "eximbank.com.vn",
+      "name": "Ngân hàng TMCP Xuất Nhập khẩu Việt Nam (Eximbank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://eximbank.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "gpbank.com.vn",
+      "host": "www.gpbank.com.vn",
+      "name": "Ngân hàng Thương mại TNHH MTV Kỷ Nguyên Thịnh Vượng (GPBank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://www.gpbank.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "hdbank.com.vn",
+      "host": "hdbank.com.vn",
+      "name": "Ngân hàng TMCP Phát triển Thành phố Hồ Chí Minh (HDBank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://hdbank.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "hlbank.com.vn",
+      "host": "www.hlbank.com.vn",
+      "name": "Ngân hàng TNHH Một thành viên Hong Leong Việt Nam",
+      "category": "bank",
+      "source": "sbv-foreign-owned-banks",
+      "evidence": "https://www.hlbank.com.vn/vi/personal-banking/home.html",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "hsbc.com.vn",
+      "host": "www.hsbc.com.vn",
+      "name": "Ngân hàng TNHH Một thành viên HSBC (Việt Nam)",
+      "category": "bank",
+      "source": "sbv-foreign-owned-banks",
+      "evidence": "https://www.hsbc.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "indovinabank.com.vn",
+      "host": "www.indovinabank.com.vn",
+      "name": "Ngân hàng TNHH Indovina (IVB)",
+      "category": "bank",
+      "source": "sbv-joint-venture-banks",
+      "evidence": "https://vnba.org.vn/vi/vnba/member/ngan-hang-tnhh-indovina--ivb-118.htm",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "kienlongbank.com",
+      "host": "kienlongbank.com",
+      "name": "Ngân hàng TMCP Kiên Long (Kienlongbank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://vnba.org.vn/vi/vnba/member/ngan-hang-tmcp-kien-long--kienlongbank-20.htm",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "lpbank.com.vn",
+      "host": "lpbank.com.vn",
+      "name": "Ngân hàng TMCP Lộc Phát Việt Nam (LPBank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://lpbank.com.vn/ca-nhan",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "mbbank.com.vn",
+      "host": "mbbank.com.vn",
+      "name": "Ngân hàng TMCP Quân đội (MB)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://vnba.org.vn/vi/vnba/member/ngan-hang-tmcp-quan-doi--mb-26.htm",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "mbv.com.vn",
+      "host": "mbv.com.vn",
+      "name": "Ngân hàng TNHH MTV Việt Nam Hiện Đại (MBV), formerly OceanBank",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://vnba.org.vn/vi/vnba/member/ngan-hang-tnhh-mtv-viet-nam-hien-dai--modern-bank-of-vietnam-mbv-8.htm",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "msb.com.vn",
+      "host": "www.msb.com.vn",
+      "name": "Ngân hàng TMCP Hàng Hải Việt Nam (MSB)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://www.msb.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "namabank.com.vn",
+      "host": "namabank.com.vn",
+      "name": "Ngân hàng TMCP Nam Á (Nam A Bank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://namabank.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "ncb-bank.vn",
+      "host": "www.ncb-bank.vn",
+      "name": "Ngân hàng TMCP Quốc Dân (NCB)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://vnba.org.vn/vi/vnba/member/ngan-hang-tmcp-quoc-dan--ncb-27.htm",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "ocb.com.vn",
+      "host": "ocb.com.vn",
+      "name": "Ngân hàng TMCP Phương Đông (OCB)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://ocb.com.vn/vi",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "pgbank.com.vn",
+      "host": "www.pgbank.com.vn",
+      "name": "Ngân hàng TMCP Thịnh vượng và Phát triển (PGBank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://vnba.org.vn/vi/vnba/member/ngan-hang-tmcp-thinh-vuong-va-phat-trien--pgbank-36.htm",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "publicbank.com.vn",
+      "host": "publicbank.com.vn",
+      "name": "Ngân hàng TNHH Một thành viên Public Bank Việt Nam",
+      "category": "bank",
+      "source": "sbv-foreign-owned-banks",
+      "evidence": "https://publicbank.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "pvcombank.com.vn",
+      "host": "www.pvcombank.com.vn",
+      "name": "Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://www.pvcombank.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "sacombank.com.vn",
+      "host": "www.sacombank.com.vn",
+      "name": "Ngân hàng TMCP Sài Gòn Tài Lộc (Sacombank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://www.sacombank.com.vn/ca-nhan.html",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "saigonbank.com.vn",
+      "host": "saigonbank.com.vn",
+      "name": "Ngân hàng TMCP Sài Gòn Công Thương (SAIGONBANK)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://saigonbank.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "sc.com",
+      "host": "www.sc.com",
+      "name": "Ngân hàng TNHH Một thành viên Standard Chartered (Việt Nam); Vietnamese site is www.sc.com/vn/ on the global domain",
+      "category": "bank",
+      "source": "sbv-foreign-owned-banks",
+      "evidence": "https://vnba.org.vn/vi/vnba/member/ngan-hang-standard-chartered-viet-nam--standard-chartered-68.htm",
+      "already_in_chromium_list": true,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "scb.com.vn",
+      "host": "www.scb.com.vn",
+      "name": "Ngân hàng TMCP Sài Gòn (SCB)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://vnba.org.vn/vi/vnba/member/ngan-hang-tmcp-sai-gon--scb-29.htm",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "seabank.com.vn",
+      "host": "www.seabank.com.vn",
+      "name": "Ngân hàng TMCP Đông Nam Á (SeABank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://www.seabank.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "shb.com.vn",
+      "host": "www.shb.com.vn",
+      "name": "Ngân hàng TMCP Sài Gòn – Hà Nội (SHB)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://vnba.org.vn/vi/vnba/member/ngan-hang-tmcp-sai-gon---ha-noi--shb-32.htm",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "shinhan.com.vn",
+      "host": "www.shinhan.com.vn",
+      "name": "Ngân hàng TNHH Một thành viên Shinhan Việt Nam",
+      "category": "bank",
+      "source": "sbv-foreign-owned-banks",
+      "evidence": "https://vnba.org.vn/vi/vnba/member/ngan-hang-tnhh-mtv-shinhan-viet-nam--shinhan-bank-69.htm",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "techcombank.com",
+      "host": "techcombank.com",
+      "name": "Ngân hàng TMCP Kỹ thương Việt Nam (Techcombank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://techcombank.com/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "tpb.vn",
+      "host": "tpb.vn",
+      "name": "Ngân hàng TMCP Tiên Phong (TPBank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://tpb.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "uob.com.vn",
+      "host": "www.uob.com.vn",
+      "name": "Ngân hàng TNHH Một thành viên UOB Việt Nam (United Overseas Bank (Vietnam) Limited)",
+      "category": "bank",
+      "source": "sbv-foreign-owned-banks",
+      "evidence": "https://www.uob.com.vn/general/index.page",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vcbneo.com.vn",
+      "host": "vcbneo.com.vn",
+      "name": "Ngân hàng Thương mại TNHH MTV Ngoại thương Công nghệ số (VCBNeo), formerly CBBank",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://vnba.org.vn/vi/vnba/member/ngan-hang-thuong-mai-tnhh-mtv-ngoai-thuong-cong-nghe-so--vcbneo-9.htm",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vdb.gov.vn",
+      "host": "vdb.gov.vn",
+      "name": "Ngân hàng Phát triển Việt Nam (VDB)",
+      "category": "bank",
+      "source": "sbv-policy-banks",
+      "evidence": "https://vnba.org.vn/vi/vnba/member/ngan-hang-phat-trien-viet-nam--vdb-50.htm",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vib.com.vn",
+      "host": "www.vib.com.vn",
+      "name": "Ngân hàng TMCP Quốc tế Việt Nam (VIB)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://vnba.org.vn/vi/vnba/member/ngan-hang-thuong-mai-co-phan-quoc-te-viet-nam--vib-28.htm",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vietabank.com.vn",
+      "host": "vietabank.com.vn",
+      "name": "Ngân hàng TMCP Việt Á (VietABank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://vietabank.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vietbank.com.vn",
+      "host": "www.vietbank.com.vn",
+      "name": "Ngân hàng TMCP Việt Nam Thương Tín (Vietbank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://www.vietbank.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vietcombank.com.vn",
+      "host": "vietcombank.com.vn",
+      "name": "Ngân hàng TMCP Ngoại thương Việt Nam (Vietcombank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://vietcombank.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vietinbank.vn",
+      "host": "www.vietinbank.vn",
+      "name": "Ngân hàng TMCP Công Thương Việt Nam (VietinBank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://www.vietinbank.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vikkibank.vn",
+      "host": "vikkibank.vn",
+      "name": "Ngân hàng TNHH MTV Số Vikki (Vikki Bank), formerly DongA Bank",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://vikkibank.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vpbank.com.vn",
+      "host": "www.vpbank.com.vn",
+      "name": "Ngân hàng TMCP Việt Nam Thịnh Vượng (VPBank)",
+      "category": "bank",
+      "source": "vnba-members",
+      "evidence": "https://www.vpbank.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vrbank.com.vn",
+      "host": "www.vrbank.com.vn",
+      "name": "Ngân hàng Liên doanh Việt – Nga (VRB)",
+      "category": "bank",
+      "source": "sbv-joint-venture-banks",
+      "evidence": "https://www.vrbank.com.vn/vi",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "woori.com.vn",
+      "host": "woori.com.vn",
+      "name": "Ngân hàng TNHH Một thành viên Woori Việt Nam",
+      "category": "bank",
+      "source": "sbv-foreign-owned-banks",
+      "evidence": "https://woori.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "9pay.vn",
+      "host": "9pay.vn",
+      "name": "Công ty Cổ phần 9Pay",
+      "category": "e-wallet",
+      "source": "sbv-payment-intermediaries",
+      "evidence": "https://9pay.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "appotapay.com",
+      "host": "appotapay.com",
+      "name": "Công ty Cổ phần AppotaPay",
+      "category": "e-wallet",
+      "source": "sbv-payment-intermediaries",
+      "evidence": "https://appotapay.com/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "baokim.vn",
+      "host": "baokim.vn",
+      "name": "Công ty Cổ phần Thương mại Điện tử Bảo Kim (Baokim)",
+      "category": "e-wallet",
+      "source": "sbv-payment-intermediaries",
+      "evidence": "https://baokim.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "galaxypay.vn",
+      "host": "galaxypay.vn",
+      "name": "Công ty TNHH Galaxy Pay",
+      "category": "e-wallet",
+      "source": "sbv-payment-intermediaries",
+      "evidence": "https://galaxypay.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "mobifonemoney.vn",
+      "host": "mobifonemoney.vn",
+      "name": "Tổng công ty Viễn thông MobiFone (MobiFone Money)",
+      "category": "e-wallet",
+      "source": "sbv-payment-intermediaries",
+      "evidence": "https://mobifonemoney.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "momo.vn",
+      "host": "www.momo.vn",
+      "name": "Công ty Cổ phần Dịch vụ Di động Trực tuyến (MoMo)",
+      "category": "e-wallet",
+      "source": "sbv-payment-intermediaries",
+      "evidence": "https://www.momo.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "nganluong.vn",
+      "host": "nganluong.vn",
+      "name": "Công ty Cổ phần Ngân Lượng (Ví Ngân Lượng)",
+      "category": "e-wallet",
+      "source": "sbv-payment-intermediaries",
+      "evidence": "https://nganluong.vn/vn/home.html",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "payoo.vn",
+      "host": "payoo.vn",
+      "name": "Công ty Cổ phần Dịch vụ Trực tuyến Cộng Đồng Việt (Payoo)",
+      "category": "e-wallet",
+      "source": "sbv-payment-intermediaries",
+      "evidence": "https://payoo.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "shopeepay.vn",
+      "host": "shopeepay.vn",
+      "name": "Công ty Cổ phần ShopeePay (ShopeePay)",
+      "category": "e-wallet",
+      "source": "sbv-payment-intermediaries",
+      "evidence": "https://shopeepay.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "viettelmoney.vn",
+      "host": "viettelmoney.vn",
+      "name": "Công ty TNHH MTV Tổng Công ty Dịch vụ Tài chính số Viettel (Viettel Money)",
+      "category": "e-wallet",
+      "source": "sbv-payment-intermediaries",
+      "evidence": "https://viettelmoney.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vnpay.vn",
+      "host": "vnpay.vn",
+      "name": "Công ty Cổ phần Giải pháp Thanh toán Việt Nam (VNPAY)",
+      "category": "e-wallet",
+      "source": "sbv-payment-intermediaries",
+      "evidence": "https://vnpay.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vnptpay.vn",
+      "host": "vnptpay.vn",
+      "name": "Tổng công ty Truyền thông, chi nhánh Tập đoàn Bưu chính Viễn thông Việt Nam (VNPT Money / VNPT Pay)",
+      "category": "e-wallet",
+      "source": "sbv-payment-intermediaries",
+      "evidence": "https://vnptpay.vn/web/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "zalopay.vn",
+      "host": "zalopay.vn",
+      "name": "Công ty Cổ phần ZION (Zalopay)",
+      "category": "e-wallet",
+      "source": "sbv-payment-intermediaries",
+      "evidence": "https://zalopay.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "baohiemxahoi.gov.vn",
+      "host": "baohiemxahoi.gov.vn",
+      "name": "Bảo hiểm xã hội Việt Nam (Vietnam Social Security); service portal dichvucong.baohiemxahoi.gov.vn is on this domain",
+      "category": "government",
+      "source": "vss-portal",
+      "evidence": "https://vss.gov.vn/english/news/Pages/default.aspx",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "bocongan.gov.vn",
+      "host": "dichvucong.bocongan.gov.vn",
+      "name": "Bộ Công an (Cổng dịch vụ công Bộ Công an)",
+      "category": "government",
+      "source": "gov-bocongan",
+      "evidence": "https://bocongan.gov.vn/",
+      "already_in_chromium_list": true,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "csgt.vn",
+      "host": "www.csgt.vn",
+      "name": "Cục Cảnh sát giao thông, Bộ Công an (tra cứu phương tiện vi phạm / phạt nguội)",
+      "category": "government",
+      "source": "gov-bocongan",
+      "evidence": "https://bocongan.gov.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "customs.gov.vn",
+      "host": "customs.gov.vn",
+      "name": "Cục Hải quan, Bộ Tài chính",
+      "category": "government",
+      "source": "gov-gdt",
+      "evidence": "https://gdt.gov.vn/wps/portal",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "dichvucong.gov.vn",
+      "host": "dichvucong.gov.vn",
+      "name": "Cổng Dịch vụ công quốc gia",
+      "category": "government",
+      "source": "gov-chinhphu",
+      "evidence": "https://chinhphu.vn/",
+      "already_in_chromium_list": true,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "gdt.gov.vn",
+      "host": "thuedientu.gdt.gov.vn",
+      "name": "Cục Thuế, Bộ Tài chính (thuế điện tử eTax; individuals also use canhan.gdt.gov.vn)",
+      "category": "government",
+      "source": "gov-gdt",
+      "evidence": "https://gdt.gov.vn/wps/portal",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vneid.gov.vn",
+      "host": "vneid.gov.vn",
+      "name": "Định danh điện tử VNeID, Bộ Công an",
+      "category": "government",
+      "source": "wikipedia-vi",
+      "evidence": "https://vi.wikipedia.org/wiki/VNeID",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "xuatnhapcanh.gov.vn",
+      "host": "xuatnhapcanh.gov.vn",
+      "name": "Cục Quản lý xuất nhập cảnh, Bộ Công an",
+      "category": "government",
+      "source": "gov-bocongan",
+      "evidence": "https://bocongan.gov.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "bachhoaxanh.com",
+      "host": "www.bachhoaxanh.com",
+      "name": "Bách Hóa Xanh (chuỗi của MWG)",
+      "category": "shop",
+      "source": "wikidata",
+      "evidence": "https://www.wikidata.org/wiki/Q115327101",
+      "already_in_chromium_list": true,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "cellphones.com.vn",
+      "host": "cellphones.com.vn",
+      "name": "CellphoneS (Công ty Cổ phần Thương mại và Dịch vụ Kỹ thuật Diệu Phúc)",
+      "category": "shop",
+      "source": "official-site",
+      "evidence": "https://cellphones.com.vn/",
+      "already_in_chromium_list": true,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "dienmayxanh.com",
+      "host": "www.dienmayxanh.com",
+      "name": "Điện Máy Xanh (chuỗi của MWG)",
+      "category": "shop",
+      "source": "wikidata",
+      "evidence": "https://www.wikidata.org/wiki/Q135914103",
+      "already_in_chromium_list": true,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "fptshop.com.vn",
+      "host": "fptshop.com.vn",
+      "name": "FPT Shop (Công ty Cổ phần Bán lẻ Kỹ thuật số FPT)",
+      "category": "shop",
+      "source": "wikipedia-vi",
+      "evidence": "https://vi.wikipedia.org/wiki/FPT_Shop",
+      "already_in_chromium_list": true,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "hoanghamobile.com",
+      "host": "hoanghamobile.com",
+      "name": "Hoàng Hà Mobile (Công ty Cổ phần Xây dựng và Đầu tư Thương mại Hoàng Hà)",
+      "category": "shop",
+      "source": "official-site",
+      "evidence": "https://hoanghamobile.com/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "lazada.vn",
+      "host": "www.lazada.vn",
+      "name": "Lazada Việt Nam (Recess Company Limited)",
+      "category": "shop",
+      "source": "official-site",
+      "evidence": "https://www.lazada.vn/",
+      "already_in_chromium_list": true,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "shopee.vn",
+      "host": "shopee.vn",
+      "name": "Shopee Việt Nam",
+      "category": "shop",
+      "source": "wikipedia-vi",
+      "evidence": "https://vi.wikipedia.org/wiki/Shopee",
+      "already_in_chromium_list": true,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "thegioididong.com",
+      "host": "www.thegioididong.com",
+      "name": "Thế Giới Di Động (Công ty Cổ phần Đầu tư Thế Giới Di Động, MWG)",
+      "category": "shop",
+      "source": "official-site",
+      "evidence": "https://mwg.vn/",
+      "already_in_chromium_list": true,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "tiki.vn",
+      "host": "tiki.vn",
+      "name": "Công ty TNHH Ti Ki (Tiki)",
+      "category": "shop",
+      "source": "official-site",
+      "evidence": "https://tiki.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "winmart.vn",
+      "host": "winmart.vn",
+      "name": "Siêu thị WinMart (WinCommerce)",
+      "category": "shop",
+      "source": "wikipedia-vi",
+      "evidence": "https://vi.wikipedia.org/wiki/WinMart",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "ghn.vn",
+      "host": "ghn.vn",
+      "name": "Công ty Cổ phần Dịch vụ Giao Hàng Nhanh (GHN)",
+      "category": "delivery",
+      "source": "official-site",
+      "evidence": "https://ghn.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "ghtk.vn",
+      "host": "ghtk.vn",
+      "name": "Công ty Cổ phần Giao Hàng Tiết Kiệm (GHTK)",
+      "category": "delivery",
+      "source": "official-site",
+      "evidence": "https://ghtk.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "jtexpress.vn",
+      "host": "jtexpress.vn",
+      "name": "J&T Express Việt Nam (Công ty TNHH MTV Chuyển phát nhanh Thuận Phong)",
+      "category": "delivery",
+      "source": "wikidata",
+      "evidence": "https://www.wikidata.org/wiki/Q132153839",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "spx.vn",
+      "host": "spx.vn",
+      "name": "Công ty TNHH SPX Express (SPX Express)",
+      "category": "delivery",
+      "source": "official-site",
+      "evidence": "https://spx.vn/vi",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "viettelpost.com.vn",
+      "host": "viettelpost.com.vn",
+      "name": "Tổng Công ty Cổ phần Bưu chính Viettel (Viettel Post)",
+      "category": "delivery",
+      "source": "wikidata",
+      "evidence": "https://www.wikidata.org/wiki/Q127327604",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vnpost.vn",
+      "host": "vnpost.vn",
+      "name": "Tổng công ty Bưu điện Việt Nam (Vietnam Post)",
+      "category": "delivery",
+      "source": "official-site",
+      "evidence": "https://vnpost.vn/vi",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "fpt.vn",
+      "host": "fpt.vn",
+      "name": "Công ty Cổ phần Viễn thông FPT (FPT Telecom)",
+      "category": "telecom",
+      "source": "official-site",
+      "evidence": "https://fpt.vn/vi",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "mobifone.vn",
+      "host": "www.mobifone.vn",
+      "name": "Tổng công ty Viễn thông MobiFone",
+      "category": "telecom",
+      "source": "official-site",
+      "evidence": "https://www.mobifone.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "viettel.com.vn",
+      "host": "viettel.com.vn",
+      "name": "Tập đoàn Công nghiệp – Viễn thông Quân đội (Viettel)",
+      "category": "telecom",
+      "source": "wikipedia-vi",
+      "evidence": "https://vi.wikipedia.org/wiki/Viettel",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "viettel.vn",
+      "host": "viettel.vn",
+      "name": "Tổng Công ty Viễn thông Viettel (Viettel Telecom, cổng khách hàng My Viettel)",
+      "category": "telecom",
+      "source": "app-store-my-viettel",
+      "evidence": "https://apps.apple.com/us/app/id1014838705",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vnpt.com.vn",
+      "host": "vnpt.com.vn",
+      "name": "Tập đoàn Bưu chính Viễn thông Việt Nam (VNPT)",
+      "category": "telecom",
+      "source": "official-site",
+      "evidence": "https://vnpt.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "vnpt.vn",
+      "host": "vnpt.vn",
+      "name": "Tổng Công ty Dịch vụ Viễn thông (VNPT VinaPhone)",
+      "category": "telecom",
+      "source": "official-site",
+      "evidence": "https://vnpt.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "evn.com.vn",
+      "host": "evn.com.vn",
+      "name": "Tập đoàn Điện lực Việt Nam (EVN)",
+      "category": "utility",
+      "source": "official-site",
+      "evidence": "https://evn.com.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "evnhanoi.vn",
+      "host": "evnhanoi.vn",
+      "name": "Tổng công ty Điện lực TP Hà Nội (EVNHANOI)",
+      "category": "utility",
+      "source": "official-site",
+      "evidence": "https://evnhanoi.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    },
+    {
+      "domain": "evnspc.vn",
+      "host": "cskh.evnspc.vn",
+      "name": "Tổng công ty Điện lực miền Nam (EVNSPC)",
+      "category": "utility",
+      "source": "official-site",
+      "evidence": "https://cskh.evnspc.vn/",
+      "already_in_chromium_list": false,
+      "reviewed": "2026-12-10"
+    }
+  ],
+  "not_included": [
+    {
+      "name": "CBBank (Ngân hàng TMCP Xây dựng Việt Nam), cbbank.vn",
+      "reason": "Renamed VCBNeo (vcbneo.com.vn, listed). cbbank.vn now serves an unrelated third-party credit-card and savings comparison site titled 'So sánh thẻ tín dụng và lãi suất tiết kiệm – CBBank'. Must not be added."
+    },
+    {
+      "name": "OceanBank, oceanbank.vn",
+      "reason": "Renamed MBV (Ngân hàng TNHH MTV Việt Nam Hiện Đại) from 18/12/2024; mbv.com.vn is listed. oceanbank.vn did not respond, so its current owner is unknown."
+    },
+    {
+      "name": "DongA Bank, dongabank.com.vn",
+      "reason": "Renamed Vikki Bank (Ngân hàng TNHH MTV Số Vikki); vikkibank.vn is listed. dongabank.com.vn did not respond, so its current owner is unknown."
+    },
+    {
+      "name": "Techcombank legacy domain techcombank.com.vn",
+      "reason": "Redirects to techcombank.com (listed). Legacy redirect domains are left out because they can lapse and be re-registered (see cbbank.vn)."
+    },
+    {
+      "name": "ViettelPay legacy domain viettelpay.vn",
+      "reason": "Redirects to viettelmoney.vn (listed). Left out as a legacy redirect domain."
+    },
+    {
+      "name": "VNPT Money domain vnptmoney.vn",
+      "reason": "Redirects to vnptpay.vn (listed). Left out as a redirect domain."
+    },
+    {
+      "name": "VinaPhone legacy domain vinaphone.com.vn",
+      "reason": "Redirects to vnpt.vn (listed). Left out as a legacy redirect domain."
+    },
+    {
+      "name": "Ngân hàng TNHH MTV ANZ Việt Nam",
+      "reason": "On SBV's foreign-owned bank list, but its Vietnamese pages are on the global anz.com domain. No Vietnam-specific registrable domain was found, so nothing was added."
+    },
+    {
+      "name": "Ngân hàng TNHH MTV Industrial Bank of Korea (Việt Nam)",
+      "reason": "On SBV's foreign-owned bank list (licence 14/GP-NHNN, 24/3/2026). No Vietnamese website was found or confirmed."
+    },
+    {
+      "name": "Ngân hàng Chính sách xã hội (VBSP), vbsp.org.vn",
+      "reason": "On SBV's policy bank list. The domain appears only on Wikidata (P856). vbsp.org.vn could not be reached from the research location and is not in the VNBA directory, so it was not confirmed."
+    },
+    {
+      "name": "Moca (Công ty Cổ phần Công nghệ và Dịch vụ MoCa), moca.vn",
+      "reason": "Licensed by SBV, but the Moca e-wallet shut down on 01/7/2024 according to Grab Vietnam's press note. moca.vn shows only a JavaScript shell with no legal name, so it was not confirmed."
+    },
+    {
+      "name": "VTC Pay (VTCPAY), vtcpay.vn",
+      "reason": "On the SBV licence list. vtcpay.vn shows the VTC Pay brand but no legal name or licence number, and no second source was found."
+    },
+    {
+      "name": "TrueMoney Việt Nam, truemoney.com.vn",
+      "reason": "On the SBV licence list. The site shows only '© TrueMoney 2018' with no legal name or licence."
+    },
+    {
+      "name": "Vimo, vimo.vn",
+      "reason": "The site names 'Công ty Cổ phần Công nghệ Vi Mô', which does not appear under that name on SBV's payment intermediary list."
+    },
+    {
+      "name": "Other SBV-licensed intermediaries (NAPAS, OnePay, Vietnam Online, VNPT EPAY, FPT Telecom, GHTKPAY, etc.)",
+      "reason": "Not consumer e-wallet brands, or no wallet site was confirmed. Not researched further."
+    },
+    {
+      "name": "Sendo, sendo.vn",
+      "reason": "Only Wikidata (P856) gives this domain. sendo.vn and www.sendo.vn timed out from the research location and through the fetch service, so its current operator was not confirmed."
+    },
+    {
+      "name": "TikTok Shop Việt Nam",
+      "reason": "Not a separate Vietnamese site: TikTok Shop runs inside tiktok.com, which is already in Chromium's list."
+    },
+    {
+      "name": "Nguyễn Kim, nguyenkim.com",
+      "reason": "Only a redirect was seen and no page content could be fetched. Not confirmed."
+    },
+    {
+      "name": "viettelpost.vn",
+      "reason": "Serves a single-page app titled 'Viettel Post', but no authoritative source names it. Viettel Post's documented site is viettelpost.com.vn (listed)."
+    },
+    {
+      "name": "Viettel Telecom, vietteltelecom.vn",
+      "reason": "Named by English Wikipedia and Wikidata but not checked further. viettel.vn is listed for Viettel Telecom."
+    },
+    {
+      "name": "EVNHCMC (Tổng công ty Điện lực TP.HCM), evnhcmc.vn / cskh.evnhcmc.vn",
+      "reason": "Timed out from the research location and no authoritative page names it. Not confirmed."
+    },
+    {
+      "name": "EVNCPC (Điện lực miền Trung), cskh.evncpc.vn; EVNNPC (Điện lực miền Bắc), cskh.npc.com.vn",
+      "reason": "Timed out from the research location. Not confirmed."
+    }
+  ],
+  "counts": {
+    "bank": 47,
+    "delivery": 6,
+    "e-wallet": 13,
+    "government": 8,
+    "shop": 10,
+    "telecom": 6,
+    "utility": 3,
+    "total": 93
+  },
+  "combo_squatting": {
+    "finding": "Design D3's [A], checked in Chromium 156 (components/lookalikes/core/lookalike_url_util.cc): combo-squatting brand names do not come from the top bucket. They come from a hard-coded list, kBrandNamesForCSQ (50 global brands, no Vietnamese one), and from sites the user already engages with. A new user is therefore not warned about, for example, vietcombank-dangnhap.com. Chromium also suggests brand + '.com' as the real site, which is wrong for most Vietnamese banks (.com.vn), so each brand needs its real domain. Task 3.2's patch adds these brands to the list with their domains. Brands shorter than 4 letters are not checked by Chromium (kMinBrandNameLengthForComboSquatting).",
+    "checked_on": "2026-12-10",
+    "brands": [
+      {
+        "brand": "9pay",
+        "domain": "9pay.vn",
+        "category": "e-wallet"
+      },
+      {
+        "brand": "abbank",
+        "domain": "abbank.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "agribank",
+        "domain": "agribank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "appotapay",
+        "domain": "appotapay.com",
+        "category": "e-wallet"
+      },
+      {
+        "brand": "baca-bank",
+        "domain": "baca-bank.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "baokim",
+        "domain": "baokim.vn",
+        "category": "e-wallet"
+      },
+      {
+        "brand": "baovietbank",
+        "domain": "baovietbank.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "bidv",
+        "domain": "bidv.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "bvbank",
+        "domain": "bvbank.net.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "cimbbank",
+        "domain": "cimbbank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "co-opbank",
+        "domain": "co-opbank.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "eximbank",
+        "domain": "eximbank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "galaxypay",
+        "domain": "galaxypay.vn",
+        "category": "e-wallet"
+      },
+      {
+        "brand": "gpbank",
+        "domain": "gpbank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "hdbank",
+        "domain": "hdbank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "hlbank",
+        "domain": "hlbank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "hsbc",
+        "domain": "hsbc.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "indovinabank",
+        "domain": "indovinabank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "kienlongbank",
+        "domain": "kienlongbank.com",
+        "category": "bank"
+      },
+      {
+        "brand": "lpbank",
+        "domain": "lpbank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "mbbank",
+        "domain": "mbbank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "mobifonemoney",
+        "domain": "mobifonemoney.vn",
+        "category": "e-wallet"
+      },
+      {
+        "brand": "momo",
+        "domain": "momo.vn",
+        "category": "e-wallet"
+      },
+      {
+        "brand": "namabank",
+        "domain": "namabank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "ncb-bank",
+        "domain": "ncb-bank.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "nganluong",
+        "domain": "nganluong.vn",
+        "category": "e-wallet"
+      },
+      {
+        "brand": "payoo",
+        "domain": "payoo.vn",
+        "category": "e-wallet"
+      },
+      {
+        "brand": "pgbank",
+        "domain": "pgbank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "publicbank",
+        "domain": "publicbank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "pvcombank",
+        "domain": "pvcombank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "sacombank",
+        "domain": "sacombank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "saigonbank",
+        "domain": "saigonbank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "seabank",
+        "domain": "seabank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "shinhan",
+        "domain": "shinhan.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "shopeepay",
+        "domain": "shopeepay.vn",
+        "category": "e-wallet"
+      },
+      {
+        "brand": "techcombank",
+        "domain": "techcombank.com",
+        "category": "bank"
+      },
+      {
+        "brand": "vcbneo",
+        "domain": "vcbneo.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "vietabank",
+        "domain": "vietabank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "vietbank",
+        "domain": "vietbank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "vietcombank",
+        "domain": "vietcombank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "vietinbank",
+        "domain": "vietinbank.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "viettelmoney",
+        "domain": "viettelmoney.vn",
+        "category": "e-wallet"
+      },
+      {
+        "brand": "vikkibank",
+        "domain": "vikkibank.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "vnpay",
+        "domain": "vnpay.vn",
+        "category": "e-wallet"
+      },
+      {
+        "brand": "vnptpay",
+        "domain": "vnptpay.vn",
+        "category": "e-wallet"
+      },
+      {
+        "brand": "vpbank",
+        "domain": "vpbank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "vrbank",
+        "domain": "vrbank.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "woori",
+        "domain": "woori.com.vn",
+        "category": "bank"
+      },
+      {
+        "brand": "zalopay",
+        "domain": "zalopay.vn",
+        "category": "e-wallet"
+      }
+    ]
+  }
+}

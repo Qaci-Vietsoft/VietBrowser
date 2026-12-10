@@ -26,8 +26,13 @@ namespace vietbrowser {
 //     client; this keeps it off even then (and in Chromium's test suites,
 //     which ignore the missing client). Chromium derives "sign-in allowed"
 //     from this preference at every startup.
-//   - Safe Browsing off, so the browser does not download Google's Safe
-//     Browsing lists (it cannot use them without a key).
+//   - Safe Browsing (Standard protection) on only when the build has a
+//     phishing-protection provider, VietBrowser's list server
+//     (add-scam-and-login-protection, design D2). Without one it is off, so
+//     the browser does not try to download Google's lists, which it cannot
+//     use without a key.
+//   - Extended reporting cannot be offered: the checkbox on warning pages
+//     would send reports about pages to Google.
 //   - Offering translation off; translation needs a key.
 void OverrideProfilePrefDefaults(user_prefs::PrefRegistrySyncable* registry);
 
@@ -45,6 +50,12 @@ void OverrideProfilePrefDefaults(user_prefs::PrefRegistrySyncable* registry);
 //     still works as any website.
 //   - Preconnecting to the default search engine off: it opens connections to
 //     the search engine while the browser is idle.
+//   - First, every security feature as the reviewed list sets it
+//     (security_features.h; add-scam-and-login-protection design D6). Among
+//     them, Safe Browsing's hash-prefix real-time lookups are off: Chromium
+//     enables them, and sends them through a Google relay with keys from
+//     www.gstatic.com (design D2). Safe Browsing's v5 on-device lists stay
+//     off: the list server speaks v4.
 void OverrideFeatureDefaults(variations::FeatureOverrides& overrides);
 
 // The new-tab page's doodle, fetched from www.google.com when Google is the
@@ -62,17 +73,20 @@ BASE_DECLARE_FEATURE(kVietBrowserZeroSuggestPrefetch);
 // is not, settings and the browser show the feature as unavailable, with a
 // short reason, never as on (background-connections spec, "Unavailable
 // services shown as unavailable"; task 3.2).
-//   - Phishing protection: Safe Browsing's Google service needs an API key.
-//     Another provider, once chosen (decision 0.4), would be checked here.
+//   - Phishing protection: a list server configured
+//     (vietbrowser_safe_browsing_url, vietbrowser/common/security_services.h),
+//     or, as in Chromium, a Google API key.
 //   - Translation: Google's translate service needs an API key.
 //   - Sync: browser sign-in needs an OAuth client.
 bool IsPhishingProtectionAvailable();
 bool IsTranslationAvailable();
 bool IsSyncAvailable();
 
-// Whether password breach warnings can work: the leak check of a signed-out
-// user authenticates with the API key, and patch 0012 makes it send nothing
-// without one. Unlike the three functions above, this ignores
+// Whether password breach warnings can work: VietBrowser's breach check needs
+// a configured server (vietbrowser_breach_check_url). Without one, Chromium's
+// leak check of a signed-out user authenticates with the API key, and patch
+// 0012 makes it send nothing without a key. Unlike the three functions above,
+// this ignores
 // ScopedGoogleServicesAvailableForTesting, so settings always agree with the
 // service; tests configure a test API key instead.
 bool IsPasswordLeakDetectionAvailable();

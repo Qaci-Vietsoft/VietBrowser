@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- VietBrowser's new-tab page (change add-new-tab-page, design D2).
+     Strings come from //vietbrowser/app:vietbrowser_ui_strings through
+     i18n placeholders, which the WebUI data source fills in and
+     HTML-escapes. (A literal placeholder with no key, even in a comment,
+     stops the browser.) -->
+<html dir="$i18n{textdirection}" lang="$i18n{language}">
+<head>
+  <meta charset="utf-8">
+  <title>$i18n{title}</title>
+  <link rel="stylesheet" href="generated/vietsoft_tokens.css">
+  <link rel="stylesheet" href="new_tab_page.css">
+  <script type="module" src="new_tab_page.js"></script>
+</head>
+<body>
+  <main>
+    <h1 class="brand">
+      <img src="generated/logos/VietBrowser.svg" alt="" width="64" height="64">
+      <span>VietBrowser</span>
+    </h1>
+
+    <form id="search" role="search">
+      <span class="search-icon" aria-hidden="true"></span>
+      <input id="query" type="search" autocomplete="off" spellcheck="false"
+          placeholder="$i18n{searchPlaceholder}" aria-label="$i18n{searchPlaceholder}">
+      <button id="search-button" type="submit">$i18n{searchButton}</button>
+    </form>
+
+    <section class="apps" aria-labelledby="apps-heading">
+      <h2 id="apps-heading" class="visually-hidden">$i18n{appsHeading}</h2>
+      <ul id="apps" class="tiles"></ul>
+    </section>
+
+    <section class="cards">
+      <button id="incognito" class="card" type="button">
+        <span class="card-title">$i18n{incognitoTitle}</span>
+        <span class="card-text">$i18n{incognitoShortcut}</span>
+      </button>
+      <div id="device-data" class="card">
+        <span class="card-title">$i18n{deviceDataTitle}</span>
+        <span class="card-text">$i18n{deviceDataText}</span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -46,6 +46,7 @@
 #include "services/network/public/cpp/url_loader_completion_status.h"
 #include "services/network/public/mojom/url_loader.mojom.h"
 #include "vietbrowser/browser/services/google_services.h"
+#include "vietbrowser/common/new_tab_page.h"
 
 namespace vietbrowser {
 namespace {
@@ -245,10 +246,20 @@ IN_PROC_BROWSER_TEST_F(AiModeOnTest, EligibilityRequest) {
 
 // --- New-tab suggestion prefetch (www.google.com/complete/search) ----------
 
+// The prefetch runs on Chromium's new-tab page, which VietBrowser's own page
+// replaces (change add-new-tab-page). Both tests run on Chromium's page, so
+// that the positive control sees the prefetch and the test checks the switch
+// where the prefetch would run. NewTabPageTest checks that VietBrowser's page
+// makes no request.
 class SuggestionPrefetchTest : public BackgroundRequestTest {
  protected:
   SuggestionPrefetchTest()
-      : BackgroundRequestTest("www.google.com", "/complete/search") {}
+      : BackgroundRequestTest("www.google.com", "/complete/search") {
+    new_tab_page_.InitAndDisableFeature(kVietBrowserNewTabPage);
+  }
+
+ private:
+  base::test::ScopedFeatureList new_tab_page_;
 };
 
 class SuggestionPrefetchOnTest : public SuggestionPrefetchTest {

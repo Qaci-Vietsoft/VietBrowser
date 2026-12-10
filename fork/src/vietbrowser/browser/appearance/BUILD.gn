@@ -1,0 +1,46 @@
+# VietBrowser's appearance defaults (add-vietsoft-visual-identity, design D4):
+# VietSoft indigo as the default browser colour of a new profile. Called from
+# OverrideProfilePrefDefaults (vietbrowser/browser/services), which patch
+# 0008 runs after every service has registered its preferences.
+#
+# vietsoft_colors.h is generated from design/vietsoft/tokens.json by
+# fork/scripts/brand.py.
+source_set("appearance") {
+  sources = [
+    "appearance_defaults.cc",
+    "appearance_defaults.h",
+  ]
+  deps = [
+    ":vietsoft_colors",
+    "//base",
+    "//chrome/common:constants",
+    "//components/pref_registry",
+    "//skia",
+    "//ui/base/mojom",
+    "//ui/color:color_provider_key",
+  ]
+}
+
+source_set("vietsoft_colors") {
+  sources = [ "vietsoft_colors.h" ]
+  public_deps = [ "//skia" ]
+}
+
+# The frame's VietSoft greys and indigo accents (add-vietbrowser-frame,
+# design D2). Patch 0023 calls AddFrameColorMixer from AddChromeColorMixers
+# and adds this target to //chrome/browser/ui/color:mixers, so it depends only
+# on //ui/color, //skia and the colour-id headers: never on the mixers, which
+# would make a cycle.
+source_set("frame_colors") {
+  sources = [
+    "frame_colors.cc",
+    "frame_colors.h",
+  ]
+  deps = [
+    ":vietsoft_colors",
+    "//chrome/browser/ui/color:color_headers",
+    "//skia",
+    "//ui/color",
+    "//ui/color:color_provider_key",
+  ]
+}

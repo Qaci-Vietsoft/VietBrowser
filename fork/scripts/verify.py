@@ -49,11 +49,32 @@ far:
             for a 'pending' host, the owner decision it waits on. Takes about
             15 minutes and needs Docker.
 
+  features  Security features (add-scam-and-login-protection task 2.3,
+            security-feature-parity/listed-features-hold-in-the-release-build).
+            Starts the built browser with
+            --vietbrowser-dump-security-features in an empty profile and no
+            other switch, and compares the state of each feature with the
+            reviewed list (fork/security-features.json): a feature listed as
+            on must be on, one listed as off must be off, none may be set by a
+            command-line switch or a field trial, and every listed feature must
+            be in the build or in its list of features this platform does not
+            have. Reports the number of features checked.
+
+  brand     Brand files (add-vietsoft-visual-identity task 1.4,
+            visual-identity/application-icon-from-the-design-source and
+            design-source-in-the-repository). Runs fork/scripts/brand.py
+            check (the committed icons match the manifest, nothing is out of
+            date, edited by hand or a placeholder, and design/vietsoft has its
+            SOURCE.md and licences). Then compares every generated icon with
+            its copy in the Chromium checkout, where apply.py puts it and the
+            build and the Linux installer read it, and the icon in the build
+            output (<out>/product_logo_48.png) with the generated Linux icon.
+
 Later tasks add: security-data source and signing.
 
 Usage:
-  verify.py [all | strings | keys | currency | catalogs | traffic]
-            [--target linux-dev | --out DIR]
+  verify.py [all | strings | keys | currency | catalogs | traffic | features | brand]
+            [--target linux-dev | --out DIR] [--browser FILE]
             [--json] [--limit N] [--releases FILE] [--today YYYY-MM-DD]
             [--idle-minutes N]
   verify.py strings --pak en-US=FILE --pak vi=FILE [--names FILE.h ...]
@@ -74,13 +95,16 @@ import re
 import struct
 import subprocess
 import sys
+import tempfile
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brand  # noqa: E402
 import catalogs  # noqa: E402
 import currency  # noqa: E402
+import security_features  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 AUDIT_FILE = REPO / "fork" / "string-audit.json"
@@ -427,6 +451,81 @@ def check_catalogs(out: Path) -> CheckResult:
     return CheckResult("catalogs", not findings, summary, findings)
 
 
+def dump_security_features(browser: Path, timeout: float = 120) -> dict:
+    """Starts `browser` once with --vietbrowser-dump-security-features, in an
+    empty profile and home folder, and returns what it wrote."""
+    if not browser.is_file():
+        raise VerifyError(f"no browser at {browser}")
+    with tempfile.TemporaryDirectory(prefix="vb-features-") as work:
+        work_dir = Path(work)
+        dump = work_dir / "features.json"
+        home = work_dir / "home"
+        env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(home / "config"),
+                   XDG_CACHE_HOME=str(home / "cache"), XDG_DATA_HOME=str(home / "data"))
+        command = [str(browser), f"--vietbrowser-dump-security-features={dump}",
+                   f"--user-data-dir={work_dir / 'profile'}", "--no-first-run",
+                   "--ozone-platform=headless"]
+        try:
+            run = subprocess.run(command, env=env, capture_output=True, text=True,
+                                 timeout=timeout)
+        except subprocess.TimeoutExpired as error:
+            raise VerifyError(f"{browser} did not exit within {timeout} s") from error
+        if run.returncode != 0 or not dump.is_file():
+            raise VerifyError(f"{browser} wrote no feature states (exit {run.returncode}): "
+                              f"{(run.stderr or run.stdout).strip()[-500:]}")
+        return json.loads(dump.read_text())
+
+
+def check_features(browser: Path, list_path: Path = security_features.LIST) -> CheckResult:
+    """The built browser's security features are as listed (task 2.3)."""
+    result = security_features.compare_dump(security_features.load_list(list_path),
+                                            dump_security_features(browser))
+    findings = [{"kind": f["problem"], "where": f["feature"], "value": ""}
+                for f in result["findings"]]
+    summary = (f"{result['checked']} listed features checked on {result['platform']}"
+               f"{', all as listed' if result['passed'] else ''}; "
+               f"{result['not_in_this_build']} listed features not in this platform's build")
+    if not result["passed"]:
+        summary += f"; {len(findings)} findings"
+    return CheckResult("features", result["passed"], summary, findings)
+
+
+# The build copies this one icon into its output folder (chrome/BUILD.gn,
+# "linux_cros_extra_data"); the Linux installer reads the others from the
+# checkout's theme folder.
+OUT_DIR_ICONS = {"product_logo_48.png": f"{brand.THEME}/linux/product_logo_48.png"}
+
+
+def check_brand(out: Path, checkout: Path, repo: Path = REPO) -> CheckResult:
+    """The brand files match the design source, and the checkout and the
+    build use them (task 1.4)."""
+    result = brand.check(repo)
+    findings = [{"kind": "brand", "where": f, "value": ""} for f in result["findings"]]
+    compared = 0
+    for rel, in_checkout in brand.checkout_copies(repo):
+        generated = repo / rel
+        copy = checkout / in_checkout
+        compared += 1
+        if not copy.is_file():
+            findings.append({"kind": "not in the checkout (run apply.py)", "where": str(copy), "value": ""})
+        elif generated.is_file() and copy.read_bytes() != generated.read_bytes():
+            findings.append({"kind": "differs from the generated file (run apply.py)",
+                             "where": str(copy), "value": ""})
+    for name, rel in OUT_DIR_ICONS.items():
+        built = out / name
+        compared += 1
+        if not built.is_file():
+            findings.append({"kind": "not in the build output", "where": str(built), "value": ""})
+        elif built.read_bytes() != (repo / rel).read_bytes():
+            findings.append({"kind": "differs from the generated file (rebuild)", "where": str(built),
+                             "value": ""})
+    summary = (f"{result.get('checked_outputs', 0)} brand files match the design source; "
+               f"{compared} copies in the checkout and the build output compared")
+    if findings:
+        summary += f"; {len(findings)} findings"
+    return CheckResult("brand", not findings, summary, findings)
+
+
 def report(results: list[CheckResult], as_json: bool, limit: int) -> None:
     if as_json:
         print(json.dumps([asdict(r) for r in results], indent=2, ensure_ascii=False))
@@ -447,7 +546,8 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mode", nargs="?",
-                        choices=["all", "strings", "keys", "currency", "catalogs", "traffic"], default="all")
+                        choices=["all", "strings", "keys", "currency", "catalogs", "traffic",
+                                 "features", "brand"], default="all")
     parser.add_argument("--target", default="linux-dev")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--pak", action="append", default=[], metavar="LANG=FILE")
@@ -459,6 +559,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--today", type=date.fromisoformat, help="date of the check (tests)")
     parser.add_argument("--idle-minutes", type=float, default=10,
                         help="traffic test idle time (the spec says 10)")
+    parser.add_argument("--browser", type=Path,
+                        help="features: the browser executable (default: <out>/chrome)")
     args = parser.parse_args(argv)
     try:
         root = Path(os.environ.get("VB_CHROMIUM_ROOT", "~/vb-chromium")).expanduser()
@@ -481,8 +583,12 @@ def main(argv: list[str]) -> int:
             results.append(check_catalogs(out))
         if args.mode in ("all", "traffic"):
             results.append(check_traffic(out.name, args.idle_minutes))
-    except (VerifyError, currency.CurrencyError, catalogs.CatalogError, OSError,
-            ValueError) as error:
+        if args.mode in ("all", "features"):
+            results.append(check_features(args.browser or out / "chrome"))
+        if args.mode in ("all", "brand"):
+            results.append(check_brand(out, root / "src"))
+    except (VerifyError, currency.CurrencyError, catalogs.CatalogError,
+            security_features.FeatureError, brand.BrandError, OSError, ValueError) as error:
         print(f"verify.py: {error}", file=sys.stderr)
         return 2
     report(results, args.json, args.limit)

@@ -1,0 +1,173 @@
+/* VietBrowser's new-tab page (change add-new-tab-page, design D4).
+   Colours, radii and fonts come only from generated/vietsoft_tokens.css; the
+   colour pairs are checked by NewTabContrastTest in
+   fork/scripts/tests/test_brand.py, which also fails on a literal colour
+   here. Sizes follow the pack's type scale (tokens.json, "type"). */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { min-height: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--vs-bg);
+  color: var(--vs-heading);
+  font: 400 16px/1.5 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 12vh 24px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 36px;
+}
+
+:focus-visible { outline: 3px solid var(--vs-ring); outline-offset: 3px; }
+
+/* The search box and the incognito card are hidden when policy turns their
+   feature off; this wins over their display rules. */
+[hidden] { display: none !important; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The logo and name: the pack's h1 style. */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  font: 700 44px/1.15 var(--font-heading);
+  letter-spacing: -0.03em;
+  color: var(--vs-heading);
+}
+.brand img { display: block; width: 64px; height: 64px; }
+
+/* The search box: a TextField with its button inside. Its border is
+   vs-muted-fg for 3:1 against the page, as on VietBrowser's other pages
+   (design/vietsoft/SOURCE.md, "Reported to the pack's owner"). */
+#search {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 20px;
+  background: var(--vs-card);
+  border: 1px solid var(--vs-muted-fg);
+  border-radius: var(--r-lg);
+  box-shadow: var(--vs-shadow);
+}
+#search:has(#query:focus-visible) { outline: 3px solid var(--vs-ring); outline-offset: 3px; }
+
+.search-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: var(--vs-muted-fg);
+  mask: url("generated/icons/search.svg") center / 22px 22px no-repeat;
+}
+
+#query {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: var(--vs-heading);
+  font: 400 17px/1.4 var(--font-body);
+}
+#query:focus-visible { outline: none; }
+#query::placeholder { color: var(--vs-muted-fg); opacity: 1; }
+
+#search-button {
+  flex: none;
+  padding: 12px 28px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--vs-cta);
+  color: var(--vs-on-cta);
+  font: 700 15.2px/1.4 var(--font-body);
+  cursor: pointer;
+}
+#search-button:hover { background: var(--vs-cta-hover); }
+
+/* The app tiles. */
+.apps { width: 100%; }
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px;
+  border-radius: var(--r);
+  color: var(--vs-heading);
+  text-decoration: none;
+  text-align: center;
+}
+.tile-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  background: var(--vs-card);
+  border: 1px solid var(--vs-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--vs-shadow);
+}
+.tile-icon img { display: block; width: 40px; height: 40px; }
+a.tile:hover .tile-icon { border-color: var(--vs-muted-fg); }
+.tile-name { font: 500 15.2px/1.3 var(--font-body); }
+.tile-soon { font: 500 12.5px/1.3 var(--font-body); color: var(--vs-muted-fg); }
+
+/* The cards: the pack's Card. The incognito card is a button. */
+.cards {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+  padding: 18px 22px;
+  background: var(--vs-card);
+  border: 1px solid var(--vs-border);
+  border-radius: var(--r-lg);
+  color: var(--vs-heading);
+  font: inherit;
+  text-align: start;
+}
+button.card { cursor: pointer; }
+button.card:hover { border-color: var(--vs-muted-fg); }
+.card-title { font: 700 18.4px/1.25 var(--font-heading); letter-spacing: -0.02em; }
+.card-text { font: 400 15.2px/1.45 var(--font-body); color: var(--vs-muted-fg); }
+
+@media (max-width: 600px) {
+  .brand { font-size: 36px; }
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cards { grid-template-columns: 1fr; }
+}
+

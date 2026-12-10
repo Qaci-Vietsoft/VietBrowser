@@ -57,7 +57,7 @@ flowchart LR
 | 18 | `add-translation` | V1 [P] | A translation provider behind Chromium's translate UI | 0; Q9 | A Vietnamese page translates to English and back; disclosure in both languages | Medium (cost) |
 | 19 | `add-crash-reporting` | V1 | Opt-in crash uploads to our crash server | 0; Q8 | Off by default; reports contain no URLs or page content | Medium |
 | 20 | `add-data-import` | V1 | Bookmarks and history from Chrome, Edge and Cốc Cốc | 0 | Import from each browser on Windows and macOS | Medium (passwords protected by app-bound encryption [K]) |
-| 21 | `add-new-tab-page` | V1 | VietBrowser's new-tab page | 4 | No unlisted connections; customization persists | Low |
+| 21 | [`add-new-tab-page`](../../openspec/changes/add-new-tab-page/proposal.md) (built on Linux 2026-12-10) | V1 | VietBrowser's new-tab page. First round built on Linux: search with the default engine, the six VietSoft app tiles (fixed, "coming soon"), an incognito card and a device-only data card. Customization is not addressed: no settings for tiles, background or shortcuts | 4 | No unlisted connections (met on Linux: the page makes no request; see fork-gates.md); customization persists (not addressed yet); owner review of the captures (task 4.3); Windows and macOS (task 5.2, deferred) | Low |
 | 22 | `add-tab-productivity` | V1 | Command palette; new-tab position | 2 | The palette runs browser commands from the keyboard | Low |
 | 23 | `add-page-tools` | V1 | Region and full-page screenshots | 0 | Full-page capture of a long page | Low |
 | 24 | `add-vertical-tabs` (revised) | V1 | Spec restated against Chromium's vertical tabs; hover expansion and reorder keys | 2, 6 | The restated scenarios pass on our build | Low |

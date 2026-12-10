@@ -79,7 +79,7 @@ A Chromium-based browser for Vietnamese users on Windows and macOS. It combines 
 | Vertical tabs | Customize | V1 | `add-vertical-tabs` (revised) | Chromium's vertical tabs are in the build [K]; V1 applies our differences |
 | Command palette | New development | V1 | `add-tab-productivity` | |
 | Keyboard shortcuts | Inherited [K] | MVP | `establish-chromium-fork` | |
-| New tab page customization | Customize | V1 | `add-new-tab-page` | MVP ships Chromium's page without Google content (task 3.1) |
+| New tab page customization | Customize | V1 | `add-new-tab-page` | VietBrowser's own page replaces Chromium's in the Linux build (2026-12-10): search, fixed VietSoft app tiles, an incognito card and a device-only data card. Customization is not addressed: the page has no settings, and Chromium's Customize Chrome panel changes only Chromium's page. Windows and macOS: deferred (add-new-tab-page task 5.2) |
 | Tab suspension / memory policy | Inherited [K] | MVP | `establish-chromium-fork` | Memory Saver |
 | Error pages, offline behavior | Inherited [K] | MVP | `establish-chromium-fork` | |
 | Video and audio with open codecs | Inherited [K] | MVP | `establish-chromium-fork` | VP8, VP9, AV1, Opus |
@@ -157,7 +157,7 @@ Chromium's own AI features (`chrome/browser/glic/`) depend on Google's services 
 
 | Capability | Class | Release | Delivered by | Notes |
 |---|---|---|---|---|
-| Browser identity (name, icons, about page, profile folder) | Customize | MVP | `establish-chromium-fork` | Done on Linux (F2). Windows and macOS identifiers: 0.4(b) |
+| Browser identity (name, icons, about page, profile folder, browser frame) | Customize | MVP | `establish-chromium-fork`, `add-vietsoft-visual-identity`, `add-vietbrowser-frame` | Done on Linux (F2). The real VietBrowser icon from the VietSoft design source replaces the placeholder in the Linux build (2026-12-10). VietBrowser's own browser frame (VietSoft line icons, a grey tab strip with a rounded active tab, a pill address bar with a Vietnamese hint, bookmarks and download buttons) is built and tested on Linux (2026-12-10); the owner reviewed the captures on 2026-12-11: no letter avatar, and VietSoft window controls and a bookmark-this-page button are not required. Icon checks on Windows and macOS: deferred (add-vietsoft-visual-identity task 2.2). Frame checks on Windows and macOS: deferred (add-vietbrowser-frame task 7.4, 0.4(a)). Windows and macOS identifiers: 0.4(b) |
 | Settings framework | Inherited [K] | MVP | `establish-chromium-fork` | |
 | Default search engine | Customize | MVP | `add-vietbrowser-defaults` | Vietnam list in every region [P] |
 | Localization (vi, en) and Vietnamese input | Customize | MVP | `establish-chromium-fork` (tasks 4.1-4.5) | Gate F9 per platform |

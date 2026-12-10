@@ -2,13 +2,16 @@ VietBrowser patch 0001: build: add the VietBrowser overlay to the browser build
 
 Purpose:    make the browser executable depend on //vietbrowser, the overlay
             directory linked from fork/src/vietbrowser by fork/scripts/apply.py,
-            so overlay targets are built without further build-file patches.
-Files:      chrome/BUILD.gn (one dependency line in chrome_initial)
+            so overlay targets are built without further build-file patches;
+            and pack the overlay's own resources (//vietbrowser:resources,
+            one pack for every overlay page) into resources.pak.
+Files:      chrome/BUILD.gn (one dependency line in chrome_initial; one extra
+            pack and its dependency in packed_resources)
 Capability: fork structure (design D2); serves every capability whose code
-            lives in the overlay.
+            lives in the overlay, and new-tab-page (add-new-tab-page, D4).
 
 diff --git a/chrome/BUILD.gn b/chrome/BUILD.gn
-index d98c86e5da..3e1669e991 100644
+index d98c86e5da..c0bdf33e01 100644
 --- a/chrome/BUILD.gn
 +++ b/chrome/BUILD.gn
 @@ -178,6 +178,9 @@ if (!is_android && !is_mac) {
@@ -21,3 +24,19 @@ index d98c86e5da..3e1669e991 100644
      if (is_win || is_linux || is_chromeos) {
        deps += [ "//components/webapps/isolated_web_apps:scheme" ]
      }
+@@ -1757,6 +1760,15 @@ if (!is_android) {
+       repack_allowlist = _chrome_resource_allowlist
+       deps = [ ":resource_allowlist" ]
+     }
++
++    # VietBrowser's own resources, packed by //vietbrowser:resources
++    # (fork/patches/0001-build-add-vietbrowser-overlay.patch).
++    additional_extra_paks =
++        [ "$root_gen_dir/vietbrowser/vietbrowser_resources.pak" ]
++    if (!defined(deps)) {
++      deps = []
++    }
++    deps += [ "//vietbrowser:resources" ]
+   }
+ }
+ 

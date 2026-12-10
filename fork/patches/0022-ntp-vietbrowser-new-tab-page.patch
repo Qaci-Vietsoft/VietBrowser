@@ -1,0 +1,99 @@
+VietBrowser patch 0022: ntp: VietBrowser's own new-tab page
+
+Purpose:    open VietBrowser's new-tab page (chrome://vietbrowser-new-tab/,
+            //vietbrowser/browser/new_tab) in every new tab of a regular
+            profile, whatever the default search engine, while the feature
+            VietBrowserNewTabPage is on (it is by default). One branch in
+            NewTabURLDetails::ForProfile does it: the forward and reverse
+            rewrites of chrome://newtab, and with them the empty, focused
+            address bar, all read GetNewTabPageURL(). The NewTabPageLocation
+            policy, extension overrides and the incognito page run before this
+            code and are unchanged. Also registers the page's WebUI config.
+            The page's address and feature come from //vietbrowser/common
+            (base only); the page's resources join resources.pak through
+            patches 0001 and 0003.
+Files:      chrome/browser/search/search.cc (one include, one branch),
+            chrome/browser/search/BUILD.gn (one dependency),
+            chrome/browser/ui/webui/chrome_web_ui_configs.cc (one include,
+            one registration),
+            chrome/browser/ui/webui/BUILD.gn (one dependency)
+Capability: new-tab-page (add-new-tab-page, design D1, D2)
+
+diff --git a/chrome/browser/search/BUILD.gn b/chrome/browser/search/BUILD.gn
+index 886a7756a3..fea4acc702 100644
+--- a/chrome/browser/search/BUILD.gn
++++ b/chrome/browser/search/BUILD.gn
+@@ -54,6 +54,10 @@ source_set("search") {
+       "search_engine_base_url_tracker.cc",
+       "search_engine_base_url_tracker.h",
+     ]
++
++    # VietBrowser's new-tab page
++    # (fork/patches/0022-ntp-vietbrowser-new-tab-page.patch).
++    deps += [ "//vietbrowser/common:new_tab_page" ]
+     public_deps += [
+       "//base",
+       "//chrome/browser/ntp_tiles",
+diff --git a/chrome/browser/search/search.cc b/chrome/browser/search/search.cc
+index 6d3e318b62..3af3a63243 100644
+--- a/chrome/browser/search/search.cc
++++ b/chrome/browser/search/search.cc
+@@ -43,6 +43,7 @@
+ #include "chrome/browser/search/instant_service_factory.h"
+ #include "chrome/browser/ui/webui/new_tab_page/new_tab_page_ui.h"
+ #include "chrome/browser/ui/webui/new_tab_page_third_party/new_tab_page_third_party_ui.h"
++#include "vietbrowser/common/new_tab_page.h"
+ #endif
+ 
+ namespace search {
+@@ -191,6 +192,12 @@ struct NewTabURLDetails {
+       }
+     }
+ #else
++    // VietBrowser: its own new-tab page for every search engine
++    // (fork/patches/0022-ntp-vietbrowser-new-tab-page.patch).
++    if (vietbrowser::UseVietBrowserNewTabPage()) {
++      return NewTabURLDetails(GURL(vietbrowser::kNewTabPageURL),
++                              NEW_TAB_URL_VALID);
++    }
+     const GURL local_url(default_is_google
+                              ? chrome::ChromeUINewTabPageURLAsGURL()
+                              : GURL(chrome::kChromeUINewTabPageThirdPartyURL));
+diff --git a/chrome/browser/ui/webui/BUILD.gn b/chrome/browser/ui/webui/BUILD.gn
+index 7341632b43..ee1860a431 100644
+--- a/chrome/browser/ui/webui/BUILD.gn
++++ b/chrome/browser/ui/webui/BUILD.gn
+@@ -132,6 +132,10 @@ source_set("configs") {
+       "//chrome/browser/ui/webui/webui_js_error",
+       "//chrome/browser/ui/webui/webui_toolbar",
+       "//chrome/browser/ui/webui_browser",
++
++      # VietBrowser's new-tab page
++      # (fork/patches/0022-ntp-vietbrowser-new-tab-page.patch).
++      "//vietbrowser/browser/new_tab",
+     ]
+ 
+     if (!is_chromeos) {
+diff --git a/chrome/browser/ui/webui/chrome_web_ui_configs.cc b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+index 139fecebd5..3b04a4fdca 100644
+--- a/chrome/browser/ui/webui/chrome_web_ui_configs.cc
++++ b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+@@ -142,6 +142,8 @@
+ #include "chrome/browser/ui/webui/webnn_internals/webnn_internals_ui.h"
+ #include "chrome/browser/ui/webui/webui_gallery/webui_gallery_ui.h"
+ #include "chrome/browser/ui/webui/webui_js_error/webui_js_error_ui.h"
++// VietBrowser (fork/patches/0022-ntp-vietbrowser-new-tab-page.patch).
++#include "vietbrowser/browser/new_tab/new_tab_page_ui.h"
+ #else  // !BUILDFLAG(IS_ANDROID)
+ #include "chrome/browser/ui/webui/chrome_finds_internals/chrome_finds_internals_ui.h"
+ #include "chrome/browser/ui/webui/feed_internals/feed_internals_ui.h"
+@@ -387,6 +389,9 @@ void RegisterChromeWebUIConfigs() {
+   map.AddWebUIConfig(std::make_unique<NewTabPageThirdPartyUIConfig>());
+ #endif  // BUILDFLAG(ENABLE_WEBUI_NTP)
+   map.AddWebUIConfig(std::make_unique<NewTabUIConfig>());
++  // VietBrowser's new-tab page
++  // (fork/patches/0022-ntp-vietbrowser-new-tab-page.patch).
++  map.AddWebUIConfig(std::make_unique<vietbrowser::NewTabPageUIConfig>());
+   map.AddWebUIConfig(std::make_unique<OmniboxEverywhereUIConfig>());
+   map.AddWebUIConfig(std::make_unique<OmniboxPopupUIConfig>());
+   map.AddWebUIConfig(std::make_unique<OrganizerPanelUIConfig>());

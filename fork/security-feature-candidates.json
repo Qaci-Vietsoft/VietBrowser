@@ -1,0 +1,2784 @@
+{
+  "chromium_version": "156.0.8078.149",
+  "rules": "fork/security-study-rules.json",
+  "list": "missing",
+  "counts": {
+    "features_read": 5149,
+    "security_features": 201,
+    "security_studies": 28,
+    "desktop_studies": 607
+  },
+  "studies": [
+    {
+      "name": "AntivirusTelemetryForDownloads",
+      "platforms": [
+        "windows"
+      ],
+      "features": [
+        "AntivirusTelemetryForDownloads"
+      ],
+      "security": true,
+      "why": [
+        "changes AntivirusTelemetryForDownloads (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "BundledSecuritySettingsAskBeforeHttp",
+      "platforms": [
+        "android",
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "BundledSecuritySettingsAskBeforeHttp"
+      ],
+      "security": true,
+      "why": [
+        "changes BundledSecuritySettingsAskBeforeHttp (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionBypassTiers",
+      "platforms": [
+        "android",
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "ClientSideDetectionBypassTiers"
+      ],
+      "security": true,
+      "why": [
+        "name matches ClientSideDetection",
+        "changes ClientSideDetectionBypassTiers (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionCreditCardForm",
+      "platforms": [
+        "android",
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "ClientSideDetectionCreditCardForm"
+      ],
+      "security": true,
+      "why": [
+        "name matches ClientSideDetection",
+        "changes ClientSideDetectionCreditCardForm (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionRetryLimit",
+      "platforms": [
+        "android",
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "ClientSideDetectionRetryLimit"
+      ],
+      "security": true,
+      "why": [
+        "name matches ClientSideDetection",
+        "changes ClientSideDetectionRetryLimit (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionScamScore",
+      "platforms": [
+        "android",
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "ClientSideDetectionScamScore"
+      ],
+      "security": true,
+      "why": [
+        "name matches ClientSideDetection",
+        "changes ClientSideDetectionScamScore (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionServerModelForScamDetectionDesktop",
+      "platforms": [
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "ClientSideDetectionServerModelForScamDetectionDesktop"
+      ],
+      "security": true,
+      "why": [
+        "name matches ClientSideDetection",
+        "changes ClientSideDetectionServerModelForScamDetectionDesktop (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceBoundSessionCredentialsMac",
+      "platforms": [
+        "mac"
+      ],
+      "features": [
+        "DeviceBoundSessionsForRestrictedSites",
+        "EnableChromeRefreshTokenBinding",
+        "EnableOAuthMultiloginStandardCookiesBinding",
+        "EnableOAuthMultiloginStandardCookiesBindingForSecondaryPartitions"
+      ],
+      "security": true,
+      "why": [
+        "name matches DeviceBound",
+        "changes DeviceBoundSessionsForRestrictedSites (name matches DeviceBound)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceBoundSessionsForGoogle",
+      "platforms": [
+        "windows"
+      ],
+      "features": [
+        "DeviceBoundSessionsForRestrictedSites",
+        "EnableOAuthMultiloginStandardCookiesBinding"
+      ],
+      "security": true,
+      "why": [
+        "name matches DeviceBound",
+        "changes DeviceBoundSessionsForRestrictedSites (name matches DeviceBound)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceBoundSessionsRetryTransientRefreshErrors",
+      "platforms": [
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "DeviceBoundSessionsRetryTransientRefreshErrors"
+      ],
+      "security": true,
+      "why": [
+        "name matches DeviceBound",
+        "changes DeviceBoundSessionsRetryTransientRefreshErrors (name matches DeviceBound)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "EnhancedFieldsForSecOps",
+      "platforms": [
+        "android",
+        "chromeos",
+        "ios",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "EnhancedFieldsForSecOps",
+        "EnhancedSecurityEventFields"
+      ],
+      "security": true,
+      "why": [
+        "changes EnhancedFieldsForSecOps (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "GlicCSPConfig_Dogfood",
+      "platforms": [
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "GlicCSPConfig"
+      ],
+      "security": true,
+      "why": [
+        "name matches (?<![a-z])Csp(?=[A-Z]|$)|CSP",
+        "changes GlicCSPConfig (name matches (?<![a-z])Csp(?=[A-Z]|$)|CSP)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HttpsFirstBalancedModeAutoEnableDesktop",
+      "platforms": [
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "HttpsFirstBalancedModeAutoEnable"
+      ],
+      "security": true,
+      "why": [
+        "name matches Https(First|Upgrade|Only)",
+        "changes HttpsFirstBalancedModeAutoEnable (name matches Https(First|Upgrade|Only))"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HttpsFirstModeV2ForTypicallySecureUsers",
+      "platforms": [
+        "android",
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "HttpsFirstModeV2ForTypicallySecureUsers"
+      ],
+      "security": true,
+      "why": [
+        "name matches Https(First|Upgrade|Only)",
+        "changes HttpsFirstModeV2ForTypicallySecureUsers (name matches Https(First|Upgrade|Only))"
+      ],
+      "listed": false
+    },
+    {
+      "name": "LocalNetworkAccessChecks",
+      "platforms": [
+        "android",
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "LocalNetworkAccessChecks"
+      ],
+      "security": true,
+      "why": [
+        "name matches LocalNetworkAccess",
+        "changes LocalNetworkAccessChecks (name matches LocalNetworkAccess)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "MigrateAutomaticJsOptimizer",
+      "platforms": [
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "MigrateToBlockV8OptimizerOnUnfamiliarSites"
+      ],
+      "security": true,
+      "why": [
+        "changes MigrateToBlockV8OptimizerOnUnfamiliarSites (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "NetworkServiceSandboxWindows",
+      "platforms": [
+        "windows"
+      ],
+      "features": [
+        "NetworkServiceSandbox"
+      ],
+      "security": true,
+      "why": [
+        "name matches Sandbox",
+        "changes NetworkServiceSandbox (declared in sandbox)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ProactivePasswordProtection",
+      "platforms": [
+        "android",
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "ProactivePasswordProtection"
+      ],
+      "security": true,
+      "why": [
+        "changes ProactivePasswordProtection (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "RedWarningSurvey",
+      "platforms": [
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "RedWarningSurvey"
+      ],
+      "security": true,
+      "why": [
+        "changes RedWarningSurvey (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingDailyPhishingReportsLimit",
+      "platforms": [
+        "android",
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "SafeBrowsingDailyPhishingReportsLimit"
+      ],
+      "security": true,
+      "why": [
+        "name matches SafeBrowsing",
+        "changes SafeBrowsingDailyPhishingReportsLimit (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingExtensionTelemetrySearchHijackingSignal",
+      "platforms": [
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "SafeBrowsingExtensionTelemetrySearchHijackingSignal"
+      ],
+      "security": true,
+      "why": [
+        "name matches SafeBrowsing",
+        "changes SafeBrowsingExtensionTelemetrySearchHijackingSignal (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingLocalListsUseSBv5",
+      "platforms": [
+        "android",
+        "chromeos",
+        "ios",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "SafeBrowsingLocalListsUseSBv5"
+      ],
+      "security": true,
+      "why": [
+        "name matches SafeBrowsing",
+        "changes SafeBrowsingLocalListsUseSBv5 (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingWaitForDnsForRealTimeLookup",
+      "platforms": [
+        "android",
+        "chromeos",
+        "ios",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "SafeBrowsingWaitForDnsForRealTimeLookup"
+      ],
+      "security": true,
+      "why": [
+        "name matches SafeBrowsing",
+        "changes SafeBrowsingWaitForDnsForRealTimeLookup (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafetyHubUnusedPermissionRevocationForAllSurfaces",
+      "platforms": [
+        "android",
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "SafetyHubUnusedPermissionRevocationForAllSurfaces"
+      ],
+      "security": true,
+      "why": [
+        "name matches Revocation",
+        "changes SafetyHubUnusedPermissionRevocationForAllSurfaces (name matches Revocation)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SkipImageClassificationScoringForNonPageLoadTriggers",
+      "platforms": [
+        "android",
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "SkipImageClassificationScoringForNonPageLoadTriggers"
+      ],
+      "security": true,
+      "why": [
+        "changes SkipImageClassificationScoringForNonPageLoadTriggers (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SuspiciousSiteWarnings",
+      "platforms": [
+        "android",
+        "chromeos",
+        "linux",
+        "mac",
+        "windows"
+      ],
+      "features": [
+        "SuspiciousSiteWarnings"
+      ],
+      "security": true,
+      "why": [
+        "changes SuspiciousSiteWarnings (declared in components/safe_browsing)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "WinSboxCsrssLockdown",
+      "platforms": [
+        "windows"
+      ],
+      "features": [
+        "EnableCsrssLockdown",
+        "WinSboxProxyLocale"
+      ],
+      "security": true,
+      "why": [
+        "changes EnableCsrssLockdown (declared in sandbox)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "WinSboxNoFakeGdiInit",
+      "platforms": [
+        "windows"
+      ],
+      "features": [
+        "WinSboxNoFakeGdiInit"
+      ],
+      "security": true,
+      "why": [
+        "changes WinSboxNoFakeGdiInit (declared in sandbox)"
+      ],
+      "listed": false
+    }
+  ],
+  "features": [
+    {
+      "name": "AbusiveOriginNotificationPermissionRevocation",
+      "symbol": "kAbusiveNotificationPermissionRevocation",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Revocation"
+      ],
+      "listed": false
+    },
+    {
+      "name": "AddWarningShownTSToClientSafeBrowsingReport",
+      "symbol": "kAddWarningShownTSToClientSafeBrowsingReport",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "AllowedMixedContentInlinePdf",
+      "symbol": "kAllowedMixedContentInlinePdf",
+      "file": "components/download/public/common/download_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches MixedContent|MixedForms|InsecureForm"
+      ],
+      "listed": false
+    },
+    {
+      "name": "AndroidGpuSandbox",
+      "symbol": "kAndroidGpuSandbox",
+      "file": "sandbox/policy/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in sandbox",
+        "name matches Sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "AntivirusTelemetryForDownloads",
+      "symbol": "kAntivirusTelemetryForDownloads",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "AudioServiceSandbox",
+      "symbol": "kAudioServiceSandbox",
+      "file": "content/public/common/content_features.cc",
+      "default": "#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_FUCHSIA) base::FEATURE_ENABLED_BY_DEFAULT #else base::FEATURE_DISABLED_BY_DEFAULT #endif",
+      "security": true,
+      "why": [
+        "name matches Sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "AutoRevokeSuspiciousNotification",
+      "symbol": "kAutoRevokeSuspiciousNotification",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "BackgroundFetchLocalNetworkAccess",
+      "symbol": "kBackgroundFetchLocalNetworkAccess",
+      "file": "content/public/common/content_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches LocalNetworkAccess"
+      ],
+      "listed": false
+    },
+    {
+      "name": "BundledSecuritySettings",
+      "symbol": "kBundledSecuritySettings",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "BundledSecuritySettingsAskBeforeHttp",
+      "symbol": "kBundledSecuritySettingsAskBeforeHttp",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "BundledSecuritySettingsSecureDnsV2",
+      "symbol": "kBundledSecuritySettingsSecureDnsV2",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "CertificateTransparencyAskBeforeEnabling",
+      "symbol": "kCertificateTransparencyAskBeforeEnabling",
+      "file": "chrome/browser/browser_features.cc",
+      "default": "#if BUILDFLAG(GOOGLE_CHROME_BRANDING) base::FEATURE_ENABLED_BY_DEFAULT",
+      "security": true,
+      "why": [
+        "name matches CertificateTransparency"
+      ],
+      "listed": false
+    },
+    {
+      "name": "CertificateTransparencyIgnoreOcspScts",
+      "symbol": "kCertificateTransparencyIgnoreOcspScts",
+      "file": "net/base/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches CertificateTransparency"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionBypassTiers",
+      "symbol": "kClientSideDetectionBypassTiers",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionClipboardCopyApi",
+      "symbol": "kClientSideDetectionClipboardCopyApi",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "#if BUILDFLAG(IS_IOS) || BUILDFLAG(IS_ANDROID) base::FEATURE_DISABLED_BY_DEFAULT",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionCreditCardForm",
+      "symbol": "kClientSideDetectionCreditCardForm",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionEnabledIos",
+      "symbol": "kClientSideDetectionEnabledIos",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionForcedLlamaRedirectChainKillswitch",
+      "symbol": "kClientSideDetectionForcedLlamaRedirectChainKillswitch",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionImageEmbeddingMatch",
+      "symbol": "kClientSideDetectionImageEmbeddingMatch",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "#if BUILDFLAG(IS_ANDROID) base::FEATURE_ENABLED_BY_DEFAULT",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionKillswitch",
+      "symbol": "kClientSideDetectionKillswitch",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionLocalResourceCheckFix",
+      "symbol": "kClientSideDetectionLocalResourceCheckFix",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionNewObservers",
+      "symbol": "kClientSideDetectionNewObservers",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionOnlyESBClassification",
+      "symbol": "kClientSideDetectionOnlyESBClassification",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionRedirectChainKillswitch",
+      "symbol": "kClientSideDetectionRedirectChainKillswitch",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionRetryLimit",
+      "symbol": "kClientSideDetectionRetryLimit",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionScamDetectionRequestWithUrl",
+      "symbol": "kClientSideDetectionScamDetectionRequestWithUrl",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionScamScore",
+      "symbol": "kClientSideDetectionScamScore",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionServerModelForScamDetectionDesktop",
+      "symbol": "kClientSideDetectionServerModelForScamDetectionDesktop",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionServerModelForScamDetectionIos",
+      "symbol": "kClientSideDetectionServerModelForScamDetectionIos",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionServerModelRolloutAndroid",
+      "symbol": "kClientSideDetectionServerModelRolloutAndroid",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionServerModelRolloutDesktop",
+      "symbol": "kClientSideDetectionServerModelRolloutDesktop",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionServerModelRolloutIos",
+      "symbol": "kClientSideDetectionServerModelRolloutIos",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionSkipErrorPage",
+      "symbol": "kClientSideDetectionSkipErrorPage",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ClientSideDetectionTierSystem",
+      "symbol": "kClientSideDetectionTierSystem",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches ClientSideDetection"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ConditionalImageResize",
+      "symbol": "kConditionalImageResize",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "CoopNoopenerAllowPopups",
+      "symbol": "kCoopNoopenerAllowPopups",
+      "file": "services/network/public/cpp/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches (?<![a-z])(Corp|Coop|Coep)(?=[A-Z]|$)|CORP|COOP|COEP"
+      ],
+      "listed": false
+    },
+    {
+      "name": "CreateNotificationsAcceptedClientSafeBrowsingReports",
+      "symbol": "kCreateNotificationsAcceptedClientSafeBrowsingReports",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "CreateWarningShownClientSafeBrowsingReports",
+      "symbol": "kCreateWarningShownClientSafeBrowsingReports",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DTCKeyRotationEnabled",
+      "symbol": "kDTCKeyRotationEnabled",
+      "file": "chrome/browser/enterprise/connectors/device_trust/device_trust_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in chrome/browser/enterprise/connectors"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DTCKeyUploadedBySharedAPIEnabled",
+      "symbol": "kDTCKeyUploadedBySharedAPIEnabled",
+      "file": "chrome/browser/enterprise/connectors/device_trust/device_trust_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in chrome/browser/enterprise/connectors"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DefaultAllowPrivacySandboxAttestations",
+      "symbol": "kDefaultAllowPrivacySandboxAttestations",
+      "file": "components/privacy_sandbox/privacy_sandbox_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches Sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceBoundSessionTerminationEvictBackForwardCache",
+      "symbol": "kDeviceBoundSessionTerminationEvictBackForwardCache",
+      "file": "content/public/common/content_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches DeviceBound"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceBoundSessions",
+      "symbol": "kDeviceBoundSessions",
+      "file": "net/base/features.cc",
+      "default": "conditional: enabled / disabled",
+      "security": true,
+      "why": [
+        "name matches DeviceBound"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceBoundSessionsBypassDeferralsForRefreshRequests",
+      "symbol": "kDeviceBoundSessionsBypassDeferralsForRefreshRequests",
+      "file": "net/base/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches DeviceBound"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceBoundSessionsClientCertSelection",
+      "symbol": "kDeviceBoundSessionsClientCertSelection",
+      "file": "net/base/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches DeviceBound"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceBoundSessionsDevTools",
+      "symbol": "kDeviceBoundSessionsDevTools",
+      "file": "content/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches DeviceBound"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceBoundSessionsDsePrewarmer",
+      "symbol": "kDeviceBoundSessionsDsePrewarmer",
+      "file": "chrome/browser/navigation_predictor/navigation_predictor_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches DeviceBound"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceBoundSessionsFederatedRegistration",
+      "symbol": "kDeviceBoundSessionsFederatedRegistration",
+      "file": "net/base/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches DeviceBound"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceBoundSessionsForRestrictedSites",
+      "symbol": "kDeviceBoundSessionsForRestrictedSites",
+      "file": "net/base/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches DeviceBound"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceBoundSessionsForSingleSignOn",
+      "symbol": "kDeviceBoundSessionsForSingleSignOn",
+      "file": "net/base/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches DeviceBound"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceBoundSessionsIncludeAudienceClaim",
+      "symbol": "kDeviceBoundSessionsIncludeAudienceClaim",
+      "file": "net/base/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches DeviceBound"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceBoundSessionsPersistExpiryOnRefresh",
+      "symbol": "kDeviceBoundSessionsPersistExpiryOnRefresh",
+      "file": "net/base/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches DeviceBound"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceBoundSessionsRetryTransientRefreshErrors",
+      "symbol": "kDeviceBoundSessionsRetryTransientRefreshErrors",
+      "file": "net/base/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches DeviceBound"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DeviceTrustConnectorAndroid",
+      "symbol": "kDeviceTrustConnectorAndroid",
+      "file": "chrome/browser/enterprise/connectors/device_trust/device_trust_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in chrome/browser/enterprise/connectors"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DlpRegionalizedEndpoints",
+      "symbol": "kDlpRegionalizedEndpoints",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DnsOverHttpsUpgrade",
+      "symbol": "kDnsOverHttpsUpgrade",
+      "file": "services/network/public/cpp/features.cc",
+      "default": "#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC) || \\ BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX) base::FEATURE_ENABLED_BY_DEFAULT #else base::FEATURE_DISABLED_BY_DEFAULT #endif",
+      "security": true,
+      "why": [
+        "name matches Https(First|Upgrade|Only)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DocumentIsolationPolicyWithoutSiteIsolation",
+      "symbol": "kDocumentIsolationPolicyWithoutSiteIsolation",
+      "file": "content/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches SiteIsolation"
+      ],
+      "listed": false
+    },
+    {
+      "name": "DownloadWarningSurvey",
+      "symbol": "kDownloadWarningSurvey",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches DownloadProtection|DownloadWarning|DangerousDownload"
+      ],
+      "listed": false
+    },
+    {
+      "name": "EarlyTopAppForSandboxedRenderer",
+      "symbol": "kEarlyTopAppForSandboxedRenderer",
+      "file": "content/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches Sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "EnableBlockV8OptimizerOnUnfamiliarSitesForEsbClients",
+      "symbol": "kEnableBlockV8OptimizerOnUnfamiliarSitesForEsbClients",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "EnableCsrssLockdown",
+      "symbol": "kEnableCsrssLockdown",
+      "file": "sandbox/policy/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "EnforcePrivacySandboxAttestations",
+      "symbol": "kEnforcePrivacySandboxAttestations",
+      "file": "components/privacy_sandbox/privacy_sandbox_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "EnhancedFieldsForSecOps",
+      "symbol": "kEnhancedFieldsForSecOps",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "#if BUILDFLAG(IS_IOS) || BUILDFLAG(IS_ANDROID) base::FEATURE_DISABLED_BY_DEFAULT",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "EnhancedSafeBrowsingPromo",
+      "symbol": "kEnhancedSafeBrowsingPromo",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "#if BUILDFLAG(IS_IOS) base::FEATURE_ENABLED_BY_DEFAULT #else base::FEATURE_DISABLED_BY_DEFAULT #endif",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "EnterpriseFileSystemAccessDeepScan",
+      "symbol": "kEnterpriseFileSystemAccessDeepScan",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "EnterprisePasswordReuseUiRefresh",
+      "symbol": "kEnterprisePasswordReuseUiRefresh",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches PasswordReuse"
+      ],
+      "listed": false
+    },
+    {
+      "name": "EnterpriseRealTimeUrlCheckNewUrl",
+      "symbol": "kEnterpriseRealTimeUrlCheckNewUrl",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "EsbAsASyncedSetting",
+      "symbol": "kEsbAsASyncedSetting",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ExcludeAdsFromOriginIsolation",
+      "symbol": "kExcludeAdsFromOriginIsolation",
+      "file": "content/public/common/content_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches OriginIsolation|OriginKeyed"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ExtendedReportingRemovePrefDependency",
+      "symbol": "kExtendedReportingRemovePrefDependency",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ExtensionBlocklistSkipNetworkQuery",
+      "symbol": "kExtensionBlocklistSkipNetworkQuery",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ExtensionTelemetryEnterpriseShortReportingInterval",
+      "symbol": "kExtensionTelemetryEnterpriseShortReportingInterval",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "GeminiAntiscamProtectionForMetricsCollection",
+      "symbol": "kGeminiAntiscamProtectionForMetricsCollection",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "GlicCSPConfig",
+      "symbol": "kGlicCSPConfig",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches (?<![a-z])Csp(?=[A-Z]|$)|CSP"
+      ],
+      "listed": false
+    },
+    {
+      "name": "GlicClearDeviceBoundSessionsOnFirstSync",
+      "symbol": "kGlicClearDeviceBoundSessionsOnFirstSync",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches DeviceBound"
+      ],
+      "listed": false
+    },
+    {
+      "name": "GlobalCacheListForGatingNotificationProtections",
+      "symbol": "kGlobalCacheListForGatingNotificationProtections",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "GoogleStandardDeviceBoundSessionCredentials",
+      "symbol": "kGoogleStandardDeviceBoundSessionCredentials",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches DeviceBound"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HaTSDesktopDevToolsIssuesCOEP",
+      "symbol": "kHaTSDesktopDevToolsIssuesCOEP",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches (?<![a-z])(Corp|Coop|Coep)(?=[A-Z]|$)|CORP|COOP|COEP"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HaTSDesktopDevToolsIssuesCSP",
+      "symbol": "kHaTSDesktopDevToolsIssuesCSP",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches (?<![a-z])Csp(?=[A-Z]|$)|CSP"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HaTSDesktopDevToolsIssuesMixedContent",
+      "symbol": "kHaTSDesktopDevToolsIssuesMixedContent",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches MixedContent|MixedForms|InsecureForm"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HigherRendererMemoryLimit",
+      "symbol": "kHigherRendererMemoryLimit",
+      "file": "sandbox/policy/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HstsTopLevelNavigationsOnly",
+      "symbol": "kHstsTopLevelNavigationsOnly",
+      "file": "net/base/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches Hsts|HSTS"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HttpsFirstBalancedMode",
+      "symbol": "kHttpsFirstBalancedMode",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Https(First|Upgrade|Only)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HttpsFirstBalancedModeAutoEnable",
+      "symbol": "kHttpsFirstBalancedModeAutoEnable",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches Https(First|Upgrade|Only)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HttpsFirstDialogUi",
+      "symbol": "kHttpsFirstDialogUi",
+      "file": "components/security_interstitials/core/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/security_interstitials",
+        "name matches Https(First|Upgrade|Only)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HttpsFirstModeDefaultSettingPairsWithEsb",
+      "symbol": "kHttpsFirstModeDefaultSettingPairsWithEsb",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Https(First|Upgrade|Only)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HttpsFirstModeIncognito",
+      "symbol": "kHttpsFirstModeIncognito",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Https(First|Upgrade|Only)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HttpsFirstModeV2ForEngagedSites",
+      "symbol": "kHttpsFirstModeV2ForEngagedSites",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Https(First|Upgrade|Only)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HttpsFirstModeV2ForTypicallySecureUsers",
+      "symbol": "kHttpsFirstModeV2ForTypicallySecureUsers",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches Https(First|Upgrade|Only)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HttpsOnlyModeForAdvancedProtectionUsers",
+      "symbol": "kHttpsFirstModeForAdvancedProtectionUsers",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Https(First|Upgrade|Only)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HttpsUpgrades",
+      "symbol": "kHttpsUpgrades",
+      "file": "ios/components/security_interstitials/https_only_mode/feature.cc",
+      "default": "conditional: disabled / enabled",
+      "security": true,
+      "why": [
+        "name matches Https(First|Upgrade|Only)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "HttpsUpgradesTypedSchemelessNavigationNoTimeoutFallback",
+      "symbol": "kHttpsUpgradesTypedSchemelessNavigationNoTimeoutFallback",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Https(First|Upgrade|Only)"
+      ],
+      "listed": false
+    },
+    {
+      "name": "IgnoreHSTSForLocalhost",
+      "symbol": "kIgnoreHSTSForLocalhost",
+      "file": "net/base/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Hsts|HSTS"
+      ],
+      "listed": false
+    },
+    {
+      "name": "IncidentReportingEnableUpload",
+      "symbol": "kIncidentReportingEnableUpload",
+      "file": "chrome/browser/safe_browsing/incident_reporting/incident_reporting_service.cc",
+      "default": "#if BUILDFLAG(GOOGLE_CHROME_BRANDING) base::FEATURE_ENABLED_BY_DEFAULT #else base::FEATURE_DISABLED_BY_DEFAULT #endif",
+      "security": true,
+      "why": [
+        "declared in chrome/browser/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "InsecureFormNavigationThrottleForPrerender",
+      "symbol": "kInsecureFormNavigationThrottleForPrerender",
+      "file": "components/security_interstitials/core/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/security_interstitials",
+        "name matches MixedContent|MixedForms|InsecureForm"
+      ],
+      "listed": false
+    },
+    {
+      "name": "InsecureFormSubmissionInterstitial",
+      "symbol": "kInsecureFormSubmissionInterstitial",
+      "file": "ios/components/security_interstitials/https_only_mode/feature.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches MixedContent|MixedForms|InsecureForm"
+      ],
+      "listed": false
+    },
+    {
+      "name": "IsolateOriginsShortlistPolicyUpdate",
+      "symbol": "kIsolateOriginsShortlist",
+      "file": "components/site_isolation/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/site_isolation"
+      ],
+      "listed": false
+    },
+    {
+      "name": "LocalNetworkAccessChecks",
+      "symbol": "kLocalNetworkAccessChecks",
+      "file": "services/network/public/cpp/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches LocalNetworkAccess"
+      ],
+      "listed": false
+    },
+    {
+      "name": "LocalNetworkAccessChecksWebRTC",
+      "symbol": "kLocalNetworkAccessChecksWebRTC",
+      "file": "services/network/public/cpp/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches LocalNetworkAccess"
+      ],
+      "listed": false
+    },
+    {
+      "name": "LocalNetworkAccessChecksWebSockets",
+      "symbol": "kLocalNetworkAccessChecksWebSockets",
+      "file": "services/network/public/cpp/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches LocalNetworkAccess"
+      ],
+      "listed": false
+    },
+    {
+      "name": "LocalNetworkAccessChecksWebTransport",
+      "symbol": "kLocalNetworkAccessChecksWebTransport",
+      "file": "services/network/public/cpp/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches LocalNetworkAccess"
+      ],
+      "listed": false
+    },
+    {
+      "name": "LocalNetworkAccessForFencedFrameNavigations",
+      "symbol": "kLocalNetworkAccessForFencedFrameNavigations",
+      "file": "content/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches LocalNetworkAccess"
+      ],
+      "listed": false
+    },
+    {
+      "name": "LocalNetworkAccessForFencedFrameNavigationsWarningOnly",
+      "symbol": "kLocalNetworkAccessForFencedFrameNavigationsWarningOnly",
+      "file": "content/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches LocalNetworkAccess"
+      ],
+      "listed": false
+    },
+    {
+      "name": "LocalNetworkAccessForNavigations",
+      "symbol": "kLocalNetworkAccessForNavigations",
+      "file": "content/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches LocalNetworkAccess"
+      ],
+      "listed": false
+    },
+    {
+      "name": "LocalNetworkAccessForNavigationsWarningOnly",
+      "symbol": "kLocalNetworkAccessForNavigationsWarningOnly",
+      "file": "content/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches LocalNetworkAccess"
+      ],
+      "listed": false
+    },
+    {
+      "name": "LocalNetworkAccessForSubframeNavigations",
+      "symbol": "kLocalNetworkAccessForSubframeNavigations",
+      "file": "content/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches LocalNetworkAccess"
+      ],
+      "listed": false
+    },
+    {
+      "name": "LocalNetworkAccessForSubframeNavigationsWarningOnly",
+      "symbol": "kLocalNetworkAccessForSubframeNavigationsWarningOnly",
+      "file": "content/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches LocalNetworkAccess"
+      ],
+      "listed": false
+    },
+    {
+      "name": "LocalNetworkAccessForWorkers",
+      "symbol": "kLocalNetworkAccessForWorkers",
+      "file": "content/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches LocalNetworkAccess"
+      ],
+      "listed": false
+    },
+    {
+      "name": "LocalNetworkAccessForWorkersWarningOnly",
+      "symbol": "kLocalNetworkAccessForWorkersWarningOnly",
+      "file": "content/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches LocalNetworkAccess"
+      ],
+      "listed": false
+    },
+    {
+      "name": "MITMSoftwareInterstitial",
+      "symbol": "kMITMSoftwareInterstitial",
+      "file": "components/security_interstitials/content/ssl_error_handler.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/security_interstitials"
+      ],
+      "listed": false
+    },
+    {
+      "name": "MaliciousApkDownloadCheck",
+      "symbol": "kMaliciousApkDownloadCheck",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "MigrateEnhancedSbUserToEnhancedBundle",
+      "symbol": "kMigrateEnhancedSbUserToEnhancedBundle",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "MigrateIOSKeychainAccessibility",
+      "symbol": "kMigrateIOSKeychainAccessibility",
+      "file": "crypto/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Keychain"
+      ],
+      "listed": false
+    },
+    {
+      "name": "MigrateToBlockV8OptimizerOnUnfamiliarSites",
+      "symbol": "kMigrateToBlockV8OptimizerOnUnfamiliarSites",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "MovePasswordLeakDetectionToggleIos",
+      "symbol": "kMovePasswordLeakDetectionToggleIos",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches PasswordLeak"
+      ],
+      "listed": false
+    },
+    {
+      "name": "NetworkServiceCodeIntegrity",
+      "symbol": "kNetworkServiceCodeIntegrity",
+      "file": "sandbox/policy/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "NetworkServiceFileAllowlist",
+      "symbol": "kNetworkServiceFileAllowlist",
+      "file": "sandbox/policy/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "NetworkServiceSandbox",
+      "symbol": "kNetworkServiceSandbox",
+      "file": "sandbox/policy/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in sandbox",
+        "name matches Sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "NetworkServiceSyscallFilter",
+      "symbol": "kNetworkServiceSyscallFilter",
+      "file": "sandbox/policy/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "NoticeQueueForEsb",
+      "symbol": "kNoticeQueueForEsb",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "NotificationTelemetry",
+      "symbol": "kNotificationTelemetry",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "OSCryptAsyncAvailabilityInfoBar",
+      "symbol": "kOSCryptAsyncAvailabilityInfoBar",
+      "file": "chrome/browser/ui/ui_features.cc",
+      "default": "#if BUILDFLAG(IS_MAC) base::FEATURE_ENABLED_BY_DEFAULT #else base::FEATURE_DISABLED_BY_DEFAULT #endif",
+      "security": true,
+      "why": [
+        "name matches OSCrypt|OsCrypt"
+      ],
+      "listed": false
+    },
+    {
+      "name": "OriginIsolationForJitlessExceptions",
+      "symbol": "kOriginIsolationForJitlessExceptions",
+      "file": "components/site_isolation/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/site_isolation",
+        "name matches OriginIsolation|OriginKeyed"
+      ],
+      "listed": false
+    },
+    {
+      "name": "OriginIsolationForJsOptExceptions",
+      "symbol": "kOriginIsolationForJsOptExceptions",
+      "file": "components/site_isolation/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/site_isolation",
+        "name matches OriginIsolation|OriginKeyed"
+      ],
+      "listed": false
+    },
+    {
+      "name": "OriginIsolationHeader",
+      "symbol": "kOriginIsolationHeader",
+      "file": "content/public/common/content_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches OriginIsolation|OriginKeyed"
+      ],
+      "listed": false
+    },
+    {
+      "name": "OriginIsolationMemoryThreshold",
+      "symbol": "kOriginIsolationMemoryThreshold",
+      "file": "components/site_isolation/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/site_isolation",
+        "name matches OriginIsolation|OriginKeyed"
+      ],
+      "listed": false
+    },
+    {
+      "name": "OriginKeyedProcessesByDefault",
+      "symbol": "kOriginKeyedProcessesByDefault",
+      "file": "content/public/common/content_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches OriginIsolation|OriginKeyed"
+      ],
+      "listed": false
+    },
+    {
+      "name": "PrintCompositorLPAC",
+      "symbol": "kPrintCompositorLPAC",
+      "file": "sandbox/policy/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "PrivacySandboxAdPrivacyUxDeprecation",
+      "symbol": "kPrivacySandboxAdPrivacyUxDeprecation",
+      "file": "components/privacy_sandbox/privacy_sandbox_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "PrivacySandboxAdsAPIsM1Override",
+      "symbol": "kPrivacySandboxAdsAPIsM1Override",
+      "file": "content/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "PrivacySandboxAdsAPIsOverride",
+      "symbol": "kPrivacySandboxAdsAPIsOverride",
+      "file": "content/public/common/content_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches Sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "PrivacySandboxAttestationsLoadFromAPKAsset",
+      "symbol": "kPrivacySandboxAttestationsLoadFromAPKAsset",
+      "file": "components/privacy_sandbox/privacy_sandbox_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ProactivePasswordProtection",
+      "symbol": "kProactivePasswordProtection",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ProcessReuseOnPrerenderCOOPSwap",
+      "symbol": "kProcessReuseOnPrerenderCOOPSwap",
+      "file": "content/common/features.cc",
+      "default": "#if BUILDFLAG(IS_ANDROID) base::FEATURE_DISABLED_BY_DEFAULT #else base::FEATURE_ENABLED_BY_DEFAULT #endif",
+      "security": true,
+      "why": [
+        "name matches (?<![a-z])(Corp|Coop|Coep)(?=[A-Z]|$)|CORP|COOP|COEP"
+      ],
+      "listed": false
+    },
+    {
+      "name": "RedWarningSurvey",
+      "symbol": "kRedWarningSurvey",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "RedWarningSurveyAndroid",
+      "symbol": "kRedWarningSurveyAndroid",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "RelaunchNotificationForAdvancedProtection",
+      "symbol": "kRelaunchNotificationForAdvancedProtection",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "RendererAppContainer",
+      "symbol": "kRendererAppContainer",
+      "file": "sandbox/policy/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ReportNotificationContentDetectionData",
+      "symbol": "kReportNotificationContentDetectionData",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "RestartToGainAccessToKeychain",
+      "symbol": "kRestartToGainAccessToKeychain",
+      "file": "components/password_manager/core/browser/features/password_features.cc",
+      "default": "#if BUILDFLAG(IS_MAC) base::FEATURE_ENABLED_BY_DEFAULT",
+      "security": true,
+      "why": [
+        "name matches Keychain"
+      ],
+      "listed": false
+    },
+    {
+      "name": "RestrictCloneParameters",
+      "symbol": "kRestrictCloneParameters",
+      "file": "sandbox/policy/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "RestrictRendererPoliciesInBaseline",
+      "symbol": "kRestrictRendererPoliciesInBaseline",
+      "file": "sandbox/policy/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingAdSamplerTrigger",
+      "symbol": "kAdSamplerTriggerFeature",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingCrxAllowlistAutoDisable",
+      "symbol": "kSafeBrowsingCrxAllowlistAutoDisable",
+      "file": "extensions/common/extension_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingDailyPhishingReportsLimit",
+      "symbol": "kSafeBrowsingDailyPhishingReportsLimit",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingDelayedWarnings",
+      "symbol": "kDelayedWarnings",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingDeleteUnusedStores",
+      "symbol": "kSafeBrowsingDeleteUnusedStores",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingExtensionTelemetryConfiguration",
+      "symbol": "kExtensionTelemetryConfiguration",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingExtensionTelemetryIncludePolicyData",
+      "symbol": "kExtensionTelemetryIncludePolicyData",
+      "file": "chrome/browser/safe_browsing/extension_telemetry/extension_telemetry_service.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in chrome/browser/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingExtensionTelemetrySearchHijackingSignal",
+      "symbol": "kExtensionTelemetrySearchHijackingSignal",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingGooglePlayProtectInApkTelemetry",
+      "symbol": "kGooglePlayProtectInApkTelemetry",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingGooglePlayProtectReducesWarnings",
+      "symbol": "kGooglePlayProtectReducesWarnings",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingHashPrefixRealTimeLookups",
+      "symbol": "kHashPrefixRealTimeLookups",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingHashPrefixRealTimeLookupsSamplePing",
+      "symbol": "kHashPrefixRealTimeLookupsSamplePing",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingLocalListsUseSBv5",
+      "symbol": "kLocalListsUseSBv5",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingLocalListsUseSBv5WebUI",
+      "symbol": "kLocalListsUseSBv5WebUI",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingSuspiciousSiteTriggerQuota",
+      "symbol": "kSuspiciousSiteTriggerQuotaFeature",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingSyncCheckerCheckAllowlist",
+      "symbol": "kSafeBrowsingSyncCheckerCheckAllowlist",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingTrustedURL",
+      "symbol": "kSafeBrowsingTrustedURL",
+      "file": "components/safe_browsing/ios/browser/web_ui/features.mm",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafeBrowsingWaitForDnsForRealTimeLookup",
+      "symbol": "kSafeBrowsingWaitForDnsForRealTimeLookup",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches SafeBrowsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafetyHubDisruptiveNotificationRevocation",
+      "symbol": "kSafetyHubDisruptiveNotificationRevocation",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Revocation"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SafetyHubUnusedPermissionRevocationForAllSurfaces",
+      "symbol": "kSafetyHubUnusedPermissionRevocationForAllSurfaces",
+      "file": "components/permissions/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches Revocation"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SandboxExternalProtocolBlocked",
+      "symbol": "kSandboxExternalProtocolBlocked",
+      "file": "chrome/browser/browser_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SandboxExternalProtocolBlockedWarning",
+      "symbol": "kSandboxExternalProtocolBlockedWarning",
+      "file": "chrome/browser/browser_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SandboxedProcessServiceLimitOnAndroid",
+      "symbol": "kSandboxedProcessServiceLimitOnAndroid",
+      "file": "content/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches Sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SavePasswordHashFromProfilePicker",
+      "symbol": "kSavePasswordHashFromProfilePicker",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ServiceWorkerStaticRouterCORPCheck",
+      "symbol": "kServiceWorkerStaticRouterCORPCheck",
+      "file": "content/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches (?<![a-z])(Corp|Coop|Coep)(?=[A-Z]|$)|CORP|COOP|COEP"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ShowManualNotificationRevocationsSafetyHub",
+      "symbol": "kShowManualNotificationRevocationsSafetyHub",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing",
+        "name matches Revocation"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ShowWarningsForSuspiciousNotifications",
+      "symbol": "kShowWarningsForSuspiciousNotifications",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "#if BUILDFLAG(IS_ANDROID) base::FEATURE_ENABLED_BY_DEFAULT #else base::FEATURE_DISABLED_BY_DEFAULT #endif",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SiteIsolationEnableMemoryThresholdAndroid",
+      "symbol": "kSiteIsolationEnableMemoryThresholdAndroid",
+      "file": "components/site_isolation/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/site_isolation",
+        "name matches SiteIsolation"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SiteIsolationForCrossOriginOpenerPolicy",
+      "symbol": "kSiteIsolationForCrossOriginOpenerPolicy",
+      "file": "content/public/common/content_features.cc",
+      "default": "// Enabled by default on Android only; see https://crbug.com/1206770. #if BUILDFLAG(IS_ANDROID) base::FEATURE_ENABLED_BY_DEFAULT #else base::FEATURE_DISABLED_BY_DEFAULT #endif",
+      "security": true,
+      "why": [
+        "name matches SiteIsolation"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SiteIsolationForOAuthSites",
+      "symbol": "kSiteIsolationForOAuthSites",
+      "file": "components/site_isolation/features.cc",
+      "default": "// Enabled by default on Android only; see https://crbug.com/1206770. #if BUILDFLAG(IS_ANDROID) base::FEATURE_ENABLED_BY_DEFAULT #else base::FEATURE_DISABLED_BY_DEFAULT #endif",
+      "security": true,
+      "why": [
+        "declared in components/site_isolation",
+        "name matches SiteIsolation"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SiteIsolationMemoryThresholds",
+      "symbol": "kSiteIsolationMemoryThresholdsAndroid",
+      "file": "components/site_isolation/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/site_isolation",
+        "name matches SiteIsolation"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SitePerProcess",
+      "symbol": "kSitePerProcess",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "#if BUILDFLAG(IS_ANDROID) base::FEATURE_DISABLED_BY_DEFAULT #else base::FEATURE_ENABLED_BY_DEFAULT #endif",
+      "security": true,
+      "why": [
+        "name matches SitePerProcess"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SkipImageClassificationScoringForNonPageLoadTriggers",
+      "symbol": "kSkipImageClassificationScoringForNonPageLoadTriggers",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SpareRendererForSitePerProcess",
+      "symbol": "kSpareRendererForSitePerProcess",
+      "file": "content/public/common/content_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches SitePerProcess"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SpectreVariant2Mitigation",
+      "symbol": "kSpectreVariant2Mitigation",
+      "file": "sandbox/policy/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in sandbox",
+        "name matches Spectre"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SpeechRecognitionSandboxHardening",
+      "symbol": "kSpeechRecognitionSandboxHardening",
+      "file": "sandbox/policy/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in sandbox",
+        "name matches Sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "StrictOriginIsolation",
+      "symbol": "kStrictOriginIsolation",
+      "file": "content/public/common/content_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches OriginIsolation|OriginKeyed"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SuspiciousSiteWarningSurvey",
+      "symbol": "kSuspiciousSiteWarningSurvey",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "SuspiciousSiteWarnings",
+      "symbol": "kSuspiciousSiteWarnings",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "TailoredSecurityIntegration",
+      "symbol": "kTailoredSecurityIntegration",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "TelomereReporting",
+      "symbol": "kTelomereReporting",
+      "file": "chrome/browser/enterprise/connectors/reporting/telomere_event_router.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in chrome/browser/enterprise/connectors"
+      ],
+      "listed": false
+    },
+    {
+      "name": "ThreatDomDetailsTagAttributes",
+      "symbol": "kThreatDomDetailsTagAndAttributeFeature",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "TrustedTypesFromLiteral",
+      "symbol": "kTrustedTypesFromLiteral",
+      "file": "content/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches TrustedTypes"
+      ],
+      "listed": false
+    },
+    {
+      "name": "UnifiedPasswordLeakDialog",
+      "symbol": "kUnifiedPasswordLeakDialog",
+      "file": "components/password_manager/core/browser/features/password_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches PasswordLeak"
+      ],
+      "listed": false
+    },
+    {
+      "name": "UseKeychainKeyProvider",
+      "symbol": "kUseKeychainKeyProvider",
+      "file": "chrome/common/chrome_features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Keychain"
+      ],
+      "listed": false
+    },
+    {
+      "name": "UseRendererProcessPolicy",
+      "symbol": "kUseRendererProcessPolicy",
+      "file": "sandbox/policy/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "VisualFeaturesSizes",
+      "symbol": "kVisualFeaturesSizes",
+      "file": "components/safe_browsing/core/common/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in components/safe_browsing"
+      ],
+      "listed": false
+    },
+    {
+      "name": "WebAuthenticationICloudKeychainForActiveWithoutDrive",
+      "symbol": "kWebAuthnICloudKeychainForActiveWithoutDrive",
+      "file": "device/fido/public/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches Keychain"
+      ],
+      "listed": false
+    },
+    {
+      "name": "WebAuthenticationICloudKeychainForInactiveWithoutDrive",
+      "symbol": "kWebAuthnICloudKeychainForInactiveWithoutDrive",
+      "file": "device/fido/public/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches Keychain"
+      ],
+      "listed": false
+    },
+    {
+      "name": "WebAuthnICloudKeychainUseDeviceConfiguredForPasskeys",
+      "symbol": "kWebAuthnICloudKeychainUseDeviceConfiguredForPasskeys",
+      "file": "device/fido/public/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "name matches Keychain"
+      ],
+      "listed": false
+    },
+    {
+      "name": "WebViewMixedContentAutoupgrades",
+      "symbol": "kWebViewMixedContentAutoupgrades",
+      "file": "android_webview/common/aw_features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "name matches MixedContent|MixedForms|InsecureForm"
+      ],
+      "listed": false
+    },
+    {
+      "name": "WinSboxDisableExtensionPoint",
+      "symbol": "kWinSboxDisableExtensionPoints",
+      "file": "sandbox/policy/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "WinSboxModuleTamperingProtection",
+      "symbol": "kWinSboxModuleTamperingProtection",
+      "file": "sandbox/policy/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "WinSboxNetworkServiceSandboxIsLPAC",
+      "symbol": "kWinSboxNetworkServiceSandboxIsLPAC",
+      "file": "sandbox/policy/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in sandbox",
+        "name matches Sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "WinSboxNoFakeGdiInit",
+      "symbol": "kWinSboxNoFakeGdiInit",
+      "file": "sandbox/policy/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "WinSboxRestrictCoreSharingOnRenderer",
+      "symbol": "kWinSboxRestrictCoreSharingOnRenderer",
+      "file": "sandbox/policy/features.cc",
+      "default": "disabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "WinSboxStrictHandleChecks",
+      "symbol": "kWinSboxStrictHandleChecks",
+      "file": "sandbox/policy/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "WinSboxZeroAppShim",
+      "symbol": "kWinSboxZeroAppShim",
+      "file": "sandbox/policy/features.cc",
+      "default": "enabled",
+      "security": true,
+      "why": [
+        "declared in sandbox"
+      ],
+      "listed": false
+    },
+    {
+      "name": "site-isolation-for-password-sites",
+      "symbol": "kSiteIsolationForPasswordSites",
+      "file": "components/site_isolation/features.cc",
+      "default": "// Enabled by default on Android; see https://crbug.com/849815. Note that this // should not affect Android Webview, which does not include this code. #if BUILDFLAG(IS_ANDROID) base::FEATURE_ENABLED_BY_DEFAULT #else base::FEATURE_DISABLED_BY_DEFAULT #endif",
+      "security": true,
+      "why": [
+        "declared in components/site_isolation"
+      ],
+      "listed": false
+    }
+  ]
+}

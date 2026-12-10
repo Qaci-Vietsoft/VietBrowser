@@ -327,5 +327,116 @@ class TrafficCheckTest(unittest.TestCase):
                 verify.check_traffic("linux-dev", 1)
 
 
+
+# A stand-in for the browser: writes the dump that FAKE_STATES describes to the
+# file given by --vietbrowser-dump-security-features, as the real switch does.
+FAKE_BROWSER = """#!/usr/bin/env python3
+import json, os, sys
+path = next(a.split("=", 1)[1] for a in sys.argv
+            if a.startswith("--vietbrowser-dump-security-features="))
+assert any(a.startswith("--user-data-dir=") for a in sys.argv)
+open(path, "w").write(os.environ["FAKE_STATES"])
+"""
+
+
+class FeaturesCheckTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        work = Path(self.tmp.name)
+        self.browser = work / "chrome"
+        self.browser.write_text(FAKE_BROWSER)
+        self.browser.chmod(0o755)
+        self.list = work / "list.json"
+        self.list.write_text(json.dumps({"features": [
+            {"name": "A", "vietbrowser": "on"}, {"name": "B", "vietbrowser": "off"},
+            {"name": "W", "vietbrowser": "on"}]}))
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+        os.environ.pop("FAKE_STATES", None)
+
+    def run_check(self, a: bool, b: bool) -> verify.CheckResult:
+        os.environ["FAKE_STATES"] = json.dumps({
+            "platform": "linux", "not_in_this_build": ["W"],
+            "features": [{"name": "A", "enabled": a}, {"name": "B", "enabled": b}]})
+        return verify.check_features(self.browser, self.list)
+
+    def test_matching_build_records_the_count(self) -> None:
+        result = self.run_check(True, False)
+        self.assertTrue(result.passed, result.findings)
+        self.assertEqual(result.summary, "2 listed features checked on linux, all as listed; "
+                                         "1 listed features not in this platform's build")
+
+    def test_feature_marked_on_but_off_names_it(self) -> None:
+        result = self.run_check(False, False)
+        self.assertFalse(result.passed)
+        self.assertEqual(result.findings, [{"kind": "listed as on but off in the build",
+                                            "where": "A", "value": ""}])
+
+    def test_browser_that_writes_nothing(self) -> None:
+        self.browser.write_text("#!/bin/sh\nexit 3\n")
+        with self.assertRaisesRegex(verify.VerifyError, "wrote no feature states"):
+            verify.check_features(self.browser, self.list)
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class BrandCheckTest(unittest.TestCase):
+    """verify.py brand (add-vietsoft-visual-identity task 1.4), with a fake
+    checkout and build output made from this repository's generated icons."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        work = Path(self.tmp.name)
+        self.checkout, self.out = work / "src", work / "src" / "out" / "linux-dev"
+        for rel, in_checkout in verify.brand.checkout_copies():
+            target = self.checkout / in_checkout
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((verify.REPO / rel).read_bytes())
+        self.out.mkdir(parents=True)
+        for name, rel in verify.OUT_DIR_ICONS.items():
+            (self.out / name).write_bytes((verify.REPO / rel).read_bytes())
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def run_check(self) -> verify.CheckResult:
+        return verify.check_brand(self.out, self.checkout)
+
+    def test_matching_build(self) -> None:
+        result = self.run_check()
+        self.assertTrue(result.passed, result.findings)
+        self.assertEqual(result.summary, "100 brand files match the design source; "
+                                         "55 copies in the checkout and the build output compared")
+
+    def test_icon_different_in_the_checkout(self) -> None:
+        copy = self.checkout / "chrome/app/theme/vietbrowser/linux/product_logo_64.png"
+        copy.write_bytes(b"old placeholder")
+        result = self.run_check()
+        self.assertFalse(result.passed)
+        self.assertEqual(result.findings, [{"kind": "differs from the generated file (run apply.py)",
+                                            "where": str(copy), "value": ""}])
+
+    def test_icon_missing_from_the_build_output(self) -> None:
+        (self.out / "product_logo_48.png").unlink()
+        result = self.run_check()
+        self.assertFalse(result.passed)
+        self.assertEqual(result.findings[0]["kind"], "not in the build output")
+        self.assertTrue(result.findings[0]["where"].endswith("product_logo_48.png"))
+
+    def test_frame_icon_edited_in_the_checkout(self) -> None:
+        """covers: browser-frame/recorded-icon-sources#generated-file-differs-from-its-source"""
+        copy = self.checkout / "components/vector_icons/back_arrow_chrome_refresh_old.icon"
+        copy.write_text(copy.read_text() + "LINE_TO, 1, 1,\n")
+        result = self.run_check()
+        self.assertFalse(result.passed)
+        self.assertEqual(result.findings, [{"kind": "differs from the generated file (run apply.py)",
+                                            "where": str(copy), "value": ""}])
+
+    def test_icon_missing_from_the_checkout(self) -> None:
+        (self.checkout / "components/vector_icons/vietbrowser/product.icon").unlink()
+        result = self.run_check()
+        self.assertFalse(result.passed)
+        self.assertEqual(result.findings[0]["kind"], "not in the checkout (run apply.py)")

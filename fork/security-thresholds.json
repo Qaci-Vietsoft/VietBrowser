@@ -1,0 +1,12 @@
+{
+  "status": "proposed, not agreed",
+  "agreed_by": null,
+  "agreed_on": null,
+  "proposed_in": "openspec/changes/add-scam-and-login-protection/design.md, D7",
+  "decision": "docs/architecture/fork-decisions.md, row (s8): provisional until the baseline benchmarks of tasks 1.3 and 1.4 are available (owner, 2026-12-10)",
+  "phishing_detection_min_percent": 85,
+  "clean_address_warnings_max": 0,
+  "feature_parity_differences_max": 0,
+  "ct_data_max_age_days_without_update_source": 30,
+  "notes": "At least 85% detection on each phishing test set with no warning on clean addresses follows the AV-Comparatives anti-phishing approval level. Read by fork/scripts/scorecard.py."
+}

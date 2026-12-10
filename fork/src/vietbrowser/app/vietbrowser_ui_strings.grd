@@ -143,7 +143,7 @@
       <message name="IDS_VIETBROWSER_SYNC_UNAVAILABLE" desc="Settings, You and Google page: shown when this version of the browser cannot sync (no sign-in to the browser).">
         Sync is unavailable in this version
       </message>
-      <message name="IDS_VIETBROWSER_SYNC_UNAVAILABLE_REASON" desc="Settings, You and Google page: second line under IDS_VIETBROWSER_SYNC_UNAVAILABLE, telling the user where their data is kept.">
+      <message name="IDS_VIETBROWSER_SYNC_UNAVAILABLE_REASON" desc="Settings, You and Google page: second line under IDS_VIETBROWSER_SYNC_UNAVAILABLE, telling the user where their data is kept. Also the text of the new-tab page card titled IDS_VIETBROWSER_NEW_TAB_DEVICE_DATA_TITLE.">
         Your bookmarks, passwords and settings stay on this device only.
       </message>
       <message name="IDS_VIETBROWSER_PASSWORD_LEAK_DETECTION_UNAVAILABLE" desc="Settings, Security page: shown in place of the switch 'Warn you if a password was compromised in a data breach', when this version of the browser has no service that checks passwords against data breaches.">
@@ -157,6 +157,27 @@
       </message>
       <message name="IDS_VIETBROWSER_SAFETY_HUB_PHISHING_PROTECTION_SUBHEADER" desc="Settings, Safety check page: second line of the card under IDS_VIETBROWSER_SAFETY_HUB_PHISHING_PROTECTION_HEADER.">
         Not available in this version of VietBrowser
+      </message>
+      <message name="IDS_VIETBROWSER_NEW_TAB_SEARCH_PLACEHOLDER" desc="New-tab page: placeholder text in the search box, also read out as the box's name. The search goes to the user's default search engine.">
+        Search the web
+      </message>
+      <message name="IDS_VIETBROWSER_NEW_TAB_SEARCH_BUTTON" desc="New-tab page: the button beside the search box that starts the search. Short: the button is small.">
+        Search
+      </message>
+      <message name="IDS_VIETBROWSER_NEW_TAB_APPS_HEADING" desc="New-tab page: heading of the list of app tiles (VietMail, VietCalendar and others). Not shown on screen; read out by screen readers.">
+        Apps
+      </message>
+      <message name="IDS_VIETBROWSER_NEW_TAB_COMING_SOON" desc="New-tab page: shown under an app's name on its tile when the app has not launched yet, so the tile does not open anything. Short: the tile is narrow.">
+        Coming soon
+      </message>
+      <message name="IDS_VIETBROWSER_NEW_TAB_INCOGNITO_TITLE" desc="New-tab page: title of the card that opens an incognito window when chosen. Use the same word for incognito as the browser's menu item 'New Incognito window'. The keyboard shortcut is shown below it.">
+        Incognito window
+      </message>
+      <message name="IDS_VIETBROWSER_NEW_TAB_DEVICE_DATA_TITLE" desc="New-tab page: title of the card saying that the user's bookmarks, passwords and settings are kept on this device only (this version of the browser has no sync).">
+        Data on this device
+      </message>
+      <message name="IDS_VIETBROWSER_OMNIBOX_HINT" desc="Address bar at the top of the browser window: hint shown in grey while the address bar is empty, saying that the user can type words to search for or a web address to open. It does not name the search engine. Short: it must fit in a narrow window.">
+        Search or type an address
       </message>
     </messages>
   </release>

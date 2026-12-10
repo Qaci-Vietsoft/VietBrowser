@@ -14,6 +14,10 @@ Scenarios (spec background-connections):
                        them (#password-submission)
   renderer-crash       the first tab's renderer is crashed (chrome://crash),
                        then idle (no-usage-statistics...#fresh-install)
+  protection-on        phishing protection and breach warnings on, against
+                       the local security server in test mode: a listed page,
+                       a download from a listed address and a password
+                       submission (add-scam-and-login-protection, task 4.5)
 
 Usage (host):
   traffic_test.py --target linux-dev [--scenario NAME ...] [--idle-minutes 10]
@@ -43,7 +47,13 @@ REPO = HERE.parent.parent
 CONNECTION_LIST = REPO / "fork" / "connection-list.json"
 MOUNT = "/chromium"
 NETWORK = "vietbrowser-traffic"
-SCENARIOS = ("first-run-idle", "password-submission", "renderer-crash")
+SCENARIOS = ("first-run-idle", "password-submission", "renderer-crash", "protection-on")
+# The security server's name in the protection-on scenario. The server runs in
+# the container on its own network address (not loopback), so that the capture
+# sees the connections, named by their HTTP Host header. The test pages stay on
+# loopback, which the capture leaves out.
+SECURITY_SERVER = "vbsecurity.test"
+PROTECTION_SECONDS = 150
 # DNS, and every TCP or UDP flow that leaves the container's loopback.
 CAPTURE_FILTER = ("udp port 53 or host 127.0.0.11 "
                   "or not (src net 127.0.0.0/8 and dst net 127.0.0.0/8)")
@@ -217,6 +227,130 @@ def run_browser(chrome: Path, profile: Path, url: str | None, seconds: float,
             "exited_early_with": early_exit, "exit_code": code, "action_result": action_result}
 
 
+def outgoing_address() -> str:
+    """The container's own address on its network. Connecting a UDP socket
+    picks the route and sends nothing."""
+    import socket  # noqa: PLC0415
+
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        probe.connect(("10.255.255.255", 1))
+        return probe.getsockname()[0]
+    finally:
+        probe.close()
+
+
+def protection_session(chrome: Path, work: Path, extra: list[str], log: Path,
+                       screenshot: Path, netlog: Path) -> dict:
+    """Protection on, against the local security server in test mode, with
+    synthetic lists. The browser is driven over --remote-debugging-pipe, which
+    adds no switch of its own (ChromeDriver would turn off background
+    networking). Every other name resolves as usual, so any request the
+    browser makes on its own still shows in the capture."""
+    sys.path.insert(0, str(HERE))
+    import security_test as st  # noqa: PLC0415
+
+    address = outgoing_address()
+    service = st.Service(test_mode=True, minimum_wait_seconds=60)
+    service.add_urls("SOCIAL_ENGINEERING", "URL", [st.SCAM_URL], "site", "test")
+    service.add_urls("MALICIOUS_BINARY", "URL", [st.DOWNLOAD_URL], "site", "test")
+    server, _ = st.serve_in_thread(service, bind=address)
+    port = server.server_address[1]
+    pages = st.PageServer()
+    login = http.server.ThreadingHTTPServer(("127.0.0.1", 0), LoginHandler)
+    login.submitted = False  # type: ignore[attr-defined]
+    threading.Thread(target=login.serve_forever, daemon=True).start()
+
+    profile = work / "protection-on-profile"
+    downloads = work / "protection-on-downloads"
+    (profile / "Default").mkdir(parents=True, exist_ok=True)
+    downloads.mkdir(parents=True, exist_ok=True)
+    (profile / "Default" / "Preferences").write_text(json.dumps({
+        "download": {"default_directory": str(downloads), "prompt_for_download": False}}))
+    display = ":%d" % (90 + os.getpid() % 100)
+    framebuffer = Path(tempfile.mkdtemp(prefix="vb-fb-"))
+    xvfb = subprocess.Popen(["Xvfb", display, "-screen", "0", "1280x800x24", "-nolisten", "tcp",
+                             "-fbdir", str(framebuffer)],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(1)
+    env = dict(os.environ, DISPLAY=display)
+    env.pop("XDG_CURRENT_DESKTOP", None)
+    test_sites = ", ".join(f"MAP {name} 127.0.0.1:{pages.port}"
+                           for name in ("scam.test", "files.test", "ok.test"))
+    args = [f"--user-data-dir={profile}", "--enable-logging=stderr", f"--log-net-log={netlog}",
+            f"--vietbrowser-safe-browsing-url=http://{SECURITY_SERVER}:{port}/v4",
+            f"--vietbrowser-breach-check-url=http://{SECURITY_SERVER}:{port}/breach",
+            "--safebrowsing-fast-initial-lists-update",
+            f"--host-resolver-rules=MAP {SECURITY_SERVER} {address}, {test_sites}, "
+            f"MAP login.test 127.0.0.1:{login.server_port}",
+            *extra, "about:blank"]
+    started = time.monotonic()
+    result: dict = {"command": [str(chrome), "--remote-debugging-pipe", *args],
+                    "security_server": f"{SECURITY_SERVER} at {address}:{port}"}
+    browser = st.Browser(chrome, args, env, log)
+
+    def requests(endpoint: str) -> list[dict]:
+        return [r for r in service.requests() if r.get("endpoint") == endpoint]
+
+    def wait(what: str, condition, seconds: float):
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            value = condition()
+            if value:
+                return value
+            time.sleep(0.5)
+        raise st.TestFailure(f"{what}: not within {seconds} s")
+
+    try:
+        wait("first list update", lambda: requests("update"), 60)
+        result["first_update_s"] = round(time.monotonic() - started, 1)
+        tab = browser.new_tab()
+        state: dict = {}
+        for _ in range(8):
+            browser.open(tab, st.START_URL)
+            state = browser.open(tab, st.SCAM_URL)
+            if state.get("type"):
+                break
+            time.sleep(1.5)
+        result["listed_page"] = {k: state.get(k) for k in ("url", "type", "heading")}
+        browser.send("Page.navigate", {"url": st.DOWNLOAD_URL}, tab)
+        downloads_tab = browser.new_tab()
+        item: dict = {}
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
+            browser.open(downloads_tab, "chrome://downloads/")
+            items = browser.evaluate(downloads_tab, st.DOWNLOADS_JS) or []
+            item = items[0] if items else {}
+            if item.get("dangerType") not in (None, 0):
+                break
+            time.sleep(1)
+        danger = item.get("dangerType")
+        result["download"] = {"url": item.get("url"),
+                              "danger_type": st.DANGER_TYPES[danger]
+                              if isinstance(danger, int) and danger < len(st.DANGER_TYPES)
+                              else danger}
+        browser.open(tab, "http://login.test/login")
+        wait("password submission", lambda: login.submitted, 20)  # type: ignore[attr-defined]
+        result["credentials_submitted"] = True
+        wait("breach-check request", lambda: requests("breach"), 20)
+        screenshot.write_bytes(xwd_to_png((framebuffer / "Xvfb_screen0").read_bytes()))
+        time.sleep(max(0, PROTECTION_SECONDS - (time.monotonic() - started)))
+    except st.TestFailure as error:
+        result["error"] = str(error)
+    finally:
+        browser.close()
+        result["ran_seconds"] = round(time.monotonic() - started, 1)
+        result["exit_code"] = browser.process.wait(30)
+        stop(xvfb)
+        for closing in (server, login):
+            closing.shutdown()
+        pages.close()
+    result["security_server_requests"] = {
+        endpoint: len(requests(endpoint)) for endpoint in ("update", "full_hash", "breach")}
+    result["breach_prefixes"] = [r.get("prefix") for r in requests("breach")]
+    return result
+
+
 def scenario_run(name: str, chrome: Path, work: Path, idle_minutes: float,
                  extra: list[str]) -> dict:
     profile = work / f"{name}-profile"
@@ -232,6 +366,9 @@ def scenario_run(name: str, chrome: Path, work: Path, idle_minutes: float,
         url, seconds = f"http://127.0.0.1:{server.server_port}/login", 90
     elif name == "renderer-crash":
         url, seconds = None, 120
+    elif name == "protection-on":
+        return protection_session(chrome, work, extra, log, work / f"{name}-screen.png",
+                                  work / f"{name}-netlog.json")
     else:
         raise ValueError(name)
     details.update(run_browser(chrome, profile, url, seconds, extra, log,
