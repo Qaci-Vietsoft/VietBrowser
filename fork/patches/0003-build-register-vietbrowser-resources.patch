@@ -1,0 +1,71 @@
+VietBrowser patch 0003: build: register VietBrowser's string catalogs
+
+Purpose:    give resource IDs to VietBrowser's product-string catalogs (generated
+            by fork/scripts/rebrand.py beside Chromium's, at the same IDs as
+            Chromium's, since a build uses only one of them) and to
+            VietBrowser's own interface strings (//vietbrowser/app); and pack
+            VietBrowser's interface strings into each locale pack.
+Files:      tools/gritsettings/resource_ids.spec (three entries),
+            chrome/chrome_repack_locales.gni (one source pattern, one dependency)
+Capability: browser-identity/product-name-in-the-user-interface,
+            localization (design D5, D6)
+
+diff --git a/chrome/chrome_repack_locales.gni b/chrome/chrome_repack_locales.gni
+index 226c91dd84..2f6da72a10 100644
+--- a/chrome/chrome_repack_locales.gni
++++ b/chrome/chrome_repack_locales.gni
+@@ -42,6 +42,7 @@ template("chrome_repack_locales") {
+       "${root_gen_dir}/ui/strings/auto_image_annotation_strings_",
+       "${root_gen_dir}/ui/strings/ax_strings_",
+       "${root_gen_dir}/ui/strings/ui_strings_",
++      "${root_gen_dir}/vietbrowser/app/vietbrowser_ui_strings_",
+     ]
+     if (!defined(deps)) {
+       deps = []
+@@ -67,6 +68,7 @@ template("chrome_repack_locales") {
+       "//ui/strings:auto_image_annotation_strings",
+       "//ui/strings:ax_strings",
+       "//ui/strings:ui_strings",
++      "//vietbrowser/app:vietbrowser_ui_strings",
+     ]
+     if (defined(invoker.deps)) {
+       deps += invoker.deps
+diff --git a/tools/gritsettings/resource_ids.spec b/tools/gritsettings/resource_ids.spec
+index 8749c14d44..0c252bc02b 100644
+--- a/tools/gritsettings/resource_ids.spec
++++ b/tools/gritsettings/resource_ids.spec
+@@ -41,6 +41,10 @@
+   "chrome/app/google_chrome_strings.grd": {
+     "messages": [800],
+   },
++  # VietBrowser's product strings, generated from chromium_strings.grd.
++  "chrome/app/vietbrowser_strings.grd": {
++    "messages": [800],
++  },
+ 
+   # Leave lots of space for generated_resources since it has most of our
+   # strings.
+@@ -1235,6 +1239,10 @@
+   "components/components_google_chrome_strings.grd": {
+     "messages": [7020],
+   },
++  # VietBrowser's product strings, generated from components_chromium_strings.grd.
++  "components/components_vietbrowser_strings.grd": {
++    "messages": [7020],
++  },
+   "components/components_locale_settings.grd": {
+     "META": {"join": 2},
+     "includes": [7040],
+@@ -1799,6 +1807,12 @@
+     "includes": [10140],
+   },
+ 
++  # VietBrowser's own user-interface strings.
++  "vietbrowser/app/vietbrowser_ui_strings.grd": {
++    "META": {"sizes": {"messages": [100]}},
++    "messages": [10240],
++  },
++
+   "<(SHARED_INTERMEDIATE_DIR)/THIS_IS_A_PLACEHOLDER.grd": {
+     "META": {"sizes": {"includes": [800]}},
+     "includes": [12000],

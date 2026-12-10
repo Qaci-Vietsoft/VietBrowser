@@ -1,0 +1,31 @@
+VietBrowser patch 0013: services: no AI Mode eligibility request while AI Mode is off
+
+Purpose:    Chromium asks www.google.com/async/folae at start-up, and again
+            on cookie, account and network changes, whether the user may use
+            Google's AI Mode, even when AI Mode is turned off by its feature
+            switch or by policy (seen in the traffic test, task 3.8). The
+            request now waits until AI Mode is allowed by both.
+            VietBrowser turns AI Mode's switch off (google_services.cc), so
+            no request is sent. With AI Mode on, Chromium's behaviour is
+            unchanged.
+Files:      components/omnibox/browser/aim_eligibility_service.cc (one early
+            return in StartServerEligibilityRequest)
+Capability: background-connections/listed-background-connections,
+            background-connections/no-google-private-apis (design D4)
+
+diff --git a/components/omnibox/browser/aim_eligibility_service.cc b/components/omnibox/browser/aim_eligibility_service.cc
+index d0d003c8ce..8ba3e69e32 100644
+--- a/components/omnibox/browser/aim_eligibility_service.cc
++++ b/components/omnibox/browser/aim_eligibility_service.cc
+@@ -1105,6 +1105,11 @@ void AimEligibilityService::StartServerEligibilityRequest(
+   if (IsManualOverrideActive() && request_source != RequestSource::kUser) {
+     return;
+   }
++  // VietBrowser (patch 0013): no eligibility request to the search engine
++  // while AI Mode is turned off by its feature or by policy.
++  if (!IsAimAllowedByFeatureAndPolicy()) {
++    return;
++  }
+   // Cancel pending requests.
+   active_loader_.reset();
+ 

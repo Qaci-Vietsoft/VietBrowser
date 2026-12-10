@@ -1,0 +1,64 @@
+# VietBrowser desktop image (development build)
+
+The Linux development build of VietBrowser in a small Debian desktop, shown in
+your web browser through noVNC. Use it to try the browser on a machine without
+a Linux desktop, for example a Mac with Docker Desktop.
+
+This is a development build, not a release: keep the image in a private
+repository and do not share it publicly.
+
+## Run
+
+```sh
+docker run --rm --shm-size 2g --security-opt seccomp=unconfined \
+  -p 127.0.0.1:6080:6080 IMAGE
+```
+
+Then open <http://localhost:6080/vietbrowser.html>. It connects by itself.
+
+- `--security-opt seccomp=unconfined` lifts only Docker's own syscall filter,
+  so that Chromium can start its sandbox, which then applies its own filters.
+  Never add `--no-sandbox`.
+- `--shm-size 2g`: Chromium needs shared memory. Without it the start script
+  falls back to `/tmp`, which is slower.
+- `-p 127.0.0.1:6080:6080` makes the desktop reachable only from your own
+  machine. The VNC server has no password, so do not publish the port on all
+  interfaces.
+- English interface: add `-e LANGUAGE=en`. Screen size: `-e SCREEN=1600x1000x24`.
+- The profile lives in the container and is deleted when it stops (`--rm`).
+  To keep it, add `-v vietbrowser-profile:/home/vietbrowser/.config`
+  (the profile is `~/.config/vietbrowser-dev`).
+
+If the page shows a noVNC error such as `SyntaxError: ... does not provide an
+export named ...`, your browser is using files it cached from another noVNC
+version at the same address (images built before 2026-12-10 allowed that).
+Open the page in a private window, or clear the browser's cache for
+`localhost`.
+
+### Apple Silicon Macs (M1 and later)
+
+The image is built for `linux/amd64`. Docker Desktop runs it under emulation:
+turn on **Settings > General > Use Rosetta for x86_64/amd64 emulation on Apple
+Silicon**, and add `--platform linux/amd64` to `docker pull` and `docker run`.
+Expect it to be slower than on an Intel Mac. It has not been tested on Apple
+Silicon yet.
+
+## What it is not
+
+- Not a macOS build: the browser is the Linux build, drawn in a Linux desktop.
+  macOS behaviour (menus, keychain, input methods) is not tested here.
+- Rendering is software only (no GPU), and video and audio go through VNC, so
+  playback is not representative.
+- Vietnamese typing goes through your keyboard via VNC, not through an input
+  method inside the container, so it is not a test of Telex or IBus.
+
+## Build (maintainers)
+
+On the build server, after building `chrome` for `out/linux-dev`:
+
+```sh
+python3 fork/scripts/desktop_image.py build    # stages the files, builds vietbrowser-desktop:<version>-dev-<commit>
+python3 fork/scripts/desktop_image.py smoke    # starts it, checks the viewer, the browser and its sandbox, saves a screenshot
+python3 fork/scripts/desktop_image.py push --image vietbrowser-desktop:TAG \
+  --repository USER/REPO --private-confirmed   # private repositories only
+```

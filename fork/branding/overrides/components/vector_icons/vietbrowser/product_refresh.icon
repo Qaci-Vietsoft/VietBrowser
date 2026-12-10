@@ -1,0 +1,12 @@
+// VietBrowser development placeholder icon (the "V" of the logo).
+// Drawn by fork/scripts/make_placeholder_icons.py.
+
+CANVAS_DIMENSIONS, 24,
+MOVE_TO, 6.0, 6.0,
+LINE_TO, 9.38, 6.0,
+LINE_TO, 12.0, 14.06,
+LINE_TO, 14.62, 6.0,
+LINE_TO, 18.0, 6.0,
+LINE_TO, 13.69, 18.38,
+LINE_TO, 10.31, 18.38,
+CLOSE

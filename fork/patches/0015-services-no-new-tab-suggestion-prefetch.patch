@@ -1,0 +1,51 @@
+VietBrowser patch 0015: services: no background address bar suggestions on new tabs
+
+Purpose:    when a new-tab page opens, Chromium fetches address bar
+            suggestions from the default search engine in the background
+            (zero-suggest prefetch; www.google.com/complete/search, seen in
+            the traffic test, task 3.8), before the user does anything.
+            The prefetch now depends on VietBrowser's feature
+            kVietBrowserZeroSuggestPrefetch, off by default. Suggestions are
+            still fetched when the user focuses the address bar or types.
+Files:      chrome/browser/ui/omnibox/omnibox_controller.cc (one early return
+            in StartZeroSuggestPrefetch); BUILD.gn adds
+            //vietbrowser/browser/services
+Capability: background-connections/listed-background-connections (design D4)
+
+diff --git a/chrome/browser/ui/omnibox/BUILD.gn b/chrome/browser/ui/omnibox/BUILD.gn
+index 88d532cd59..354df513a4 100644
+--- a/chrome/browser/ui/omnibox/BUILD.gn
++++ b/chrome/browser/ui/omnibox/BUILD.gn
+@@ -86,6 +86,7 @@ source_set("impl") {
+   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
+   deps = [
+     ":omnibox",
++    "//vietbrowser/browser/services",
+     "//base",
+     "//build:branding_buildflags",
+     "//chrome/app/vector_icons",
+diff --git a/chrome/browser/ui/omnibox/omnibox_controller.cc b/chrome/browser/ui/omnibox/omnibox_controller.cc
+index e0018a3bb6..99319463c0 100644
+--- a/chrome/browser/ui/omnibox/omnibox_controller.cc
++++ b/chrome/browser/ui/omnibox/omnibox_controller.cc
+@@ -31,6 +31,7 @@
+ #include "components/omnibox/browser/prewarm_trigger.h"
+ #include "components/search_engines/template_url_starter_pack_data.h"
+ #include "ui/gfx/geometry/rect.h"
++#include "vietbrowser/browser/services/google_services.h"
+ 
+ OmniboxController::OmniboxController(
+     std::unique_ptr<OmniboxClient> client,
+@@ -90,6 +91,12 @@ void OmniboxController::StopAutocomplete(bool clear_result) const {
+ 
+ void OmniboxController::StartZeroSuggestPrefetch() {
+   TRACE_EVENT0("omnibox", "OmniboxController::StartZeroSuggestPrefetch");
++  // VietBrowser (patch 0015): suggestions are fetched when the user types or
++  // focuses the address bar, not in the background when a page opens.
++  if (!base::FeatureList::IsEnabled(
++          vietbrowser::kVietBrowserZeroSuggestPrefetch)) {
++    return;
++  }
+   if (base::FeatureList::IsEnabled(features::kPrewarm) &&
+       base::FeatureList::IsEnabled(features::kPrewarmZeroSuggestTrigger)) {
+     client_->MaybePrewarmForDefaultSearchEngine(PrewarmTrigger::kZeroSuggest);

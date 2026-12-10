@@ -1,0 +1,89 @@
+VietBrowser patch 0007: services: no Google API key in DevTools
+
+Repository: third_party/devtools-frontend/src
+Purpose:    remove the Chrome UX Report API key that DevTools embeds for the
+            Performance panel's field data (an option the developer turns on).
+            Without it the endpoint is empty and DevTools makes no request,
+            so field data is unavailable. Release builds must contain no
+            Google API key (verify.py keys).
+Files:      front_end/models/crux-manager/CrUXManager.ts (the key, the
+            endpoint, and an early return when there is no endpoint);
+            test: front_end/models/crux-manager/CrUXManager.test.ts sets a
+            test endpoint for the request tests and checks that no request
+            is made without one
+Capability: background-connections/no-google-private-apis#build-without-google-api-keys (design D4)
+
+diff --git a/front_end/models/crux-manager/CrUXManager.test.ts b/front_end/models/crux-manager/CrUXManager.test.ts
+index 2d854e1f..c811c728 100644
+--- a/front_end/models/crux-manager/CrUXManager.test.ts
++++ b/front_end/models/crux-manager/CrUXManager.test.ts
+@@ -126,6 +126,9 @@ describe('CrUXManager', () => {
+   describe('getFieldDataForPage', () => {
+     beforeEach(() => {
+       cruxManager = universe.cruxManager;
++      // VietBrowser patch 0007: the build has no CrUX endpoint, so these tests
++      // set one.
++      cruxManager.setEndpointForTesting('https://crux.test/v1/records:queryRecord');
+       mockFetch = sinon.stub(globalThis, 'fetch');
+       mockConsoleError = sinon.stub(console, 'error');
+     });
+@@ -350,6 +353,31 @@ describe('CrUXManager', () => {
+     });
+   });
+ 
++  // VietBrowser patch 0007: without an endpoint no request is made.
++  describe('getFieldDataForPage without an endpoint', () => {
++    it('makes no request and returns no field data', async () => {
++      const fetchStub = sinon.stub(globalThis, 'fetch');
++      try {
++        const pageResult = await universe.cruxManager.getFieldDataForPage('https://example.com');
++        sinon.assert.notCalled(fetchStub);
++        assert.deepEqual(pageResult, {
++          'origin-ALL': null,
++          'origin-DESKTOP': null,
++          'origin-PHONE': null,
++          'origin-TABLET': null,
++          'url-ALL': null,
++          'url-DESKTOP': null,
++          'url-PHONE': null,
++          'url-TABLET': null,
++          warnings: [],
++          normalizedUrl: 'https://example.com/',
++        });
++      } finally {
++        fetchStub.restore();
++      }
++    });
++  });
++
+   describe('getFieldDataForCurrentPage', () => {
+     let getFieldDataMock: sinon.SinonStub;
+ 
+diff --git a/front_end/models/crux-manager/CrUXManager.ts b/front_end/models/crux-manager/CrUXManager.ts
+index 8a166927..d46b3216 100644
+--- a/front_end/models/crux-manager/CrUXManager.ts
++++ b/front_end/models/crux-manager/CrUXManager.ts
+@@ -18,10 +18,9 @@ const UIStrings = {
+ const str_ = i18n.i18n.registerUIStrings('models/crux-manager/CrUXManager.ts', UIStrings);
+ const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
+ 
+-// This key is expected to be visible in the frontend.
+-// b/349721878
+-const CRUX_API_KEY = 'AIzaSyCCSOx25vrb5z0tbedCB3_JRzzbVW6Uwgw';
+-const DEFAULT_ENDPOINT = `https://chromeuxreport.googleapis.com/v1/records:queryRecord?key=${CRUX_API_KEY}`;
++// VietBrowser: no Google API key in the build, so field data from the Chrome
++// UX Report API is unavailable and no request is made (VietBrowser patch 0007).
++const DEFAULT_ENDPOINT = '';
+ 
+ export type StandardMetricNames = 'cumulative_layout_shift'|'first_contentful_paint'|'first_input_delay'|
+     'interaction_to_next_paint'|'largest_contentful_paint'|'experimental_time_to_first_byte'|'round_trip_time'|
+@@ -352,6 +351,9 @@ export class CrUXManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes>
+   }
+ 
+   async #makeRequest(request: CrUXRequest): Promise<CrUXResponse|null> {
++    if (!this.#endpoint) {
++      return null;
++    }
+     const body = JSON.stringify(request);
+     const response = await fetch(this.#endpoint, {
+       method: 'POST',

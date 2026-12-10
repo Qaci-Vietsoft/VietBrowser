@@ -1,0 +1,35 @@
+VietBrowser patch 0009: services: no "Google API keys are missing" bar
+
+Purpose:    VietBrowser builds have no Google API keys by design (design D4).
+            Chromium shows a startup bar saying keys are missing; VietBrowser
+            instead shows the features that need keys as unavailable where
+            they appear (tasks 3.1, 3.2).
+Files:      chrome/browser/ui/startup/infobar_utils.cc (the bar's block)
+Capability: background-connections/no-google-private-apis#build-without-google-api-keys (design D4)
+
+diff --git a/chrome/browser/ui/startup/infobar_utils.cc b/chrome/browser/ui/startup/infobar_utils.cc
+index 598e361a29..891354c9c9 100644
+--- a/chrome/browser/ui/startup/infobar_utils.cc
++++ b/chrome/browser/ui/startup/infobar_utils.cc
+@@ -253,19 +253,8 @@ void AddInfoBarsIfNecessary(BrowserWindowInterface* browser,
+   infobars::ContentInfoBarManager* infobar_manager =
+       infobars::ContentInfoBarManager::FromWebContents(web_contents);
+ 
+-  if (!google_apis::HasAPIKeyConfigured()) {
+-    if (infobars::IsInfoBarMigrated(
+-            infobars::InfoBarDelegate::GOOGLE_API_KEYS_INFOBAR_DELEGATE)) {
+-      if (auto* manager =
+-              infobars::BrowserInfoBarManager::From(g_browser_process)) {
+-        manager->Show(
+-            tabs::TabInterface::GetFromContents(web_contents),
+-            infobars::InfoBarDelegate::GOOGLE_API_KEYS_INFOBAR_DELEGATE);
+-      }
+-    } else {
+-      GoogleApiKeysInfoBarDelegate::Create(infobar_manager);
+-    }
+-  }
++  // VietBrowser: builds have no Google API keys by design (design D4); the
++  // features that need them are shown as unavailable instead of this bar.
+ 
+   if (ObsoleteSystem::IsObsoleteNowOrSoon()) {
+     PrefService* local_state = g_browser_process->local_state();

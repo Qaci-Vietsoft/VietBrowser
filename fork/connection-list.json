@@ -1,0 +1,45 @@
+{
+  "description": "Every host VietBrowser contacts on its own (background-connections spec, design D4). A background connection is any request the browser starts by itself, not one made by a page the user loads or by an action the user takes. 'host' is a host name or an fnmatch pattern. 'status' is 'listed' (part of the release) or 'pending' (seen and described, but waiting on the owner decision named in 'decision', see docs/architecture/fork-decisions.md). The traffic test (fork/scripts/traffic_test.py) passes only when every host it sees is 'listed'; for a 'pending' host the report names the decision. 'build_machine' lists hosts that release tools on the build machine contact; the browser never does.",
+  "updated": "2026-12-09",
+  "entries": [
+    {
+      "host": "update.googleapis.com",
+      "status": "pending",
+      "decision": "0.4(d)",
+      "purpose": "Checks for updates to the browser's components (Chromium's component updater, Omaha protocol), shortly after start-up and then every few hours.",
+      "feature": "Component updates. Among them the security data the background-connections spec requires: certificate revocation sets (CRLSet) and PKI metadata. Task 3.6 limits the components to the ones VietBrowser needs once 0.4(d) is decided.",
+      "data_sent": "Browser version, operating system and version, processor architecture, physical memory size, each installed component with its version, random request and session IDs, and day counters for update statistics. No account or other user identifier (components/update_client/protocol_serializer_json.cc). Sent over HTTPS, with an HTTP fallback."
+    },
+    {
+      "host": "*.gvt1.com",
+      "status": "pending",
+      "decision": "0.4(d), 0.4(i)",
+      "purpose": "Google's download servers (edgedl.me.gvt1.com, redirector.gvt1.com and its cache nodes r*---sn-*.gvt1.com): the files of component updates, and the spell-check dictionary of each spell-check language (for example en-us-10-2.bdic).",
+      "feature": "Component updates (0.4(d)); spell-check dictionaries, downloaded on first use of a language where the browser uses its own spell checker: on Linux, and for languages the operating system's checker lacks (0.4(i)).",
+      "data_sent": "Ordinary file downloads: the file's path, which names the component and version or the dictionary's language. No user data."
+    },
+    {
+      "host": "dl.google.com",
+      "status": "pending",
+      "decision": "0.4(d)",
+      "purpose": "Another of Google's download servers, named for certificate revocation set downloads (docs/architecture/fork-terms-review.md, section 1). Not seen in the traffic test on 2026-12-09.",
+      "feature": "Component updates (CRLSet).",
+      "data_sent": "Ordinary file downloads: the file's path. No user data."
+    },
+    {
+      "host": "clients2.google.com",
+      "status": "pending",
+      "decision": "0.4(i)",
+      "purpose": "Network time: an HTTP request for the current time (clients2.google.com/time/1/current), at start-up and occasionally after, to tell whether the computer's clock is wrong. Also extension update checks (clients2.google.com/service/update2/crx), only when the user has installed extensions.",
+      "feature": "Certificate error pages that say the clock is wrong; extension updates.",
+      "data_sent": "Network time: a random value used to verify the signed answer; no user data. Extension update checks: browser version, operating system, and the installed extensions with their versions."
+    }
+  ],
+  "build_machine": [
+    {
+      "host": "chromiumdash.appspot.com",
+      "purpose": "Chrome's published releases of the tracked channel, read by fork/scripts/currency.py (verify.py currency) and fork/scripts/rebase.py (design D10).",
+      "data_sent": "The channel and platform asked for. No user data."
+    }
+  ]
+}

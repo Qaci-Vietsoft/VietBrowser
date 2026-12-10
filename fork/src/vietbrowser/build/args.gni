@@ -1,0 +1,45 @@
+# Build arguments shared by every VietBrowser build. Imported from
+# fork/config/<target>.gn, which fork/scripts/build.py writes to args.gn.
+
+# Use VietBrowser's branding (design D5) instead of Chromium's. Chromium reads
+# these two arguments to pick:
+#   chrome/app/theme/vietbrowser/                (BRANDING file and logos)
+#   chrome/app/theme/default_{100,200}_percent/vietbrowser/
+#   components/vector_icons/vietbrowser/
+#   chrome/app/vietbrowser_strings.grd           (product strings)
+#   components/components_vietbrowser_strings.grd
+# fork/scripts/apply.py generates all of them from Chromium's own files and
+# fork/branding/ (see fork/scripts/rebrand.py).
+branding_path_component = "vietbrowser"
+branding_path_product = "vietbrowser"
+
+# No Google API keys or OAuth client IDs in any build, release builds included
+# (design D4, task 3.1). Empty values are also Chromium's default; they are
+# set here so that every build config, including the release configs still to
+# come, inherits them. verify.py keys checks the built result.
+google_api_key = ""
+google_default_client_id = ""
+google_default_client_secret = ""
+
+# Ship Chromium's feature defaults plus VietBrowser's own overrides, not the
+# ~1200 experiments of Chromium's field-trial testing config
+# (testing/variations/fieldtrial_testing_config.json), which development
+# builds of Chromium otherwise turn on. Released browsers never get them, and
+# they would take precedence over VietBrowser's feature defaults (design D4,
+# vietbrowser/browser/services).
+disable_fieldtrial_testing_config = true
+
+# Interface languages: Vietnamese and English only (spec
+# localization/supported-ui-languages, task 4.1). Patch 0017 adds this
+# argument to build/config/locales.gni: only these locale packs are built,
+# and settings offers only these two languages. verify.py catalogs checks the
+# build.
+vietbrowser_ui_locales = [
+  "en-US",
+  "vi",
+]
+
+# No pseudolocales (en-XA, ar-XB), which Chromium adds to non-official builds
+# for layout testing, so that development builds offer the same languages as
+# release builds.
+enable_pseudolocales = false

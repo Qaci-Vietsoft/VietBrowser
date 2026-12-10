@@ -1,0 +1,10 @@
+COMPANY_FULLNAME=VietBrowser developers (dev placeholder)
+COMPANY_SHORTNAME=VietBrowser developers
+PRODUCT_FULLNAME=VietBrowser
+PRODUCT_SHORTNAME=VietBrowser
+PRODUCT_INSTALLER_FULLNAME=VietBrowser Installer
+PRODUCT_INSTALLER_SHORTNAME=VietBrowser Installer
+COPYRIGHT=Copyright @LASTCHANGE_YEAR@ The Chromium Authors and VietBrowser contributors. All rights reserved.
+MAC_BUNDLE_ID=test.vietbrowser.dev
+MAC_CREATOR_CODE=VbDv
+MAC_TEAM_ID=

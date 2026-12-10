@@ -1,0 +1,19 @@
+# VietBrowser patch series, applied in this order by fork/scripts/apply.py.
+# Each patch starts with a header: purpose, files touched, capability served.
+0001-build-add-vietbrowser-overlay.patch
+0002-identity-own-user-data-and-desktop-names.patch
+0003-build-register-vietbrowser-resources.patch
+0004-about-show-vietbrowser-version.patch
+0005-identity-client-hints-brand.patch
+0006-services-no-google-oauth-client-id.patch
+0007-services-no-google-api-key-in-devtools.patch
+0008-services-hooks-for-pref-and-feature-defaults.patch
+0009-services-no-missing-keys-bar.patch
+0010-services-no-doodle-and-spelling-service-item.patch
+0011-services-unavailable-states-in-settings.patch
+0012-services-no-password-leak-check-without-key.patch
+0013-services-no-ai-mode-check-while-off.patch
+0014-services-no-list-accounts-without-sign-in.patch
+0015-services-no-new-tab-suggestion-prefetch.patch
+0016-services-no-autofill-server-without-key.patch
+0017-l10n-only-chosen-interface-languages.patch

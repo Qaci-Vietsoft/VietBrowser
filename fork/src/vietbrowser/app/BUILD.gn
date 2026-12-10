@@ -1,0 +1,9 @@
+import("//tools/grit/grit_rule.gni")
+
+# VietBrowser's own user-interface strings (design D6). The .pak files join
+# Chromium's locale packs through
+# fork/patches/0003-build-register-vietbrowser-resources.patch.
+grit_strings("vietbrowser_ui_strings") {
+  source = "vietbrowser_ui_strings.grd"
+  outputs = [ "grit/vietbrowser_ui_strings.h" ]
+}

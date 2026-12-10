@@ -1,0 +1,493 @@
+#!/usr/bin/env python3
+"""Release verification for VietBrowser builds (design D10).
+
+Runs checks against a build output folder and fails on any finding. Checks so
+far:
+
+  strings   String audit (task 2.4,
+            browser-identity/product-name-in-the-user-interface
+            #string-audit-before-release). Every user-visible string of the
+            languages in fork/string-audit.json (Vietnamese and English) is read
+            from the build's locale packs (out/<target>/locales/<lang>.pak). A
+            string fails if it names the product as Google Chrome, Chrome or
+            Chromium, unless the audit file allows it: an allowed phrase (for
+            example "Chrome Web Store", the store's name) or an allowed message
+            (for example the Chromium attribution on the about page), each with
+            a reason.
+  keys      No Google API keys (task 3.1,
+            background-connections/no-google-private-apis
+            #build-without-google-api-keys). The build's compile commands
+            (out/<target>/obj/**/*.ninja) must not define GOOGLE_API_KEY,
+            GOOGLE_DEFAULT_CLIENT_ID, GOOGLE_DEFAULT_CLIENT_SECRET or
+            USE_OFFICIAL_GOOGLE_API_KEYS, and the files a Linux package ships
+            (the list in chrome/installer/linux: executables, libraries, packs
+            with their compressed resources unpacked, V8 snapshots) must not
+            contain a Google API key (AIza...), an OAuth client ID
+            (....apps.googleusercontent.com) or a client secret (GOCSPX-...).
+            There are no exceptions.
+
+  currency  Chromium version currency (task 5.1, engine-security-currency).
+            Writes the release record (out/<target>/release-record.json:
+            VietBrowser version, Chromium version, branch, channel, commits)
+            and compares it with Chrome's published releases of the tracked
+            channel, from the Chromium release dashboard: the version must be
+            a published release, no release of its branch may be missing for
+            more than 7 days, and the branch must still be updated. See
+            fork/scripts/currency.py.
+
+  catalogs  Interface languages (task 4.1, localization/supported-ui-languages).
+            The build makes locale packs for en-US and vi only, and every
+            message in the Vietnamese pack has a Vietnamese translation, so
+            none falls back to English. Reads the catalogs with Chromium's grit
+            library, as the build does; see fork/scripts/catalogs.py.
+
+  traffic   Background connections (task 3.5, background-connections
+            /listed-background-connections). Runs fork/scripts/traffic_test.py
+            (a fresh profile left idle for 10 minutes, a password submitted on
+            a local page, a renderer crash) and fails on every host that is not
+            'listed' in fork/connection-list.json, naming it, its scenario and,
+            for a 'pending' host, the owner decision it waits on. Takes about
+            15 minutes and needs Docker.
+
+Later tasks add: security-data source and signing.
+
+Usage:
+  verify.py [all | strings | keys | currency | catalogs | traffic]
+            [--target linux-dev | --out DIR]
+            [--json] [--limit N] [--releases FILE] [--today YYYY-MM-DD]
+            [--idle-minutes N]
+  verify.py strings --pak en-US=FILE --pak vi=FILE [--names FILE.h ...]
+      audit the given packs instead of a build (used by tests)
+
+Exit status: 0 when every check passes, 1 when any check fails, 2 on errors.
+"""
+
+from __future__ import annotations
+
+import argparse
+import bisect
+import gzip
+import json
+import mmap
+import os
+import re
+import struct
+import subprocess
+import sys
+from dataclasses import asdict, dataclass, field
+from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import catalogs  # noqa: E402
+import currency  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[2]
+AUDIT_FILE = REPO / "fork" / "string-audit.json"
+DEFINE_RE = re.compile(r"^#define\s+(IDS_\w+)\s+(\d+)\s*$", re.MULTILINE)
+
+
+class VerifyError(Exception):
+    pass
+
+
+# --------------------------------------------------------------------------
+# Locale packs
+
+
+def read_pak(path: Path) -> dict[int, str]:
+    """Strings of a Chromium .pak file (format 4 or 5), by resource ID."""
+    raw, encoding = pak_entries(path)
+    codec = {1: "utf-8", 2: "utf-16-le"}.get(encoding)
+    out = {}
+    for rid, blob in raw.items():
+        if codec:
+            out[rid] = blob.decode(codec, "replace")
+        else:  # binary pack: keep only what decodes as text
+            try:
+                out[rid] = blob.decode("utf-8")
+            except UnicodeDecodeError:
+                continue
+    return out
+
+
+def pak_entries(path: Path) -> tuple[dict[int, bytes], int]:
+    """Raw resources of a .pak file by resource ID, and the pack's text encoding."""
+    data = path.read_bytes()
+    version = struct.unpack("<I", data[:4])[0]
+    if version == 4:
+        count, encoding = struct.unpack("<IB", data[4:9])
+        aliases, header = 0, 9
+    elif version == 5:
+        encoding, count, aliases = struct.unpack("<BxxxHH", data[4:12])
+        header = 12
+    else:
+        raise VerifyError(f"{path}: unknown pak format {version}")
+    entry = lambda i: struct.unpack("<HI", data[header + i * 6:header + i * 6 + 6])  # noqa: E731
+    raw: dict[int, bytes] = {}
+    prev_id, prev_off = entry(0)
+    for i in range(1, count + 1):
+        rid, off = entry(i)
+        raw[prev_id] = data[prev_off:off]
+        prev_id, prev_off = rid, off
+    alias_base = header + (count + 1) * 6
+    for i in range(aliases):
+        rid, index = struct.unpack("<HH", data[alias_base + i * 4:alias_base + i * 4 + 4])
+        raw[rid] = raw[entry(index)[0]]
+    return raw, encoding
+
+
+def message_names(headers: list[Path]) -> dict[int, list[str]]:
+    """Resource ID -> message names, from grit's generated headers."""
+    names: dict[int, list[str]] = {}
+    for header in headers:
+        for name, rid in DEFINE_RE.findall(header.read_text(encoding="utf-8", errors="replace")):
+            bucket = names.setdefault(int(rid), [])
+            if name not in bucket:
+                bucket.append(name)
+    return names
+
+
+# --------------------------------------------------------------------------
+# String audit
+
+
+@dataclass
+class Finding:
+    lang: str
+    resource_id: int
+    names: list[str]
+    term: str
+    text: str
+
+
+@dataclass
+class CheckResult:
+    check: str
+    passed: bool
+    summary: str
+    findings: list = field(default_factory=list)
+
+
+def load_audit(path: Path) -> dict:
+    cfg = json.loads(path.read_text(encoding="utf-8"))
+    for item in cfg.get("allowed_phrases", []) + cfg.get("allowed_messages", []):
+        if not item.get("reason"):
+            raise VerifyError(f"{path}: every exception needs a reason: {item}")
+    return cfg
+
+
+def audit_strings(packs: dict[str, dict[int, str]], names: dict[int, list[str]],
+                  cfg: dict) -> list[Finding]:
+    forbidden = [(f["term"], re.compile(f["pattern"])) for f in cfg["forbidden"]]
+    # One pass over all allowed phrases, so one phrase never hides part of
+    # another ("Chrome Web Store" inside "... and Chrome Web Store skill").
+    patterns = [p["pattern"] for p in cfg.get("allowed_phrases", [])]
+    phrases = re.compile("|".join(f"(?:{p})" for p in patterns)) if patterns else None
+    allowed: dict[str, set[str]] = {}
+    for m in cfg.get("allowed_messages", []):
+        allowed.setdefault(m["name"], set()).update(m["terms"])
+    findings = []
+    for lang, strings in packs.items():
+        for rid, text in sorted(strings.items()):
+            # Allowed phrases are blanked out with characters of the same
+            # length, so match positions still point into the original text.
+            cleaned = phrases.sub(lambda m: "\x00" * len(m.group(0)), text) if phrases else text
+            rid_names = names.get(rid, [])
+            ok_terms = set().union(*(allowed.get(n, set()) for n in rid_names)) if rid_names else set()
+            for term, pattern in forbidden:
+                match = pattern.search(cleaned)
+                if match and term not in ok_terms:
+                    findings.append(Finding(lang, rid, rid_names, term,
+                                            excerpt(text, match.start(), match.end())))
+                    break
+    return findings
+
+
+def excerpt(text: str, start: int, end: int, context: int = 80) -> str:
+    """The text around a match, whitespace collapsed, with ... where it is cut."""
+    left, right = max(0, start - context), min(len(text), end + context)
+    middle = " ".join(text[left:right].split())
+    return ("..." if left else "") + middle + ("..." if right < len(text) else "")
+
+
+def check_strings(packs: dict[str, Path], headers: list[Path], audit_file: Path) -> CheckResult:
+    cfg = load_audit(audit_file)
+    for lang in cfg["languages"]:
+        if lang not in packs:
+            raise VerifyError(f"no locale pack for {lang}")
+    loaded = {lang: read_pak(packs[lang]) for lang in cfg["languages"]}
+    findings = audit_strings(loaded, message_names(headers), cfg)
+    counted = sum(len(s) for s in loaded.values())
+    summary = (f"{counted} strings in {', '.join(cfg['languages'])}: "
+               f"{len(findings)} name the product as Google Chrome, Chrome or Chromium")
+    return CheckResult("strings", not findings, summary, [asdict(f) for f in findings])
+
+
+# --------------------------------------------------------------------------
+# Google API keys
+
+KEY_DEFINES_RE = re.compile(rb"-D(GOOGLE_API_KEY|GOOGLE_DEFAULT_CLIENT_ID|GOOGLE_DEFAULT_CLIENT_SECRET|"
+                            rb"USE_OFFICIAL_GOOGLE_API_KEYS)\b")
+KEY_PATTERNS = {
+    "Google API key": re.compile(rb"(?<![0-9A-Za-z_-])AIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])"),
+    "OAuth client ID": re.compile(rb"(?<![0-9])[0-9]{6,}(?:-[0-9a-z]{32})?\.apps\.googleusercontent\.com"),
+    "OAuth client secret": re.compile(rb"(?<![0-9A-Za-z_-])GOCSPX-[0-9A-Za-z_-]{28}(?![0-9A-Za-z_-])"),
+}
+# What a Linux package ships: chrome/installer/linux/BUILD.gn (packaging_files)
+# and chrome/installer/linux/common/installer.py (the staged packs and data).
+SHIPPED = ["chrome", "chrome_crashpad_handler", "chrome_sandbox", "chrome_management_service",
+           "libEGL.so", "libGLESv2.so", "libvk_swiftshader.so", "libvulkan.so.1", "libqt5_shim.so",
+           "libqt6_shim.so", "libLiteRtWebGpuAccelerator.so", "liboptimization_guide_internal.so",
+           "resources.pak", "chrome_100_percent.pak", "chrome_200_percent.pak",
+           "theme_resources_100_percent.pak", "ui_resources_100_percent.pak", "icudtl.dat",
+           "v8_context_snapshot.bin", "snapshot_blob.bin", "MEIPreload/preloaded_data.pb",
+           "locales/*.pak"]
+KEY_ANCHORS = {"Google API key": b"AIza", "OAuth client ID": b".apps.googleusercontent.com",
+               "OAuth client secret": b"GOCSPX-"}
+GRIT_BROTLI_MAGIC = b"\x1e\x9b"  # grit's brotli header: 2 magic bytes, then 6 bytes of size
+
+
+def shipped_files(out: Path) -> list[Path]:
+    files = []
+    for pattern in SHIPPED:
+        files += sorted(p for p in out.glob(pattern) if p.is_file())
+    if not (out / "chrome").is_file():
+        raise VerifyError(f"no browser in {out} (build it first)")
+    return files
+
+
+def masked(value: bytes) -> str:
+    text = value.decode("ascii", "replace")
+    return text[:12] + "..." + text[-4:] if len(text) > 20 else text
+
+
+def key_matches(data):
+    """(kind, start, value) of every key-shaped string in data.
+
+    Each pattern is tried only where its fixed text occurs ("AIza", "GOCSPX-",
+    or the domain that ends a client ID), which keeps a scan of the 500 MB
+    browser binary to a few seconds.
+    """
+    for kind, pattern in KEY_PATTERNS.items():
+        anchor = KEY_ANCHORS[kind]
+        pos = data.find(anchor)
+        while pos != -1:
+            if kind == "OAuth client ID":  # the anchor ends the match
+                m = pattern.search(data, max(0, pos - 64), pos + len(anchor))
+            else:  # the anchor starts the match
+                m = pattern.match(data, pos, pos + 64)
+            if m:
+                yield kind, m.start(), m.group(0)
+            pos = data.find(anchor, pos + 1)
+
+
+def scan_for_keys(data, where: str) -> list[dict]:
+    seen = sorted({(kind, value) for kind, _, value in key_matches(data)})
+    return [{"kind": kind, "where": where, "value": masked(value)} for kind, value in seen]
+
+
+def resource_names(out: Path) -> dict[int, list[str]]:
+    """Resource ID -> names from grit's headers, any kind of resource (IDR_, IDS_, ...)."""
+    names: dict[int, list[str]] = {}
+    pattern = re.compile(r"^#define\s+(\w+)\s+(\d+)\s*$", re.MULTILINE)
+    for header in (out / "gen").rglob("grit/*.h"):
+        for name, rid in pattern.findall(header.read_text(encoding="utf-8", errors="replace")):
+            bucket = names.setdefault(int(rid), [])
+            if name not in bucket:
+                bucket.append(name)
+    return names
+
+
+def unpack_resource(blob: bytes, brotli: Path) -> bytes:
+    if blob[:2] == b"\x1f\x8b":
+        return gzip.decompress(blob)
+    if blob[:2] == GRIT_BROTLI_MAGIC:
+        result = subprocess.run([str(brotli), "-d", "-c"], input=blob[8:], capture_output=True)
+        if result.returncode != 0:
+            raise VerifyError(f"brotli could not unpack a resource: {result.stderr.decode().strip()}")
+        return result.stdout
+    return blob
+
+
+def check_keys(out: Path, brotli: Path | None = None) -> CheckResult:
+    findings: list[dict] = []
+    ninja_files = sorted((out / "obj").rglob("*.ninja"))
+    if not ninja_files:
+        raise VerifyError(f"no compile commands under {out / 'obj'} (build it first)")
+    for path in ninja_files:
+        for m in sorted(set(KEY_DEFINES_RE.findall(path.read_bytes()))):
+            findings.append({"kind": "build defines " + m.decode(), "where": str(path.relative_to(out)),
+                             "value": ""})
+    brotli = brotli or out / "brotli"
+    if not brotli.is_file():
+        raise VerifyError(f"{brotli} is missing; it unpacks compressed resources")
+    names = resource_names(out)
+    files = shipped_files(out)
+    resources = 0
+    for path in files:
+        rel = path.relative_to(out).as_posix()
+        if path.suffix == ".pak":
+            # Scan all of a pack's (unpacked) resources as one buffer, then
+            # name the resource each match falls in.
+            raw, _ = pak_entries(path)
+            starts, ids, parts, offset = [], [], [], 0
+            for rid, blob in sorted(raw.items()):
+                data = unpack_resource(blob, brotli) + b"\n\x00\n"
+                starts.append(offset)
+                ids.append(rid)
+                parts.append(data)
+                offset += len(data)
+            resources += len(ids)
+            seen = set()
+            for kind, start, value in key_matches(b"".join(parts)):
+                rid = ids[bisect.bisect_right(starts, start) - 1]
+                if (kind, rid, value) in seen:
+                    continue
+                seen.add((kind, rid, value))
+                findings.append({"kind": kind, "value": masked(value),
+                                 "where": f"{rel} resource {rid} ({','.join(names.get(rid, [])) or '?'})"})
+        else:
+            with path.open("rb") as handle, mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as data:
+                findings += scan_for_keys(data, rel)
+    summary = (f"{len(ninja_files)} compile files, {len(files)} shipped files ({resources} pack resources): "
+               f"{len(findings)} Google keys, client IDs, secrets or key defines")
+    return CheckResult("keys", not findings, summary, findings)
+
+
+# --------------------------------------------------------------------------
+# Command line
+
+
+def build_inputs(out: Path, cfg_langs: list[str]) -> tuple[dict[str, Path], list[Path]]:
+    packs = {lang: out / "locales" / f"{lang}.pak" for lang in cfg_langs}
+    missing = [str(p) for p in packs.values() if not p.exists()]
+    if missing:
+        raise VerifyError(f"missing locale packs (build the browser first): {', '.join(missing)}")
+    headers = sorted((out / "gen").rglob("grit/*.h"))
+    if not headers:
+        raise VerifyError(f"no grit headers under {out / 'gen'}")
+    return packs, headers
+
+
+def check_currency(out: Path, releases: Path | None, today: date | None) -> list[CheckResult]:
+    """Writes the release record for the build in `out`, then checks it."""
+    src, target = out.parent.parent, out.name
+    record = currency.make_record(target, src)
+    (out / currency.RECORD_NAME).write_text(json.dumps(record, indent=2) + "\n")
+    found = currency.run_check(target, src, releases, today)
+    return [CheckResult(f"currency/{r.check}", r.passed, r.summary,
+                        [{"kind": r.check, "where": json.dumps(f), "value": ""}
+                         for f in r.findings]) for r in found]
+
+
+def check_traffic(target: str, idle_minutes: float) -> CheckResult:
+    """Runs the traffic test and turns its report into a check result."""
+    command = [sys.executable, str(Path(__file__).resolve().parent / "traffic_test.py"),
+               "--target", target, "--idle-minutes", str(idle_minutes)]
+    run = subprocess.run(command, capture_output=True, text=True)
+    match = re.search(r"report (\S+report\.json)", run.stdout)
+    if run.returncode == 2 or not match:
+        raise VerifyError(f"the traffic test did not run: {(run.stderr or run.stdout).strip()[-500:]}")
+    traffic = json.loads(Path(match.group(1)).read_text())
+    findings = []
+    for name, result in traffic["scenarios"].items():
+        for host in result["hosts"]:
+            if host["status"] != "listed":
+                findings.append({"kind": host["status"], "where": f"{name}: {host['host']}",
+                                 "value": f"(decision {host['decision']})" if host["decision"]
+                                 else ""})
+    groups = {kind: sorted({f["where"].split(": ", 1)[1] for f in findings if f["kind"] == kind})
+              for kind in ("unlisted", "pending")}
+    parts = [f"{len(hosts)} {kind} ({', '.join(hosts)})" for kind, hosts in groups.items() if hosts]
+    summary = (f"every host is listed ({match.group(1)})" if traffic["passed"] else
+               f"hosts not on the list as allowed: {'; '.join(parts)} ({match.group(1)})")
+    return CheckResult("traffic", traffic["passed"], summary, findings)
+
+
+def check_catalogs(out: Path) -> CheckResult:
+    """Only Vietnamese and English are built, and Vietnamese is complete (task 4.1)."""
+    src = out.parent.parent
+    results = catalogs.check(src, out)
+    locales = catalogs.check_locales(out, (out / "toolchain.ninja").read_text())
+    findings = []
+    for key, label in (("extra", "extra locale"), ("missing", "missing locale"),
+                       ("stale", "stale locale file (catalogs.py --remove-stale)")):
+        findings += [{"kind": label, "where": name, "value": ""} for name in locales[key]]
+    for r in results:
+        findings += [{"kind": "untranslated", "where": f"{r.catalog}: {name}", "value": text}
+                     for name, text in r.missing]
+    messages = sum(r.messages for r in results)
+    untranslated = sum(len(r.missing) for r in results)
+    exempt = sum(r.exempt_placeholder_only + r.exempt_locale_settings for r in results)
+    summary = (f"locales built: {', '.join(catalogs.SHIPPED_LOCALES)}"
+               f"{' plus ' + str(len(locales['extra'])) + ' more' if locales['extra'] else ' only'}; "
+               f"{untranslated} of {messages} messages in {len(results)} catalogs without "
+               f"Vietnamese ({exempt} exempt: placeholder-only or locale settings)")
+    return CheckResult("catalogs", not findings, summary, findings)
+
+
+def report(results: list[CheckResult], as_json: bool, limit: int) -> None:
+    if as_json:
+        print(json.dumps([asdict(r) for r in results], indent=2, ensure_ascii=False))
+        return
+    for r in results:
+        print(f"{'PASS' if r.passed else 'FAIL'}  {r.check}: {r.summary}")
+        for f in r.findings[:limit]:
+            if r.check == "strings":
+                print(f"      {f['lang']:6} {f['resource_id']:6} {','.join(f['names']) or '?'}: "
+                      f"[{f['term']}] {f['text']}")
+            else:
+                print(f"      {f['kind']}: {f['where']}{' ' + f['value'] if f['value'] else ''}")
+        if len(r.findings) > limit:
+            print(f"      ... {len(r.findings) - limit} more (use --json for all)")
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("mode", nargs="?",
+                        choices=["all", "strings", "keys", "currency", "catalogs", "traffic"], default="all")
+    parser.add_argument("--target", default="linux-dev")
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--pak", action="append", default=[], metavar="LANG=FILE")
+    parser.add_argument("--names", action="append", type=Path, default=[], metavar="HEADER")
+    parser.add_argument("--audit-file", type=Path, default=AUDIT_FILE)
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--limit", type=int, default=40, help="findings shown per check")
+    parser.add_argument("--releases", type=Path, help="saved release dashboard answer (tests)")
+    parser.add_argument("--today", type=date.fromisoformat, help="date of the check (tests)")
+    parser.add_argument("--idle-minutes", type=float, default=10,
+                        help="traffic test idle time (the spec says 10)")
+    args = parser.parse_args(argv)
+    try:
+        root = Path(os.environ.get("VB_CHROMIUM_ROOT", "~/vb-chromium")).expanduser()
+        out = args.out or root / "src" / "out" / args.target
+        results = []
+        if args.mode in ("all", "strings"):
+            cfg = load_audit(args.audit_file)
+            if args.pak:
+                packs = dict(item.split("=", 1) for item in args.pak)
+                packs = {lang: Path(p) for lang, p in packs.items()}
+                headers = args.names
+            else:
+                packs, headers = build_inputs(out, cfg["languages"])
+            results.append(check_strings(packs, headers, args.audit_file))
+        if args.mode in ("all", "keys"):
+            results.append(check_keys(out))
+        if args.mode in ("all", "currency"):
+            results.extend(check_currency(out, args.releases, args.today))
+        if args.mode in ("all", "catalogs"):
+            results.append(check_catalogs(out))
+        if args.mode in ("all", "traffic"):
+            results.append(check_traffic(out.name, args.idle_minutes))
+    except (VerifyError, currency.CurrencyError, catalogs.CatalogError, OSError,
+            ValueError) as error:
+        print(f"verify.py: {error}", file=sys.stderr)
+        return 2
+    report(results, args.json, args.limit)
+    return 0 if all(r.passed for r in results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

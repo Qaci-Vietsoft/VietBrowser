@@ -1,0 +1,331 @@
+"""Tests for fork/scripts/verify.py, the string audit (task 2.4).
+
+Run: python3 -m unittest discover -s fork/scripts/tests
+
+Most tests build small locale packs with their own writer. Two more need a
+Chromium checkout ($VB_CHROMIUM_ROOT/src, default ~/vb-chromium/src): one
+writes packs with Chromium's own pack writer (grit), and one plants a
+"Google Chrome" string in a copy of the branded build's locale packs
+(out/linux-dev). Without them those tests are skipped, and reported as
+skipped.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import os
+import shutil
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import verify  # noqa: E402
+
+CHECKOUT = Path(os.environ.get("VB_CHROMIUM_ROOT", "~/vb-chromium")).expanduser() / "src"
+BUILD = CHECKOUT / "out" / "linux-dev"
+GRIT = CHECKOUT / "tools" / "grit"
+
+AUDIT = {
+    "languages": ["en-US", "vi"],
+    "forbidden": [
+        {"term": "Google Chrome", "pattern": "Google Chrome"},
+        {"term": "Chrome", "pattern": "\\bChrome\\b"},
+        {"term": "Chromium", "pattern": "\\bChromium\\b"},
+    ],
+    "allowed_phrases": [
+        {"pattern": "Chrome Web Store", "reason": "store name"},
+        {"pattern": "Chrome Extensions and Chrome Web Store skill", "reason": "skill name"},
+    ],
+    "allowed_messages": [
+        {"name": "IDS_ABOUT_VERSION_COMPANY_NAME", "terms": ["Chromium"], "reason": "attribution"},
+    ],
+}
+
+CLEAN = {
+    100: "VietBrowser",
+    101: "Get extensions from the Chrome Web Store",
+    102: "The Chromium Authors",
+    103: "Install the Chrome Extensions and Chrome Web Store skill",
+}
+HEADER = ("#define IDS_PRODUCT_NAME 100\n#define IDS_WEBSTORE 101\n"
+          "#define IDS_ABOUT_VERSION_COMPANY_NAME 102\n#define IDS_SKILL 103\n"
+          "#define IDS_PLANTED 104\n")
+
+
+def write_pak(path: Path, strings: dict[int, str | bytes]) -> None:
+    """A format-5, UTF-8 pack without aliases (the layout Chromium writes).
+    Values are text, or bytes for resources stored as they are (compressed)."""
+    ids = sorted(strings)
+    blobs = [v if isinstance(v, bytes) else v.encode("utf-8") for v in (strings[i] for i in ids)]
+    offset = 12 + (len(ids) + 1) * 6
+    table = b""
+    for rid, blob in zip(ids, blobs):
+        table += struct.pack("<HI", rid, offset)
+        offset += len(blob)
+    table += struct.pack("<HI", 0, offset)
+    path.write_bytes(struct.pack("<IBxxxHH", 5, 1, len(ids), 0) + table + b"".join(blobs))
+
+
+def chromium_data_pack():
+    """grit's pack module from the checkout. Other tests import grit from
+    temporary trees that are gone by now, so forget any grit loaded before."""
+    for name in [m for m in sys.modules if m == "grit" or m.startswith("grit.")]:
+        del sys.modules[name]
+    sys.path.insert(0, str(GRIT))
+    try:
+        from grit.format import data_pack  # type: ignore
+    finally:
+        sys.path.pop(0)
+    return data_pack
+
+
+def run(argv: list[str]) -> tuple[int, str, str]:
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = verify.main(argv)
+    return code, out.getvalue(), err.getvalue()
+
+
+class StringAuditTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.audit = self.tmp / "audit.json"
+        self.audit.write_text(json.dumps(AUDIT))
+        self.header = self.tmp / "strings.h"
+        self.header.write_text(HEADER)
+
+    def audit_packs(self, en: dict[int, str], vi: dict[int, str]) -> tuple[int, list[dict]]:
+        write_pak(self.tmp / "en-US.pak", en)
+        write_pak(self.tmp / "vi.pak", vi)
+        code, out, _ = run(["strings", "--pak", f"en-US={self.tmp / 'en-US.pak'}",
+                            "--pak", f"vi={self.tmp / 'vi.pak'}", "--names", str(self.header),
+                            "--audit-file", str(self.audit), "--json"])
+        return code, json.loads(out)[0]["findings"] if out else []
+
+    def test_clean_packs_pass(self) -> None:
+        code, findings = self.audit_packs(CLEAN, CLEAN)
+        self.assertEqual((code, findings), (0, []))
+
+    def test_planted_google_chrome_fails(self) -> None:
+        code, findings = self.audit_packs(CLEAN, {**CLEAN, 104: "Chào mừng bạn đến với Google Chrome"})
+        self.assertEqual(code, 1)
+        self.assertEqual([(f["lang"], f["resource_id"], f["names"], f["term"]) for f in findings],
+                         [("vi", 104, ["IDS_PLANTED"], "Google Chrome")])
+
+    def test_chrome_alone_fails_but_store_name_passes(self) -> None:
+        code, findings = self.audit_packs({**CLEAN, 104: "Chrome Web Store opens in Chrome"}, CLEAN)
+        self.assertEqual(code, 1)
+        self.assertEqual([(f["term"], f["text"]) for f in findings],
+                         [("Chrome", "Chrome Web Store opens in Chrome")])
+
+    def test_chromium_is_allowed_only_in_listed_messages(self) -> None:
+        code, findings = self.audit_packs(CLEAN, {**CLEAN, 104: "Chromium"})
+        self.assertEqual(code, 1)
+        self.assertEqual([(f["resource_id"], f["term"]) for f in findings], [(104, "Chromium")])
+
+    def test_finding_shows_text_around_the_name(self) -> None:
+        text = "x" * 300 + " Chrome " + "y" * 300
+        _, findings = self.audit_packs({**CLEAN, 104: text}, CLEAN)
+        excerpt = findings[0]["text"]
+        self.assertIn("Chrome", excerpt)
+        self.assertTrue(excerpt.startswith("...") and excerpt.endswith("..."))
+
+    def test_exception_without_reason_is_an_error(self) -> None:
+        broken = json.loads(json.dumps(AUDIT))
+        broken["allowed_phrases"].append({"pattern": "Chrome"})
+        self.audit.write_text(json.dumps(broken))
+        write_pak(self.tmp / "en-US.pak", CLEAN)
+        write_pak(self.tmp / "vi.pak", CLEAN)
+        code, _, err = run(["strings", "--pak", f"en-US={self.tmp / 'en-US.pak'}",
+                            "--pak", f"vi={self.tmp / 'vi.pak'}", "--audit-file", str(self.audit)])
+        self.assertEqual(code, 2)
+        self.assertIn("needs a reason", err)
+
+    def test_missing_language_is_an_error(self) -> None:
+        write_pak(self.tmp / "en-US.pak", CLEAN)
+        code, _, err = run(["strings", "--pak", f"en-US={self.tmp / 'en-US.pak'}",
+                            "--audit-file", str(self.audit)])
+        self.assertEqual(code, 2)
+        self.assertIn("no locale pack for vi", err)
+
+
+@unittest.skipUnless((GRIT / "grit").is_dir(), f"needs grit from a Chromium checkout ({GRIT})")
+class GritPackTest(unittest.TestCase):
+    """verify.py's pack reader agrees with Chromium's writer, aliases included."""
+
+    def test_reader_matches_chromium_writer(self) -> None:
+        data_pack = chromium_data_pack()
+        strings = {**CLEAN, 104: "Google Chrome", 105: "Google Chrome", 200: "Tiếng Việt có dấu"}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "vi.pak"
+            data_pack.WriteDataPack({k: v.encode("utf-8") for k, v in strings.items()},
+                                    str(path), data_pack.UTF8)
+            self.assertEqual(data_pack.ReadDataPack(str(path)).aliases, {105: 104})
+            self.assertEqual(verify.read_pak(path), strings)
+
+
+@unittest.skipUnless((BUILD / "locales" / "vi.pak").exists() and (GRIT / "grit").is_dir(),
+                     f"needs the branded build's locale packs ({BUILD / 'locales'})")
+class BrandedBuildTest(unittest.TestCase):
+    """The audit passes on the branded build and fails once "Google Chrome" is planted in it."""
+
+    def setUp(self) -> None:
+        self.data_pack = chromium_data_pack()
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.headers = sorted((BUILD / "gen").rglob("grit/*.h"))
+        self.names = verify.message_names(self.headers)
+
+    def audit(self, packs: dict[str, Path]) -> tuple[int, list[dict]]:
+        argv = ["strings", "--json"]
+        for lang, path in packs.items():
+            argv += ["--pak", f"{lang}={path}"]
+        for header in self.headers:
+            argv += ["--names", str(header)]
+        code, out, err = run(argv)
+        self.assertNotEqual(code, 2, err)
+        return code, json.loads(out)[0]["findings"]
+
+    def test_branded_build_passes(self) -> None:
+        code, findings = self.audit({lang: BUILD / "locales" / f"{lang}.pak" for lang in ("en-US", "vi")})
+        self.assertEqual((code, findings), (0, []))
+
+    def test_planted_google_chrome_in_build_catalog_fails(self) -> None:
+        # Replace the vi text of the about page's product name message with a
+        # string that names Google Chrome, and write the pack back with
+        # Chromium's own writer.
+        contents = self.data_pack.ReadDataPack(str(BUILD / "locales" / "vi.pak"))
+        target = next(rid for rid, names in sorted(self.names.items())
+                      if "IDS_PRODUCT_NAME" in names and rid in contents.resources)
+        resources = dict(contents.resources)
+        resources[target] = "Trình duyệt Google Chrome".encode("utf-8")
+        planted = self.tmp / "vi.pak"
+        self.data_pack.WriteDataPack(resources, str(planted), contents.encoding)
+        code, findings = self.audit({"en-US": BUILD / "locales" / "en-US.pak", "vi": planted})
+        self.assertEqual(code, 1)
+        self.assertEqual([(f["lang"], f["resource_id"], f["term"]) for f in findings],
+                         [("vi", target, "Google Chrome")])
+        self.assertIn("IDS_PRODUCT_NAME", findings[0]["names"])
+
+
+# Key-shaped test values, assembled at run time so this file holds none.
+API_KEY = "AIza" + "Sy" + "A" * 33
+CLIENT_ID = "123456789012-" + "a" * 32 + ".apps.googleusercontent.com"
+SECRET = "GOCSPX-" + "b" * 28
+
+
+class KeysTest(unittest.TestCase):
+    """verify.py keys: build defines and key-shaped strings in shipped files."""
+
+    def setUp(self) -> None:
+        self.out = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.out)
+        (self.out / "obj" / "google_apis").mkdir(parents=True)
+        (self.out / "obj" / "google_apis" / "google_apis.ninja").write_text(
+            "defines = -DGOOGLE_PROTOBUF_NO_RTTI -DUSE_UDEV\n")
+        (self.out / "chrome").write_bytes(b"\x7fELF binary text without keys")
+        (self.out / "locales").mkdir()
+        write_pak(self.out / "locales" / "vi.pak", CLEAN)
+        write_pak(self.out / "resources.pak", {1: "<svg>data:AIzauJ3rqcTKdeyFSZeDYBRegDwIMMVTXTNQrNCx</svg>"})
+        (self.out / "gen" / "grit").mkdir(parents=True)
+        (self.out / "gen" / "grit" / "res.h").write_text("#define IDR_CRUX_JS 7\n")
+        self.brotli = self.out / "no-brotli"
+        self.brotli.write_text("")
+
+    def check(self) -> verify.CheckResult:
+        return verify.check_keys(self.out, self.brotli)
+
+    def test_clean_build_passes(self) -> None:
+        result = self.check()
+        self.assertEqual((result.passed, result.findings), (True, []))
+        self.assertIn("3 shipped files (5 pack resources)", result.summary)
+
+    def test_key_defines_fail(self) -> None:
+        (self.out / "obj" / "google_apis" / "google_apis.ninja").write_text(
+            'defines = -DGOOGLE_API_KEY=\\"x\\" -DUSE_OFFICIAL_GOOGLE_API_KEYS=1\n')
+        kinds = sorted(f["kind"] for f in self.check().findings)
+        self.assertEqual(kinds, ["build defines GOOGLE_API_KEY", "build defines USE_OFFICIAL_GOOGLE_API_KEYS"])
+
+    def test_planted_keys_in_the_binary_fail(self) -> None:
+        (self.out / "chrome").write_bytes(f"\0{API_KEY}\0{CLIENT_ID}\0{SECRET}\0".encode())
+        found = sorted((f["kind"], f["where"]) for f in self.check().findings)
+        self.assertEqual(found, [("Google API key", "chrome"), ("OAuth client ID", "chrome"),
+                                 ("OAuth client secret", "chrome")])
+
+    def test_planted_key_in_a_compressed_pack_resource_fails(self) -> None:
+        import gzip
+        write_pak(self.out / "resources.pak",
+                  {1: "plain", 7: gzip.compress(f"const KEY = '{API_KEY}';".encode())})
+        found = [(f["kind"], f["where"]) for f in self.check().findings]
+        self.assertEqual(found, [("Google API key", "resources.pak resource 7 (IDR_CRUX_JS)")])
+
+    @unittest.skipUnless((BUILD / "brotli").is_file(), f"needs Chromium's brotli tool ({BUILD / 'brotli'})")
+    def test_planted_key_in_a_brotli_resource_fails(self) -> None:
+        import subprocess
+        packed = subprocess.run([str(BUILD / "brotli"), "-c"], input=f"x{CLIENT_ID}x".encode(),
+                                capture_output=True, check=True).stdout
+        write_pak(self.out / "resources.pak", {7: b"\x1e\x9b" + b"\0" * 6 + packed})  # grit's brotli header
+        found = [(f["kind"], f["where"]) for f in verify.check_keys(self.out, BUILD / "brotli").findings]
+        self.assertEqual(found, [("OAuth client ID", "resources.pak resource 7 (IDR_CRUX_JS)")])
+
+    def test_key_shaped_text_inside_a_longer_token_is_not_a_key(self) -> None:
+        self.assertEqual(list(verify.key_matches(b"xAIzaSy" + b"A" * 33)), [])
+        self.assertEqual(len(list(verify.key_matches(f" {API_KEY} ".encode()))), 1)
+
+
+class TrafficCheckTest(unittest.TestCase):
+    """verify.py's traffic check reads the traffic test's report (task 3.5)."""
+
+    def run_check(self, scenarios: dict, passed: bool) -> verify.CheckResult:
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            report_path = Path(tmp) / "report.json"
+            report_path.write_text(json.dumps(
+                {"target": "linux-dev", "passed": passed, "scenarios": scenarios}))
+            run = mock.Mock(returncode=0 if passed else 1, stdout=f"report {report_path}\n",
+                            stderr="")
+            with mock.patch.object(verify.subprocess, "run", return_value=run):
+                return verify.check_traffic("linux-dev", 1)
+
+    @staticmethod
+    def host(name: str, status: str, decision: str | None = None) -> dict:
+        return {"host": name, "status": status, "decision": decision}
+
+    def test_listed_hosts_pass(self) -> None:
+        result = self.run_check({"first-run-idle": {"hosts": [
+            self.host("listed.example", "listed")]}}, passed=True)
+        self.assertTrue(result.passed)
+        self.assertEqual(result.findings, [])
+
+    def test_unlisted_and_pending_hosts_fail_and_are_named_apart(self) -> None:
+        result = self.run_check({
+            "first-run-idle": {"hosts": [
+                self.host("planted.example", "unlisted"),
+                self.host("update.example", "pending", "0.4(d)"),
+                self.host("listed.example", "listed")]},
+            "renderer-crash": {"hosts": [self.host("update.example", "pending", "0.4(d)")]},
+        }, passed=False)
+        self.assertFalse(result.passed)
+        self.assertIn("1 unlisted (planted.example)", result.summary)
+        self.assertIn("1 pending (update.example)", result.summary)
+        self.assertEqual([f["where"] for f in result.findings], [
+            "first-run-idle: planted.example", "first-run-idle: update.example",
+            "renderer-crash: update.example"])
+        self.assertEqual(result.findings[1]["value"], "(decision 0.4(d))")
+
+    def test_a_run_without_a_report_is_an_error_not_a_pass(self) -> None:
+        from unittest import mock
+        run = mock.Mock(returncode=2, stdout="", stderr="docker: not found")
+        with mock.patch.object(verify.subprocess, "run", return_value=run):
+            with self.assertRaises(verify.VerifyError):
+                verify.check_traffic("linux-dev", 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

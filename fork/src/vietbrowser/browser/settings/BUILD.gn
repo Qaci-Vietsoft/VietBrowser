@@ -1,0 +1,16 @@
+# "Unavailable" states in settings (design D4, task 3.2): flags and strings for
+# chrome://settings, added by Chromium's settings strings provider through
+# fork/patches/0011-services-unavailable-states-in-settings.patch.
+source_set("settings") {
+  sources = [
+    "unavailable_services.cc",
+    "unavailable_services.h",
+  ]
+  deps = [
+    "//base",
+    "//content/public/browser",
+    "//ui/base",
+    "//vietbrowser/app:vietbrowser_ui_strings",
+    "//vietbrowser/browser/services",
+  ]
+}

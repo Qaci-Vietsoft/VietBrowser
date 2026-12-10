@@ -1,0 +1,12 @@
+# Chromium release VietBrowser is built from (task 1.2, design D3).
+# Source: Chromium release dashboard, https://chromiumdash.appspot.com/fetch_releases
+#   ?channel=Extended&platform=Windows (Mac lists the same release; Extended
+#   Stable has no Linux channel, so Linux development builds use the same tag).
+# Channel: Extended Stable until the owner decides item (c) of
+#   docs/architecture/fork-decisions.md.
+# Updated by fork/scripts/rebase.py (task 5.2); edit by hand only with a rebase.
+version=156.0.8078.149
+branch=8078
+channel=Extended
+date=2026-12-08
+commit=9f3bdf990179fe1c34dbeb23fef51d8b854c6410

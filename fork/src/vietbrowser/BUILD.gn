@@ -1,0 +1,27 @@
+# VietBrowser's own code. fork/scripts/apply.py links this folder into the
+# Chromium checkout as //vietbrowser (design D2); Chrome depends on the
+# "vietbrowser" group through fork/patches/0001-build-add-vietbrowser-overlay.patch.
+
+group("vietbrowser") {
+  deps = []
+  if (is_linux) {
+    deps += [ ":initial_preferences" ]
+  }
+}
+
+if (is_linux) {
+  # Chromium on Linux shows a terms-of-service dialog on first run unless the
+  # initial preferences next to the binary say otherwise; without official
+  # terms it shows a blank placeholder that blocks the first start. VietBrowser
+  # has no terms of service yet (an owner decision), so it shows none.
+  copy("initial_preferences") {
+    sources = [ "app/linux/initial_preferences" ]
+    outputs = [ "$root_out_dir/initial_preferences" ]
+  }
+}
+
+# VietBrowser's tests. Build with: build.py linux-dev vietbrowser_browser_tests
+group("tests") {
+  testonly = true
+  deps = [ "//vietbrowser/test:vietbrowser_browser_tests" ]
+}

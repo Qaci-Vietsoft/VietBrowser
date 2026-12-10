@@ -1,0 +1,97 @@
+import("//testing/test.gni")
+
+# VietBrowser's browser tests (design D7): in-process browser tests of
+# VietBrowser behaviour, in a test binary of their own so that they build
+# without Chromium's full browser_tests suite.
+#
+#   build.py linux-dev vietbrowser_browser_tests
+#   out/linux-dev/vietbrowser_browser_tests --ozone-platform=headless
+#
+# Each test names the spec scenario it covers in a "covers:" comment.
+test("vietbrowser_browser_tests") {
+  sources = [
+    "//chrome/test/base/browser_tests_main.cc",
+    "about_page_browsertest.cc",
+    "background_requests_browsertest.cc",
+    "content_languages_browsertest.cc",
+    "google_services_browsertest.cc",
+    "identity_browsertest.cc",
+    "ui_languages_browsertest.cc",
+    "unavailable_services_browsertest.cc",
+    "user_agent_browsertest.cc",
+    "website_signin_browsertest.cc",
+  ]
+  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
+  deps = [
+    "//base",
+    "//base/test:test_support",
+    "//chrome/app:branded_strings",
+    "//chrome/app:generated_resources",
+    "//chrome/browser",
+    "//chrome/browser/ui",
+    "//chrome/common",
+    "//chrome/test:test_support",
+    "//chrome/test:test_support_ui",
+    "//chrome/test/base:chrome_test_launcher",
+    "//chrome/test/base:chrome_test_suite",
+    "//chrome/browser/autocomplete:aim_eligibility_service",
+    "//chrome/browser/infobars",
+    "//chrome/browser/navigation_predictor",
+    "//chrome/browser/renderer_context_menu",
+    "//chrome/browser/safe_browsing",
+    "//chrome/browser/search",
+    "//chrome/browser/signin",
+    "//chrome/browser/sync",
+    "//chrome/browser/translate",
+    "//chrome/browser/ui/safety_hub",
+    "//chrome/browser/ui/startup",
+    "//chrome/installer/util:with_no_strings",
+    "//components/autofill/core/common",
+    "//components/infobars/content",
+    "//components/language/core/browser",
+    "//components/infobars/core",
+    "//components/metrics_services_manager",
+    "//components/omnibox/browser",
+    "//components/omnibox/browser:aim_eligibility_service_features",
+    "//components/password_manager/core/browser/leak_detection",
+    "//components/password_manager/core/common",
+    "//components/prefs",
+    "//components/safe_browsing/core/common:safe_browsing_prefs",
+    "//components/signin/public/base",
+    "//components/signin/public/identity_manager",
+    "//components/spellcheck/browser",
+    "//components/sync",
+    "//components/translate/core/browser",
+    "//components/translate/core/browser:translate_pref_names",
+    "//components/version_info",
+    "//google_apis",
+    "//content/public/browser",
+    "//content/test:test_support",
+    "//net",
+    "//net:test_support",
+    "//services/network/public/cpp",
+    "//services/network/public/mojom",
+    "//skia",
+    "//testing/gmock",
+    "//testing/gtest",
+    "//third_party/re2",
+    "//ui/base",
+    "//ui/gfx",
+    "//ui/gfx/codec",
+    "//ui/menus",
+    "//ui/strings",
+    "//vietbrowser/app:vietbrowser_ui_strings",
+    "//vietbrowser/browser/l10n",
+    "//vietbrowser/browser/services",
+    "//vietbrowser/common:version",
+  ]
+  if (is_linux) {
+    deps += [ "//chrome/browser:shell_integration_linux" ]
+  }
+  data = [
+    # Read by AboutPageTest.ShowsTheVietBrowserLogo.
+    "//chrome/app/theme/default_100_percent/vietbrowser/product_logo_32.png",
+    "//chrome/app/theme/default_100_percent/chromium/product_logo_32.png",
+  ]
+  data_deps = [ "//chrome:packed_resources" ]
+}

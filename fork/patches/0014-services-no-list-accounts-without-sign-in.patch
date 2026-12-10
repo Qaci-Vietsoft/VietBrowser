@@ -1,0 +1,37 @@
+VietBrowser patch 0014: services: no ListAccounts request without browser sign-in
+
+Purpose:    Chromium asks accounts.google.com/ListAccounts which Google
+            accounts are signed in on the web, sending the user's Google
+            cookies, whenever the new-tab page, the address bar or other
+            features read the accounts in the cookie jar, even when browser
+            sign-in is not allowed (seen in the traffic test, task 3.8).
+            When the sign-in-allowed preference is off, as it is by default
+            in VietBrowser (google_services.cc), the request is not sent and
+            the account list stays empty. Signing in to Google on a website
+            works as in any browser. With sign-in allowed, Chromium's
+            behaviour is unchanged.
+Files:      components/signin/internal/identity_manager/
+            gaia_cookie_manager_service.cc (one early return in
+            TriggerListAccounts; the preference is read only where it is
+            registered, so Chromium's tests are unaffected)
+Capability: background-connections/no-google-private-apis
+            #signing-in-to-google-on-a-website (design D4)
+
+diff --git a/components/signin/internal/identity_manager/gaia_cookie_manager_service.cc b/components/signin/internal/identity_manager/gaia_cookie_manager_service.cc
+index db2e0266aa..13446ce602 100644
+--- a/components/signin/internal/identity_manager/gaia_cookie_manager_service.cc
++++ b/components/signin/internal/identity_manager/gaia_cookie_manager_service.cc
+@@ -525,6 +525,13 @@ GaiaCookieManagerService::GetCachedListAccounts() {
+ }
+ 
+ void GaiaCookieManagerService::TriggerListAccounts() {
++  // VietBrowser (patch 0014): when browser sign-in is not allowed, the
++  // browser does not ask Google which accounts are signed in on the web.
++  const PrefService* prefs = signin_client_->GetPrefs();
++  if (prefs && prefs->FindPreference(prefs::kSigninAllowed) &&
++      !prefs->GetBoolean(prefs::kSigninAllowed)) {
++    return;
++  }
+   // Callers suspect that a check to Gaia needs to be done, don't rely on the
+   // in progress request, conditions might have changed while the request is
+   // in-flight.

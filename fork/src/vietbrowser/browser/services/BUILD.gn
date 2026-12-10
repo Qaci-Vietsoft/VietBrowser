@@ -1,0 +1,23 @@
+# Google services boundary (design D4, background-connections spec): default
+# values that turn off the Google services a build without keys would still
+# reach. Called by Chromium through
+# fork/patches/0008-services-hooks-for-pref-and-feature-defaults.patch.
+source_set("services") {
+  sources = [
+    "google_services.cc",
+    "google_services.h",
+  ]
+  deps = [
+    "//base",
+    "//chrome/browser/navigation_predictor",
+    "//components/omnibox/browser:aim_eligibility_service_features",
+    "//components/pref_registry",
+    "//components/safe_browsing/core/common:safe_browsing_prefs",
+    "//components/search",
+    "//components/signin/public/base",
+    "//components/translate/core/browser:translate_pref_names",
+    "//components/variations",
+    "//google_apis",
+    "//vietbrowser/browser/l10n",
+  ]
+}

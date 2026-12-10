@@ -1,0 +1,481 @@
+VietBrowser patch 0011: services: "unavailable" states in settings
+
+Purpose:    where settings would offer phishing protection, translation,
+            sync or password breach warnings, show that the feature is unavailable in this version, with
+            a short reason, instead of a control that appears to turn it on
+            (VietBrowser builds have no phishing-protection provider,
+            translation service, breach-check service or browser sign-in). The flags come from
+            //vietbrowser/browser/settings, the strings from
+            //vietbrowser/app:vietbrowser_ui_strings (English and Vietnamese).
+            - Security page: the Safe Browsing choices give way to an
+              "unavailable" row, and so does the switch "Warn you if a
+              password was compromised in a data breach" (task 3.7; patch
+              0012 turns the leak check itself off without an API key).
+            - Safety check page: the Safe Browsing card says "unavailable"
+              (an information card, not a warning), the tip "VietBrowser
+              warns you about unsafe sites" is not shown, and the app menu
+              gets no reminder to turn Safe Browsing on.
+            - Languages page: the Google Translate switch and its options
+              give way to an "unavailable" row, and no language is labelled
+              as the one pages are translated into.
+            - You and Google page: a "sync is unavailable" row.
+Files:      chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+            (one call), chrome/browser/ui/safety_hub/safe_browsing_result.cc
+            (card and menu trigger), six settings pages (security, safety
+            check, languages, translate, people), two BUILD.gn files;
+            tests: four Safety Hub unit-test fixtures (safe_browsing_result,
+            menu_notification_service, safety_hub_hats_service,
+            safety_hub_handler) hold a ScopedGoogleServicesAvailableForTesting,
+            since they test Chromium's behaviour with a provider; the
+            unavailable states are tested in vietbrowser_browser_tests
+Capability: background-connections/unavailable-services-shown-as-unavailable
+            (design D4)
+
+diff --git a/chrome/browser/resources/settings/languages_page/languages_page.ts b/chrome/browser/resources/settings/languages_page/languages_page.ts
+index c33af3a689..c0f4c8d47f 100644
+--- a/chrome/browser/resources/settings/languages_page/languages_page.ts
++++ b/chrome/browser/resources/settings/languages_page/languages_page.ts
+@@ -29,6 +29,7 @@ import {focusWithoutInk} from 'chrome://resources/js/focus_without_ink.js';
+ import {isWindows} from 'chrome://resources/js/platform.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
++import {loadTimeData} from '../i18n_setup.js';
+ import {RelaunchMixinLit, RestartType} from '../relaunch_mixin_lit.js';
+ import {routes} from '../route.js';
+ import {RouteObserverMixinLit} from '../router.js';
+@@ -232,6 +233,10 @@ export class SettingsLanguagesPageElement extends
+    */
+   protected isTranslationTarget_(languageCode: string, translateTarget: string):
+       string {
++    // VietBrowser: no translation service (patch 0011).
++    if (loadTimeData.getBoolean('vietbrowserTranslationUnavailable')) {
++      return 'non-target';
++    }
+     if (convertLanguageCodeForTranslate(languageCode) === translateTarget) {
+       return 'target';
+     } else {
+diff --git a/chrome/browser/resources/settings/languages_page/translate_page.html.ts b/chrome/browser/resources/settings/languages_page/translate_page.html.ts
+index 69bd00f7ae..48455540ab 100644
+--- a/chrome/browser/resources/settings/languages_page/translate_page.html.ts
++++ b/chrome/browser/resources/settings/languages_page/translate_page.html.ts
+@@ -9,14 +9,24 @@ import type {SettingsTranslatePageElement} from './translate_page.js';
+ export function getHtml(this: SettingsTranslatePageElement) {
+   return html`<!--_html_template_start_-->
+ <settings-section page-title="$i18n{translatePageTitle}">
++<!-- VietBrowser: no translation service (patch 0011). -->
++<div id="vietbrowserTranslationUnavailable" class="cr-row first two-line"
++    ?hidden="${!this.translationUnavailable_}">
++  <div class="flex cr-padded-text">
++    <div>$i18n{vietbrowserTranslationUnavailableLabel}</div>
++    <div class="secondary">$i18n{vietbrowserTranslationUnavailableReason}</div>
++  </div>
++</div>
+ <settings-toggle-button id="offerTranslateOtherLanguages"
++    ?hidden="${this.translationUnavailable_}"
+     pref-key="translate.enabled"
+     label="$i18n{offerToEnableTranslate}"
+     sub-label="$i18n{offerToEnableTranslateSublabel}"
+     @settings-boolean-control-change="${
+         this.onOfferTranslateOtherLanguagesSettingsBooleanControlChange_}">
+ </settings-toggle-button>
+-<cr-collapse ?opened="${!!this.translateEnabledPref_?.value}">
++<cr-collapse ?opened="${!!this.translateEnabledPref_?.value}"
++    ?hidden="${this.translationUnavailable_}">
+   <div class="cr-row continuation">
+     <div id="targetLanguageLabel" class="flex cr-padded-text"
+         aria-hidden="true">
+diff --git a/chrome/browser/resources/settings/languages_page/translate_page.ts b/chrome/browser/resources/settings/languages_page/translate_page.ts
+index 6f83eb5334..03aa0dd4ba 100644
+--- a/chrome/browser/resources/settings/languages_page/translate_page.ts
++++ b/chrome/browser/resources/settings/languages_page/translate_page.ts
+@@ -26,6 +26,7 @@ import {focusWithoutInk} from 'chrome://resources/js/focus_without_ink.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+ import type {SettingsToggleButtonElement} from '../controls/settings_toggle_button.js';
++import {loadTimeData} from '../i18n_setup.js';
+ import {getCss as getSettingsSharedCss} from '../settings_shared_lit.css.js';
+ 
+ import {getLanguageHelperInstance} from './languages.js';
+@@ -67,6 +68,7 @@ export class SettingsTranslatePageElement extends
+       showAddNeverTranslateDialog_: {type: Boolean},
+       addLanguagesDialogLanguages_: {type: Array},
+       translateEnabledPref_: {type: Object},
++      translationUnavailable_: {type: Boolean},
+     };
+   }
+ 
+@@ -83,6 +85,9 @@ export class SettingsTranslatePageElement extends
+   protected accessor showAddNeverTranslateDialog_: boolean = false;
+   protected accessor addLanguagesDialogLanguages_:
+       chrome.languageSettingsPrivate.Language[] = [];
++  // VietBrowser: no translation service (patch 0011).
++  protected accessor translationUnavailable_: boolean =
++      loadTimeData.getBoolean('vietbrowserTranslationUnavailable');
+   private languageHelper_: LanguageHelper;
+   private boundOnLanguagesChanged_: ((e: Event) => void)|null = null;
+   private languageSettingsMetricsProxy_: LanguageSettingsMetricsProxy =
+diff --git a/chrome/browser/resources/settings/people_page/people_page.html.ts b/chrome/browser/resources/settings/people_page/people_page.html.ts
+index b3303085ac..b76e266b8f 100644
+--- a/chrome/browser/resources/settings/people_page/people_page.html.ts
++++ b/chrome/browser/resources/settings/people_page/people_page.html.ts
+@@ -105,6 +105,16 @@ export function getHtml(this: SettingsPeoplePageElement) {
+             ?hidden="${!this.shouldHideSyncSetupLinkRow_()}">
+         </cr-link-row>
+ 
++        <!-- VietBrowser: no browser sign-in, so no sync (patch 0011). -->
++        ${this.syncUnavailable_ ? html`
++          <div id="vietbrowserSyncUnavailable" class="cr-row two-line">
++            <div class="flex cr-padded-text">
++              <div>$i18n{vietbrowserSyncUnavailableLabel}</div>
++              <div class="secondary">$i18n{vietbrowserSyncUnavailableReason}</div>
++            </div>
++          </div>
++        ` : ''}
++
+ <if expr="not is_chromeos">
+         ${this.signinAllowed_ ? html`
+           <cr-link-row id="manage-google-account"
+diff --git a/chrome/browser/resources/settings/people_page/people_page.ts b/chrome/browser/resources/settings/people_page/people_page.ts
+index 0dcc177daa..8ab43a12c6 100644
+--- a/chrome/browser/resources/settings/people_page/people_page.ts
++++ b/chrome/browser/resources/settings/people_page/people_page.ts
+@@ -94,6 +94,7 @@ export class SettingsPeoplePageElement extends SettingsPeoplePageElementBase {
+        * available for these profiles.
+        */
+       isDasherlessProfile_: {type: Boolean},
++      syncUnavailable_: {type: Boolean},
+ 
+       // <if expr="not is_chromeos">
+       /**
+@@ -146,6 +147,9 @@ export class SettingsPeoplePageElement extends SettingsPeoplePageElementBase {
+       loadTimeData.getBoolean('signinAllowed');
+   protected accessor isDasherlessProfile_: boolean =
+       loadTimeData.getBoolean('isDasherlessProfile');
++  // VietBrowser: no browser sign-in, so no sync (patch 0011).
++  protected accessor syncUnavailable_: boolean =
++      loadTimeData.getBoolean('vietbrowserSyncUnavailable');
+   accessor syncStatus: SyncStatus|null = null;
+   protected accessor authToken_: string = '';
+   protected accessor profileIconUrl_: string = '';
+diff --git a/chrome/browser/resources/settings/privacy_page/security/security_page.html b/chrome/browser/resources/settings/privacy_page/security/security_page.html
+index 8a3902248e..8edf5e5992 100644
+--- a/chrome/browser/resources/settings/privacy_page/security/security_page.html
++++ b/chrome/browser/resources/settings/privacy_page/security/security_page.html
+@@ -3,12 +3,21 @@
+       #safeBrowsingSection {
+         padding: 0;
+       }
++
++      #vietbrowserPhishingProtectionUnavailable {
++        padding: 0 var(--cr-section-padding);
++      }
+     }
+ 
+     #safeBrowsingSection {
+       padding: 0 var(--cr-section-padding);
+     }
+ 
++    /* VietBrowser: the section already pads its content (patch 0011). */
++    #vietbrowserPhishingProtectionUnavailable {
++      padding: 0;
++    }
++
+     .bullet-line {
+       align-items: center;
+       display: flex;
+@@ -81,7 +90,19 @@
+       route-path$="[[routePath]]">
+     <div id="safeBrowsingSection">
+       <h2 class="cr-title-text">$i18n{safeBrowsingSectionLabel}</h2>
++      <!-- VietBrowser: no phishing-protection provider (patch 0011). -->
++      <div id="vietbrowserPhishingProtectionUnavailable"
++          class="cr-row first two-line"
++          hidden="[[!phishingProtectionUnavailable_]]">
++        <div class="flex cr-padded-text">
++          <div>$i18n{vietbrowserPhishingProtectionUnavailableLabel}</div>
++          <div class="secondary">
++            $i18n{vietbrowserPhishingProtectionUnavailableReason}
++          </div>
++        </div>
++      </div>
+       <settings-radio-group id="safeBrowsingRadioGroup" no-set-pref
++          hidden="[[phishingProtectionUnavailable_]]"
+           pref="{{prefs.generated.safe_browsing}}"
+           selectable-elements="cr-radio-button, settings-collapse-radio-button"
+           on-change="onSafeBrowsingRadioChange_">
+@@ -241,7 +262,19 @@
+     <div class="cr-row first">
+       <h2 class="cr-title-text">$i18n{advancedPageTitle}</h2>
+     </div>
++    <!-- VietBrowser: no password breach-check service (patch 0011). -->
++    <div id="vietbrowserPasswordLeakDetectionUnavailable"
++        class="cr-row first two-line"
++        hidden="[[!passwordLeakDetectionUnavailable_]]">
++      <div class="flex cr-padded-text">
++        <div>$i18n{vietbrowserPasswordLeakDetectionUnavailableLabel}</div>
++        <div class="secondary">
++          $i18n{vietbrowserPasswordLeakDetectionUnavailableReason}
++        </div>
++      </div>
++    </div>
+     <settings-toggle-button id="passwordsLeakToggle"
++          hidden="[[passwordLeakDetectionUnavailable_]]"
+           label="$i18n{passwordsLeakDetectionLabel}"
+           pref="{{prefs.generated.password_leak_detection}}"
+           sub-label="[[getPasswordsLeakToggleSubLabel_(
+diff --git a/chrome/browser/resources/settings/privacy_page/security/security_page.ts b/chrome/browser/resources/settings/privacy_page/security/security_page.ts
+index f0ca661a05..c120742ce2 100644
+--- a/chrome/browser/resources/settings/privacy_page/security/security_page.ts
++++ b/chrome/browser/resources/settings/privacy_page/security/security_page.ts
+@@ -171,6 +171,26 @@ export class SettingsSecurityPageElement extends
+         },
+       },
+ 
++      // VietBrowser: no phishing-protection provider (patch 0011).
++      phishingProtectionUnavailable_: {
++        type: Boolean,
++        readOnly: true,
++        value() {
++          return loadTimeData.getBoolean(
++              'vietbrowserPhishingProtectionUnavailable');
++        },
++      },
++
++      // VietBrowser: no password breach-check service (patch 0011).
++      passwordLeakDetectionUnavailable_: {
++        type: Boolean,
++        readOnly: true,
++        value() {
++          return loadTimeData.getBoolean(
++              'vietbrowserPasswordLeakDetectionUnavailable');
++        },
++      },
++
+       enableHashPrefixRealTimeLookups_: {
+         type: Boolean,
+         value() {
+@@ -224,6 +244,8 @@ export class SettingsSecurityPageElement extends
+   // </if>
+ 
+   declare private enableSecurityKeysSubpage_: boolean;
++  declare private phishingProtectionUnavailable_: boolean;
++  declare private passwordLeakDetectionUnavailable_: boolean;
+   declare private showDisableSafebrowsingDialog_: boolean;
+   declare private enableHashPrefixRealTimeLookups_: boolean;
+   declare private httpsFirstModeUncheckedValues_: HttpsFirstModeSetting[];
+diff --git a/chrome/browser/resources/settings/safety_hub/safety_hub_page.ts b/chrome/browser/resources/settings/safety_hub/safety_hub_page.ts
+index bf4270e0ee..3390c709e9 100644
+--- a/chrome/browser/resources/settings/safety_hub/safety_hub_page.ts
++++ b/chrome/browser/resources/settings/safety_hub/safety_hub_page.ts
+@@ -27,6 +27,7 @@ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+ import {PasswordManagerImpl, PasswordManagerPage} from '../autofill_page/passwords/password_manager_proxy.js';
+ import type {MetricsBrowserProxy, SafetyHubCardState} from '../metrics_browser_proxy.js';
++import {loadTimeData} from '../i18n_setup.js';
+ import {MetricsBrowserProxyImpl, SafetyHubModuleType, SafetyHubSurfaces} from '../metrics_browser_proxy.js';
+ import {RelaunchMixinLit, RestartType} from '../relaunch_mixin_lit.js';
+ import {routes} from '../route.js';
+@@ -256,6 +257,13 @@ export class SettingsSafetyHubPageElement extends
+         icon: 'cr:security',
+       },
+     ];
++    // VietBrowser: no phishing-protection provider, so no Safe Browsing tip
++    // (patch 0011).
++    if (loadTimeData.getBoolean('vietbrowserPhishingProtectionUnavailable')) {
++      this.userEducationItemList_ = this.userEducationItemList_.filter(
++          item =>
++              item.origin !== this.i18n('safetyHubUserEduSafeBrowsingHeader'));
++    }
+   }
+ 
+   protected onPasswordsClick_() {
+diff --git a/chrome/browser/ui/safety_hub/BUILD.gn b/chrome/browser/ui/safety_hub/BUILD.gn
+index 991bb4bb9e..c7ef5439dd 100644
+--- a/chrome/browser/ui/safety_hub/BUILD.gn
++++ b/chrome/browser/ui/safety_hub/BUILD.gn
+@@ -125,6 +125,8 @@ source_set("impl") {
+     "//components/safety_check",
+     "//components/site_engagement/content",
+     "//services/metrics/public/cpp:ukm_builders",
++    "//vietbrowser/app:vietbrowser_ui_strings",
++    "//vietbrowser/browser/services",
+   ]
+ 
+   if (is_android) {
+@@ -293,6 +295,7 @@ source_set("unit_tests") {
+     "//content/test:test_support",
+     "//testing/gtest",
+     "//ui/base",
++    "//vietbrowser/browser/services",
+   ]
+ 
+   if (enable_extensions) {
+diff --git a/chrome/browser/ui/safety_hub/menu_notification_service_unittest.cc b/chrome/browser/ui/safety_hub/menu_notification_service_unittest.cc
+index c623733076..0c8e1ebab1 100644
+--- a/chrome/browser/ui/safety_hub/menu_notification_service_unittest.cc
++++ b/chrome/browser/ui/safety_hub/menu_notification_service_unittest.cc
+@@ -43,6 +43,7 @@
+ #include "chrome/browser/ui/safety_hub/safety_hub_hats_service.h"
+ #include "chrome/browser/ui/safety_hub/safety_hub_hats_service_factory.h"
+ #include "components/password_manager/core/browser/password_store/test_password_store.h"
++#include "vietbrowser/browser/services/google_services.h"
+ #endif  // BUILDFLAG(IS_ANDROID)
+ 
+ using ::testing::_;
+@@ -145,6 +146,9 @@ class SafetyHubMenuNotificationServiceTest
+     EXPECT_EQ(l10n_util::GetPluralStringFUTF16(string_id, count),
+               notification_string);
+   }
++  // VietBrowser: these tests assume a phishing-protection provider, which
++  // VietBrowser builds do not have (patch 0011).
++  vietbrowser::ScopedGoogleServicesAvailableForTesting vietbrowser_services_;
+ };
+ 
+ TEST_F(SafetyHubMenuNotificationServiceTest, GetNotificationToShowNoResult) {
+diff --git a/chrome/browser/ui/safety_hub/safe_browsing_result.cc b/chrome/browser/ui/safety_hub/safe_browsing_result.cc
+index 3dbe068794..fa1d7d3601 100644
+--- a/chrome/browser/ui/safety_hub/safe_browsing_result.cc
++++ b/chrome/browser/ui/safety_hub/safe_browsing_result.cc
+@@ -14,6 +14,8 @@
+ #include "components/prefs/pref_service.h"
+ #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
+ #include "ui/base/l10n/l10n_util.h"
++#include "vietbrowser/app/grit/vietbrowser_ui_strings.h"
++#include "vietbrowser/browser/services/google_services.h"
+ 
+ #if !BUILDFLAG(IS_ANDROID)
+ namespace {
+@@ -74,6 +76,14 @@ base::DictValue SafetyHubSafeBrowsingResult::GetSafeBrowsingCardData(
+     const PrefService* pref_service) {
+   base::DictValue sb_card_info;
+   SafeBrowsingState state = SafetyHubSafeBrowsingResult::GetState(pref_service);
++  // VietBrowser: no phishing-protection provider in this build (design D4,
++  // patch 0011), so the card says that the protection is unavailable.
++  if (!vietbrowser::IsPhishingProtectionAvailable()) {
++    return CardDataToValue(
++        IDS_VIETBROWSER_SAFETY_HUB_PHISHING_PROTECTION_HEADER,
++        IDS_VIETBROWSER_SAFETY_HUB_PHISHING_PROTECTION_SUBHEADER,
++        safety_hub::SafetyHubCardState::kInfo);
++  }
+   switch (state) {
+     case SafeBrowsingState::kEnabledEnhanced:
+       sb_card_info =
+@@ -121,7 +131,10 @@ base::DictValue SafetyHubSafeBrowsingResult::ToDictValue() const {
+ }
+ 
+ bool SafetyHubSafeBrowsingResult::IsTriggerForMenuNotification() const {
+-  return status_ == SafeBrowsingState::kDisabledByUser;
++  // VietBrowser: no reminder to turn on a protection that this build does not
++  // have (design D4, patch 0011).
++  return status_ == SafeBrowsingState::kDisabledByUser &&
++         vietbrowser::IsPhishingProtectionAvailable();
+ }
+ 
+ bool SafetyHubSafeBrowsingResult::WarrantsNewMenuNotification(
+diff --git a/chrome/browser/ui/safety_hub/safe_browsing_result_unittest.cc b/chrome/browser/ui/safety_hub/safe_browsing_result_unittest.cc
+index 350edd0b14..21f7b1430f 100644
+--- a/chrome/browser/ui/safety_hub/safe_browsing_result_unittest.cc
++++ b/chrome/browser/ui/safety_hub/safe_browsing_result_unittest.cc
+@@ -15,6 +15,7 @@
+ #include "content/public/test/browser_task_environment.h"
+ #include "testing/gtest/include/gtest/gtest.h"
+ #include "ui/base/l10n/l10n_util.h"
++#include "vietbrowser/browser/services/google_services.h"
+ 
+ enum SettingManager { USER, ADMIN, EXTENSION };
+ 
+@@ -57,6 +58,9 @@ class SafeBrowsingResultTest : public testing::Test {
+  private:
+   content::BrowserTaskEnvironment environment;
+   TestingProfile profile_;
++  // VietBrowser: these tests assume a phishing-protection provider, which
++  // VietBrowser builds do not have (patch 0011).
++  vietbrowser::ScopedGoogleServicesAvailableForTesting vietbrowser_services_;
+ };
+ 
+ TEST_F(SafeBrowsingResultTest, CloneResult) {
+diff --git a/chrome/browser/ui/safety_hub/safety_hub_hats_service_unittest.cc b/chrome/browser/ui/safety_hub/safety_hub_hats_service_unittest.cc
+index 82b34c44a0..dc23e07578 100644
+--- a/chrome/browser/ui/safety_hub/safety_hub_hats_service_unittest.cc
++++ b/chrome/browser/ui/safety_hub/safety_hub_hats_service_unittest.cc
+@@ -44,6 +44,7 @@
+ #include "services/network/test/test_shared_url_loader_factory.h"
+ #include "testing/gtest/include/gtest/gtest.h"
+ #include "third_party/blink/public/mojom/site_engagement/site_engagement.mojom-shared.h"
++#include "vietbrowser/browser/services/google_services.h"
+ 
+ using password_manager::BulkLeakCheckService;
+ using password_manager::TestPasswordStore;
+@@ -191,6 +192,9 @@ class SafetyHubHatsServiceTest : public testing::Test {
+   scoped_refptr<TestPasswordStore> profile_store_;
+   scoped_refptr<TestPasswordStore> account_store_;
+   raw_ptr<BulkLeakCheckService> bulk_leak_check_service_;
++  // VietBrowser: these tests assume a phishing-protection provider, which
++  // VietBrowser builds do not have (patch 0011).
++  vietbrowser::ScopedGoogleServicesAvailableForTesting vietbrowser_services_;
+ };
+ 
+ TEST_F(SafetyHubHatsServiceTest, SafetyHubInteractionState) {
+diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
+index 321973594d..f9977f2dba 100644
+--- a/chrome/browser/ui/webui/settings/BUILD.gn
++++ b/chrome/browser/ui/webui/settings/BUILD.gn
+@@ -333,6 +333,7 @@ source_set("impl") {
+     "//ui/base",
+     "//ui/webui/tracked_element",
+     "//v8:v8_version",
++    "//vietbrowser/browser/settings",
+   ]
+ 
+   if (is_win || is_mac || is_linux) {
+@@ -538,6 +539,7 @@ if (!is_android) {
+       ":impl",
+       ":settings",
+       "//base/test:test_support",
++      "//vietbrowser/browser/services",
+       "//chrome/browser:defaults",
+       "//chrome/browser:global_features",
+       "//chrome/browser/affiliations",
+diff --git a/chrome/browser/ui/webui/settings/safety_hub_handler_unittest.cc b/chrome/browser/ui/webui/settings/safety_hub_handler_unittest.cc
+index 2178ee4866..d163454286 100644
+--- a/chrome/browser/ui/webui/settings/safety_hub_handler_unittest.cc
++++ b/chrome/browser/ui/webui/settings/safety_hub_handler_unittest.cc
+@@ -78,6 +78,7 @@
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/ozone/public/ozone_platform.h"
+ #include "url/gurl.h"
++#include "vietbrowser/browser/services/google_services.h"
+ 
+ using extensions::mojom::ManifestLocation;
+ using password_manager::PasswordString;
+@@ -579,6 +580,9 @@ class SafetyHubHandlerTest : public testing::Test {
+       safe_browsing_factory_;
+ #endif
+   scoped_refptr<MockSafeBrowsingDatabaseManager> mock_database_manager_;
++  // VietBrowser: these tests assume a phishing-protection provider, which
++  // VietBrowser builds do not have (patch 0011).
++  vietbrowser::ScopedGoogleServicesAvailableForTesting vietbrowser_services_;
+ };
+ 
+ TEST_F(SafetyHubHandlerTest, PopulateUnusedSitePermissionsData) {
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+index 01763a850c..be1af1596b 100644
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -142,6 +142,7 @@
+ #include "ui/base/webui/web_ui_util.h"
+ #include "ui/base/window_open_disposition.h"
+ #include "ui/strings/grit/ui_strings.h"
++#include "vietbrowser/browser/settings/unavailable_services.h"
+ #include "ui/webui/webui_util.h"
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+@@ -4711,6 +4712,8 @@ void AddLocalizedStrings(content::WebUIDataSource* html_source,
+ 
+   policy_indicator::AddLocalizedStrings(html_source);
+   AddSecurityKeysStrings(html_source);
++  // VietBrowser: "unavailable" states (design D4, patch 0011).
++  vietbrowser::AddUnavailableServicesStrings(html_source);
+ 
+   html_source->UseStringsJs();
+ }
