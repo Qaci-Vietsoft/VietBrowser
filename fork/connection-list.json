@@ -1,6 +1,6 @@
 {
   "description": "Every host VietBrowser contacts on its own (background-connections spec, design D4). A background connection is any request the browser starts by itself, not one made by a page the user loads or by an action the user takes. 'host' is a host name or an fnmatch pattern. 'status' is 'listed' (part of the release) or 'pending' (seen and described, but waiting on the owner decision named in 'decision', see docs/architecture/fork-decisions.md). The traffic test (fork/scripts/traffic_test.py) passes only when every host it sees is 'listed'; for a 'pending' host the report names the decision. 'build_machine' lists hosts that release tools on the build machine contact; the browser never does.",
-  "updated": "2026-12-09",
+  "updated": "2026-12-10",
   "entries": [
     {
       "host": "update.googleapis.com",
@@ -33,6 +33,14 @@
       "purpose": "Network time: an HTTP request for the current time (clients2.google.com/time/1/current), at start-up and occasionally after, to tell whether the computer's clock is wrong. Also extension update checks (clients2.google.com/service/update2/crx), only when the user has installed extensions.",
       "feature": "Certificate error pages that say the clock is wrong; extension updates.",
       "data_sent": "Network time: a random value used to verify the signed answer; no user data. Extension update checks: browser version, operating system, and the installed extensions with their versions."
+    },
+    {
+      "host": "vbsecurity.test",
+      "status": "pending",
+      "decision": "add-scam-and-login-protection 0.2: (s5) hosting, (s2) global feed, (s7) breach source",
+      "purpose": "VietBrowser's security server (design D8 of add-scam-and-login-protection). 'vbsecurity.test' is the name the traffic test gives the local test server; the production host name is decided with its hosting, row (s5) of docs/architecture/fork-decisions.md, and replaces this entry then. Contacted only in a build configured with the server's address (vietbrowser_safe_browsing_url, vietbrowser_breach_check_url), and only while phishing protection or breach warnings are on.",
+      "feature": "Phishing and malware protection: Safe Browsing v4 list updates, at least hourly as the server allows, and a full-hash lookup when an address matches the on-device lists. Password breach warnings: one range request when the user signs in with a saved or submitted password, and when the user checks saved passwords in settings.",
+      "data_sent": "List updates: the list names, the state of each list on the device, and the client name 'chromium' with the browser version; no API key. Lookups: hash prefixes of at most 4 bytes, no address. Breach checks: the first 5 hexadecimal characters of the password's SHA-1 hash, with padding requested; no username, site or rest of the hash. Ordinary HTTP headers (User-Agent). The server keeps no IP address in its logs (row (s6))."
     }
   ],
   "build_machine": [

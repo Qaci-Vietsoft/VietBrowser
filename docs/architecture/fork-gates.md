@@ -20,6 +20,31 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-10: traffic test with scam and login protection on, against a local test server (add-scam-and-login-protection, task 4.5, not met yet)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`, the build of the record below. Mock: `services/security-server` in test mode with synthetic lists, inside the build container. No real feed or breach source was contacted.
+- **Run:** `traffic_test.py --target linux-dev --scenario protection-on --scenario password-submission`: 4 min 9.5 s, exit 1 (hosts pending decisions). Report: `~/vb-chromium/logs/traffic-20261210-142135/report.json`.
+- **New scenario `protection-on`** (150 s):
+  - Setup:
+    - the security server runs on the container's own network address, under the test name `vbsecurity.test` (`--host-resolver-rules`), so the capture sees it; the test pages stay on loopback, which the capture leaves out;
+    - the browser is driven over `--remote-debugging-pipe`, which adds no other switch; every other name resolves as usual.
+  - Session:
+    - first list update after 18.5 s;
+    - a listed page shows the "Dangerous site" warning;
+    - a download from a listed address is marked `kDangerousUrl`;
+    - a synthetic login is submitted;
+    - the security server answered 3 list updates, 3 hash lookups and 1 breach range request, `47AFB`, which is the first 5 characters of the synthetic password's SHA-1.
+- **Hosts:**
+  | Host | Protection on | Protection off (`password-submission`, 90 s) | Status |
+  |---|---|---|---|
+  | `vbsecurity.test` | yes, from 19.2 s | no | `pending`, added to `fork/connection-list.json` with its purpose and data; the production name comes with decision (s5) |
+  | `clients2.google.com`, `update.googleapis.com`, `redirector.gvt1.com`, `edgedl.me.gvt1.com`, `rr4---sn-nu5gi0c-npoe7.gvt1.com` | yes, from 1.2 s | yes, from 1.2 s | `pending` on 0.4(d) and 0.4(i): network time, component updates, the spell-check dictionary |
+
+  0 unlisted hosts. No request in the net log goes to a Google Safe Browsing, leak-check or relay endpoint. The capture of everything leaving the container's loopback (22.5 MB) contains none of the visited test addresses, the synthetic username or password, or the rest of the password's hash.
+- **Result for task 4.5:**
+  - `checks-reveal-no-visited-address#connection-list`: the host is on the list, as `pending` until decision 0.2.
+  - "No request to a Google host" is not met. Protection adds no Google host, but the five hosts above remain until decisions 0.4(d) and 0.4(i). Task 4.5 stays open.
+
 ### 2026-12-10: scam and login protection on Linux, against local test servers (add-scam-and-login-protection, tasks 0.1, 1.1, 1.4, 2.1, 4.1, 4.2, 6.1, 6.2, 6.3)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` (a development build, not a release candidate). Times are UTC.

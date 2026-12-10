@@ -118,6 +118,8 @@ flowchart LR
 
   Record the run in `fork-gates.md`.
 
+  Run on Linux against a mock, 2026-12-10 (fork-gates.md): the security server's host is listed as `pending`, and protection adds no Google host. The check is not met yet: the same session still contacts the five Google hosts that wait on decisions 0.4(d) and 0.4(i) (component updates, dictionaries, network time), as it does with protection off.
+
 ## 5. Security server
 
 - [ ] 5.1 `BLOCKED: 4.2` Write `services/security-server/` (D8), grown from the test list server. It answers the v4 endpoints, merges feeds through adapters, applies the allowlist, checks every built list against the clean set before serving it, and logs no IP addresses. Use test feeds. Verify with its tests:
