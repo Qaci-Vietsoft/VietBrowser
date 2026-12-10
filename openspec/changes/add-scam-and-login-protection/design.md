@@ -92,10 +92,11 @@ VietBrowser security server  -- logs no IP addresses
 - **Server:**
   - It answers the two v4 calls the client makes, `threatListUpdates:fetch` and `fullHashes:find`, for the lists the desktop client uses: malware, social engineering, unwanted software and billing [A: exact list set in V4 `GetListsToCheck`].
   - Vietnamese entries are merged into the same lists, so the client needs no new list types. The server keeps its own list versions and checksums.
-  - It asks Web Risk only for a full-hash lookup of a prefix the client sent [A: Web Risk terms allow serving its data to our clients this way. This is an owner decision input, see tasks].
+  - It asks Web Risk only for a full-hash lookup of a prefix the client sent. **Still open after the research of task 0.1** ([`security-providers.md`](../../../docs/architecture/security-providers.md) 1.3): the Web Risk docs say its information "must not be redistributed", while the Cloud terms let a customer build Web Risk into its own application for end users. Only Google's written confirmation settles it; it is an input to owner decision 0.2.
+  - **Correction from task 0.1** (1.2, 1.3): `computeDiff` is free, but `hashes.search` costs USD 50.00 per 1,000 calls with no free tier. Web Risk-derived warnings must say "Advisory provided by Google" and link to one of Google's set "learn more" pages; warnings from other sources must not carry that attribution. Merged lists therefore need a source per entry, and the client needs per-source attribution, if Web Risk is chosen.
 - **Warning pages:**
   - Chromium's pages, with Vietnamese strings from Chromium's translations [A: complete for every Safe Browsing page].
-  - The "Learn more" and "report a mistake" links point to VietBrowser's help page and the list provider's form, through patches to the URL constants.
+  - The "Learn more" and "report a mistake" links point to VietBrowser's help page and the list provider's form, through patches to the URL constants. If Web Risk is chosen, its warnings link to Google's set pages instead (see the correction above).
 - **False positives:** the server's allowlist removes an entry from the next list update. The browser updates at least every 60 minutes, which is the bound in the spec.
 
 **Alternatives:**
@@ -115,21 +116,21 @@ VietBrowser security server  -- logs no IP addresses
   - It regenerates `domains.skeletons` with `make_top_domain_skeletons` built in our container.
   - It writes both as one patch, which is regenerated on every Chromium update.
 - A test checks that each listed domain has an entry in the generated trie, and that `vietcornbank.com.vn` maps to `vietcombank.com.vn`.
-- Combo-squatting brand names: [A] whether they come from the top bucket automatically or from a separate list. The task checks this, and adds the brands if needed.
+- Combo-squatting brand names: [K] checked in task 3.1. They do not come from the top bucket. Chromium uses a hard-coded list, `kBrandNamesForCSQ` in `lookalike_url_util.cc` (50 global brands), plus sites the user already engages with, and suggests brand + `.com` as the real site. Task 3.2's patch therefore adds the Vietnamese bank and e-wallet brands to that list, each with its real domain (`fork/lookalike/vn-domains.json`, `combo_squatting`). Brands shorter than 4 letters are not checked.
 
 **Alternative:** a separate runtime list with our own matching code. Rejected: more code, and Chromium's matcher already handles skeletons, edit distance and the warning UI.
 
 ### D4. Password breach check [P]
 
-- **Method:** SHA-1 of the password. The 5-character prefix goes to `GET /range/{prefix}` on the VietBrowser server with `Add-Padding: true`, and the suffix comparison happens on the device. The username is never involved.
+- **Method:** SHA-1 of the password. The 5-character prefix goes to `GET /range/{prefix}` on the VietBrowser server with `Add-Padding: true`, and the suffix comparison happens on the device. The username is never involved. Real Pwned Passwords ranges now hold about 1,900 to 2,500 suffixes, not the documented 800, and padding adds about 150 to 200 zero-count lines (task 0.1, `security-providers.md` 3.1); the client accepts answers up to 256 KB.
 - **Client:**
   - A VietBrowser implementation of the leak-check interface, created by `TryCreateLeakCheck` when a breach-check provider is configured. Patch 0012's no-key branch becomes "no provider".
-  - The same implementation backs the bulk check in password settings [A: hook point in `BulkLeakCheckService`].
+  - The same implementation backs the bulk check in password settings. [K] read while implementing task 6.1 (the check of task 6.2): `BulkLeakCheckService` creates its check only through `LeakDetectionCheckFactory::TryCreateBulkLeakCheck`, so the factory patch (0012) covers both. No sign-in check stands before the factory: task 6.2's browser test runs the settings check in a profile that is not signed in.
   - It retries at most once, and the page submission never waits for it.
 - **Wording:** Chromium's leak dialog and checkup strings are reviewed. Any that say or imply the account was breached are overridden in Vietnamese and English.
 - **Server source, two options:**
   - (a) Forward the prefix to the Pwned Passwords range API (free, no key) and cache each range. Recommended to start [P].
-  - (b) Host a copy of the Pwned Passwords data on our server, refreshed regularly. No third party is involved at request time, but it needs tens of gigabytes and a refresh job [A: size and licence].
+  - (b) Host a copy of the Pwned Passwords data on our server, refreshed regularly. No third party is involved at request time, but it needs storage and a refresh job. **Correction from task 0.1** (`security-providers.md` 3.2, 3.3): about 2.2 billion hashes and 80 to 100 GB of text (an estimate from a sample; no official figure); no versioned releases, refreshed with the official downloader's incremental mode. HIBP's terms allow the API and the hash sets "for any lawful purpose, including within commercial products"; whether a range endpoint of our own counts as "a substantially similar service" is still open, and (b) is closer to that wording than (a).
 
   The choice is an owner decision.
 
@@ -197,7 +198,7 @@ VietBrowser security server  -- logs no IP addresses
 - **Logging:** no IP addresses, prefixes or user agents are logged on the lookup endpoints. Only aggregate counts and errors are kept. Rate limiting works on short-lived memory counters, not logs.
 - **Hosting:** owner decision. Inputs:
   - latency for Vietnamese users;
-  - Vietnam's data rules: the Cybersecurity Law and its Decree 53/2022, and the personal-data law and decrees, since IP addresses may be personal data [A: legal review];
+  - Vietnam's data rules, which IP addresses may fall under. **Correction from task 0.1** (`security-providers.md` 5, not legal advice): the Cybersecurity Law 2018 ceased on 2026-07-01 (now Law 116/2025/QH15); Decree 53/2022 is replaced in substance by Decree 333/2026; Decree 13/2023 ceased on 2026-01-01 (now Decree 356/2025, under the Personal Data Protection Law 91/2025/QH15). Law 116 and Decree 333 require covered services to keep system logs with IP addresses for at least 12 months, which may conflict with the logging rule above. Whether the security server is a covered service is the first question for the owner's legal review;
   - cost;
   - the agreements with NCSC and ChongLuaDao.
 - **Monitoring:**

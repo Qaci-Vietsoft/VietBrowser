@@ -20,6 +20,81 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-10: scam and login protection on Linux, against local test servers (add-scam-and-login-protection, tasks 0.1, 1.1, 1.4, 2.1, 4.1, 4.2, 6.1, 6.2, 6.3)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` (a development build, not a release candidate). Times are UTC.
+- **Kinds of verification in this record:**
+  | Kind | What it covers here |
+  |---|---|
+  | Mock: local test server with synthetic data | Every Safe Browsing and breach-check result. The browser tests use an in-process test server. `security_test.py` uses `services/security-server` in test mode, with synthetic lists and made-up `*.test` sites. No real threat feed and no real breach source was contacted. |
+  | Real data | The scorecard's patch gap (chromiumdash), the certificate-transparency data read from the build, and the connection-list result of the traffic run of 2026-12-09. |
+  | Linux | Everything in this record. |
+  | Native Windows or macOS | **Nothing.** The Keychain-name unit test (task 7.1) compiles only on macOS and has never run. |
+- **Builds** (`build.py linux-dev … --detach`): 22 builds, 6.6 min in all, peak memory 7.9 GB. Five stopped on compile errors in new code, each fixed in the next build:
+  - `PasswordSha1Hex` called with the wrong type;
+  - a `string_view` passed where a string was needed, and `BrowserWindowInterface` has no `profile()`;
+  - `vietbrowser_unittests` lacked the `//base` and D-Bus dependencies (`raw_ptr.h` not found);
+  - `base/containers/contains.h` does not exist in Chromium 156;
+  - `PasswordStoreInterface::AddLogin` takes a `StoredCredential`.
+
+  The final build (`vb-build-linux-dev-1796882801`, 06:06) of `chrome`, `vietbrowser_browser_tests` and `vietbrowser_unittests` took 0.2 min, exit 0. 423 GB free afterwards.
+- **Patches:**
+  - New: 0018 (Safe Browsing lists from VietBrowser's server, 7 files) and 0019 (stored-key names, 2 files). Refreshed: 0011 (Enhanced protection hidden) and 0012 (VietBrowser's breach check).
+  - `apply.py --check`: exit 0, 19 patches, 63 patched files, 15.5 s. The four changed patches match the checkout's diff line for line.
+  - `gn check out/linux-dev //vietbrowser/*`: OK, 1.2 s.
+- **Unit tests** (`vietbrowser_unittests`, new, with Mojo's test main): 13 of 13 passed, retry limit 0, under 0.1 s.
+  - Configuration: `NotConfiguredWithoutAnAddress`, `ConfiguredByTheDevelopmentSwitches`, `OnlyWebAddressesCount`.
+  - Breach check (9): hashing, range answers, prefix only, breached, not breached, unreachable, server error, bulk check, bulk check offline.
+  - Stored-key names on Linux (1).
+- **Browser tests** (`vietbrowser_browser_tests --ozone-platform=headless`, 4 jobs, retry limit 0): 70 of 70 passed in 56.9 s, none skipped or disabled. The 13 security tests:
+  | Test | Scenario (`covers:`) | Time |
+  |---|---|---|
+  | `ProtectionOnInAFreshProfile` | phishing `#fresh-profile` | 0.9 s |
+  | `ProtectionTurnedOff` | phishing `#turned-off` (no request at all) | 30.7 s |
+  | `ListsFromTheConfiguredServer` | lists from the configured server, with no `key` parameter | 19.9 s |
+  | `NoClientSidePhishingDetection`, `SecurityServerWithGooglePingsTest.ClientSidePhishingDetection` | Google pings stay off unless their feature is on | 0.7 s, 0.5 s |
+  | `BreachedPasswordWarned` | `#submitted-password-found-in-the-breach-data`, `#traffic-during-a-check` | 0.9 s |
+  | `CleanPasswordNotWarned` | `#password-not-in-the-breach-data` | 3.9 s |
+  | `BreachWarningsOnInAFreshProfile`, `BreachWarningsTurnedOff` | breach `#fresh-profile`, `#turned-off` | 1.3 s, 5.8 s |
+  | `SavedPasswordsChecked` (task 6.2) | `#saved-passwords-checked`: 5 saved passwords, the check reports 5 checked and the 2 breached ones, and the settings list `bank-a.test` and `shop-b.test`; 5 requests of 5 characters each; no suffix, password, host or username sent; no Google request | 0.8 s |
+  | `OfflineSubmission` (task 6.3) | `#offline-submission`: the server answers 503 after 4 s; the submission is not held up, no dialog, 1 or 2 attempts | 15.0 s |
+  | `OfflineCheckFromTheSettings` (task 6.3) | `#offline-check-from-the-settings`: state `kOffline` (the page's offline error, not "no compromised passwords"), no breached sites, no completed breach check recorded | 2.6 s |
+  | `SecurityServerNotConfiguredTest.NothingSent` | without a configured server: both services unavailable, Safe Browsing off, nothing sent to the server or to Google | 31.0 s |
+
+  In the same run, `UnavailableServicesTest` (security, Safety check, languages and people pages, 0.8 to 1.0 s each) shows that the settings still say "unavailable" in this build, whose build settings have no server address (task 4.1).
+- **End-to-end** (`fork/scripts/security_test.py --target linux-dev`, mock): the built `chrome`, driven over the DevTools protocol, against `services/security-server` in test mode. 20 of 20 checks passed in 101.5 s (`~/vb-chromium/logs/security-test-20261210-0620.json`):
+  | Scenario | Result | Time |
+  |---|---|---|
+  | First update | reached the test server; seven lists requested, among them `SOCIAL_ENGINEERING` and `MALICIOUS_BINARY` (all `LINUX_PLATFORM/URL` except `MALWARE_THREAT/CHROME_PLATFORM/CHROME_EXTENSION`); query parameters `$ct` and `$req` only, no `key` | 19.0 s |
+  | `#listed-scam-page`, English | "Dangerous site" warning; its main button goes back to the page before | 0.4 s |
+  | `#address-not-on-any-list` | opens with no warning and no lookup | 0.0 s |
+  | `#page-whose-hash-prefix-matches` | no warning (full hash differs); the lookup carries only the 4-byte prefix `e06f0df6`, and no address | 0.0 s |
+  | `#download-from-a-listed-malware-address` | `kDangerousUrl`, held in state `kDangerous` | 0.2 s |
+  | `#browsing-pages-on-no-list` | 50 pages, 0 lookups, nothing carrying an address | 2.8 s |
+  | Regular update, with the server's minimum wait shortened to 60 s | next update after 56.6 s; an address listed meanwhile is then warned about | 56.8 s |
+  | `#listed-scam-page`, Vietnamese (`LANGUAGE=vi`) | "Trang web nguy hiểm", title "Lỗi bảo mật"; the main button leaves the site | 20.8 s |
+
+  Earlier runs on the same day: run 1 failed on a wrong switch name and the interstitial detection (test bugs); run 2 found the API-key bug below; runs 3 and 4 passed 17 of 17 checks (100.4 s, 89.1 s) before the three new checks were added.
+- **Stored-key names (task 7.1, Linux only):** the final `chrome` binary holds "VietBrowser Safe Storage" once and "VietBrowser Keys" once, and "Chromium Safe Storage" and "Chromium Keys" 0 times (0.6 s scan).
+- **Python tests:** `fork/scripts/tests` 92 of 92 in 3.5 s; `services/security-server/tests` 15 of 15 in 2.2 s. None skipped.
+- **Scorecard (tasks 1.1, 1.4):** `scorecard.py` (13 unit tests) produced the first scorecard of this build (`~/vb-chromium/logs/scorecard-20261210/`), against `fork/security-thresholds.json` ("proposed, not agreed"):
+  - Engine patch gap: measured, no security release missing for more than 7 days (2.1 s).
+  - Certificate-transparency data: measured, **66 days old with no update source; fails the provisional 30-day threshold.** This depends on decision 0.4(d).
+  - Connection list: measured, fails on the 5 hosts still pending owner decisions (traffic run of 2026-12-09, 810.3 s).
+  - The other six measures are "not measured", each with its reason.
+- **Feature parity (task 2.1):** `security_features.py candidates` read 5,149 features and the 607 desktop studies of Chromium 156.0.8078.149. It lists 28 security studies and 201 security features for review (`fork/security-feature-candidates.json`). `check` exits 1 naming the 28 unclassified studies, as expected until task 2.2.
+- **Research (task 0.1):** `security-providers.md`, with sources accessed on 2026-12-10. Its findings replace the [A]s of design D2, D4 and D8. The citations were spot-checked, not all re-fetched.
+- **Bugs found and fixed:**
+  - The bulk breach check sent `/range/` followed by NUL bytes, and hung. The prefix was moved into the callback in the same call that still read it. Found by the unit tests.
+  - With no Google API key, the Safe Browsing client sent `key=dummytoken` to our server. Patch 0018 now sends no key there. Found by `security_test.py`, and asserted in `ListsFromTheConfiguredServer`.
+  - A server address of "http://" or "https:///" was accepted as "http:". Found by the new unit test.
+- **Not verified, or not done:**
+  - Task 3.1: `fork/lookalike/vn-domains.json` has 93 domains, each with category, source and review date: banks 47, e-wallets 13, government 8, shops 10, delivery 6, telecom 6, utilities 3. It is not complete against its sources yet. The State Bank's joint-stock bank list returned HTTP 403, so the VNBA directory was used. Some licensed institutions have no confirmed domain. A person has not reviewed it.
+  - Task 4.3: `#server-unreachable-for-a-day` needs an "out of date" message in the security settings, which Chromium does not have.
+  - Task 4.4: the warning's explanation says "like Google Safe Browsing", which is wrong with VietBrowser's server.
+  - Task 7.1: the macOS half has not run.
+  - Every owner decision of task 0.2.
+
 ### 2026-12-10: first-run language and content languages, on Linux (tasks 4.2, 4.4)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149.

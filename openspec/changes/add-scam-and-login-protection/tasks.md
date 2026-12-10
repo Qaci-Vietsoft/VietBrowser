@@ -29,7 +29,7 @@ flowchart LR
 
 ## 0. Decisions and research
 
-- [ ] 0.1 `READY` Write `docs/architecture/security-providers.md`, the provider options of design D2, D4 and D8, with dated prices and sources:
+- [x] 0.1 `READY` Write `docs/architecture/security-providers.md`, the provider options of design D2, D4 and D8, with dated prices and sources:
   - Google Web Risk: its terms for serving list data to our clients through our server, and its price per call;
   - at least two other global phishing and malware feeds;
   - the Pwned Passwords range API terms, and the size and licence of its downloadable data;
@@ -48,7 +48,7 @@ flowchart LR
 
 ## 1. Scorecard baseline (on the Linux host)
 
-- [ ] 1.1 `READY` Write `fork/scripts/scorecard.py` and its tests (D7). It writes `scorecard.json` and a Markdown summary. Each measure has a value or "not measured" with a reason, a method, a data reference, a date and a duration. Measures against a test server are labelled as such. Also add `fork/security-thresholds.json` with the proposed values of D7, marked "proposed, not agreed". Verify, with unit tests on recorded results:
+- [x] 1.1 `READY` Write `fork/scripts/scorecard.py` and its tests (D7). It writes `scorecard.json` and a Markdown summary. Each measure has a value or "not measured" with a reason, a method, a data reference, a date and a duration. Measures against a test server are labelled as such. Also add `fork/security-thresholds.json` with the proposed values of D7, marked "proposed, not agreed". Verify, with unit tests on recorded results:
   - `security-scorecard/scorecard-for-every-release-candidate#scorecard-produced` and `#scorecard-kept`, including the comparison with a previous scorecard;
   - `unmeasured-is-never-passed#windows-machine-unavailable` and `#mock-provider`.
 - [ ] 1.2 `READY` Build the first test sets (D7):
@@ -60,7 +60,7 @@ flowchart LR
   - `#dead-addresses`;
   - the manifest check, which fails when a file's hash does not match.
 - [ ] 1.3 `READY` Write the DevTools-protocol harness that opens each address in a fresh profile and records whether a warning appeared. It runs in a disposable container with no saved logins and no host mounts beyond its output folder (D7). Run it on today's VietBrowser build, the current stable Chrome and Brave, and on Cốc Cốc if it installs on Linux. Otherwise record Cốc Cốc as not measured on Linux. Verify `comparison-with-other-browsers#comparison-recorded`, and record the baseline, with each browser's version and the run's duration, in `fork-gates.md`.
-- [ ] 1.4 `BLOCKED: 1.1` Add the measures that can run now:
+- [x] 1.4 `BLOCKED: 1.1` Add the measures that can run now:
   - the patch gap, from the engine-security-currency data;
   - the age of the built-in certificate-transparency data, read from the build;
   - the connection-list result of the traffic test (EC 5.x).
@@ -69,7 +69,7 @@ flowchart LR
 
 ## 2. Security feature parity
 
-- [ ] 2.1 `READY` Write `fork/security-study-rules.json` and the update-check script (D6). The script compares the studies in `fieldtrial_testing_config.json`, and the feature defaults in security directories, with `fork/security-features.json`. Run it on Chromium 156 to produce the candidate list. Verify with fixture configurations:
+- [x] 2.1 `READY` Write `fork/security-study-rules.json` and the update-check script (D6). The script compares the studies in `fieldtrial_testing_config.json`, and the feature defaults in security directories, with `fork/security-features.json`. Run it on Chromium 156 to produce the candidate list. Verify with fixture configurations:
   - `security-feature-parity/new-security-studies-classified-on-each-chromium-update#unclassified-study-after-an-update`;
   - `#default-changed-upstream`.
 - [ ] 2.2 `BLOCKED: 2.1` Review every candidate, and write `fork/security-features.json` with evidence for Chrome's state and VietBrowser's choice, following D6's policy. A feature with no public evidence of a full Chrome Stable launch, and with no owner sign-off, stays off with that reason. Answer D5's [A] about `DeviceBoundSessionCredentialsMac` here. Verify:
@@ -95,13 +95,17 @@ flowchart LR
 
 ## 4. Safe Browsing client, against a local test server
 
-- [ ] 4.1 `READY` Add the phishing-provider build setting (D2). `IsPhishingProtectionAvailable()` is true only when it is set, and `kSafeBrowsingEnabled` then defaults to true. Set the defaults that keep every other Safe Browsing endpoint of D2 off. Verify:
+- [x] 4.1 `READY` Add the phishing-provider build setting (D2). `IsPhishingProtectionAvailable()` is true only when it is set, and `kSafeBrowsingEnabled` then defaults to true. Set the defaults that keep every other Safe Browsing endpoint of D2 off. Verify:
   - unit tests of both availability states;
   - `phishing-protection/protection-on-by-default-when-a-provider-is-configured#fresh-profile` and `#turned-off` (no request at all), by browser tests;
   - the settings still show "unavailable" in a build without the setting.
-- [ ] 4.2 `BLOCKED: 4.1` Patch the v4 base URL to the configured server. Write the local test list server in `fork/tests/` (v4 `threatListUpdates:fetch` and `fullHashes:find`, with test lists). Check D2's [A] on the exact list set, and how the client behaves without a Google API key. Verify with browser tests on Linux:
+
+  Done on Linux, 2026-12-10 (fork-gates.md). The setting's configuration is unit-tested in both states. `IsPhishingProtectionAvailable()` itself is checked in both states by browser tests.
+- [x] 4.2 `BLOCKED: 4.1` Patch the v4 base URL to the configured server. Write the local test list server in `fork/tests/` (v4 `threatListUpdates:fetch` and `fullHashes:find`, with test lists). Check D2's [A] on the exact list set, and how the client behaves without a Google API key. Verify with browser tests on Linux:
   - `warning-before-a-known-dangerous-site#listed-scam-page`, `#download-from-a-listed-malware-address` and `#address-not-on-any-list`;
   - `checks-reveal-no-visited-address#browsing-pages-on-no-list` and `#page-whose-hash-prefix-matches`, from the test server's request log.
+
+  Done on Linux against a mock, 2026-12-10 (fork-gates.md). The test list server is `services/security-server` in test mode (the start of 5.1's server, which also answers 6.1's ranges), not a separate server in `fork/tests/`. The scenarios run in the built browser through `fork/scripts/security_test.py`. The browser tests use an in-process test server.
 - [ ] 4.3 `BLOCKED: 4.2` Verify with browser tests against the test server, using a shortened update wait from the server, and a profile whose last update time is set back:
   - `lists-kept-current#regular-update`;
   - `#server-unreachable-for-a-day`.
@@ -128,12 +132,12 @@ flowchart LR
 
 ## 6. Password breach check, against a local test server
 
-- [ ] 6.1 `READY` Add a breach-check provider setting, and a local range test server with synthetic breach data and padded answers. Merge it into 4.2's test server once both exist. Write the VietBrowser leak check behind `TryCreateLeakCheck` (D4), replacing patch 0012's no-key branch. Verify with unit tests and browser tests on Linux:
+- [x] 6.1 `READY` Add a breach-check provider setting, and a local range test server with synthetic breach data and padded answers. Merge it into 4.2's test server once both exist. Write the VietBrowser leak check behind `TryCreateLeakCheck` (D4), replacing patch 0012's no-key branch. Verify with unit tests and browser tests on Linux:
   - `password-breach-check/warning-for-a-breached-password#submitted-password-found-in-the-breach-data` and `#password-not-in-the-breach-data`;
   - `only-a-hash-prefix-leaves-the-device#traffic-during-a-check`;
   - `on-by-default-when-a-provider-is-configured#fresh-profile` and `#turned-off`.
-- [ ] 6.2 `BLOCKED: 6.1` Connect the same check to the saved-password check in settings. Check D4's [A] on the hook point in `BulkLeakCheckService`. Verify `check-of-all-saved-passwords#saved-passwords-checked` by a browser test with 5 saved passwords, 2 of them breached.
-- [ ] 6.3 `BLOCKED: 6.1` Verify `service-unreachable#offline-submission` (at most two attempts, no delay to the page) and `#offline-check-from-the-settings` by browser tests with the test server stopped.
+- [x] 6.2 `BLOCKED: 6.1` Connect the same check to the saved-password check in settings. Check D4's [A] on the hook point in `BulkLeakCheckService`. Verify `check-of-all-saved-passwords#saved-passwords-checked` by a browser test with 5 saved passwords, 2 of them breached.
+- [x] 6.3 `BLOCKED: 6.1` Verify `service-unreachable#offline-submission` (at most two attempts, no delay to the page) and `#offline-check-from-the-settings` by browser tests with the test server stopped.
 - [ ] 6.4 `BLOCKED: 6.2` Review every Chromium leak-check and checkup string in Vietnamese and English, and override those that imply the account was breached (D4). Add a section on the breach check to the help page of 4.4. Verify `wording-about-the-password-not-the-account#warning-text` by a recorded review of each string. A native Vietnamese speaker reviews the Vietnamese texts, and the review is recorded with their name and date.
 - [ ] 6.5 `BLOCKED: 0.2, 5.3, 6.3` Serve the range endpoint from the real source chosen in 0.2 (D4 option a or b), and list its host on the connection list. Verify `only-a-hash-prefix-leaves-the-device#connection-list` with the traffic test against the real server, and record the breach-check measure in the scorecard.
 
