@@ -123,6 +123,54 @@ Gate runs are recorded below, newest first, with the date, the Chromium version,
   - The 4 crashing password-reuse tests, left for add-scam-and-login-protection.
   - Windows and macOS (tasks 7.1 to 7.3, deferred to 0.4(a) and 0.4(b)).
 
+### 2026-12-11: full checks for the browser frame, the new-tab page and the VietSoft identity, on Linux (add-vietbrowser-frame task 7.1, add-new-tab-page task 5.1, add-vietsoft-visual-identity task 5.1)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`.
+- **What was run:** the three tasks ask for the same checks on the same tree, so one run covers all three.
+  - The tree has 28 patches. It includes the uncommitted add-scam-and-login-protection work (patches 0026 to 0028) and the carry-over tests of the record above.
+  - The traffic test ran on the last build of that record. Later changes touched only test code and documents.
+- **Kinds of verification:**
+  - **Linux build:** every result below, on this machine.
+  - **Local test pages:** the browser tests use embedded test servers and host-resolver rules. The server tests use `services/security-server` in test mode.
+  - **Real network:** the traffic test runs the browser on this machine's network for 10 minutes and records every host it contacts.
+  - **Not verified:** Windows 11 and macOS, deferred to 0.4(a): frame task 7.4, new-tab page task 5.2, identity task 2.2.
+- **Results:**
+
+  | Check | Asked by | Result | Time |
+  |---|---|---|---|
+  | Full `vietbrowser_browser_tests`, headless, 4 jobs, no retries | all three | 178 runs: 172 tests and 6 `PRE_` parts. 172 passed, 0 failed, 0 disabled; 6 skipped with a printed reason | 88.5 s |
+  | The 6 skipped tests, under X11 (Xvfb in the build container) | | 6 of 6 passed, none skipped | 3.5 s |
+  | `vietbrowser_unittests` | frame, new-tab page | 28 of 28 | 0.09 s |
+  | `fork/scripts` tests, brand environment | all three | 265 run, OK; 2 skipped: the two device-bound session cross-checks against the `cryptography` package, which is not installed | 10.9 s |
+  | `fork/scripts` tests, system Python | | 265 run, OK; 3 skipped: they need CairoSVG and Pillow, and pass in the brand environment | 10.6 s |
+  | `test_brand.py`, brand environment | frame, new-tab page | 61 of 61 | 0.58 s |
+  | Server tests, `services/security-server/tests` | identity, new-tab page | 42 of 42 | 16.1 s |
+  | `apply.py --check --json` | all three | exit 0: 28 of 28 "already applied", nothing would be written, overlay link unchanged | 15.9 s |
+  | `verify.py brand --target linux-dev` | all three | PASS: 100 brand files match the design source; 55 copies in the checkout and the build output compared | 0.11 s |
+  | `verify.py strings` | all three | PASS: 28,814 strings in en-US and vi | 0.36 s |
+  | `traffic_test.py --target linux-dev --scenario first-run-idle` | frame, new-tab page | exit 1, as on every run while hosts wait on decisions: 4 hosts, 0 unlisted, 4 `pending` | 605.5 s |
+
+  - **The 6 skipped tests:**
+    - `BrowserFrameTest.GtkThemeOnLinux`: the GTK theme does not load under the headless platform.
+    - The 5 carry-over tests skipped headless in the record above.
+  - **The 5 known failures** of add-scam-and-login-protection, which blocked these three tasks on 2026-12-10, now pass. That change fixed its tests on 2026-12-11 (record below).
+  - **An earlier full run the same day,** before the carry-over tests were added: 145 of 145 in 80.5 s.
+- **Traffic:**
+  - Report: `~/vb-chromium/logs/traffic-20261211-200002/report.json`.
+  - Hosts: `clients2.google.com`, `update.googleapis.com`, `redirector.gvt1.com` and `edgedl.me.gvt1.com`. They wait for decisions 0.4(d) and 0.4(i).
+  - The last recorded run (`traffic-20261210-235737`) matched the same three list entries, with the same decisions: `clients2.google.com`, `update.googleapis.com` and `*.gvt1.com`.
+  - Its fifth host, `rr4---sn-nu5gi0c-npoe7.gvt1.com`, was not contacted this time. It is a download mirror under `*.gvt1.com` that the redirector picks on each run.
+  - No host is new, and the list is shorter than the last run's.
+- **Patch footprint** (`apply.py --check --json`):
+  - 28 patches, 89 patched files, +758 −81 lines, 12 branding files.
+  - 474 Chromium files touched, 238 generated files, 373 rebranded in place.
+  - Frame task 7.1 was written for 25 patches; patches 0026 to 0028 come from add-scam-and-login-protection.
+  - add-vietsoft-visual-identity adds no Chromium patch, so the footprint is unchanged by that change.
+- **Per change:**
+  - **add-vietbrowser-frame, task 7.1: met.** Every test passes: headless, with the 6 skipped tests passing under X11. The traffic test has no unlisted host and the same pending entries as its last recorded run, as above. Open: task 7.4 (Windows and macOS).
+  - **add-new-tab-page, task 5.1: met.** The host list (4) is no longer than in the last recorded run (5). Roadmap item 21 and the capability map's "New tab page customization" row were already updated in the 2026-12-10 record. Open: task 4.3 (owner review) and task 5.2 (Windows and macOS).
+  - **add-vietsoft-visual-identity, task 5.1: met.** Nothing failed; every skip has its reason above. Open: task 2.2 (Windows and macOS).
+
 ### 2026-12-11: HTTPS by default, Vietnamese lookalike warnings and phishing-list freshness, on Linux against local test servers (add-scam-and-login-protection, tasks 2.4, 3.2 and 4.3; 3.2 and 4.3 not met)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`.
