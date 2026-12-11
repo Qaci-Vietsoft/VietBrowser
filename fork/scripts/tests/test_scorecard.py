@@ -103,6 +103,16 @@ class ScorecardTest(unittest.TestCase):
         self.assertFalse(lookalike["counts_for_release"])
         self.assertIn("lookalike", card["not_measured"])
 
+    def test_lookalike_matcher_alone_does_not_count(self) -> None:
+        results = full_results()
+        results["lookalike"].update(warnings_shown_by_the_browser=False,
+                                    why_not_shown="no Safety Tips configuration")
+        lookalike = self.measure(self.card(results), "lookalike")
+        self.assertEqual(lookalike["status"], "measured")
+        self.assertFalse(lookalike["counts_for_release"])
+        self.assertIn("no Safety Tips configuration",
+                      " ".join(lookalike["not_counted_because"]))
+
     def test_incomplete_or_skipped_result_is_not_measured(self) -> None:
         results = full_results()
         del results["feature_parity"]["method"]

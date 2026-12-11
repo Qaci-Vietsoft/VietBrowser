@@ -1,16 +1,24 @@
 # "Unavailable" states in settings (design D4, task 3.2): flags and strings for
 # chrome://settings, added by Chromium's settings strings provider through
-# fork/patches/0011-services-unavailable-states-in-settings.patch.
+# fork/patches/0011-services-unavailable-states-in-settings.patch. The
+# "phishing protection is out of date" message (add-scam-and-login-protection,
+# task 4.3) is added the same way, through
+# fork/patches/0028-services-phishing-lists-out-of-date.patch.
 source_set("settings") {
   sources = [
+    "phishing_list_freshness.cc",
+    "phishing_list_freshness.h",
     "unavailable_services.cc",
     "unavailable_services.h",
   ]
   deps = [
     "//base",
+    "//base:i18n",
+    "//components/prefs",
     "//content/public/browser",
     "//ui/base",
     "//vietbrowser/app:vietbrowser_ui_strings",
+    "//vietbrowser/browser/safe_browsing",
     "//vietbrowser/browser/services",
   ]
 }

@@ -20,6 +20,7 @@ test("vietbrowser_browser_tests") {
     "google_services_browsertest.cc",
     "https_by_default_browsertest.cc",
     "identity_browsertest.cc",
+    "lookalike_browsertest.cc",
     "new_tab_page_browsertest.cc",
     "security_features_browsertest.cc",
     "security_server_browsertest.cc",
@@ -31,6 +32,7 @@ test("vietbrowser_browser_tests") {
   defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
   deps = [
     "//base",
+    "//base:i18n",
     "//base/test:test_support",
     "//chrome/app:branded_strings",
     "//chrome/app:generated_resources",
@@ -46,10 +48,13 @@ test("vietbrowser_browser_tests") {
     "//chrome/browser/password_manager/factories",
     "//chrome/common/extensions/api",
     "//components/keyed_service/core",
+    "//components/lookalikes/core:safety_tips",
+    "//components/security_interstitials/content:security_interstitial_page",
     "//components/password_manager/core/browser",
     "//components/password_manager/core/browser/password_store:password_store_interface",
     "//chrome/browser/infobars",
     "//chrome/browser/interstitials:test_support",
+    "//chrome/browser/lookalikes",
     "//chrome/browser/ssl",
     "//chrome/browser/navigation_predictor",
     "//chrome/browser/renderer_context_menu",
@@ -163,6 +168,7 @@ test("vietbrowser_browser_tests") {
     "//vietbrowser/browser/frame:vector_icons",
     "//vietbrowser/browser/l10n",
     "//vietbrowser/browser/new_tab:apps",
+    "//vietbrowser/browser/safe_browsing",
     "//vietbrowser/browser/services",
     "//vietbrowser/common:new_tab_page",
     "//vietbrowser/common:security_services",
@@ -206,9 +212,11 @@ test("vietbrowser_unittests") {
     "//mojo/core/test:run_all_unittests",
     "//testing/gtest",
     "//vietbrowser/browser/new_tab:apps",
+    "//vietbrowser/browser/safe_browsing:unit_tests",
     "//vietbrowser/common:buildflags",
     "//vietbrowser/common:security_services",
     "//vietbrowser/components/breach_check:unit_tests",
+    "//vietbrowser/components/lookalikes:unit_tests",
   ]
   if (is_linux) {
     # The provider's header also needs its D-Bus and key-provider headers.

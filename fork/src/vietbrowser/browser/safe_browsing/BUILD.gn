@@ -1,0 +1,28 @@
+# How fresh the phishing lists are (add-scam-and-login-protection, task 4.3):
+# the time of the last list update, kept in Local State. Chromium's Safe
+# Browsing service records it through
+# fork/patches/0028-services-phishing-lists-out-of-date.patch; the security
+# settings read it through //vietbrowser/browser/settings.
+source_set("safe_browsing") {
+  sources = [
+    "list_freshness.cc",
+    "list_freshness.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [
+    "//components/prefs",
+    "//components/safe_browsing/core/browser/db:database_manager",
+  ]
+}
+
+source_set("unit_tests") {
+  testonly = true
+  sources = [ "list_freshness_unittest.cc" ]
+  deps = [
+    ":safe_browsing",
+    "//base",
+    "//base/test:test_support",
+    "//components/prefs:test_support",
+    "//testing/gtest",
+  ]
+}

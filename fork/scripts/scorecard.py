@@ -233,6 +233,10 @@ def _time_to_block(result, thresholds, reasons) -> dict:
 def _lookalike(result, thresholds, reasons) -> dict:
     generated, warned = result["generated"], result["warned"]
     rate = round(100.0 * warned / generated, 1) if generated else None
+    if result.get("warnings_shown_by_the_browser") is False:
+        reasons.append("the lookalike matcher was measured, but the browser shows no "
+                       "lookalike warning yet: "
+                       + result.get("why_not_shown", "no reason recorded"))
     return {"value": {"generated": generated, "warned": warned, "detection_percent": rate,
                       "genuine": result["genuine"],
                       "genuine_warned": result["genuine_warned"]},

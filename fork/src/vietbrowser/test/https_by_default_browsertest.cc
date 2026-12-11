@@ -6,14 +6,20 @@
 // through host-resolver rules, and a mock certificate verifier accepts the
 // HTTPS server for them.
 
+#include <atomic>
 #include <memory>
 #include <string>
+#include <string_view>
 
+#include "base/base_switches.h"
+#include "base/command_line.h"
 #include "base/environment.h"
 #include "base/feature_list.h"
 #include "base/files/file_path.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/path_service.h"
+#include "base/strings/string_split.h"
+#include "base/test/bind.h"
 #include "base/test/run_until.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/interstitials/security_interstitial_page_test_utils.h"
@@ -40,6 +46,8 @@
 #include "net/cert/x509_certificate.h"
 #include "net/dns/mock_host_resolver.h"
 #include "net/test/embedded_test_server/embedded_test_server.h"
+#include "services/network/public/cpp/url_loader_completion_status.h"
+#include "services/network/public/mojom/url_loader.mojom.h"
 #include "testing/gtest/include/gtest/gtest.h"
 #include "ui/base/page_transition_types.h"
 #include "ui/events/base_event_utils.h"
@@ -52,6 +60,7 @@
 #include "ui/views/view_utils.h"
 #include "ui/views/widget/widget.h"
 #include "ui/views/widget/widget_delegate.h"
+#include "ui/views/window/dialog_delegate.h"
 #include "url/gurl.h"
 
 namespace vietbrowser {
@@ -76,6 +85,29 @@ constexpr char kHttpOnlySite[] = "http-only.example.com";
   observer.Wait();
   return observer.last_navigation_succeeded() &&
          contents->GetLastCommittedURL() == expected_commit_url;
+}
+
+// Whether a --enable-features or --disable-features switch of this process
+// names `feature`. Entries can carry a "*" prefix, and a "<trial" or ":params"
+// suffix.
+bool NamedInFeatureSwitches(std::string_view feature) {
+  const base::CommandLine& command_line =
+      *base::CommandLine::ForCurrentProcess();
+  for (const char* feature_switch :
+       {switches::kEnableFeatures, switches::kDisableFeatures}) {
+    const std::string value = command_line.GetSwitchValueASCII(feature_switch);
+    for (std::string_view entry : base::SplitStringPiece(
+             value, ",", base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY)) {
+      if (entry.starts_with('*')) {
+        entry.remove_prefix(1);
+      }
+      entry = entry.substr(0, entry.find_first_of("<:"));
+      if (entry == feature) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 // Sets the interface language before the browser starts. On Linux Chromium
@@ -131,13 +163,15 @@ class HttpsByDefaultTest : public InProcessBrowserTest {
     return browser()->tab_strip_model()->GetActiveWebContents();
   }
 
-  // Balanced mode is on because of the list, not because of this test.
+  // Balanced mode is on because of the list, not because of this test: no
+  // feature switch names it. (FeatureList's IsFeatureOverriddenFromCommandLine
+  // cannot tell: it is true for every override without a field trial, the
+  // list's own included.)
   void ExpectBalancedModeFromTheList() {
     EXPECT_TRUE(base::FeatureList::IsEnabled(
         features::kHttpsFirstBalancedModeAutoEnable));
-    EXPECT_FALSE(base::FeatureList::GetInstance()
-                     ->IsFeatureOverriddenFromCommandLine(
-                         features::kHttpsFirstBalancedModeAutoEnable.name));
+    EXPECT_FALSE(NamedInFeatureSwitches(
+        features::kHttpsFirstBalancedModeAutoEnable.name));
     EXPECT_TRUE(IsBalancedModeEnabled(browser()->GetProfile()->GetPrefs()));
   }
 
@@ -210,7 +244,13 @@ IN_PROC_BROWSER_TEST_P(HttpsByDefaultWarningTest, SiteOnlyOnHttp) {
   EXPECT_EQ(continue_button->GetWidget()->widget_delegate()->GetWindowTitle(),
             GetParam().title);
 
-  // The user presses "continue" and the HTTP page loads.
+  // The user presses "continue" and the HTTP page loads. A dialog ignores
+  // clicks for a moment after it appears (views' input protection), which a
+  // test click would fall into.
+  continue_button->GetWidget()
+      ->widget_delegate()
+      ->AsDialogDelegate()
+      ->ResetViewShownTimeStampForTesting();
   content::TestNavigationObserver observer(contents(), 1);
   views::test::ButtonTestApi(continue_button)
       .NotifyClick(ui::MouseEvent(ui::EventType::kMousePressed, gfx::Point(),
@@ -252,18 +292,34 @@ IN_PROC_BROWSER_TEST_F(HttpsByDefaultTest, LocalNetworkAddress) {
   EXPECT_FALSE(IsShowingHttpsFirstModeInterstitial(contents()));
 
   // A test server cannot listen on a private address, so an interceptor
-  // answers for it. No upgrade is tried: a request for its HTTPS address
-  // would get no answer and fail.
+  // answers for it: the page over HTTP, and a refusal for anything else, so
+  // that no request reaches the network. Balanced mode tries no upgrade for
+  // such an address, so it sees no HTTPS request.
   HttpsUpgradesInterceptor::SetHttpsPortForTesting(0);
   HttpsUpgradesInterceptor::SetHttpPortForTesting(0);
-  base::FilePath test_data;
-  ASSERT_TRUE(base::PathService::Get(chrome::DIR_TEST_DATA, &test_data));
   const GURL private_ip_url("http://192.168.0.1/simple.html");
-  auto interceptor =
-      content::URLLoaderInterceptor::ServeFilesFromDirectoryAtOrigin(
-          test_data.MaybeAsASCII(), private_ip_url.GetWithEmptyPath());
+  std::atomic<int> https_requests = 0;
+  content::URLLoaderInterceptor interceptor(base::BindLambdaForTesting(
+      [&](content::URLLoaderInterceptor::RequestParams* params) {
+        const GURL& url = params->url_request.url;
+        if (url.host() != private_ip_url.host()) {
+          return false;
+        }
+        if (url.SchemeIs(url::kHttpsScheme)) {
+          ++https_requests;
+        }
+        if (url == private_ip_url) {
+          content::URLLoaderInterceptor::WriteResponse(
+              "chrome/test/data/simple.html", params->client.get());
+        } else {
+          params->client->OnComplete(
+              network::URLLoaderCompletionStatus(net::ERR_CONNECTION_REFUSED));
+        }
+        return true;
+      }));
   EXPECT_TRUE(OpenAsLink(contents(), private_ip_url, private_ip_url));
   EXPECT_FALSE(IsShowingHttpsFirstModeInterstitial(contents()));
+  EXPECT_EQ(https_requests, 0);
 }
 
 }  // namespace

@@ -33,7 +33,20 @@ Scenarios, each timed (spec phishing-protection):
   regular-update  lists-kept-current#regular-update: with the server's
                   minimum wait at 60 seconds (the client's floor), an address
                   listed after the first update is warned about after the
-                  next one.
+                  next one, and no two consecutive updates are further apart
+                  than that wait plus a margin.
+  server-unreachable
+                  lists-kept-current#server-unreachable-for-a-day: the
+                  browser's record of its last list update (Local State,
+                  patch 0028) matches the server's log; set back by 25 hours,
+                  with the browser started again on the same profile and the
+                  server answering every request with 503, the security
+                  settings say that phishing protection is out of date and
+                  give that time; the on-device lists are still consulted (a
+                  listed page makes a full-hash request); a failed update
+                  records nothing. Whether the listed page is warned is
+                  reported, not checked: Chromium needs a full-hash answer
+                  to warn (see fork-decisions).
   scam-page-vi    #listed-scam-page in Vietnamese: a second browser with a
                   Vietnamese interface (LANGUAGE=vi; Linux ignores --lang).
 
@@ -50,6 +63,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import datetime
 import json
 import os
 import shutil
@@ -65,13 +79,20 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "services" / "security-server"))
 from vbsecurity import proto, urlhash  # noqa: E402
-from vbsecurity.server import Service, serve_in_thread  # noqa: E402
+from vbsecurity.server import Service, decode_request_param, serve_in_thread  # noqa: E402
 
 LABEL = "mock: local test list server with synthetic lists (Linux)"
 FIRST_UPDATE_SECONDS = 60      # --safebrowsing-fast-initial-lists-update: 10 to 20 s
 SCENARIOS = ("update", "scam-page-en", "not-listed", "hash-prefix", "download",
              "fifty-pages", "regular-update", "warning-links", "report-a-mistake",
-             "scam-page-vi", "vietnamese-strings")
+             "server-unreachable", "scam-page-vi", "vietnamese-strings")
+MINIMUM_WAIT_SECONDS = 60      # the test server's; the client's floor
+UPDATE_GAP_MARGIN_SECONDS = 30
+# Local State: when a list update last completed (patch 0028), as Chromium
+# stores a time: microseconds since 1601-01-01, as a string.
+LAST_UPDATE_PREF = ("vietbrowser", "safe_browsing", "lists_last_updated")
+WINDOWS_EPOCH_TO_UNIX_SECONDS = 11644473600
+SET_BACK_HOURS = 25            # past the settings' 24 hours
 # downloads.mojom DangerType, in order.
 DANGER_TYPES = ["kNoApplicableDangerType", "kDangerousFile", "kDangerousUrl",
                 "kDangerousContent", "kCookieTheft", "kUncommonContent",
@@ -179,6 +200,104 @@ class PageServer:
     def close(self) -> None:
         self.httpd.shutdown()
         self.httpd.server_close()
+
+
+class DownServer:
+    """The security server out of reach: answers every request with 503
+    Service Unavailable, and notes which endpoint was asked, when, and the
+    hash prefixes of a full-hash request."""
+
+    def __init__(self) -> None:
+        self.requests: list[dict] = []
+        server = self
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def _fail(self) -> None:
+                parts = urllib.parse.urlsplit(self.path)
+                length = int(self.headers.get("Content-Length") or 0)
+                body = self.rfile.read(length) if length > 0 else b""
+                entry = {"path": parts.path, "time": time.time()}
+                if parts.path == "/v4/fullHashes:find":
+                    request = proto.parse_full_hash_request(
+                        decode_request_param(parts.query, body))
+                    entry["prefixes"] = [p.hex() for p in request.prefixes]
+                server.requests.append(entry)
+                self.send_response(503)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            do_GET = _fail    # noqa: N815 (http.server's names)
+            do_POST = _fail   # noqa: N815
+
+            def log_message(self, *args) -> None:
+                pass
+
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.httpd.daemon_threads = True
+        self.port = self.httpd.server_address[1]
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def asked(self, path: str) -> list[dict]:
+        return [r for r in self.requests if r["path"] == path]
+
+    def close(self) -> None:
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+def read_last_update(profile: Path) -> float | None:
+    """The browser's record of its last completed list update, as a Unix
+    time, from the profile's Local State; None when there is none."""
+    try:
+        state = json.loads((profile / "Local State").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    value = state
+    for key in LAST_UPDATE_PREF:
+        value = value.get(key) if isinstance(value, dict) else None
+    if not value or int(value) == 0:
+        return None
+    return int(value) / 1e6 - WINDOWS_EPOCH_TO_UNIX_SECONDS
+
+
+def write_last_update(profile: Path, unix_time: float) -> None:
+    path = profile / "Local State"
+    state = json.loads(path.read_text(encoding="utf-8"))
+    node = state
+    for key in LAST_UPDATE_PREF[:-1]:
+        node = node.setdefault(key, {})
+    node[LAST_UPDATE_PREF[-1]] = str(
+        int(round((unix_time + WINDOWS_EPOCH_TO_UNIX_SECONDS) * 1e6)))
+    path.write_text(json.dumps(state), encoding="utf-8")
+
+
+def server_time(entry: dict) -> float:
+    """A logged list-server request's time (ISO 8601, UTC) as a Unix time."""
+    return datetime.datetime.fromisoformat(entry["time"]).timestamp()
+
+
+# The security settings' "out of date" row (patch 0028), inside the settings
+# page's shadow roots; null until the page has drawn it.
+OUT_OF_DATE_JS = """(() => {
+  function deepFind(root, selector) {
+    const found = root.querySelector(selector);
+    if (found) return found;
+    for (const element of root.querySelectorAll('*')) {
+      if (element.shadowRoot) {
+        const inner = deepFind(element.shadowRoot, selector);
+        if (inner) return inner;
+      }
+    }
+    return null;
+  }
+  const ready = deepFind(document, '#safeBrowsingRadioGroup');
+  if (!ready) return null;
+  const row = deepFind(document, '#vietbrowserPhishingListsOutOfDate');
+  return {shown: !!row && row.checkVisibility(),
+          text: row ? row.innerText.trim() : null};
+})()"""
 
 
 # --- DevTools protocol over a pipe ---------------------------------------------
@@ -320,7 +439,8 @@ class SecurityTest:
         self.skip = skip
         self.checks: list[dict] = []
         self.steps: list[dict] = []
-        self.service = Service(test_mode=True, minimum_wait_seconds=60)
+        self.service = Service(test_mode=True,
+                               minimum_wait_seconds=MINIMUM_WAIT_SECONDS)
         self.list_server, _ = serve_in_thread(self.service)
         self.sb_port = self.list_server.server_address[1]
         self.pages = PageServer()
@@ -378,15 +498,20 @@ class SecurityTest:
 
     # Browser --------------------------------------------------------------------
 
-    def start_browser(self, name: str, language: str) -> Browser:
+    def start_browser(self, name: str, language: str,
+                      safe_browsing_url: str | None = None) -> Browser:
+        """A browser on profile `name`: a new one, or the one an earlier
+        browser of that name left."""
         home = self.work / name / "home"
         profile = self.work / name / "profile"
         downloads = self.work / name / "downloads"
         for folder in (home, profile / "Default", downloads):
             folder.mkdir(parents=True, exist_ok=True)
-        (profile / "Default" / "Preferences").write_text(json.dumps({
-            "download": {"default_directory": str(downloads),
-                         "prompt_for_download": False}}))
+        preferences = profile / "Default" / "Preferences"
+        if not preferences.exists():
+            preferences.write_text(json.dumps({
+                "download": {"default_directory": str(downloads),
+                             "prompt_for_download": False}}))
         env = dict(os.environ)
         env.update(HOME=str(home), XDG_CONFIG_HOME=str(home / "config"),
                    XDG_CACHE_HOME=str(home / "cache"), XDG_DATA_HOME=str(home / "data"),
@@ -395,7 +520,8 @@ class SecurityTest:
             f"--user-data-dir={profile}", "--no-first-run",
             "--no-default-browser-check", "--password-store=basic",
             "--ozone-platform=headless",
-            f"--vietbrowser-safe-browsing-url=http://127.0.0.1:{self.sb_port}/v4",
+            "--vietbrowser-safe-browsing-url="
+            + (safe_browsing_url or f"http://127.0.0.1:{self.sb_port}/v4"),
             "--safebrowsing-fast-initial-lists-update",
             # The made-up sites go to the page server; every other name fails
             # to resolve, so the run stays on this machine.
@@ -754,8 +880,79 @@ class SecurityTest:
                    "about after the next one", state.get("type") == "SAFEBROWSING", state)
         self.check("regular-update", "next update within the server's minimum wait "
                    "(60 s) plus margin", waited <= 120, f"{waited} s")
+        # Every update of this browser so far, from the server's log.
+        times = [server_time(r) for r in self.requests("update")]
+        gaps = [round(b - a, 1) for a, b in zip(times, times[1:])]
+        limit = MINIMUM_WAIT_SECONDS + UPDATE_GAP_MARGIN_SECONDS
+        self.check("regular-update", f"no two consecutive updates more than "
+                   f"{limit} s apart", bool(gaps) and max(gaps) <= limit, gaps)
         return {"seconds_until_next_update": waited, "attempts": attempts,
-                "update_time": update["time"]}
+                "update_time": update["time"], "updates": len(times),
+                "seconds_between_updates": gaps}
+
+    # covers: phishing-protection/lists-kept-current#server-unreachable-for-a-day
+    def server_unreachable_scenario(self) -> dict:
+        name = "server-unreachable"
+        profile = self.work / "en" / "profile"
+        recorded = read_last_update(profile)
+        update_times = [server_time(r) for r in self.requests("update")]
+        self.check(name, "the browser recorded its last list update, within 30 s "
+                   "after an update request in the server's log",
+                   recorded is not None
+                   and any(0 <= recorded - t <= 30 for t in update_times),
+                   {"recorded": recorded, "server_update_times": update_times[-3:]})
+        set_back = time.time() - SET_BACK_HOURS * 3600
+        write_last_update(profile, set_back)
+        down = DownServer()
+        browser = self.start_browser("en", "en-US",
+                                     f"http://127.0.0.1:{down.port}/v4")
+        detail: dict = {"last_update_set_to": datetime.datetime.fromtimestamp(
+            set_back).isoformat(timespec="seconds")}
+        try:
+            tab = browser.new_tab()
+            browser.send("Page.enable", session=tab)
+            browser.send("Page.navigate", {"url": "chrome://settings/security"}, tab)
+            def settings_row():
+                try:
+                    return browser.evaluate(tab, OUT_OF_DATE_JS)
+                except TestFailure:
+                    return None   # the page is between documents
+            row = self.wait_for("security settings", settings_row, 20)
+            detail["settings"] = row
+            when = datetime.datetime.fromtimestamp(set_back)
+            self.check(name, "the security settings say that phishing protection "
+                       "is out of date", row.get("shown") and
+                       "Phishing protection is out of date" in (row.get("text") or ""),
+                       row)
+            self.check(name, "and give the time of the last update",
+                       f"{when.month}/{when.day}/{when.year % 100}" in (row.get("text") or ""),
+                       {"expected_date": f"{when.month}/{when.day}/{when.year % 100}",
+                        "text": row.get("text")})
+            before = len(down.asked("/v4/fullHashes:find"))
+            browser.open(tab, START_URL)
+            state = browser.open(tab, SCAM_URL)
+            lookups = self.wait_for(
+                "full-hash request for the listed page",
+                lambda: down.asked("/v4/fullHashes:find")[before:], 10)
+            listed_prefix = urlhash.full_hash(urlhash.site_expression(SCAM_URL))[:4].hex()
+            self.check(name, "the on-device lists are still used: the listed page "
+                       "makes a full-hash request for its prefix",
+                       any(listed_prefix in r.get("prefixes", []) for r in lookups),
+                       {"listed_prefix": listed_prefix, "requests": lookups})
+            detail["listed_page_warned_without_server"] = state.get("type") == "SAFEBROWSING"
+            detail["listed_page"] = state
+            update = self.wait_for("an update attempt",
+                                   lambda: down.asked("/v4/threatListUpdates:fetch"),
+                                   FIRST_UPDATE_SECONDS)
+            detail["failed_update_attempts"] = len(update)
+        finally:
+            browser.close()
+            down.close()
+        after = read_last_update(profile)
+        self.check(name, "a failed update records nothing",
+                   after is not None and abs(after - set_back) < 1,
+                   {"after": after, "set_back": set_back})
+        return detail
 
     # Run -----------------------------------------------------------------------
 
@@ -777,6 +974,7 @@ class SecurityTest:
             self.step("warning-links", lambda: self.warning_links_scenario(browser, tab))
         finally:
             browser.close()
+        self.step("server-unreachable", self.server_unreachable_scenario)
         if "scam-page-vi" in self.skip:
             self.step("scam-page-vi", lambda: None)
             return

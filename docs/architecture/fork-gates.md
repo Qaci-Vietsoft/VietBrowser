@@ -14,11 +14,106 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 | F6 Windows build | `win-x64` and `win-arm64` build and pass the smoke test on Windows | DEFERRED: no Windows toolchain or machine (decision 0.4(a)) | |
 | F7 macOS build | `mac-arm64` and `mac-x64` build and pass the smoke test | DEFERRED: no Mac (decision 0.4(a)) | |
 | F8 Signing | Signed Windows installer; signed and notarized macOS app | DEFERRED: no signing identities (decision 0.4(b)) | |
-| F9 Vietnamese input | Telex in the address bar with matching history, no corruption (Linux IBus now; Windows and macOS later) | PENDING | |
+| F9 Vietnamese input | Telex in the address bar with matching history, no corruption (Linux IBus now; Windows and macOS later) | PASSED on Linux (2026-12-11); Windows and macOS: task 7.4 | [Record below](#2026-12-11-interface-language-changed-in-settings-with-a-relaunch-and-vietnamese-input-in-the-address-bar-on-linux-gate-f9-passed-on-linux-establish-chromium-fork-tasks-43-and-45): real X11 keys through IBus Unikey and a retype tool's keys, `vieệt nam` before patch 0030, `việt nam` after; settings search `tìm kiếm` |
 
 ## Records
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
+
+### 2026-12-11: HTTPS by default, Vietnamese lookalike warnings and phishing-list freshness, on Linux against local test servers (add-scam-and-login-protection, tasks 2.4, 3.2 and 4.3; 3.2 and 4.3 not met)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`.
+- **Kinds of verification:**
+  - **Linux build:** every result below. It comes from the built browser and its test binaries, on this machine.
+  - **Local test servers and synthetic data:**
+    - The browser tests use embedded test servers, host-resolver rules and a mock certificate verifier.
+    - `security_test.py` uses `services/security-server` in test mode, with synthetic lists, and a page server for made-up `*.test` sites. Its report is labelled "mock".
+    - No bank site, threat feed or Google service was contacted.
+  - **Not verified:**
+    - Windows 11 and macOS.
+    - A browser that has downloaded the Safety Tips configuration from Google. That path was read in the code, not run.
+  - **Human review:** no person has reviewed `fork/lookalike/vn-domains.json` (task 3.1) or the new Vietnamese strings.
+- **Builds** (`build.py linux-dev --detach`):
+
+  | Build | Targets | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `vb-build-linux-dev-1796987598` | `vietbrowser_browser_tests` (HTTPS test fixes) | exit 0 | 0.4 min | 5.5 GB |
+  | `vb-build-linux-dev-1796987794` | `make_top_domain_skeletons` | exit 0 | 0.1 min | 3.2 GB |
+  | `vb-build-linux-dev-1796987918` | `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests` | exit 1: wrong include path for the navigation parameters (fixed) | 0.2 min | 4.2 GB |
+  | `vb-build-linux-dev-1796987963` | the same three | exit 0, 52 steps | 0.4 min | 7.4 GB |
+  | `vb-build-linux-dev-1796988071`, `-1796988163`, `-1796988328` | test binaries only | exit 0 | 0.1 to 0.4 min each | 3.5 to 5.6 GB |
+  | `vb-build-linux-dev-1796988934` | `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests` (patch 0028, first placement) | exit 0, 108 steps | 1.2 min | 17.2 GB |
+  | `vb-build-linux-dev-1796989113` | the same three (patch 0028 as committed to the series) | exit 0, 93 steps | 1.1 min | 17.8 GB |
+  | `vb-build-linux-dev-1796989648` | the same three (comments only) | exit 0, 2 steps | 0.3 min | 5.6 GB |
+
+- **HTTPS by default (task 2.4):** `HttpsFirstBalancedModeAutoEnable` is on through the reviewed list. The tests set no feature, preference or switch.
+  - The first run, on the earlier build, had 4 failures in 93.6 s, all from test bugs:
+    - Chromium counts the list's own feature overrides as command-line overrides, so the tests now read the feature switches instead.
+    - The "continue" click came within the dialog's input protection.
+    - The local-address test passed a path the interceptor could not use, so its request went to the real network and hung for 30 s. It now serves its page itself.
+  - After the fixes, `HttpsByDefaultTest` (2 tests), `HttpsByDefaultWarningTest` (Vietnamese and English) and `SecurityFeatureListTest` (2 tests) ran 3 times: 18 of 18 passed in 16.1 s. The list check logged "170 listed features checked, 31 not in this build".
+
+    | Scenario | Result |
+    |---|---|
+    | `https-by-default#site-available-over-https` | opens over HTTPS |
+    | `#site-only-on-http` | warning before the page loads, in Vietnamese and in English; "continue" opens the page over HTTP |
+    | `#local-network-address` | `http://192.168.0.1/` opens with no warning and no HTTPS request (0) |
+
+- **Vietnamese lookalike warnings (task 3.2):** banks and e-wallets only, 60 domains (47 and 13), as the owner asked. `sc.com` was already in Chromium's list, below the top bucket; it was moved up.
+  - `lookalike.py generate`: 60 sites in 0.06 s. `skeletons`: 0.11 s. `check`: PASS. `test_lookalike.py`: 9 of 9 in 0.05 s.
+  - `make_top_domain_skeletons` changed `domains.list` (+62 −1) and `domains.skeletons` (+61 −1). It left the IDN-test and test skeleton files unchanged. It logged 3 "Failed to generate skeletons" errors, all for upstream Chromium entries.
+  - `ProtectedDomainsTest`, 5 tests run 3 times: 15 of 15 passed in 0.4 s. They cover every site in the top bucket, `vietcornbank.com.vn` → `vietcombank.com.vn` with the full-page warning, the genuine sites, and other top domains unchanged.
+  - Browser tests:
+    - First, `ImitationOfABanksAddress` failed 3 of 3 (6.97 s) while the unit tests passed. Cause: Chromium checks nothing until a Safety Tips configuration is loaded. See the findings.
+    - With an empty configuration loaded, `VietnameseLookalikeTest` (2 tests) and `WithoutSafetyTipsConfiguration.NoWarning` ran 3 times: 9 of 9 passed in 10.0 s. After the last build they passed once more, 3 of 3 in 3.0 s.
+    - `vietcornbank.com.vn` shows the full-page warning, whose text names `vietcombank.com.vn`. `vietcombank.com.vn`, `www.vietcombank.com.vn`, `momo.vn` and `www.agribank.com.vn` show none.
+  - **Measure** (`ProtectedDomainsTest.LookalikeMeasure`):
+    - 24 of 24 generated confusable lookalikes get the full-page warning; 39 sites have no such lookalike. 0 of 60 genuine sites are warned.
+    - Reported, not counted: 474 one-letter typos. 8 get the full-page warning, all "1" for "l": `ga1axypay.vn`, `h1bank.com.vn`, `kien1ongbank.com`, `1pbank.com.vn`, `ngan1uong.vn`, `pub1icbank.com.vn`, `viette1money.vn`, `za1opay.vn`. The other 466, `vietc0mbank.com.vn` among them, get nothing.
+  - **Scorecard** (`~/vb-chromium/logs/scorecard-20261211/`; measures 1.6 s, scorecard 0.03 s):
+    - Lookalike: "100.0% of 24 generated lookalikes warned; 0/60 genuine sites warned". It is not counted for release, because the browser shows no warning before it has a Safety Tips configuration. A new test in `test_scorecard.py` checks that rule.
+    - 3 of 9 measures count for release:
+      - patch gap: pass;
+      - certificate-transparency data: 67 days old, fails;
+      - connection list: fails on the 5 hosts waiting on owner decisions.
+- **Phishing lists kept current (task 4.3):** patch 0028 and `//vietbrowser/browser/safe_browsing` record each completed list update in Local State. The security settings say "Phishing protection is out of date" with that time when it is more than 24 hours old and protection is on.
+  - `PhishingListFreshnessTest`, 5 tests, ran 3 times with `ProtectedDomainsTest`: 30 of 30 passed in 0.46 s.
+  - Browser tests, run 3 times: 9 of 9 passed in 92.3 s.
+    - `ListUpdateRecorded`: 10.3 to 15.3 s.
+    - `CurrentListsNotOutOfDate`: 0.5 to 0.7 s.
+    - `OutOfDateAfterADay`: 15.7 to 18.5 s. The server answers 503; the message shows with the time; a failed update records nothing; the message goes away with protection turned off.
+  - `security_test.py --target linux-dev`: 60 of 60 checks passed in 170.2 s. The new checks:
+
+    | Scenario | Result | Time |
+    |---|---|---|
+    | `lists-kept-current#regular-update` | server's wait 60 s: consecutive updates 60.0 s apart; an address listed in between is warned about after the next update, 56.1 s later | 56.3 s |
+    | `#server-unreachable-for-a-day` | the browser's record is within 30 s after an update in the server's log. Set back 25 h, with the server answering 503, the settings show "Phishing protection is out of date / Last updated 12/10/26, 6:46:12 PM. VietBrowser has not been able to reach its security server since then, and keeps using the lists it already has." A failed update records nothing. The listed page `scam.test` makes its full-hash request (prefix `ae046e29`), then **opens with no warning** | 16.8 s |
+
+  - For the 60-minute bound: the security server's default wait is 30 minutes, which `test_vbsecurity.py` keeps at 60 minutes or less. Chromium does not cap the server's wait; it only raises it to at least 60 s (`v4_update_protocol_manager.cc`).
+- **Whole suites after the changes:**
+  - `vietbrowser_browser_tests`: 145 of 145 passed in 84.1 s, 4 jobs.
+  - `vietbrowser_unittests`: 28 of 28 passed.
+  - `fork/scripts/tests`: 260 of 263 passed in 11.4 s. 3 skipped: they need CairoSVG and Pillow, which are not installed.
+  - `services/security-server/tests`: 42 of 42 passed in 15.9 s.
+- **Patches:**
+  - `apply.py --check`: 28 of 28 "already applied", in 16.0 s. Footprint: 28 patches, 89 patched files, +758 −81 lines.
+  - The first version of patch 0028 put lines next to those of patches 0011 and 0018. `apply.py --check` then reported 0018 as "does not apply" on the applied checkout, and `git apply --reverse --check` failed for 0011. The lines were moved, and each patch now checks on its own.
+  - `gn check`: `//vietbrowser/*` OK in 1.2 s. `//chrome/browser/safe_browsing/*`, `//chrome/browser/prefs/*`, `//chrome/browser/ui/webui/settings/*` and `//components/lookalikes/core/*` OK, 1.0 to 1.2 s each.
+- **Findings, left open for the owner** (`fork-decisions.md`):
+  - **(s11):** every lookalike warning needs a Safety Tips configuration. Chromium downloads it through Google's component updater, which depends on 0.4(d). In a fresh or offline profile the browser shows no lookalike warning, so the scenario "fresh profile, network blocked" fails in the built browser.
+  - **(s12):** with the security server out of reach, a listed page opens with no warning. Chromium's v4 client needs the server's full-hash answer to warn.
+  - Design D3, corrected: edit-distance lookalikes are not caught, and combo-squatting needs the Safety Tips configuration.
+- **Bugs found and fixed:**
+  - the three HTTPS test bugs above;
+  - the include path for the navigation parameters;
+  - `scorecard_measures.py` printed "None" for the lookalike measure;
+  - the scorecard counted a matcher-only lookalike result for release.
+- **Not verified, or not done:**
+  - Task 3.1: no person has reviewed the list.
+  - Task 3.2: the warning in the shipped browser, which waits on (s11).
+  - Task 4.3: the finding of (s12).
+  - Review of the new Vietnamese strings by a native speaker.
+  - Windows and macOS.
 
 ### 2026-12-11: VietBrowser's own browser frame, on Linux with local test pages (add-vietbrowser-frame, tasks 1.1 to 7.2, 7.1 not met)
 
@@ -602,7 +697,6 @@ Gate runs are recorded below, newest first, with the date, the Chromium version,
   - With only the `vi` and `en-US` packs shipped (task 4.1), Chromium's own choice already follows the spec's rule. It takes the first preferred language that resolves to a pack, otherwise `en-US` (`l10n_util::GetApplicationLocale`).
   - On Linux the preferred languages are `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` and `LANG`, read through GLib.
   - `FirstRunLanguageTest` sets `LANGUAGE` before a fresh profile starts:
-
     | `LANGUAGE` | Interface | Scenario (Linux form) |
     |---|---|---|
     | `vi` | `vi` | `#vietnamese-windows` |
@@ -612,7 +706,6 @@ Gate runs are recorded below, newest first, with the date, the Chromium version,
     | `en:vi` | `en-US` | |
     | `en_GB:vi` | `en-US` | |
     | `de:fr` | `en-US` | `#unsupported-operating-system-language` |
-
   - The Windows and macOS forms run in tasks 7.1 and 7.2. On macOS the system chooses among the app bundle's localizations, which still follow Chromium's list (see the task 4.1 record).
 - **Content languages (task 4.4):**
   - Chromium's defaults come from each locale's catalog, and both go against the spec:
@@ -624,12 +717,10 @@ Gate runs are recorded below, newest first, with the date, the Chromium version,
   - It is called from the preference-defaults hook of patch 0008, so no new patch was needed.
   - The interface language is read from ICU's default locale, which Chromium sets at start-up, before any profile exists.
   - `ContentLanguagesTest` captures the header with a local test server (`/echoheader?Accept-Language`), for `LANGUAGE=vi` and `LANGUAGE=en`:
-
     | Build | Vietnamese interface | English interface | Time |
     |---|---|---|---|
     | with the new default turned off (before) | FAIL: `vi-VN, vi, fr-FR, fr, en-US, en` | FAIL: `en-US, en` | 2.9 s |
     | with it (`#vietnamese-preference`) | `vi-VN, vi, en-US, en`; the preference is still at its default | `en-US, en, vi-VN, vi` | 4.4 s (11 tests, with task 4.2's) |
-
   - `UserListIsUsed`: after the user sets `fr-FR,fr`, the header follows it, for both interfaces.
 - **Tests:** `vietbrowser_browser_tests` 57 of 57 passed (11 new), no retries, 19.7 s; smoke test passed, 1.7 s.
 - **Builds:** 0.4 min; 0.3 min (the default turned off, for the before run); 0.3 min (restored), peak 7.6 GB.
@@ -667,13 +758,11 @@ The Linux build now ships two locale packs, `en-US` and `vi`, instead of 55. Eve
     - a locale file left by an older build.
   - Neither ninja nor siso removes those old files here: siso's `cleandead` needs a cloud login. `catalogs.py --remove-stale` removes them: 220 packs, after this change.
   - Exempt, and counted in the summary: placeholder-only messages, and catalogs named `locale_settings`.
-
   | Run | Result | Time |
   |---|---|---|
   | before the change | FAIL: 55 locales built besides `en-US` and `vi`; 0 messages without Vietnamese | 42.5 s |
   | after the change, with 220 stale packs removed | PASS: `en-US` and `vi` only; 0 of 14,031 messages without Vietnamese, 38 exempt | 43.8 s |
   | a message planted in `vietbrowser_ui_strings.grd` with no translation (then removed) | FAIL, naming `IDS_VIETBROWSER_PLANTED_UNTRANSLATED` | 42.0 s |
-
 - **Browser tests** (`ui_languages_browsertest.cc`):
   - `UiLanguagesTest.OnlyVietnameseAndEnglishAreOffered` (`#language-list-in-settings`):
     - checks the interface languages `l10n_util` offers, the list settings uses through `languageSettingsPrivate`: each one is Vietnamese or English and resolves to the `vi` or `en-US` pack;
@@ -682,15 +771,13 @@ The Linux build now ships two locale packs, `en-US` and `vi`, instead of 55. Eve
   - `FrenchUiTest.FallsBackToEnglish`: with `LANGUAGE=fr`, the interface is English and no French pack is found.
   - Two things the first run of these tests showed:
     - **English's regional forms are offered too.** The list holds `en`, `en-AU`, `en-CA`, `en-GB`, `en-GB-oxendict`, `en-IE`, `en-IN`, `en-NZ`, `en-US`, `en-ZA` and `vi`. Every English form resolves to the English pack and shows the same interface. The test accepts them as English. On Windows, Chromium's language menu would offer "display in this language" for each of them. The Linux language setting of task 4.3 can show just two choices.
-    - **On Linux, Chromium ignores `--lang`.** The interface language comes from the environment (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`). The tests set `LANGUAGE`. A first version used `--lang`, and its French test passed for the wrong reason. Task 4.2 (first-run language) starts from this.
-
+    - **On Linux, Chromium ignores** `--lang`**.** The interface language comes from the environment (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`). The tests set `LANGUAGE`. A first version used `--lang`, and its French test passed for the wrong reason. Task 4.2 (first-run language) starts from this.
   | Suite | Result | Time |
   |---|---|---|
   | `vietbrowser_browser_tests` | 46 of 46 passed (3 new), no retries | 21.0 s |
   | `fork/scripts` unit tests | 59 of 59 passed (8 new for the catalog check, with a small catalog read by Chromium's grit) | 2.2 s |
   | `smoke_test.py` | passed | 1.7 s |
   | `verify.py strings`, `keys` | PASS; 24 shipped files instead of 244 (the 220 locale packs) | 0.3 s, 2.6 s |
-
 - **Builds:**
   - 0.1 min (failed: the first form of the patch);
   - 7.7 min (failed: a test called a function with the wrong argument type), peak 25.4 GB;
@@ -715,15 +802,12 @@ The traffic test exists and is part of `verify.py`, and it fails a build with a 
     - **first run plus 10 minutes idle** (`#first-run-and-idle`);
     - **password submission**: synthetic credentials (`synthetic.user@example.test`) typed into a login form served by the test itself (`#password-submission`);
     - **renderer crash**: three renderers killed with SIGSEGV, then 2 minutes of watching (task 3.4).
-
   | Run | first run + idle | password submission | renderer crash | Result | Time |
   |---|---|---|---|---|---|
   | before task 3.8 (`traffic-20261209-224950`) | 7 hosts unlisted | 8 hosts unlisted | 7 hosts unlisted, 3 renderers crashed | FAIL | 822 s |
   | after task 3.8 (`traffic-20261209-231856`) | 5 hosts pending, 0 unlisted (600.1 s idle) | 5 pending, 0 unlisted; credentials submitted | 5 pending, 0 unlisted; 3 renderers crashed | FAIL (pending decisions) | 822 s |
   | planted fetch, 1 minute idle (`traffic-20261209-233326`) | 2 unlisted, 4 pending | | | FAIL, names the planted host | 64 s |
-
 - **Hosts the first run turned up, and what became of them:**
-
   | Host | Request (from the net log) | Outcome |
   |---|---|---|
   | `accounts.google.com` | `POST /ListAccounts`, which sends the user's Google cookies | turned off while browser sign-in is not allowed (patch 0014) |
@@ -734,7 +818,6 @@ The traffic test exists and is part of `verify.py`, and it fails a build with a 
   | `update.googleapis.com` | `POST /service/update2/json` (component updates) | `pending` 0.4(d) |
   | `*.gvt1.com` (`redirector`, `rr4---…`, `edgedl.me`) | component downloads, and `GET /edgedl/chrome/dict/en-us-10-2.bdic` (spell-check dictionary) | `pending` 0.4(d), 0.4(i) |
   | `clients2.google.com` | `GET http://clients2.google.com/time/1/current` (network time) | `pending` 0.4(i) |
-
 - **Components that asked for updates:** the update request names 19 component IDs. 16 of them were identified by the installer key hash in Chromium's source:
   - security data: CRLSet, PKI metadata, file type policies, Safe Browsing's crowd deny and safety tips, subresource filter, trust tokens, first-party sets, Privacy Sandbox attestations, captcha providers and actor safety lists;
   - other features: optimization hints, on-device head suggestions, hyphenation, media engagement preload and the on-device model.
@@ -747,7 +830,6 @@ The traffic test exists and is part of `verify.py`, and it fails a build with a 
   - `verify.py traffic --idle-minutes 1` on the same build: FAIL, exit 1, in 281 s (`traffic-20261209-233441`). It named `planted-fetch.vietbrowser.test` as unlisted in all three scenarios, with the 4 hosts pending decisions listed apart.
   - The change was then reverted and the browser rebuilt: 0.4 min, peak 5.5 GB. The planted host no longer appears in the binary's strings.
 - **The changes (task 3.8)**, each an early return or one extra condition, keeping Chromium's behavior where a key or browser sign-in is configured:
-
   | Patch | Files | Lines | Effect |
   |---|---|---|---|
   | 0013 `services-no-ai-mode-check-while-off` | 1 | +5 | no eligibility request while AI Mode is off by feature or policy |
@@ -759,7 +841,6 @@ The traffic test exists and is part of `verify.py`, and it fails a build with a 
 
   Footprint: 16 patches, 51 patched files, +314 −48 lines.
 - **Tests:**
-
   | Suite | Result | Time |
   |---|---|---|
   | `vietbrowser_browser_tests` (host, headless Ozone) | 43 of 43 passed (13 new, 1 of them a `PRE_` step), no retries | 23 s |
@@ -768,7 +849,6 @@ The traffic test exists and is part of `verify.py`, and it fails a build with a 
   | `fork/scripts` unit tests (traffic capture, connection list, currency, rebase and others) | 48 of 48 passed | 2.2 s |
 
   Each request turned off has a browser test that counts requests to Google hosts through a URL loader interceptor, failing them so nothing leaves the machine. Each test has a positive control that turns Chromium's behavior back on and sees the request:
-
   | Request | Test, VietBrowser's default | Positive control |
   |---|---|---|
   | Autofill query | `AutofillQueryTest.FormPageSendsNoQuery` | `AutofillQueryWithApiKeyTest.FormPageSendsQuery` (test API key) |
@@ -776,7 +856,6 @@ The traffic test exists and is part of `verify.py`, and it fails a build with a 
   | AI Mode eligibility | `AiModeEligibilityTest.NoEligibilityRequest` | `AiModeOnTest.EligibilityRequest` |
   | new-tab prefetch | `SuggestionPrefetchTest.NewTabPageFetchesNothing` | `SuggestionPrefetchOnTest.NewTabPageFetches` |
   | search preconnect | `SearchPreconnectTest.SearchPreconnectIsOff` | `SearchPreconnectOnTest.SearchPreconnectCanBeOn` |
-
 - **Website sign-in (task 3.3,** `no-google-private-apis#signing-in-to-google-on-a-website`**):**
   - `WebsiteSignInTest` points Google's accounts, APIs and OAuth hosts at a local HTTPS test server, with no network.
   - The test server sets a synthetic session cookie and sends Chrome's sign-in header, the one that makes Chromium offer browser sign-in.
@@ -798,6 +877,7 @@ The traffic test exists and is part of `verify.py`, and it fails a build with a 
   - 0.4 min (the planted build), 0.4 min (reverted).
 
   Peak memory 3.3 to 11.9 GB.
+
 - **Not covered:**
   - Chromium's own `browser_tests` (the prefetch tab helper and DICE sign-in tests) are not built.
   - Preconnecting is checked by its feature default and the traffic test, not by watching a preconnect happen.
@@ -818,7 +898,6 @@ The tools gates F3 and F4 will use. Neither gate has run yet: there is no newer 
   - Release data comes from the Chromium release dashboard, which the build machine contacts (listed under `build_machine` in `fork/connection-list.json`).
   - **Every published release of the branch counts as a security release**, because the dashboard does not say which releases carry security fixes. This can only make the check stricter.
   - A branch counts as unsupported once a newer milestone has a release published after the branch's last release. At a milestone change both branches get releases for a few days: M152 had its last Extended release on 2026-10-15, after M156's first on 2026-10-14.
-
   | Check | Result | Time |
   |---|---|---|
   | live run against the dashboard | PASS: release record, security fixes ("no release of branch 8078 is missing for more than 7 days"), supported branch ("M156 is supported on Extended") | 1.4 s |
@@ -848,7 +927,6 @@ The tools gates F3 and F4 will use. Neither gate has run yet: there is no newer 
     - refreshing a patch with its header kept;
     - writing the pin.
   - **Runbook commands on the current tag** (section 2 of `fork-maintenance.md`, run as written on 2026-12-09, with 156.0.8078.149 as the "new" version):
-
     | Command | Result | Time |
     |---|---|---|
     | `rebase.py status` | "up to date" (pinned and newest: 156.0.8078.149) | 1.9 s |
@@ -885,7 +963,6 @@ The open finding from task 3.2 (below) was confirmed at runtime and fixed. With 
     - synthetic credentials (`synthetic.user@example.test`) typed and submitted through ChromeDriver;
     - the browser's net log searched for `passwordsleakcheck-pa.googleapis.com`.
   - `--host-resolver-rules` made every host except 127.0.0.1 unresolvable, so no request left the machine. The net log still records each request the browser starts.
-
   | Build | Leak-check request | Time |
   |---|---|---|
   | before the change (task 3.2 build) | `POST https://passwordsleakcheck-pa.googleapis.com/v1/leaks:lookupSingle`, started 0.2 s after the login page's first request | 8.3 s |
@@ -902,7 +979,6 @@ The open finding from task 3.2 (below) was confirmed at runtime and fixed. With 
   - `vietbrowser::IsPasswordLeakDetectionAvailable()` is true when an API key is configured. Unlike the other three availability functions, it ignores the test override, so settings always agree with the service.
   - **Strings:** 2 new messages, in English and Vietnamese. The Security page was screenshotted in both languages: the row lines up with the other rows, and no switch is shown.
 - **Tests:**
-
   | Suite | Result | Time |
   |---|---|---|
   | `vietbrowser_browser_tests` (host, headless Ozone) | 30 of 30 passed (4 new), no retries | 11.6 s |
@@ -914,7 +990,6 @@ The open finding from task 3.2 (below) was confirmed at runtime and fixed. With 
   | `identity_check.py` | 6 of 6 checks | 11.1 s |
   | overlay unit tests | 30 of 30 passed, none skipped | 1.8 s |
   | `apply.py --check` | all 12 patches apply | 14.6 s |
-
   - **Browser tests:**
     - **No key:**
       - `PasswordLeakCheckTest.SecurityPage`: the row with both strings is shown, and no switch.
@@ -931,14 +1006,12 @@ The open finding from task 3.2 (below) was confirmed at runtime and fixed. With 
     - The new test `SignedOutWithoutApiKey` expects no check.
     - The two tests use the same factory and differ only in the key, so each is the other's control.
 - **Builds for this task (all detached):**
-
   | Build | Result | Time | Peak memory |
   |---|---|---|---|
   | `chrome`, `chromedriver`, `vietbrowser_browser_tests`, `components_unittests` | failed: the test-key include declared the key struct inside a namespace | 0.2 min | 4.9 GB |
   | the same | failed: an incomplete logger type in the browser test | 0.5 min | 8.4 GB |
   | the same | built, 6 steps | 0.4 min | 7.6 GB |
   | `vietbrowser_browser_tests` (a comment updated with the measured timing) | built, 2 steps | 0.3 min | 5.4 GB |
-
 - **Footprint:**
   - 12 patches change 46 Chromium files, +289 −47 lines;
   - 238 generated files;
@@ -962,14 +1035,12 @@ Settings now say that phishing protection, translation and sync are unavailable 
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, container image `vietbrowser-chromium-build:369c3e23dff5`.
 - **What changed in settings:**
-
   | Where | Before (task 3.1 build) | Now | Browser test, and its control |
   |---|---|---|---|
   | Privacy and security › Security | Safe Browsing choices (Enhanced, Standard, No protection) | "Phishing and malware protection is unavailable in this version", with the reason; the choices are hidden | `UnavailableServicesTest.SecurityPage`; `ServicesAvailableTest.SecurityPage` |
   | Privacy and security › Safety check | "Safe Browsing is off" card, a menu reminder to turn it on, and a Safe Browsing tip | an information card "Phishing protection is unavailable"; no reminder; the tip is removed and the Incognito tip stays | `UnavailableServicesTest.SafetyCheckPage`; `ServicesAvailableTest.SafetyCheckPage` |
   | Languages | "Use Google Translate" switch, and "This language is used when translating pages" under a language | "Translation is unavailable in this version", with the reason; no switch and no target-language label | `UnavailableServicesTest.LanguagesPage`; `ServicesAvailableTest.LanguagesPage` |
   | You and Google | no sync row | "Sync is unavailable in this version: your bookmarks, passwords and settings stay on this device only" | `UnavailableServicesTest.PeoplePage`; `ServicesAvailableTest.PeoplePage` |
-
   - Each control test makes the services available for the test (`ScopedGoogleServicesAvailableForTesting`) and checks that Chromium's own controls come back. So each check can fail, and a build that later configures a provider gets Chromium's controls without another patch.
   - The Privacy Guide needs no change: Chromium shows its Safe Browsing step only when protection is Enhanced or Standard, and VietBrowser's default (task 3.1) is off.
   - Translation in the page itself (no offer to translate a page in another language) was covered in task 3.1 by `GoogleServicesTest.TranslationIsNotOffered`.
@@ -990,7 +1061,6 @@ Settings now say that phishing protection, translation and sync are unavailable 
     - the Lit lint requires reactive property declarations for template fields;
     - a test string ID needed `chrome/grit/branded_strings.h`.
 - **Other checks on the final build:**
-
   | Step | Result | Time |
   |---|---|---|
   | `vietbrowser_browser_tests` (host, headless Ozone) | 26 of 26 passed (8 new) | 11.3 s |
@@ -1001,9 +1071,7 @@ Settings now say that phishing protection, translation and sync are unavailable 
   | overlay unit tests | 30 of 30 passed, none skipped | 1.5 s |
   | `apply.py --check` | all patches apply | 14.7 s |
   | screenshots, 4 pages × 2 languages | checked by eye | about 12 s per language |
-
 - **Builds for this task (all detached):**
-
   | Build | Result | Time | Peak memory |
   |---|---|---|---|
   | `chrome`, `vietbrowser_browser_tests`, `unit_tests`, `chromedriver` | failed: Lit lint, missing reactive property declarations | 0.3 min | 5.8 GB |
@@ -1032,7 +1100,7 @@ Settings now say that phishing protection, translation and sync are unavailable 
   - Task 3.2 names only phishing protection, translation and sync, so this is left for a decision rather than added silently.
   - **Resolved:** the owner approved a separate task, 3.7. The request was confirmed at runtime and removed; see the task 3.7 record above.
 - **Not covered, and known effects:**
-  - **Chromium's `browser_tests` is not built.** Its settings WebUI tests for the Security, Languages, You and Google and Safety check pages run without a key. They will see the "unavailable" rows, and tests that expect the Safe Browsing choices or the translate switch may fail.
+  - **Chromium's** `browser_tests` **is not built.** Its settings WebUI tests for the Security, Languages, You and Google and Safety check pages run without a key. They will see the "unavailable" rows, and tests that expect the Safe Browsing choices or the translate switch may fail.
   - On a Vietnamese UI, Chromium's default website languages are Vietnamese, French and English (Chromium's own default list for `vi`). This is outside task 3.2. It is noted for localization (group 4).
 
 ### 2026-12-09: Google services turned off, for F5 (task 3.1)
@@ -1048,7 +1116,6 @@ Builds have no Google keys, and the Google services listed in design D4 are off 
     - patch 0006: the default OAuth client ID of a remote-actor feature;
     - patch 0007: the Chrome UX Report API key in DevTools.
 - **What is off, and how:**
-
   | Service | Without keys, Chromium already… | VietBrowser adds | Browser test |
   |---|---|---|---|
   | Browser sign-in | has no OAuth client, so it cannot sign in | `signin.allowed_on_next_startup` defaults to false | `GoogleServicesTest.BrowserSignInIsOff` |
@@ -1059,7 +1126,6 @@ Builds have no Google keys, and the Google services listed in design D4 are off 
   | Usage statistics and crash upload | keeps both consents off | nothing | `GoogleServicesTest.UsageStatisticsAndCrashReportsAreOff` |
   | Google new-tab content | still fetches the Google bar and doodle while Google is the search engine | `kNtpOneGoogleBar` turned off; patch 0010 adds `kVietBrowserNtpDoodle` (off), which guards the doodle fetch | `NewTabPageGoogleContentTest.FetchesNothingFromGoogle`; control `NewTabPageDoodleOnTest.DoodleDownloadIsSeen` |
   | Missing-keys warning bar | shows "Google API keys are missing" at startup | patch 0009 removes it (the "unavailable" states come in task 3.2) | `MissingKeysInfoBarTest.NotShownAtStartup`, with a control that shows the bar on request |
-
 - **Where the defaults live:** `fork/src/vietbrowser/browser/services/` (new). It provides:
   - `OverrideProfilePrefDefaults`, called by patch 0008 after every service has registered its profile preferences;
   - `OverrideFeatureDefaults`, called by patch 0008 at the end of Chromium's feature overrides.
@@ -1073,13 +1139,11 @@ Builds have no Google keys, and the Google services listed in design D4 are off 
   - 373 string files rebranded in place.
   - `chromium_files_touched`: 400.
 - **Chromium's own tests for the patched files** (unit tests run like Chromium's Linux bots: under Xvfb with a private D-Bus session and `XDG_CURRENT_DESKTOP` removed, in the build container with no network):
-
   | Suite | Result |
   |---|---|
   | `unit_tests`: `RemoteActorCredentialPermissionClientTest`, `NewTabPageHandlerTest`, `ShellIntegrationLinux*`, `ShellIntegrationTest`, `ChromePaths`, `RenderViewContextMenu*` | 126 of 126 passed |
   | `components_unittests`: `UserAgentUtilsTest`, `*ClientHint*` (patch 0005) | 23 of 23 passed |
   | DevTools unit tests: `CrUXManager.test.ts` (patch 0007), run in VietBrowser's headless Chrome on the host | 24 of 24 passed |
-
   - **Failures found and fixed:**
     - `ChromePaths.DefaultUserDataDir`, `ShellIntegrationTest.GetDesktopFileContents` and `ShellIntegrationTest.GetDirectoryFileContents` expected Chromium's folder and icon names. Patch 0002 now updates these tests to expect `vietbrowser-dev`.
     - The DevTools request tests now set a test endpoint. A new test checks that no request is made without one. **Control:** with an endpoint put back into `CrUXManager.ts`, exactly that test fails (1 failed, 23 passed).
@@ -1096,7 +1160,6 @@ Builds have no Google keys, and the Google services listed in design D4 are off 
     None of the patches touch this code.
   - **Not affected:** `TestingProfile` does not use the function patch 0008 hooks, so Chromium's unit tests do not see VietBrowser's pref defaults. Real profiles do.
 - **Other checks on the final build:**
-
   | Step | Result | Time |
   |---|---|---|
   | `vietbrowser_browser_tests` | 18 of 18 passed (10 new) | 4.9 s |
@@ -1107,9 +1170,7 @@ Builds have no Google keys, and the Google services listed in design D4 are off 
   | `unit_tests` (patched components, under Xvfb) | 126 of 126 passed | 9.6 s |
   | `components_unittests` | 23 of 23 passed | 0.9 s |
   | DevTools `CrUXManager.test.ts` | 24 of 24 passed | 6.4 s |
-
 - **Builds for this task (all detached):**
-
   | Build | Result | Time | Peak memory |
   |---|---|---|---|
   | `chrome`, `chromedriver`, `vietbrowser_browser_tests`, `unit_tests`, `components_unittests` | failed: two compile errors in the new browser test | 4.4 min | 23.8 GB |
@@ -1126,7 +1187,7 @@ Builds have no Google keys, and the Google services listed in design D4 are off 
   - DevTools' test runner finds the Chromium checkout's output folder. Its ES modules still need `node_modules` beside the generated files, so the run used a symlink inside `out/linux-dev/gen/third_party/devtools-frontend/src/`; nothing in the source tree changed.
   - The runner ran on the host with the checkout's Node and a `python3` stand-in for `vpython3`. Chrome has no usable sandbox inside the container, and the tests were not run with the sandbox off.
 - **Not covered, and known effects:**
-  - **Chromium's `browser_tests` is not built.** Two consequences:
+  - **Chromium's** `browser_tests` **is not built.** Two consequences:
     - the update to `spelling_menu_observer_browsertest.cc` in patch 0010 (it now sets a test API key) is unverified;
     - browser tests that assume Safe Browsing is on by default may fail.
   - **DevTools:** field data in the Performance panel is unavailable. DevTools' end-to-end field-data tests, which map the CrUX host to a local server, will fail by design. DevTools' page policy still allows connections to the CrUX host, but no request is made.
@@ -1165,7 +1226,6 @@ Gate F2 PASSED on Linux: the branded build from `fork/` builds and passes the sm
   - after the failed run, no browser process of its profile was left.
 - **Expected log noise:** without a display, the GPU process logs EGL and ANGLE initialization errors and falls back to software rendering. These are not crashes.
 - **Full Linux sequence, run once from the current overlay:**
-
   | Step | Result | Time |
   |---|---|---|
   | `apply.py --check` | nothing to change | 14.6 s |
@@ -1175,8 +1235,7 @@ Gate F2 PASSED on Linux: the branded build from `fork/` builds and passes the sm
   | `identity_check.py` | 6 of 6 checks | 11.0 s |
   | `smoke_test.py` | 11 of 11 checks | 1.7 s |
   | overlay unit tests | 24 of 24 passed, none skipped | 1.9 s |
-
-- **First `chromedriver` build:** 109 steps, 0.3 min, run detached. Most of its code was already built for the browser tests.
+- **First** `chromedriver` **build:** 109 steps, 0.3 min, run detached. Most of its code was already built for the browser tests.
 - **Not covered by this gate:**
   - the Windows and macOS builds and their smoke tests (F6, F7, task 7.5);
   - release signing (F8);
