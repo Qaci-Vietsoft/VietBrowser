@@ -17,9 +17,13 @@ Steps, each timed:
   3. tab     Open a second tab and load a page in it.
   4. window  Open a second window and load a page in it. Check that the
              second tab is in the first window and the new window is another.
-  5. quit    End the session, which quits the browser. Check that every
-             browser process of this profile has exited and that the log shows
-             no crash.
+  5. quit    Open one more page, then at once end the session, which quits
+             the browser the way a user's exit does. Check that every browser
+             process of this profile has exited within 10 s, that the log
+             shows no crash, and that the profile's history holds the page
+             opened just before quitting. This also covers the carry-over row
+             browser-shell / Graceful shutdown (task 6.2): "Exit with pending
+             writes" and "Engine processes terminated".
 
 Uses only the Python standard library and the W3C WebDriver protocol, so it
 runs wherever ChromeDriver and Python run. openssl makes the test certificate.
@@ -50,6 +54,7 @@ import re
 import shutil
 import signal
 import socket
+import sqlite3
 import ssl
 import subprocess
 import sys
@@ -65,7 +70,9 @@ PAGES = {
     "/": "VietBrowser smoke test: first page",
     "/tab": "VietBrowser smoke test: second tab",
     "/window": "VietBrowser smoke test: second window",
+    "/last": "VietBrowser smoke test: last page before quitting",
 }
+PROCESS_EXIT_LIMIT_S = 10
 CRASH_RE = re.compile(r"Received signal \d+|Check failed:|FATAL:|tab crashed|"
                       r"Renderer process crashed|Segmentation fault|Aborted \(core dumped\)")
 
@@ -210,6 +217,63 @@ def browser_processes(profile: Path) -> list[int]:
     return found
 
 
+def process_tree(pids: list[int]) -> list[int]:
+    """`pids` and every process descended from them. Linux only (from /proc);
+    elsewhere `pids` as given. The browser's helper processes carry its
+    --user-data-dir, except a few, such as the GPU process's broker on Linux."""
+    if not Path("/proc/self/stat").exists():
+        return sorted(pids)
+    parents = {}
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            stat = (entry / "stat").read_text(errors="replace")
+        except OSError:
+            continue
+        parents[int(entry.name)] = int(stat.rsplit(")", 1)[1].split()[1])
+    tree, grew = set(pids), True
+    while grew:
+        grew = False
+        for pid, parent in parents.items():
+            if parent in tree and pid not in tree:
+                tree.add(pid)
+                grew = True
+    return sorted(tree)
+
+
+def still_running(pids: list[int]) -> list[int]:
+    """Those of `pids` still running: present and not a zombie, which has
+    exited and waits only for its parent to collect it (Linux, from /proc;
+    elsewhere none)."""
+    if not Path("/proc/self/stat").exists():
+        return []
+    running = []
+    for pid in pids:
+        try:
+            stat = Path(f"/proc/{pid}/stat").read_text(errors="replace")
+        except OSError:
+            continue
+        if stat.rsplit(")", 1)[1].split()[0] != "Z":
+            running.append(pid)
+    return running
+
+
+def visited(profile: Path, url: str) -> bool:
+    """Whether the profile's history database records a visit to `url`."""
+    database = profile / "Default" / "History"
+    if not database.exists():
+        return False
+    connection = sqlite3.connect(f"file:{database}?mode=ro", uri=True)
+    try:
+        row = connection.execute(
+            "SELECT COUNT(*) FROM visits JOIN urls ON visits.url = urls.id WHERE urls.url = ?",
+            (url,)).fetchone()
+    finally:
+        connection.close()
+    return bool(row and row[0])
+
+
 def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -272,7 +336,7 @@ class Smoke:
             self.step("https", lambda: self.https(wd, server))
             self.step("tab", lambda: self.tab(wd, server))
             self.step("window", lambda: self.window(wd, server))
-            self.step("quit", lambda: self.quit(wd))
+            self.step("quit", lambda: self.quit(wd, server))
             self.info["requests"] = server.requests
         finally:
             driver_proc.terminate()
@@ -345,18 +409,33 @@ class Smoke:
         self.check("the second window is a separate window", ids["second window"] != ids["first"], str(ids))
         return {"title": title, "window_ids": ids}
 
-    def quit(self, wd: WebDriver) -> dict:
+    def quit(self, wd: WebDriver, server: Server) -> dict:
+        last = server.url + "/last"
+        wd.call("POST", "/session/{session}/url", {"url": last})
+        loaded_at = time.monotonic()
+        before = process_tree(browser_processes(self.profile))
+        self.check("the browser's processes were found before quitting", bool(before))
         wd.call("DELETE", "/session/{session}", timeout=60)
         quit_at = time.monotonic()
-        while browser_processes(self.profile) and time.monotonic() - quit_at < 30:
+
+        def left() -> list[int]:
+            return sorted(set(browser_processes(self.profile)) | set(still_running(before)))
+
+        while left() and time.monotonic() - quit_at < 30:
             time.sleep(0.2)
         exited_after = time.monotonic() - quit_at
-        left = browser_processes(self.profile)
+        left = left()
         self.check("every browser process exited", not left, f"still running: {left}")
+        self.check(f"every browser process exited within {PROCESS_EXIT_LIMIT_S} s",
+                   exited_after <= PROCESS_EXIT_LIMIT_S, f"{exited_after:.1f} s")
         log = self.log.read_text(encoding="utf-8", errors="replace") if self.log.exists() else ""
         crashes = sorted({m.group(0) for m in CRASH_RE.finditer(log)})
         self.check("no crash in the browser's log", not crashes, ", ".join(crashes))
-        return {"processes_exited_after_s": round(exited_after, 1)}
+        self.check("the page opened just before quitting is in history",
+                   visited(self.profile, last), last)
+        return {"processes_before_quit": len(before),
+                "processes_exited_after_s": round(exited_after, 1),
+                "last_page_loaded_before_quit_s": round(quit_at - loaded_at, 2)}
 
 
 def main(argv: list[str]) -> int:

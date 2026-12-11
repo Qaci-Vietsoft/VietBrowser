@@ -20,6 +20,109 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-11: carry-over claims checked on the Linux branded build, and the product documents updated (establish-chromium-fork, tasks 6.2 and 6.3; 6.4 not done)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`, 28 VietBrowser patches.
+- **Kinds of verification:**
+  - **Linux build:** every result below. It comes from the built browser, VietBrowser's test binaries and Chromium's own test binaries, on this machine.
+  - **Local test servers:** VietBrowser's checks load pages from embedded test servers under made-up host names, with host-resolver rules. The X11 runs use Xvfb in the build container, with the network off.
+  - **Not verified:** Windows 11 and macOS (tasks 7.1, 7.2).
+- **Builds** (`build.py linux-dev --detach`; start times in UTC):
+
+  | Build | Targets | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `vb-build-linux-dev-1796990352` (11:59) | `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests` | exit 0, 0 steps | 0.1 min | 3.2 GB |
+  | `vb-build-linux-dev-1796990622` (12:03) | `browser_tests`, `unit_tests`, `components_unittests`, `base_unittests` | exit 0, 3,938 steps | 8.5 min | 28.1 GB |
+  | `-1796992136`, `-1796992213`, `-1796992286`, `-1796992369`, `-1796992403`, `-1796992468` | `vietbrowser_browser_tests` (the new test file) | exit 1, compile errors in the new file: headers missing from its include list, Chromium 156 names (`BrowserWindowInterface`, the omnibox scheme classifier, the permission prompt's arguments), an unused function. Fixed | 0.2 to 0.3 min each | 3.3 to 4.9 GB |
+  | `-1796992517`, `-1796993235`, `-1796993448`, `-1796993661`, `-1796993803` | `vietbrowser_browser_tests` (test fixes) | exit 0, 2 steps each | 0.5 min each | 5.5 to 5.7 GB |
+
+  `gn check out/linux-dev //vietbrowser/test:vietbrowser_browser_tests`: OK in 4.2 s. The test target now also depends on `//components/input`, `//third_party/blink/public/common` and `//ui/ozone`.
+- **Task 6.2, the 34 "met by Chromium" claims.** The row-by-row table, and how the checks ran, are in `docs/product/requirements-carry-over.md`, section "Checks on the Linux branded build (task 6.2)". Every claim has a VietBrowser check, a cited Chromium test, or both. **33 of 34 hold.** "Delete history" fails and is now customize.
+  - **VietBrowser's checks:** the new `fork/src/vietbrowser/test/carry_over_browsertest.cc` has 33 tests, counting the two `PRE_` parts. Each names the rows and scenarios it runs.
+    - Under X11, three runs in a row: 99 of 99 passed, in 29.5 s. Once more with the test output shown: all passed, 10.9 s.
+    - Headless, three runs: 28 passed in each run, 22.6 s. 5 are skipped there, with the reason printed: under the headless platform a tab brought to the front stays hidden to its page. The 5 are `TabOwnsItsWebContents`, `ScriptDialogs`, `PageCannotClickThePermissionPrompt`, `SiteDeletionFromHistoryPageLeavesVisits` and `CarryOverVietnameseTest.HistoryGroupedByDayInVietnamese`. They pass under X11 and are counted only there.
+    - The first headless run failed 15 tests. 14 were test bugs, fixed:
+      - Chromium's simulated key presses skip the browser's own shortcuts, so a test helper sends keys the way a real keyboard does. Shortcuts also need an active window, which Xvfb without a window manager does not give by itself.
+      - New windows open at once, so the tests no longer wait for one to open.
+      - "Leave site?" needs the test set-up Chromium's own tests use.
+      - A leftover user gesture let a popup through.
+      - The address-bar test expected Chromium's exact search URL and the wrong punycode.
+      - The mixed-content image went to the HTTP server's port.
+      - The arrow keys in the tab strip also stop on each tab's close button.
+      - Some failures came from the headless platform, as above.
+    - The 15th failure is a real gap. On the history page, "remove from history" for a site deletes only the visits the page has loaded: 150 of 200, leaving 50. The test now records that behavior. The row is customize, with a new follow-up change `add-history-site-deletion` (roadmap row 32).
+    - Values the tests logged:
+      - the full-screen notice "http://fullscreen.test:… – To exit full screen, press Esc";
+      - in the container with no network, the offline error page;
+      - a script dialog titled "hop-thoai.test:… says";
+      - the history page with 150 loaded and 150 selected;
+      - "Not secure" on an HTTP page; security level 6 (warning) with an HTTP image allowed on an HTTPS page;
+      - F6 order: toolbar, tab strip, web content;
+      - the right arrow from tab 0: close button of tab 0, then tab 1;
+      - Vietnamese history headings "Hôm nay - Thứ Sáu, 11 tháng 12, 2026" and "Hôm qua - Thứ Năm, 10 tháng 12, 2026".
+  - **Smoke test:**
+    - `smoke_test.py` step 5 (quit) now finds the browser's processes before quitting, children included, by walking `/proc`. It then checks that all of them exit. A process that has exited but not yet been collected by its parent (a zombie) does not count as running.
+    - `smoke_test.py --target linux-dev`: 14 of 14 checks in 1.8 s, with 13 browser processes found before quitting.
+    - `test_smoke.py`: 5 of 5 in 0.97 s, including a new test for a child process that does not carry the profile marker.
+  - **Chromium's own tests cited by the rows,** on the same build, no retries:
+
+    | Binary | Filter | Result | Time |
+    |---|---|---|---|
+    | `base_unittests` | `TimeFormattingTest.*` | 17 of 17 | 0.13 s |
+    | `components_unittests` | `PrefServiceTest.*:JsonPrefStore*:AutocompleteInputTest.*:IDNSpoofChecker*:TemplateURLTest.*:HistoryBackendTest.*:PermissionRequestManager*:SecurityStateTest.*` | 374 of 374 | 9 s |
+    | `unit_tests` | `TabStripModelTest.*:AcceleratorTableTest.*:GetAcceleratorListTest.*:OmniboxViewTest.*:OmniboxViewViewsTest.*` | 321 of 321 | 18 s |
+    | `browser_tests`, headless, 8 jobs | `ChromeSecurityExploitBrowserTest*:ChromeURLDataManager*:BrowserCommandControllerBrowserTest.*:BrowserCommandsTest.*:BrowserTest.*:ExclusiveAccessBubbleViewsTest.*:UnloadTest.*:PopupBlockerBrowserTest.*:DNSErrorPageTest.*:ErrorPageOfflineTest*:DownloadTest.*:JavaScriptDialogTest.*:BrowsingDataRemoverBrowserTest.*:ProfileErrorBrowserTest.*:SecurityStateTabHelperTest.*:PageInfoBubbleViewBrowserTest.*:CertificateViewerUITest.*:GeolocationBrowserTest.*:PermissionRequestManagerBrowserTest.*:HistoryTest.*:HistoryListTest.*` | 823 tests: 781 passed, 32 failed, 7 crashed, 3 timed out | 190.6 s |
+    | `browser_tests` under X11 | the 42 that did not pass headless | 37 passed, 1 failed, 4 crashed | 11 s |
+    | `browser_tests` under X11 | `ErrorPageAutoReloadTest.AutoReload` | 1 of 1 | 2.6 s |
+
+    - The first `components_unittests` and `unit_tests` runs were started without `--ozone-platform=headless`. They crashed in set-up: 7 crashed and 58 did not run in 8.1 s, and 33 crashed and 284 did not run in 2.6 s. Both were run again with that switch, with the results above.
+    - The test launcher reports a skipped test as passed. 818 of the 823 browser tests are reported as passed.
+    - The 5 that did not pass test no carry-over claim:
+      - `DownloadTest.DownloadHistoryCheck` expects a "maybe dangerous" download verdict; download reputation checks are off until a provider exists (D4).
+      - Four password-reuse tests crash in their own set-up, before they check anything: `PageInfoBubbleViewBrowserTest.VerifyEnterprisePasswordReusePageInfoBubble`, `PageInfoBubbleViewBrowserTest.VerifySavedPasswordReusePageInfoBubble`, `SecurityStateTabHelperTest.VerifyEnterprisePasswordReuseMaliciousContentAndSecurityLevel` and `SecurityStateTabHelperTest.VerifySignInPasswordReuseMaliciousContentAndSecurityLevel`. VietBrowser changes password-reuse warnings (add-scam-and-login-protection, patch 0018). The cause was not investigated in this task; it is left for that change.
+  - **Classification check:** `tools/check_carry_over.py`: OK, 33 met by Chromium, 39 customize, 10 drop, in 0.08 s.
+  - **Row notes added:**
+    - Keyboard shortcuts: Ctrl+L is not reserved, so a page that cancels keys keeps it; shortcuts need an active window.
+    - Navigation error pages: the offline page has no Reload button and reloads by itself.
+    - Keyboard operability: the arrow keys also stop on each tab's close button.
+- **Task 6.3, product documents:**
+  - `docs/product/capability-map.md`:
+    - The class legend says what delivers each row: Chromium, our own code, or a service.
+    - Rows checked by 6.2 are marked as checked: keyboard shortcuts, error pages, downloads, trust boundaries, site permissions and the settings framework.
+    - Rows documented in Chromium but not checked yet stay marked [K]. A proposed change, `add-baseline-specs`, would check them.
+    - Browsing history now names `add-history-site-deletion`.
+  - `docs/product/roadmap.md`:
+    - A new "M1-F progress on 2026-12-11" block lists the gates and the done and open tasks.
+    - Row 32 `add-history-site-deletion` is added, with a node in the graph.
+    - The M1-F Linux criterion now points to the carry-over checks.
+  - `README.md`: rewritten with the status (M1-F), the stack, how to build and test the fork on Linux, the layout, and a note on the paused Tauri version in `../wb_old`.
+  - **Links:** every relative link resolves, anchors included: 12 in the README, 6 in the roadmap, 7 in the capability map, 1 in the carry-over document.
+  - **The README's commands, run as written on the host** with `VB_CHROMIUM_ROOT=~/vb-chromium`:
+
+    | Command | Result | Time |
+    |---|---|---|
+    | `python3 fork/scripts/build_env.py image` | exit 0, image present | 0.1 s |
+    | `python3 fork/scripts/sync.py --check-only` | exit 0: pinned 156.0.8078.149 matches the checkout; 45.9 GB; 444.8 GB free | 4.8 s |
+    | `python3 fork/scripts/apply.py` | exit 0, nothing written; 28 patches | 16.3 s |
+    | `python3 fork/scripts/build.py linux-dev chrome chromedriver` | exit 0, 2 steps | 11.8 s |
+    | `python3 fork/scripts/smoke_test.py --target linux-dev` | exit 0, 14 of 14 checks | 2.2 s |
+    | `python3 fork/scripts/build.py linux-dev vietbrowser_browser_tests vietbrowser_unittests` | exit 0, 0 steps | 9.3 s |
+    | the test block (`vietbrowser_unittests` and `vietbrowser_browser_tests`, headless) | exit 0, "SUCCESS: all tests passed" for both, 178 runs in the browser tests | 52.5 s |
+    | `python3 fork/scripts/verify.py strings` | PASS, 28,814 strings | 0.36 s |
+    | `python3 -m unittest discover -s fork/scripts/tests` | 265 run, OK, 3 skipped: they need CairoSVG and Pillow (in the brand environment, where they run and pass) | 10.6 s |
+
+    The README's first-time `python3 fork/scripts/sync.py` was not run, because it would sync the already patched checkout again. Its `--check-only` form ran.
+- **Not done: task 6.4.**
+  - No comparison sheet was found in this repository, in `../wb_old` or in the git history.
+  - `docs/so-sanh-bao-mat-vietbrowser.docx` compares security features and has no engine row.
+  - The Google Drive connector was not authorized in this session.
+  - The proposed text for the engine row, waiting for the sheet: "Engine: a fork of Chromium 156 (decision 2026-12-09), the same engine on Windows and macOS. Today: Linux development builds. Plan: M1-F, then MVP."
+- **Open:**
+  - Task 6.4, as above.
+  - The capability map's [K] rows, which nothing has checked yet.
+  - The 4 crashing password-reuse tests, left for add-scam-and-login-protection.
+  - Windows and macOS (tasks 7.1 to 7.3, deferred to 0.4(a) and 0.4(b)).
+
 ### 2026-12-11: HTTPS by default, Vietnamese lookalike warnings and phishing-list freshness, on Linux against local test servers (add-scam-and-login-protection, tasks 2.4, 3.2 and 4.3; 3.2 and 4.3 not met)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`.

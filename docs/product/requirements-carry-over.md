@@ -1,6 +1,6 @@
 # Requirements carry-over: paused Tauri foundation to the Chromium fork
 
-Date: 2026-12-09. Change: `establish-chromium-fork`, task 6.1 (design D9).
+Date: 2026-12-09. Change: `establish-chromium-fork`, task 6.1 (design D9). Claims checked on 2026-12-11 (task 6.2): see [Checks on the Linux branded build](#checks-on-the-linux-branded-build-task-62).
 
 ## Purpose
 
@@ -26,16 +26,16 @@ VietBrowser now forks Chromium and keeps Chromium's own browser UI. This review 
 | tab-management | 8 | 3 | 5 | 0 |
 | navigation | 7 | 5 | 2 | 0 |
 | omnibox | 6 | 4 | 2 | 0 |
-| browsing-history | 6 | 3 | 3 | 0 |
+| browsing-history | 6 | 2 | 4 | 0 |
 | browser-settings | 7 | 3 | 4 | 0 |
 | connection-security | 4 | 2 | 2 | 0 |
 | safe-browsing | 5 | 0 | 5 | 0 |
 | site-permissions | 4 | 2 | 1 | 1 |
 | localization | 6 | 1 | 5 | 0 |
 | accessibility | 4 | 1 | 3 | 0 |
-| Total | 82 | 34 | 38 | 10 |
+| Total | 82 | 33 | 39 | 10 |
 
-Of the 38 customize rows, 9 are "decision only".
+Of the 39 customize rows, 9 are "decision only". One row, browsing-history "Delete history", moved from "met by Chromium" to customize after the task 6.2 check.
 
 **Main findings:**
 
@@ -56,6 +56,7 @@ Of the 38 customize rows, 9 are "decision only".
   - `add-permission-prompts`;
   - `add-session-restore`;
   - parts of `add-page-tools` and `add-tab-productivity`.
+- **Task 6.2 checked the 34 "met by Chromium" claims on the Linux branded build.** 33 hold. One fails: Chromium's history page cannot delete all visits to a site, only the entries it has loaded, so "Delete history" is now customize.
 
 ## 1. trust-boundaries
 
@@ -92,7 +93,7 @@ Of the 38 customize rows, 9 are "decision only".
 | Browser windows | met by Chromium | Chromium supports multiple windows, each with its own tab strip. The new-window command opens a window with one new-tab page, and closing the last tab closes the window. | `chrome/browser/ui/browser.cc`; `chrome/browser/ui/browser_browsertest.cc` | — |
 | Browser chrome layout | customize | Chromium's window has the tab strip, back, forward, reload/stop, the omnibox with the security indicator, and the menu. Web content never covers them, and omnibox suggestions and menus draw above the content. The Home button, however, is hidden by default (`kShowHomeButton` defaults to false). Needed: show the Home button by default in VietBrowser's default preferences (configuration), or remove Home from the requirement. | `chrome/browser/ui/browser_ui_prefs.cc`; `chrome/browser/ui/views/frame/browser_view_browsertest.cc` | `add-vietbrowser-defaults` |
 | Fullscreen exit affordance | met by Chromium | When a page goes fullscreen, Chromium shows a browser-owned bubble for 3.8 seconds with the page's origin and "Press Esc to exit full screen". The origin appears because `kFullscreenBubbleShowOrigin` is enabled by default. Escape exits fullscreen. | `chrome/browser/ui/exclusive_access/exclusive_access_bubble_type.cc`; `components/fullscreen_control/fullscreen_features.cc`; `chrome/browser/ui/views/exclusive_access/exclusive_access_bubble_views_interactive_uitest.cc` | — |
-| Keyboard shortcuts | met by Chromium | All listed shortcuts exist with the usual Windows and Linux keys: Ctrl+T, Ctrl+W, Ctrl+Shift+T, Ctrl+Tab, Ctrl+1 to Ctrl+8, Ctrl+9, Ctrl+N, Ctrl+L, F5, Ctrl+F5 or Shift+F5, Alt+Left and Alt+Right, and Esc. Ctrl+T, Ctrl+N and Ctrl+W are reserved, so a page that handles all key events cannot block them. | `chrome/browser/ui/accelerator_table.cc`; `chrome/browser/ui/accelerator_table_unittest.cc` | — |
+| Keyboard shortcuts | met by Chromium | All listed shortcuts exist with the usual Windows and Linux keys: Ctrl+T, Ctrl+W, Ctrl+Shift+T, Ctrl+Tab, Ctrl+1 to Ctrl+8, Ctrl+9, Ctrl+N, Ctrl+L, F5, Ctrl+F5 or Shift+F5, Alt+Left and Alt+Right, and Esc. Ctrl+T, Ctrl+N and Ctrl+W are reserved, so a page that handles all key events cannot block them. Note (6.2): the other shortcuts, Ctrl+L among them, reach the page first, so a page that cancels every key keeps them. Browser shortcuts work only while the window is active. | `chrome/browser/ui/accelerator_table.cc`; `chrome/browser/ui/accelerator_table_unittest.cc` | — |
 | Graceful shutdown | met by Chromium | On a normal exit, Chromium commits pending history and preference writes and ends its child processes. 6.2 check on Linux: a visit made just before exit is present after relaunch, and no browser process remains 10 seconds later. Note: on platforms with background mode, an extension that requests it can keep Chromium running after the last window closes (a user-visible setting). | `chrome/browser/lifetime/browser_shutdown.cc`; `components/history/core/browser/history_backend.cc` | — |
 | Performance instrumentation | customize | Chromium already records start-up and navigation timing locally (start-up histograms, tracing) and has performance benchmarks. With usage statistics off (task 3.4), nothing is sent. It has no diagnostics log, and not every paused marker may exist under that name; for example, check for an "omnibox ready" marker. Needed: choose the Chromium metrics and benchmarks that form VietBrowser's performance baseline against Chrome. No new instrumentation is expected. | `components/startup_metric_utils/`; `tools/perf/` | `add-performance-baseline` |
 | Diagnostics without personal data | drop | VietBrowser keeps no diagnostics log of its own. Chromium writes its logs only on request (`--enable-logging`, `chrome://net-export`). `background-connections/no-usage-statistics-or-crash-reports-without-consent` governs data that leaves the device. What a crash report may contain, such as URLs, belongs to `add-crash-reporting`. | `components/net_log/` | — |
@@ -117,7 +118,7 @@ Of the 38 customize rows, 9 are "decision only".
 | Navigate to URL | customize | Chromium blocks renderer-initiated top-level navigations to `data:` HTML, and web-initiated navigations to `chrome://` and `file://` URLs. But it classifies omnibox input such as `javascript:alert(1)` as a URL, which then runs in the page. Only `javascript:` text that does not look like code is treated as a query. Needed: a small omnibox patch that treats typed `javascript:` input as a search query, or an owner decision to keep bookmarklet behavior. | `components/omnibox/browser/autocomplete_input.cc`; `content/browser/renderer_host/blocked_scheme_navigation_browsertest.cc` | `add-security-hardening` |
 | History navigation controls | met by Chromium | Back, forward, reload, hard reload, stop and home commands exist. Back and forward are enabled only when there is session history, and the reload button turns into stop while a page loads. Home works with Alt+Home and with the Home button, which is hidden by default (see browser-shell "Browser chrome layout"). | `chrome/browser/ui/browser_commands.cc`; `chrome/browser/ui/browser_commands_browsertest.cc`; `chrome/browser/ui/accelerator_table.cc` | — |
 | Load state reporting | met by Chromium | A tab shows a loading animation until the load completes or fails. Same-document navigations update the URL and the back button without that animation. Note: desktop Chromium has no separate progress bar; the tab animation and the reload/stop button show the active tab's progress. | `chrome/browser/ui/views/tabs/tab.cc`; `chrome/browser/ui/views/tabs/tab/tab_icon.cc` | — |
-| Navigation error pages | met by Chromium | Chromium shows localized network error pages with a Reload button: address not found, connection refused, timed out and offline. The attempted URL stays in the omnibox, and an error page never gets the secure security level. The Vietnamese text comes from Chromium's catalogs; `localization/supported-ui-languages` checks its completeness (task 4.1). | `components/error_page/`; `chrome/browser/net/errorpage_browsertest.cc`; `components/security_state/core/security_state.cc` | — |
+| Navigation error pages | met by Chromium | Chromium shows localized network error pages with a Reload button: address not found, connection refused and timed out. Without a network it shows its offline page instead, which has no Reload button: the page reloads by itself when the network returns (auto-reload, on by default). The attempted URL stays in the omnibox, and an error page never gets the secure security level. The Vietnamese text comes from Chromium's catalogs; `localization/supported-ui-languages` checks its completeness (task 4.1). | `components/error_page/`; `chrome/browser/net/errorpage_browsertest.cc`; `components/security_state/core/security_state.cc` | — |
 | External protocol handling | customize | Before launching an external application, Chromium asks the user and names the requesting origin. It always blocks schemes such as `file`, `javascript`, `vbscript` and `shell`. Differences: `mailto:` is allowed without a prompt; launches without a user gesture are limited by flood protection rather than always refused; and `ms-msdt` is not on the blocked list. Needed: VietBrowser's blocked-scheme list and gesture rule, and a decision on prompting for `mailto:` (small patch). | `chrome/browser/external_protocol/external_protocol_handler.cc`; `chrome/browser/external_protocol/external_protocol_handler_unittest.cc` | `add-security-hardening` |
 | Downloads before download management | met by Chromium | Chromium's download manager saves to the Downloads folder by default, and it opens a file automatically only after the user chooses "always open files of this type". It already goes beyond this interim requirement (progress, pause, resume, cancel), which matters for re-planning `add-download-manager`. Download reputation checks are off until a provider exists (D4). | `chrome/browser/download/download_browsertest.cc` | — |
 | Browser-owned script dialogs | met by Chromium | `alert`, `confirm` and `prompt` are tab-modal browser dialogs titled with the page's origin ("example.com says"). They do not block other tabs or the toolbar. An `alert` from a background tab is held and shown when the tab is activated; background `confirm` and `prompt` calls are suppressed. | `components/javascript_dialogs/tab_modal_dialog_manager.cc`; `chrome/browser/ui/javascript_dialogs/` | — |
@@ -141,7 +142,7 @@ Of the 38 customize rows, 9 are "decision only".
 | Durable local storage | customize | Decision only. History is a local SQLite database in the profile. It survives restarts and is not uploaded while sync is off (D4). Chromium commits history every 10 seconds, so a crash can lose up to 10 seconds of visits. The paused limit is 2 seconds, so the 5-second crash scenario may fail. Also check Chromium's handling of a corrupted history database against the backup-and-notify scenario. Accept Chromium's behavior (expected), or patch the commit interval. | `components/history/core/browser/history_backend.cc` (`kCommitIntervalSeconds = 10`); `components/history/core/browser/history_backend_unittest.cc` | `add-baseline-specs` |
 | History page | met by Chromium | `chrome://history` lists visits by day, newest first, under localized day headings ("Today" and "Yesterday" with the date). Each entry shows title, site and time, and clicking an entry opens it. | `chrome/browser/resources/history/`; `chrome/test/data/webui/history/` | — |
 | Search history | customize | History search ignores case, but it treats quotes as phrase syntax, does not fold Vietnamese diacritics or `đ`, and does not normalize Unicode. Needed: matching that ignores diacritics and `đ`, with NFC normalization; literal matching of quotes and operators; and the performance budget for 100,000 entries. | `components/query_parser/query_parser.cc`; `components/history/core/browser/url_database.cc` | `add-vietnamese-text-matching`; `add-performance-baseline` |
-| Delete history | met by Chromium | On `chrome://history`, single entries can be removed, and a site's visits can be removed with "More from this site" followed by select all. "Delete browsing data" offers last hour, last 24 hours, last 7 days, last 4 weeks and all time. Deleted visits disappear from the history page, from search and from omnibox suggestions. 6.2 check: the three scenarios, and that deleting a site also removes visits not yet loaded in the list. | `chrome/browser/resources/history/history_list.ts`; `chrome/browser/browsing_data/browsing_data_remover_browsertest.cc`; `components/history/core/browser/history_backend_unittest.cc` | — |
+| Delete history | customize | Moved from "met by Chromium" by the task 6.2 check. The three scenarios pass: single entries can be removed on `chrome://history`; "Delete browsing data" offers last hour, last 24 hours, last 7 days, last 4 weeks and all time; and deleted visits disappear from the history page, from search and from omnibox suggestions. But Chromium has no action that deletes all visits to a site. The nearest steps, "More from this site", then select all and delete, delete only the entries the page has loaded, at most 150 at a time. With 200 visits to a site, 50 stayed, and the page gives no sign that some are left. Needed: a "delete all visits to this site" action that removes every visit to the host. | `chrome/browser/resources/history/history_list.ts` (select all covers the loaded `historyData_`); `chrome/browser/resources/history/constants.ts` (`RESULTS_PER_PAGE = 150`); `components/history/core/browser/history_backend_unittest.cc` | `add-history-site-deletion` |
 | Engine browsing data cleared with history | met by Chromium | The same "Delete browsing data" dialog offers cookies and cached files for the chosen time range. Clearing cookies signs the user out of sites. | `chrome/browser/resources/settings/clear_browsing_data_dialog/`; `components/browsing_data/` | — |
 
 ## 8. browser-settings
@@ -199,14 +200,73 @@ Of the 38 customize rows, 9 are "decision only".
 
 | Requirement | Classification | Reason | Chromium reference | Follow-up |
 |---|---|---|---|---|
-| Keyboard operability | met by Chromium | Chromium's Views UI and WebUI pages can be operated by keyboard and show focus rings. F6 cycles through the toolbar, the tab strip and the web content (`GetAccessiblePanes`). In the tab strip, arrow keys move between tabs and Enter activates a tab. A tab closes with Ctrl+W, from its context menu, or with its close button, which is focusable only during keyboard navigation (`ACCESSIBLE_ONLY`). VietBrowser's own UI must keep this (see "Automated accessibility checks"). 6.2 check: both scenarios. | `chrome/browser/ui/views/frame/browser_view.cc` (`GetAccessiblePanes`); `chrome/browser/ui/views/tabs/tab.cc`; `chrome/browser/ui/views/frame/browser_view_focus_interactive_uitest.cc` | — |
+| Keyboard operability | met by Chromium | Chromium's Views UI and WebUI pages can be operated by keyboard and show focus rings. F6 cycles through the toolbar, the tab strip and the web content (`GetAccessiblePanes`). In the tab strip, arrow keys move between tabs and Enter activates a tab. The arrow keys also stop on each tab's close button. A tab closes with Ctrl+W, from its context menu, or with its close button, which is focusable only during keyboard navigation (`ACCESSIBLE_ONLY`). VietBrowser's own UI must keep this (see "Automated accessibility checks"). 6.2 check: both scenarios. | `chrome/browser/ui/views/frame/browser_view.cc` (`GetAccessiblePanes`); `chrome/browser/ui/views/tabs/tab.cc`; `chrome/browser/ui/views/frame/browser_view_focus_interactive_uitest.cc` | — |
 | Assistive technology exposure | customize | Chromium exposes each Views control's name, role and state, in the interface language, to UI Automation and IAccessible2 on Windows and to AT-SPI on Linux. Web content is exposed through Chromium's accessibility tree. Check whether a loading tab's state is announced: the scenario asks for title, selected state and loading. If it is not, add the state to the tab's accessible label. | `ui/accessibility/platform/`; `chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc` (`GetAccessibleTabName`) | `add-accessibility-checks` |
 | Visual accessibility | customize | Chromium has operating-system high-contrast support (`ui/native_theme/`). Windows contrast themes and 200% text scaling must still be checked on Windows, which is deferred because there is no Windows machine. VietBrowser's colors and icons must also keep WCAG 2.2 AA contrast. | `ui/native_theme/` | `add-accessibility-checks` |
 | Automated accessibility checks | customize | Chromium has its own accessibility tests and checks, but none runs on VietBrowser's additions. Needed: automated checks for the views and pages VietBrowser adds, in `verify.py` or the test suite, that fail on missing names and roles. | `ui/views/accessibility/`; `chrome/browser/accessibility/` | `add-accessibility-checks` |
 
+## Checks on the Linux branded build (task 6.2)
+
+Date: 2026-12-11. Build: `linux-dev`, Chromium 156.0.8078.149 with VietBrowser's 28 patches. Every "met by Chromium" claim has a VietBrowser behavior check, a cited Chromium test, or both. **Result: 33 of the 34 claims hold.** "Delete history" fails and is now customize (see its row).
+
+### How the checks ran
+
+- **VietBrowser's checks** are in `fork/src/vietbrowser/test/carry_over_browsertest.cc` (target `vietbrowser_browser_tests`). Each test names the rows and scenarios it runs. Pages come from local test servers under made-up host names.
+  - **Under X11** (Xvfb in the build container, no network), which is how Chromium runs its browser tests on Linux: 33 tests, counting the two `PRE_` parts. All passed in three runs in a row: 99 of 99, 29.5 s.
+  - **Under the headless platform**: 28 passed in each of three runs (22.6 s). 5 are skipped there, never counted as passed, because a tab brought to the front stays hidden to its page under that platform: `TabOwnsItsWebContents`, `ScriptDialogs`, `PageCannotClickThePermissionPrompt`, `SiteDeletionFromHistoryPageLeavesVisits` and `CarryOverVietnameseTest.HistoryGroupedByDayInVietnamese`. They pass under X11.
+  - **`fork/scripts/smoke_test.py`**, step 5 (quit): the browser's 13 processes, found before quitting, had all exited when the session ended. The log shows no crash, and the page opened just before quitting is in history. Whole test: 14 of 14 checks, 1.8 s.
+- **Cited Chromium tests**, run on the same build:
+  - `base_unittests`, `TimeFormattingTest.*`: 17 of 17.
+  - `components_unittests`, the suites for preferences, the JSON preference store, address-bar input, the IDN spoof checker, search URL templates, the history backend, the permission request manager and the security state: 374 of 374.
+  - `unit_tests`, `TabStripModelTest`, the accelerator table and the omnibox view, including `OmniboxViewViewsTest.Emphasis`: 321 of 321.
+  - `browser_tests`, 23 suites (filter in the 6.2 record of `docs/architecture/fork-gates.md`): 823 tests, 818 reported as passed. 781 passed under the headless platform, and 37 of the 42 that failed there passed under X11. The launcher reports a skipped test as passed. The 5 that did not pass do not test a carry-over claim:
+    - `DownloadTest.DownloadHistoryCheck` expects a "maybe dangerous" verdict from download reputation checks. These are off in VietBrowser until a provider exists (D4).
+    - Four password-reuse tests crash in their own set-up, in the call that sets the password protection service's state, before they check anything: `PageInfoBubbleViewBrowserTest.VerifyEnterprisePasswordReusePageInfoBubble`, `PageInfoBubbleViewBrowserTest.VerifySavedPasswordReusePageInfoBubble`, `SecurityStateTabHelperTest.VerifyEnterprisePasswordReuseMaliciousContentAndSecurityLevel` and `SecurityStateTabHelperTest.VerifySignInPasswordReuseMaliciousContentAndSecurityLevel`. They test password-reuse warnings, which VietBrowser changes (task 3.1 and patch 0018). The cause was not investigated in this task.
+
+### Row by row
+
+"VB" names a test in `carry_over_browsertest.cc` (class `CarryOverTest` unless shown). "X11" marks a test skipped under the headless platform.
+
+| Row | VietBrowser check | Cited Chromium tests | What the check saw |
+|---|---|---|---|
+| trust-boundaries / Trust zones | VB `WebPageCannotReachSettings` | `ChromeSecurityExploitBrowserTest*` | A page cannot open `chrome://settings` by navigating, by a popup or in a frame, and has no `chrome.send`. Typed in the address bar, the page opens in a process with WebUI rights |
+| trust-boundaries / Web content has no native bridge | VB `NoBridgeInPageOrCrossSiteFrame` | — | A page and its cross-site frame, in another process, find no `chrome.send`, Mojo or other bridge; `window.chrome` has only `app`, `csi` and `loadTimes` |
+| trust-boundaries / Browser chrome isolation | VB `TitleMarkupShownAsText` | — | A title made of markup shows as text in the tab strip, and its script does not run |
+| trust-boundaries / Separate engine environments | VB `InternalPageStorageNotVisibleToPages` | — | A value stored by `chrome://settings` is not visible to web origins, whose processes may not read its data |
+| trust-boundaries / Internal pages are scoped | VB `WebPageCannotReachSettings`, `HistoryPageHasNoSettingsApi` | `ChromeURLDataManager*` | `chrome://history` gets no settings API; `chrome://settings` gets `settingsPrivate` |
+| engine-host / Web view per tab | VB `TabOwnsItsWebContents` (X11) | `TabStripModelTest.*` | Each tab has its own page; only the active one is visible; closing a tab destroys its page |
+| browser-shell / Browser windows | VB `NewWindowAndClosingItsLastTab` | `BrowserTest.*` | A new window opens with the new-tab page; closing its last tab closes it |
+| browser-shell / Fullscreen exit affordance | VB `FullscreenNoticeNamesOriginAndEscExits` | `ExclusiveAccessBubbleViewsTest.*` | Notice "http://fullscreen.test:… – To exit full screen, press Esc"; Esc exits and the toolbar returns |
+| browser-shell / Keyboard shortcuts | VB `KeyboardShortcuts` | `AcceleratorTableTest.*`, `GetAcceleratorListTest.*`, `BrowserCommandControllerBrowserTest.*` | All 17 listed shortcuts are in the table. Ctrl+T opens a tab from a page that cancels every key, and the page sees none of it. Ctrl+L moves the focus to the address bar, text selected |
+| browser-shell / Graceful shutdown | VB `VisitJustBeforeExitIsKept`; smoke test step 5 | — | The visit made just before exit is in history after relaunch; every browser process exits |
+| tab-management / Activate tab | VB `UnsubmittedAddressKeptPerTab` | — | Unsubmitted address-bar text comes back with its tab |
+| tab-management / Close tab | VB `ClosingTabsAndBeforeUnload` | `TabStripModelTest.*`, `UnloadTest.*` | Closing the middle tab activates the right one, closing the rightmost the left one. "Leave site?" appears; Cancel keeps the tab and Leave closes it |
+| tab-management / New window requests from pages | VB `NewWindowRequestsFromPages` | `PopupBlockerBrowserTest.*` | A new-window link opens a foreground tab right of its opener; a sign-in popup reaches its opener with `postMessage`; `window.open` without a gesture is blocked and the blocked-popup icon shows |
+| navigation / History navigation controls | VB `HistoryNavigationControls` | `BrowserCommandsTest.*` | Back and forward follow session history; the reload button shows stop while loading; Home goes to the home page |
+| navigation / Load state reporting | VB `LoadStateReporting` | — | The tab shows loading until the load stops; a same-document navigation updates the address and back with no loading indicator |
+| navigation / Navigation error pages | VB `ErrorPageKeepsAddressAndIsNotSecure` | `DNSErrorPageTest.*`, `ErrorPageOfflineTest*`, `ErrorPageAutoReloadTest.AutoReload` | The error page keeps the address and is not secure. Online: the name and a Reload button. Without a network: the offline page |
+| navigation / Downloads before download management | VB `DownloadIsSavedAndNotOpened` | `DownloadTest.*` | The file is saved to the download folder and not opened |
+| navigation / Browser-owned script dialogs | VB `ScriptDialogs` (X11) | `JavaScriptDialogTest.*` | Dialog titled "hop-thoai.test:… says"; a background tab's alert waits until the tab is shown |
+| omnibox / Input classification | VB `AddressBarInputClassification` | `AutocompleteInputTest.*`, `IDNSpoofChecker*` | The nine inputs classify as the scenarios say; `tênmiền.vn` shows in Unicode, and a Latin and Cyrillic mix shows as punycode |
+| omnibox / Default scheme is HTTPS | VB `AddressBarInputClassification` | — | `vnexpress.net/title1.html` typed and submitted loads over HTTPS |
+| omnibox / Search engine query construction | VB `AddressBarInputClassification` | `TemplateURLTest.*` | "phở bò" is sent as UTF-8 (`ph%E1%BB%9F`, `b%C3%B2`); after the default engine changes, its template is used |
+| omnibox / Omnibox display | VB `AddressBarDisplay` | `OmniboxViewViewsTest.Emphasis`, `OmniboxViewTest.*` | A navigation that has not committed does not change the address shown |
+| browsing-history / History page | VB `CarryOverVietnameseTest.HistoryGroupedByDayInVietnamese` (X11) | `HistoryTest.*`, `HistoryListTest.*` | Newest first, under "Hôm nay - Thứ Sáu, 11 tháng 12, 2026" and "Hôm qua - Thứ Năm, 10 tháng 12, 2026" |
+| browsing-history / Delete history | VB `DeletingHistory`; `SiteDeletionFromHistoryPageLeavesVisits` (X11) | `BrowsingDataRemoverBrowserTest.*`, `HistoryBackendTest.*` | **Fails, now customize.** The three scenarios pass. Deleting a site from the history page: 150 entries loaded, 150 selected and deleted, 50 of 200 visits left |
+| browsing-history / Engine browsing data cleared with history | VB `DeletingHistory` | `BrowsingDataRemoverBrowserTest.*` | All-time deletion with cookies removes the site's cookie |
+| browser-settings / Typed settings with defaults | VB `DefaultsOnFirstRun` | `PrefServiceTest.*` | Home-page preferences are at their defaults; the search engine comes from the built-in list |
+| browser-settings / Persistence and change notification | VB `SettingsSurviveRestart` | `JsonPrefStore*` | A change shows the Home button in both windows and survives a restart |
+| browser-settings / Settings file resilience | VB `CarryOverCorruptPreferencesTest.CorruptFileIsSetAsideAndDefaultsUsed`, `CarryOverUnknownPreferenceTest.UnknownKeyIsKept` | `JsonPrefStore*`, `ProfileErrorBrowserTest.*` | A corrupt file is moved to `Preferences.bad` and defaults are used; an unknown key stays in the file |
+| connection-security / Security state indicator | VB `SecurityStateIndicator` | `SecurityStateTest.*`, `SecurityStateTabHelperTest.*` | HTTPS is secure; HTTP shows "Not secure". An HTTP image is loaded over HTTPS and the page stays secure; with insecure content allowed, it loads over HTTP and the level drops to a warning. The indicator changes only when the next page commits |
+| connection-security / Certificate details | — | `CertificateViewerUITest.*`, `PageInfoBubbleViewBrowserTest.*` | Cited tests only |
+| site-permissions / Denied permission indicator | VB `BlockedLocationIndicator` | `GeolocationBrowserTest.*` | A blocked location request shows the location icon, which goes away on another site |
+| site-permissions / Permissions never granted by web content | VB `PageCannotClickThePermissionPrompt` (X11) | `PermissionRequestManager*`, `PermissionRequestManagerBrowserTest.*` | Clicks and Enter from the page leave the prompt open and the permission unanswered |
+| localization / Locale-aware formatting | VB `CarryOverVietnameseTest.HistoryGroupedByDayInVietnamese` (X11) | `TimeFormattingTest.*` | History dates in Vietnamese, as above |
+| accessibility / Keyboard operability | VB `KeyboardOperability` | — | F6: toolbar, tab strip, web content and back. In the tab strip the right arrow goes tab 0, its close button, tab 1; Enter activates tab 1 |
+
 ## Follow-up changes
 
-Customize items grouped by follow-up change. A row that names more than one follow-up is listed under each, so the counts below add up to more than 38. "New" means the name is proposed here and is not yet on the roadmap; task 6.3 decides the final list.
+Customize items grouped by follow-up change. A row that names more than one follow-up is listed under each, so the counts below add up to more than 39. "New" means the name is proposed here and is not yet on the roadmap; task 6.3 decides the final list.
 
 - **This change, `establish-chromium-fork`**: 7 items (6 primary).
   - engine-host "Platform engine adapters" (tasks 2.5, 2.6, 7.1-7.5, 8.2)
@@ -260,6 +320,8 @@ Customize items grouped by follow-up change. A row that names more than one foll
   - omnibox "History suggestions"
 - **`add-tab-productivity`** (roadmap): 1 item.
   - tab-management "Create tab"
+- **`add-history-site-deletion`** (new, from task 6.2): 1 item. A "delete all visits to this site" action on the history page.
+  - browsing-history "Delete history"
 
 ## Note: the paused `add-vertical-tabs` change
 

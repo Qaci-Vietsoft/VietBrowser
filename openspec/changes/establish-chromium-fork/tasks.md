@@ -132,8 +132,8 @@ flowchart LR
 ## 6. Carry-over and product documents
 
 - [x] 6.1 `READY` Write the carry-over classification in `docs/product/requirements-carry-over.md` (design D9). Classify every requirement of the 13 paused foundation specs (`../wb_old/openspec/changes/establish-vietbrowser-foundation/specs/`) as met by Chromium, customize, or drop, with a reason and a Chromium source reference. Verify by script that every requirement header in the paused specs appears exactly once in the matrix.
-- [ ] 6.2 `BLOCKED: 6.1, F2` Check each "met by Chromium" claim on the Linux branded build, with a recorded behavior check or a cited Chromium test. Verify that no claim is left without a check, and move failed claims to "customize".
-- [ ] 6.3 `BLOCKED: 6.2` Update the product documents:
+- [x] 6.2 `BLOCKED: 6.1, F2` Check each "met by Chromium" claim on the Linux branded build, with a recorded behavior check or a cited Chromium test. Verify that no claim is left without a check, and move failed claims to "customize".
+- [x] 6.3 `BLOCKED: 6.2` Update the product documents:
   - `docs/product/capability-map.md`: engine-support column to Chromium, our own code, or a service; macOS becomes a release platform;
   - `docs/product/roadmap.md`: M1-F, follow-up changes from 6.2, installer and updates, provider decisions;
   - `README.md`: status, stack, how to build the fork.
