@@ -1,0 +1,36 @@
+# Removing every visit to one site from the browsing history
+# (add-history-site-deletion, design D1-D3). The strings and the handler are
+# added to chrome://history by
+# fork/patches/0031-history-remove-all-visits-to-a-site.patch.
+source_set("history") {
+  sources = [
+    "site_deletion.cc",
+    "site_deletion.h",
+    "site_deletion_handler.cc",
+    "site_deletion_handler.h",
+  ]
+  deps = [
+    "//base",
+    "//components/history/core/browser",
+    "//components/history/core/common",
+    "//components/prefs",
+    "//content/public/browser",
+    "//url",
+    "//vietbrowser/app:vietbrowser_ui_strings",
+  ]
+}
+
+source_set("unit_tests") {
+  testonly = true
+  sources = [ "site_deletion_unittest.cc" ]
+  deps = [
+    ":history",
+    "//base",
+    "//base/test:test_support",
+    "//components/history/core/browser",
+    "//components/history/core/test",
+    "//testing/gtest",
+    "//ui/base",
+    "//url",
+  ]
+}

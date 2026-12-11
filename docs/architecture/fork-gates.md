@@ -20,6 +20,70 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-12: "Delete all from this site" on the history page, on Linux (add-history-site-deletion, tasks 1.1 to 4.1; 4.2 not done)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. The tree now has 31 VietBrowser patches: patch 0031 is new.
+- **Kinds of verification:**
+  - **Linux build:** every result below comes from the built browser and from VietBrowser's and Chromium's test binaries, on this machine.
+  - **Synthetic data:** made-up `.test` sites and titles. The screenshots load local HTTPS pages in the build container, with the network off.
+  - **Not verified:** Windows 11 and macOS (task 4.2).
+- **What was built:**
+  - `//vietbrowser/browser/history` (new): a history database task that finds every URL row of a domain and its subdomains, hidden rows included, and deletes them with `HistoryBackend::DeleteURLs`. A `chrome.send` handler, `vietbrowserRemoveSiteHistory`, refuses when `AllowDeletingBrowserHistory` is false, when the domain is not a plain host name (empty, or with `:`, `/`, `@`, a space and so on), and while a removal is running.
+  - **Patch 0031** (4 files, +90): `history_ui.cc` adds the strings and the handler, and the page gets the menu item, the dialog and the call (`history_list.html.ts`, `history_list.ts`).
+  - Four strings in English and Vietnamese. The English follows Chromium's own words on the page, "Delete from history" and "Delete": "Delete all from this site". The first draft said "Remove"; the screenshots showed the mismatch, and the strings, the spec and the design were changed before the runs below. Vietnamese: "Xoá mọi lượt truy cập trang web này", with "nhật ký" for history, as Chromium's Vietnamese has it.
+- **Builds** (`build.py linux-dev --detach`; start times in UTC, 2026-12-11):
+
+  | Build | Targets | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `-1797006819` (16:33) | `vietbrowser_unittests` | exit 0, 8 steps | 0.2 min | 3.7 GB |
+  | `-1797007081` (16:38) | `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests` with patch 0031 | exit 0, 32 steps, with the history page's TypeScript check, lint and bundle | 0.6 min | 6.9 GB |
+  | `-1797007436` (16:44) | `vietbrowser_browser_tests` | exit 1: a Chromium 156 name in the new test (`omnibox::AutocompleteMatchType::kHistoryUrl`) | 0.3 min | 4.4 GB |
+  | `-1797007474` (16:44) | the same | exit 0, 2 steps | 0.4 min | 5.6 GB |
+  | `-1797007812` (16:50) | `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests` with the "Delete" wording | exit 0, 28 steps | 0.5 min | 6.8 GB |
+  | `-1797007916` (16:52) and `-1797008360` (16:59) | `vietbrowser_browser_tests` (a test expectation, then a comment) | exit 0, 2 steps each | 0.4 and 0.5 min | 5.5 and 5.8 GB |
+  | `-1797008075` (16:54) | `browser_tests`, `components_unittests`, `unit_tests` | exit 0, 5 steps | 0.3 min | 9.4 GB |
+
+  - `gn check` passed on `//vietbrowser/browser/history/*` (1.6 s), `//chrome/browser/ui/webui/history:history` (1.7 s) and `//vietbrowser/test:vietbrowser_browser_tests` (1.6 s).
+  - `apply.py --check`: 31 of 31 "already applied", in 16.5 s. Footprint: 31 patches, 107 patched files, +943 −119 lines, 12 branding files.
+  - With a temporary git index on Chromium's HEAD, the 30 patches for the main repository apply in series order, in 21.4 s. 0007 is for the DevTools submodule.
+- **Unit tests** `SiteDomainForDeletionTest` (3) and `SiteDeletionTest` (4), on a real history database in a temporary folder: 21 of 21 in 3 runs, 1.9 s. They cover upper case and Unicode domains (`đànẵng.vn` becomes `xn--nng-8ka8v493n.vn`), a port, a hidden subframe row, a bookmark-only row, a look-alike domain (`vi-du-khac.test`), a subdomain that leaves its parent, and 400 pages.
+- **Browser tests `history_site_deletion_browsertest.cc`** (8 tests; each spec scenario has a `covers:` comment):
+
+  | Test | Scenarios | Result |
+  |---|---|---|
+  | `RemoveAllFromSiteWithMoreVisitsThanLoaded` | more visits than loaded; address bar after removal; history search after removal; the list updates; cookies kept | The page had loaded 150 of 201 entries. After confirming, 0 of 200 pages of `nhieu-trang.test` are left and `khac.test` stays. "Trang số" finds nothing. The address bar suggests no page of the site, and its learned shortcut is gone. The cookie stays. The list shows only `khac.test`, without a reload. Screen readers hear "History of nhieu-trang.test deleted" |
+  | `SubdomainsIncludedOtherSitesUntouched` | subdomains included; other sites untouched | The entry for `www.vi-du.test/a` shows `vi-du.test`. Its three pages are gone; `vi-du-khac.test` stays |
+  | `CancelledRemovesNothing` | cancelled | 200 of 200 left, nothing announced |
+  | `DialogInVietnamese` | dialog in Vietnamese | "Xoá mọi lượt truy cập trang web này", "Xoá toàn bộ nhật ký của nhieu-trang.test?", the text, "Huỷ", "Xoá", and "Đã xoá nhật ký của nhieu-trang.test" |
+  | `ActionNotShown` (policy false) | policy forbids deleting history | Not in the menu; "More from this site" is |
+  | `RequestRemovesNothing` (policy false) | the same, a request sent anyway | `false`, 200 of 200 left |
+  | `EntryWithoutDomainHasNoAction` | entry without a domain | Not shown for a `file:` entry, shown for a web entry |
+  | `RequestFromThePage` | (design D2) | Six bad domains refused; `VI-DU.test` deletes `vi-du.test` and its subdomain |
+
+  - Under X11 (Xvfb in the container), one job, no retries: 8 of 8, then 24 of 24 in 3 runs in a row, 29.4 s.
+  - Headless: 2 passed, 6 skipped with the printed reason (the history page's list needs a window system), 2.3 s. The test launcher reports a skipped test as passed; the skips were counted from each test's output.
+- **Screenshots:** the menu, the dialog and the list after confirming, in English and Vietnamese, from the built browser under Xvfb, 18.5 s for both. They are review material only, kept outside the repository.
+- **Chromium's tests (task 3.2):**
+
+  | Binary | Filter | Result | Time |
+  |---|---|---|---|
+  | `browser_tests`, X11, 4 jobs | `HistoryTest.*:HistoryListTest.*:HistoryWithHistoryEmbeddingsTest.*:HistorySupervisedUser*` (the history page's WebUI tests, and other tests with these names) | 203 of 203 | 18.5 s |
+  | `components_unittests` | `HistoryBackendTest.*` | 97 of 97 | 9.1 s |
+  | `components_unittests` | `ShortcutsBackendTest.*` (it is not in `unit_tests`) | 14 of 14 | 3.1 s |
+
+- **Regression runs (task 4.1):**
+
+  | Binary | Filter | Result | Time |
+  |---|---|---|---|
+  | `vietbrowser_browser_tests`, headless, 4 jobs | all | 186 results: 174 passed, 12 skipped. The skipped tests are the 6 new history-page tests, the 5 carry-over tests and `BrowserFrameTest.GtkThemeOnLinux`, each with its reason | 89.3 s |
+  | `vietbrowser_browser_tests`, X11, 1 job | those 12, with the 2 other new tests | 14 of 14 | 14.8 s |
+  | `vietbrowser_unittests` | all | 43 of 43 | 0.5 s |
+  | Python, `fork/scripts/tests` | all | 265 run, OK, 2 skipped (as before) | 11.3 s |
+
+  - `CarryOverTest.SiteDeletionFromHistoryPageLeavesVisits` still passes: Chromium's own steps (select all, delete) delete the 150 loaded entries and leave 50 of 200. VietBrowser keeps those steps as they are. The test's comment now names the new action and its tests.
+  - `verify.py strings`: PASS, 28,826 strings in en-US and vi (8 new), 0.3 s. `verify.py catalogs`: PASS, 0 of 14,046 messages without Vietnamese (4 new), 42.5 s.
+- **Updated:** roadmap row 32, the capability map's "Browsing history and search" row, and the carry-over row "Delete history" with its verification line. `add-vietnamese-text-matching` now plans its patches as 0032 and 0033.
+
 ### 2026-12-11: interface language changed in settings with a relaunch, and Vietnamese input in the address bar, on Linux: gate F9 passed on Linux (establish-chromium-fork, tasks 4.3 and 4.5)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. The tree now has 30 VietBrowser patches: two new ones, 0029 and 0030, on top of the uncommitted work of the records below.

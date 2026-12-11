@@ -30,3 +30,4 @@
 0028-services-phishing-lists-out-of-date.patch
 0029-l10n-interface-language-in-settings-on-linux.patch
 0030-omnibox-vietnamese-retype-input-tools.patch
+0031-history-remove-all-visits-to-a-site.patch

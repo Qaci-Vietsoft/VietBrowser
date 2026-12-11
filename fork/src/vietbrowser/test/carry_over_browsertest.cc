@@ -1339,8 +1339,9 @@ IN_PROC_BROWSER_TEST_F(CarryOverTest, DeletingHistory) {
 // steps, "More from this site", select all and delete, delete only the
 // entries the page has loaded, the first 150: with 200 visits, 50 stay. The
 // claim fails, so the row is in "customize" (requirements-carry-over.md).
-// This test records Chromium's behaviour; when VietBrowser deletes all of a
-// site's visits, it changes to expect none left.
+// This test still records those steps of Chromium's, which VietBrowser keeps
+// as they are. VietBrowser's own action, "Delete all from this site" (patch
+// 0031), leaves none; history_site_deletion_browsertest.cc tests it.
 IN_PROC_BROWSER_TEST_F(CarryOverTest, SiteDeletionFromHistoryPageLeavesVisits) {
   SKIP_UNDER_HEADLESS();
   ui_test_utils::WaitForHistoryToLoad(history());

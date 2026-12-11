@@ -90,7 +90,7 @@ A Chromium-based browser for Vietnamese users on Windows and macOS. It combines 
 
 | Capability | Class | Release | Delivered by | Notes |
 |---|---|---|---|---|
-| Browsing history and search | Customize | MVP | `add-vietnamese-text-matching`; `add-history-site-deletion` | Folds diacritics and `đ`; NFC normalization. Task 6.2: the history page deletes at most the 150 entries it has loaded, not all visits to a site |
+| Browsing history and search | Customize | MVP | `add-vietnamese-text-matching`; `add-history-site-deletion` | Folds diacritics and `đ`; NFC normalization. Task 6.2: the history page deletes at most the 150 entries it has loaded, not all visits to a site. `add-history-site-deletion`, built on Linux 2026-12-12 (patch 0031): "Delete all from this site" deletes every visit to a site and its subdomains |
 | Bookmarks with folders | Inherited [K] | MVP | `establish-chromium-fork` | |
 | Bookmark import and export (HTML file) | Inherited [K] | MVP | `establish-chromium-fork` | |
 | Downloads | Inherited [L] | MVP | `establish-chromium-fork`; `add-phishing-protection` | Saved, not opened (task 6.2). Download reputation checks need 0.4(e) |

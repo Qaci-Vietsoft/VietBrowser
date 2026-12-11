@@ -71,7 +71,7 @@ flowchart LR
 | 29 | `add-store-app-windows` | Future | Store app windows with isolated sessions | 28 | One isolated session per app | Medium |
 | 30 | `add-store-payments` | Future | F-Coin payments with native confirmation | 28, 29; Q5 | Native confirmation; idempotent payment intents | High (financial) |
 | 31 | `spike-mobile-apps` (revised) | Future | Android and iOS feasibility for the Chromium product | Owner decision on a mobile track | Decision record per platform | High |
-| 32 | `add-history-site-deletion` (from task 6.2) | MVP [P] | A "delete all visits to this site" action on the history page. Chromium's page deletes only the entries it has loaded, at most 150 at a time | 0 | With 200 visits to a site, the action leaves none, and the site's pages are no longer suggested or found | Low |
+| 32 | [`add-history-site-deletion`](../../openspec/changes/add-history-site-deletion/proposal.md) (from task 6.2; built on Linux 2026-12-12) | MVP [P] | A "Delete all from this site" action on the history page. Chromium's page deletes only the entries it has loaded, at most 150 at a time. Built on Linux as patch 0031 and `//vietbrowser/browser/history`; the Windows and macOS checks wait (task 4.2) | 0 | With 200 visits to a site, the action leaves none, and the site's pages are no longer suggested or found | Low |
 
 ## Dependency graph
 
