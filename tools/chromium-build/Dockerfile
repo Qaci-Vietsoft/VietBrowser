@@ -66,6 +66,15 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && setcap cap_net_raw,cap_net_admin=eip /usr/bin/tcpdump
 
+# Vietnamese input test (fork/scripts/input_test.py, establish-chromium-fork
+# task 4.5): IBus with the Unikey engine (Telex) and IBus's GTK 3 input module,
+# which the browser loads; a window manager, so that the browser's window is
+# active; xdotool, which types real X11 key events.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      dbus-x11 ibus ibus-gtk3 ibus-unikey openbox xdotool \
+ && rm -rf /var/lib/apt/lists/*
+
 USER builder
 # No self-update (keeps the pin) and no usage metrics sent by depot_tools.
 ENV PATH=/opt/depot_tools:$PATH \

@@ -1,15 +1,15 @@
 # VietBrowser capability map
 
-Status: draft for owner review, 2026-12-09. Written for the Chromium fork (change `establish-chromium-fork`, task 6.3), ahead of task 6.2, so Inherited claims are not yet checked on our build.
+Status: draft for owner review. Written on 2026-12-09 for the Chromium fork (change `establish-chromium-fork`, task 6.3). Updated on 2026-12-11 with task 6.2, which checked the 34 "met by Chromium" claims of the [requirements carry-over](requirements-carry-over.md) on the Linux build: 33 hold, and "Delete history" moved to customize. Rows those checks cover are now [L]; the other Inherited rows are still [K].
 The previous version, for the paused Tauri + WebView2 architecture, is in `../wb_old/docs/product/capability-map.md`.
 
 **Legend**
-- **Class**: Inherited, Customize, New development, External service or Deferred. Definitions, the precedence rule and the reason for each class are in [feature-classification.md](feature-classification.md).
+- **Class**, which says what delivers the capability: Chromium (Inherited), our own code (Customize, New development), a service (External service), or later (Deferred). Definitions, the precedence rule and the reason for each class are in [feature-classification.md](feature-classification.md).
 - **Release**: MVP, V1 or Future. This column is a proposal [P] for owner review (section 3).
 - **Delivered by**: the OpenSpec change that owns the capability. `establish-chromium-fork` is in progress. Other names are proposed follow-up changes (see [roadmap.md](roadmap.md)).
 - **Labels:**
-  - **[K]**: documented in Chromium, not yet checked on our build (task 6.2 checks it);
-  - **[L]**: checked on the Linux development build, with a record in [fork-gates.md](../architecture/fork-gates.md);
+  - **[K]**: documented in Chromium, not yet checked on our build. Proposed [P]: `add-baseline-specs` adds a check for each;
+  - **[L]**: checked on the Linux development build, with a record in [fork-gates.md](../architecture/fork-gates.md), or, for carry-over claims, in [requirements-carry-over.md](requirements-carry-over.md#checks-on-the-linux-branded-build-task-62);
   - **[P]**: proposed, for the owner to confirm;
   - **[A]**: assumption.
 - **0.4(x)**: an owner decision in [fork-decisions.md](../architecture/fork-decisions.md). All are open today.
@@ -40,7 +40,7 @@ A Chromium-based browser for Vietnamese users on Windows and macOS. It combines 
 ## 3. Releases: proposed [P], for owner review
 
 - **MVP: the first public release.** A safe, Vietnamese-first daily browser on Windows and macOS. It contains:
-  - **Chromium's features that we keep** (Inherited rows), once task 6.2 and the Windows and macOS checks pass. They cost checking, not building, so they are in MVP whatever their old priority. This includes extensions, PWAs and tab groups.
+  - **Chromium's features that we keep** (Inherited rows), once each has a check on our build and the Windows and macOS checks pass. Task 6.2 checked those that the carry-over covers ([L]). They cost checking, not building, so they are in MVP whatever their old priority. This includes extensions, PWAs and tab groups.
   - **Safety:**
     - security hardening;
     - phishing protection (0.4(e)) and a security-data source (0.4(d));
@@ -64,10 +64,10 @@ A Chromium-based browser for Vietnamese users on Windows and macOS. It combines 
 |---|---|---|---|---|
 | Chromium rendering | Inherited [L] | MVP | `establish-chromium-fork` | Linux checked (F1, F2); Windows and macOS in F6, F7 |
 | Tabs and windows | Inherited [L] | MVP | `establish-chromium-fork` | F2 smoke test on Linux. New-tab position is a decision in `add-tab-productivity` |
-| Address/search bar; URL vs query | Customize | MVP | `establish-chromium-fork` (task 4.5); `add-security-hardening` | Telex fix (gate F9); typed `javascript:` treated as a search [P] |
+| Address/search bar; URL vs query | Customize | MVP | `establish-chromium-fork` (task 4.5); `add-security-hardening` | Telex fix (gate F9): done on Linux (2026-12-11, patch 0030). Vietnamese typed with Unikey- and EVKey-style tools no longer doubles a letter when a suggestion is shown; Windows and macOS procedures are in `docs/quality/manual-tests.md` (task 7.4). Typed `javascript:` treated as a search [P] |
 | History-based suggestions | Customize | MVP | `add-vietnamese-text-matching` | `da nang` matches `Đà Nẵng` |
 | Remote search suggestions | Customize | MVP | `add-vietbrowser-defaults`; `establish-chromium-fork` (task 3.8) | Opt-in; Chromium sends typed text by default. Task 3.8 stops the new-tab prefetch and search preconnect |
-| Back/forward/reload/stop/home; load state | Customize | MVP | `add-vietbrowser-defaults` | Home button shown by default [P] |
+| Back/forward/reload/stop/home; load state | Customize | MVP | `add-vietbrowser-defaults` | Home button shown by default [P]. Chromium's controls and load state checked on Linux (task 6.2) [L] |
 | Find in page | Inherited [K] | MVP | `establish-chromium-fork` | |
 | Page zoom with per-site preference | Inherited [K] | MVP | `establish-chromium-fork` | |
 | Reader mode | Inherited [K] | MVP | `establish-chromium-fork` | Chromium's reading mode (side panel) |
@@ -78,10 +78,10 @@ A Chromium-based browser for Vietnamese users on Windows and macOS. It combines 
 | Tab groups | Inherited [K] | MVP | `establish-chromium-fork` | No cross-device groups while sync is off |
 | Vertical tabs | Customize | V1 | `add-vertical-tabs` (revised) | Chromium's vertical tabs are in the build [K]; V1 applies our differences |
 | Command palette | New development | V1 | `add-tab-productivity` | |
-| Keyboard shortcuts | Inherited [K] | MVP | `establish-chromium-fork` | |
+| Keyboard shortcuts | Inherited [L] | MVP | `establish-chromium-fork` | Task 6.2. Ctrl+T, Ctrl+N and Ctrl+W cannot be blocked by a page; other shortcuts such as Ctrl+L reach the page first |
 | New tab page customization | Customize | V1 | `add-new-tab-page` | VietBrowser's own page replaces Chromium's in the Linux build (2026-12-10): search, fixed VietSoft app tiles, an incognito card and a device-only data card. Customization is not addressed: the page has no settings, and Chromium's Customize Chrome panel changes only Chromium's page. Windows and macOS: deferred (add-new-tab-page task 5.2) |
 | Tab suspension / memory policy | Inherited [K] | MVP | `establish-chromium-fork` | Memory Saver |
-| Error pages, offline behavior | Inherited [K] | MVP | `establish-chromium-fork` | |
+| Error pages, offline behavior | Inherited [L] | MVP | `establish-chromium-fork` | Task 6.2 |
 | Video and audio with open codecs | Inherited [K] | MVP | `establish-chromium-fork` | VP8, VP9, AV1, Opus |
 | Proprietary codecs (H.264, AAC) | External service | MVP | `add-proprietary-codecs` [P] | 0.4(g). Many sites need H.264 video [A] |
 | DRM video (Widevine) | External service | V1 [P] | `add-widevine` [P] | 0.4(f) decided before MVP; ships when a licence exists |
@@ -90,10 +90,10 @@ A Chromium-based browser for Vietnamese users on Windows and macOS. It combines 
 
 | Capability | Class | Release | Delivered by | Notes |
 |---|---|---|---|---|
-| Browsing history and search | Customize | MVP | `add-vietnamese-text-matching` | Folds diacritics and `đ`; NFC normalization |
+| Browsing history and search | Customize | MVP | `add-vietnamese-text-matching`; `add-history-site-deletion` | Folds diacritics and `đ`; NFC normalization. Task 6.2: the history page deletes at most the 150 entries it has loaded, not all visits to a site |
 | Bookmarks with folders | Inherited [K] | MVP | `establish-chromium-fork` | |
 | Bookmark import and export (HTML file) | Inherited [K] | MVP | `establish-chromium-fork` | |
-| Downloads | Inherited [K] | MVP | `establish-chromium-fork`; `add-phishing-protection` | Download reputation checks need 0.4(e) |
+| Downloads | Inherited [L] | MVP | `establish-chromium-fork`; `add-phishing-protection` | Saved, not opened (task 6.2). Download reputation checks need 0.4(e) |
 | Password manager | Customize | MVP | `establish-chromium-fork` (task 3.7) | Breach warnings unavailable without a provider; done on Linux |
 | Form autofill | Customize | MVP | `establish-chromium-fork` (task 3.8) | Works on the device; form queries to Google's Autofill server turned off without a key |
 | Multiple profiles | Inherited [K] | MVP | `establish-chromium-fork` | Not linked to Google accounts |
@@ -105,7 +105,7 @@ A Chromium-based browser for Vietnamese users on Windows and macOS. It combines 
 
 | Capability | Class | Release | Delivered by | Notes |
 |---|---|---|---|---|
-| Trust boundaries (UI, web content, native) | Inherited [K] | MVP | `establish-chromium-fork` | Chromium's process model and WebUI isolation |
+| Trust boundaries (UI, web content, native) | Inherited [L] | MVP | `establish-chromium-fork` | Chromium's process model and WebUI isolation (task 6.2) |
 | Sandboxing and site isolation preserved | Customize | MVP | `add-security-hardening` | `verify.py` rejects forbidden switches and build arguments |
 | Google services boundary | Customize | MVP | `establish-chromium-fork` (tasks 3.1-3.3, 3.7, 3.8) | No keys; services off and shown as unavailable. Done on Linux: 3.1, 3.2, 3.7 |
 | Listed background connections only | Customize | MVP | `establish-chromium-fork` (task 3.5) | Traffic test, gate F5 |
@@ -114,7 +114,7 @@ A Chromium-based browser for Vietnamese users on Windows and macOS. It combines 
 | Private browsing | Inherited [K] | MVP | `establish-chromium-fork` | Incognito |
 | Phishing and malware warnings | External service | MVP | `add-phishing-protection` | 0.4(e). Public release waits for it (D4) |
 | Ad and tracker blocking | External service | V1 | `add-content-blocking` | Filter lists and an update source; Q10 |
-| Site permissions | Inherited [K] | MVP | `establish-chromium-fork`; `add-baseline-specs` | Check network geolocation without a Google key (terms review) |
+| Site permissions | Inherited [L] | MVP | `establish-chromium-fork`; `add-baseline-specs` | Task 6.2: the blocked-permission icon, and pages cannot answer a prompt. Still to check: network geolocation without a Google key (terms review) |
 | Cookies and site data | Inherited [K] | MVP | `establish-chromium-fork` | |
 | HTTPS and certificate information | Customize | MVP | `add-security-hardening` | Certificate-error bypass for the session only [P] |
 | HTTPS-first | Customize | MVP | `add-security-hardening` | HTTPS-First Mode on by default [P] |
@@ -158,9 +158,9 @@ Chromium's own AI features (`chrome/browser/glic/`) depend on Google's services 
 | Capability | Class | Release | Delivered by | Notes |
 |---|---|---|---|---|
 | Browser identity (name, icons, about page, profile folder, browser frame) | Customize | MVP | `establish-chromium-fork`, `add-vietsoft-visual-identity`, `add-vietbrowser-frame` | Done on Linux (F2). The real VietBrowser icon from the VietSoft design source replaces the placeholder in the Linux build (2026-12-10). VietBrowser's own browser frame (VietSoft line icons, a grey tab strip with a rounded active tab, a pill address bar with a Vietnamese hint, bookmarks and download buttons) is built and tested on Linux (2026-12-10); the owner reviewed the captures on 2026-12-11: no letter avatar, and VietSoft window controls and a bookmark-this-page button are not required. Icon checks on Windows and macOS: deferred (add-vietsoft-visual-identity task 2.2). Frame checks on Windows and macOS: deferred (add-vietbrowser-frame task 7.4, 0.4(a)). Windows and macOS identifiers: 0.4(b) |
-| Settings framework | Inherited [K] | MVP | `establish-chromium-fork` | |
+| Settings framework | Inherited [L] | MVP | `establish-chromium-fork` | Task 6.2: defaults, persistence, a corrupt file set aside |
 | Default search engine | Customize | MVP | `add-vietbrowser-defaults` | Vietnam list in every region [P] |
-| Localization (vi, en) and Vietnamese input | Customize | MVP | `establish-chromium-fork` (tasks 4.1-4.5) | Gate F9 per platform |
+| Localization (vi, en) and Vietnamese input | Customize | MVP | `establish-chromium-fork` (tasks 4.1-4.5) | Done on Linux (2026-12-11): `vi` and `en-US` only; first-run language from the system; content languages; the interface language changes in settings with a relaunch that restores windows and tabs (patch 0029: Chromium offers this only on Windows); Vietnamese input in the address bar and settings search (gate F9 passed on Linux). Windows and macOS: tasks 7.1, 7.2 and 7.4 |
 | Spell check (Vietnamese, English) | Inherited [K] | MVP | `establish-chromium-fork` (task 3.8) | Dictionary downloads come from a Google host: 0.4(i) |
 | Accessibility | Customize | MVP | `add-accessibility-checks` | Windows checks need 0.4(a) |
 | Performance baseline | Customize | MVP | `add-performance-baseline` | Against Chrome of the same version |

@@ -20,6 +20,103 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-11: interface language changed in settings with a relaunch, and Vietnamese input in the address bar, on Linux: gate F9 passed on Linux (establish-chromium-fork, tasks 4.3 and 4.5)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. The tree now has 30 VietBrowser patches: two new ones, 0029 and 0030, on top of the uncommitted work of the records below.
+- **Kinds of verification:**
+  - **Linux build:** every result below comes from the built browser and from VietBrowser's and Chromium's test binaries, on this machine.
+  - **Real input stack, X11:** IBus 1.5.26 with the Unikey engine (ibus-unikey 0.7.0~beta1) and IBus's GTK 3 input module, under Xvfb with openbox, in the build container with the network off. xdotool types real X11 key events. The build image gained these packages: `tools/chromium-build/Dockerfile`, image `vietbrowser-chromium-build:e3c3a50edd41`, built in 213 s.
+  - **Local pages:** history and pages come from local test servers. In the input test, Enter opens a search whose address carries the typed words; nothing leaves the container.
+  - **Not verified:**
+    - Unikey and EVKey on Windows, and macOS input sources (task 7.4). Their procedures are in `docs/quality/manual-tests.md`.
+    - ibus-bamboo: it is not in Ubuntu 22.04's archive. The `retype-address-bar` scenario sends what Unikey and EVKey send on Windows.
+- **What was found:**
+  - **Interface language (task 4.3).**
+    - On Linux, Chromium takes the interface language only from the environment (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`), and ignores the language preference `intl.app_locale`.
+    - Its settings offer "Display in this language" and the Relaunch button only on Windows.
+    - **Patch 0029** (14 files, +46 −37) makes the preference win over the environment, as on Windows. It also builds the settings control, its handler and its two strings for Linux. Three Chromium settings test files are changed, so that they build against the page's Linux interface.
+    - An empty preference, the default, changes nothing: the first-run tests of task 4.2 still pass.
+  - **Telex in the address bar (task 4.5).** Reproduced before the fix, with three kinds of input tools:
+    - **Tools that compose** (IBus Unikey): no corruption. Chromium already handled them.
+    - **Tools that retype** (Backspace, then the changed letter: Unikey and EVKey on Windows): the first Backspace deletes only the suggestion. With real X11 key events, "vieetj nam" became `vieệt nam`. In the browser test: `vieệt nam`, `hoaà bình`, `hoòa` and `dđà nẵng`.
+    - **Tools that edit the text around the caret:** `vieệt namn`. Chromium's text field extended a backwards selection (the suggestion) from its start and end, not from its first and last characters.
+    - **Patch 0030** (4 files, +49 −1) is the fix, with `//vietbrowser/browser/omnibox`. The address bar notes a Backspace that deletes only the suggestion. If the next letter is the letter before the caret with other Vietnamese marks, it replaces that letter. The text field's surrounding-text deletion now works as Blink's does. Design D6 records the approach, the rejected alternative and the remaining case ("goòng").
+- **Builds** (`build.py linux-dev --detach`; start times in UTC):
+
+  | Build | Targets | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `-1796997631`, `-1796997752`, `-1796998038`, `-1796998215` | `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests` | exit 1, fixed in turn: <br>• a missing out-of-line constructor<br>• a Windows-only method in the settings test proxy (TS2739)<br>• two Chromium 156 names in the new test<br>• the rebranded settings strings needed regenerating (`apply.py`, 16.1 s) | 0.1 to 0.4 min each | 3.0 to 7.7 GB |
+  | `-1796998381` (14:13) | the same | exit 0, 236 steps | 1.8 min | 22.3 GB |
+  | `-1796998543` (14:15) | the same | exit 0; the settings language handler is registered on Linux too | 0.5 min | 7.8 GB |
+  | 8 builds, 14:17 to 14:31 | `vietbrowser_browser_tests` (test fixes) | exit 0, 2 steps each | 0.3 to 0.4 min each | 5.5 to 5.7 GB |
+  | `-1796999686` (14:34) | `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests` with patch 0030 | exit 0, 27 steps | 0.7 min | 19.3 GB |
+  | 14:36 and 14:38 | `chrome` without patch 0030, for the real-key reproduction, then with it again | exit 0 | 0.4 and 0.7 min | 5.5 and 20.5 GB |
+  | `-1797000014` (14:40) | `unit_tests`, `browser_tests`, `views_unittests`, `ui_base_unittests` | exit 0, 327 steps | 2.2 min | 29.8 GB |
+  | 14:43 and 14:58 | `ui_base_unittests` without patch 0029's `l10n_util.cc` change, then everything with it again | exit 0 | 0.3 and 0.4 min | 4.7 and 8.0 GB |
+
+  - `gn check` passed on `//vietbrowser/browser/omnibox/*`, `//chrome/browser/ui/views/omnibox:impl` and `//vietbrowser/test:vietbrowser_browser_tests`, in 3.8 s.
+  - `apply.py --check`: 30 of 30 "already applied", in 33.7 s. Footprint: 30 patches, 103 patched files, +853 −119 lines, 12 branding files.
+  - With a temporary git index on Chromium's HEAD (the working tree untouched), the 29 patches for the main repository apply in series order. 0007 is for the DevTools submodule.
+- **`localization/changing-the-interface-language#switch-to-english` (task 4.3):**
+  - **Browser test `ChangeInterfaceLanguageTest`.** The interface starts in Vietnamese (`LANGUAGE=vi`), with two windows: `/title1.html`, `/title2.html` and settings > Languages; and `/title3.html`.
+    - English's menu shows "Hiển thị VietBrowser bằng ngôn ngữ này | Chạy lại". The test ticks it and presses Relaunch.
+    - After the relaunch: locale `en-US`, the same windows and tabs, and the restored settings page says "This language is used to display menus, settings, alerts, and other text in VietBrowser".
+    - Results: headless 2 of 2, 2.3 s; under X11, 2 of 2.
+    - The test launcher replaces only the start of the new process. The test checks that Chromium asked for it.
+  - **Real relaunch, `fork/scripts/relaunch_test.py` (new).** The browser starts in Vietnamese under Xvfb with openbox, with two windows. English is chosen in settings and Relaunch is pressed. The browser starts its new process itself. The script then reads, over DevTools on a fixed port, the new process's windows, tabs and interface language.
+    - The final script passed 30 runs out of 30, about 4.5 s each. Each time: Vietnamese before, English after, the same two windows with their three and one tabs, and exactly one new browser process.
+    - Earlier versions of the script ran 12 times. In 11, the windows, tabs and language were right; only the script's own process count was wrong (fixed).
+    - **Once, the relaunched browser had only the settings tab.** That was 1 run of 42 in all, and it did not happen again in the 41 later runs. The cause is not known. It stays open: if testers see a relaunch lose tabs, this is where to look.
+  - The chosen language moves to the top of the content-language list ("English (United States), Vietnamese, English"). That is Chromium's behavior on Windows too.
+- **`localization/vietnamese-input-in-browser-fields#*` (task 4.5), gate F9 on Linux:**
+  - **`fork/scripts/input_test.py` (new),** with real X11 key events through IBus:
+
+    | Scenario | Before patch 0030 | After |
+    |---|---|---|
+    | `ibus-unikey-address-bar`: Telex "vieetj nam" with IBus Unikey, `vietnamnet.vn` in history | PASS, `việt nam` | PASS, `việt nam` |
+    | `retype-address-bar`: the keys Unikey and EVKey send (v i e ⌫ ê ⌫ ệ t, space, n a m) | **FAIL, `vieệt nam`** | PASS, `việt nam` |
+    | `ibus-unikey-settings-search`: "tifm kieesm" with IBus Unikey | PASS, `tìm kiếm`, 9 matches | PASS, `tìm kiếm`, 9 matches |
+    | `ibus-unikey-settings-search-narrow`: the same in a 700-pixel window | not run | PASS, `tìm kiếm`, 9 matches |
+
+    - The last full run took 19.2 s; the report and screenshots are in `logs/input-20261211-223919`.
+    - Script fixes found by running it:
+      - `ibus engine` exits 1 until an engine is set, and when `setxkbmap` fails under Xvfb.
+      - xdotool's window search can fail with BadWindow, so it is tried again.
+  - **Browser tests:**
+    - `VietnameseInputTest` (4 tests) and `VietnameseSettingsSearchTest.CompositionInSearch` (1 test).
+    - Headless: 5 of 5 after the fix, in 7.1 s. Before the fix, the retype and surrounding-text tests failed as listed above.
+    - Under X11, with one job: 7 of 7, together with the language test, in 18.3 s.
+    - With two jobs on one display, two input tests failed: the two browsers took each other's keyboard focus. They pass with one job, as `manual-tests.md` says.
+  - **Settings search in a narrow window:** sent as raw IME messages, the committed word left the caret at the start ("kiếm tìm"). With real IBus in a narrow window (the table above), the field is right. The browser test therefore uses a desktop-sized window.
+  - **Unit tests `VietnameseRetypeTest`:** 8 of 8.
+- **Regression runs:**
+
+  | Binary | Filter | Result | Time |
+  |---|---|---|---|
+  | `vietbrowser_browser_tests`, headless, 4 jobs | all | 185 runs with the `PRE_` parts; launcher summary: 178 results, 172 passed, 6 skipped. The skipped tests are the 5 carry-over tests and `BrowserFrameTest.GtkThemeOnLinux`, which skip headless with a reason; none failed. Run twice | 88.9 s and 93.1 s |
+  | `vietbrowser_unittests` | all | 36 of 36 | 0.3 s |
+  | `views_unittests` | `TextfieldTest.*:*Textfield*` | all passed | 3.0 s |
+  | `unit_tests` | `OmniboxViewViews*:*OmniboxView*:*Textfield*` | 75 of 75 | 6.3 s |
+  | `browser_tests` | `SettingsTest.Languages:SettingsLanguagePageTest.*:*OmniboxView*` | 4 of 5 | 4.1 s |
+  | `ui_base_unittests` | `L10nUtil*` | 16 of 22 | 0.05 s |
+  | Python, `fork/scripts/tests` | all | 265 passed, 2 skipped | 11.7 s |
+
+  - **`SettingsLanguagePageTest.LanguageMenu` fails.** Its case "translate target language is labelled" finds no translate-target label. Patch 0011 hides that label because VietBrowser has no translation service. Not re-run without patch 0029.
+  - **`L10nUtilTest`: the same 6 tests fail with and without patch 0029's change** (checked with a build of `ui_base_unittests` without it). They expect Chromium's full locale list; VietBrowser ships `vi` and `en-US` only (task 4.1). The tests are:
+    - `GetAppLocale_HasDefaultLocale_UseLocaleFromEnvironment`
+    - `GetAppLocale_NoSupportsLocalePreference_Nb`
+    - `GetAppLocale_PlatformHasDefaultLocale`
+    - `GetAppLocale_PlatformHasDefaultLocalePtBr`
+    - `GetAppLocale_UseLocaleFromEnvironment_FirstEntryWinsOverExactFallback`
+    - `GetUserFacingUILocaleList`
+  - **`verify.py`:**
+    - `strings`: PASS, 28,818 strings, 0.3 s.
+    - `catalogs`: PASS, 0 of 14,042 messages without Vietnamese, 43.2 s.
+    - `brand`: PASS, 0.08 s.
+    - `keys`: PASS, 2.7 s.
+    - `features`: FAIL, 25 features set by a command-line switch. That check belongs to `add-scam-and-login-protection` task 2.3, which is not done; this work does not touch it.
+- **Gate F9:** `PASSED` on Linux. Its Windows and macOS runs are task 7.4, with the procedures in `docs/quality/manual-tests.md`.
+
 ### 2026-12-11: carry-over claims checked on the Linux branded build, and the product documents updated (establish-chromium-fork, tasks 6.2 and 6.3; 6.4 not done)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`, 28 VietBrowser patches.

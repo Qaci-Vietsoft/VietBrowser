@@ -21,6 +21,7 @@ test("vietbrowser_browser_tests") {
     "google_services_browsertest.cc",
     "https_by_default_browsertest.cc",
     "identity_browsertest.cc",
+    "interface_language_change_browsertest.cc",
     "lookalike_browsertest.cc",
     "new_tab_page_browsertest.cc",
     "security_features_browsertest.cc",
@@ -28,6 +29,7 @@ test("vietbrowser_browser_tests") {
     "ui_languages_browsertest.cc",
     "unavailable_services_browsertest.cc",
     "user_agent_browsertest.cc",
+    "vietnamese_input_browsertest.cc",
     "website_signin_browsertest.cc",
   ]
   defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
@@ -73,6 +75,7 @@ test("vietbrowser_browser_tests") {
     "//chrome/browser/ui/toolbar",
     "//chrome/browser/ui/toolbar/pinned_toolbar",
     "//chrome/browser/bookmarks",
+    "//chrome/browser/first_run:test_support",
     "//chrome/browser/ui:accelerator_table",
     "//chrome/browser/ui:browser_element_identifiers",
     "//chrome/browser/ui:browser_window_header",
@@ -219,6 +222,7 @@ test("vietbrowser_unittests") {
     "//mojo/core/test:run_all_unittests",
     "//testing/gtest",
     "//vietbrowser/browser/new_tab:apps",
+    "//vietbrowser/browser/omnibox:unit_tests",
     "//vietbrowser/browser/safe_browsing:unit_tests",
     "//vietbrowser/common:buildflags",
     "//vietbrowser/common:security_services",

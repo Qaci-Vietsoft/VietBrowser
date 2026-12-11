@@ -1,0 +1,25 @@
+# Vietnamese typed with "backspace and retype" input tools in the address
+# bar (establish-chromium-fork, task 4.5, design D6). Used by Chromium's
+# address bar view through
+# fork/patches/0030-omnibox-vietnamese-retype-input-tools.patch.
+source_set("omnibox") {
+  sources = [
+    "vietnamese_retype.cc",
+    "vietnamese_retype.h",
+  ]
+  deps = [ "//base" ]
+  public_deps = [
+    "//ui/events:events_base",
+    "//ui/gfx/range",
+  ]
+}
+
+source_set("unit_tests") {
+  testonly = true
+  sources = [ "vietnamese_retype_unittest.cc" ]
+  deps = [
+    ":omnibox",
+    "//testing/gtest",
+    "//ui/gfx/range",
+  ]
+}
