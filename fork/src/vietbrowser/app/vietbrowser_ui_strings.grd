@@ -158,6 +158,24 @@
       <message name="IDS_VIETBROWSER_SAFETY_HUB_PHISHING_PROTECTION_SUBHEADER" desc="Settings, Safety check page: second line of the card under IDS_VIETBROWSER_SAFETY_HUB_PHISHING_PROTECTION_HEADER.">
         Not available in this version of VietBrowser
       </message>
+      <message name="IDS_VIETBROWSER_PHISHING_LISTS_OUT_OF_DATE" desc="Settings, Privacy and security, Security page: shown at the end of the Safe Browsing section, below the protection choices, when the lists of phishing and malware sites on this device have not been updated for more than 24 hours, usually because the browser could not reach VietBrowser's security server.">
+        Phishing protection is out of date
+      </message>
+      <message name="IDS_VIETBROWSER_PHISHING_LISTS_OUT_OF_DATE_REASON" desc="Settings, Security page: second line under IDS_VIETBROWSER_PHISHING_LISTS_OUT_OF_DATE. TIME is the date and time of the last successful update, in the user's short date and time format.">
+        Last updated <ph name="TIME">$1<ex>10/12/2026, 09:30</ex></ph>. VietBrowser has not been able to reach its security server since then, and keeps using the lists it already has.
+      </message>
+      <message name="IDS_VIETBROWSER_HISTORY_REMOVE_SITE" desc="History page (chrome://history): command in an entry's drop-down menu, below 'Delete from history'. Removes from history every visit to the entry's site and its subdomains, after a confirmation dialog.">
+        Delete all from this site
+      </message>
+      <message name="IDS_VIETBROWSER_HISTORY_REMOVE_SITE_TITLE" desc="History page: title of the dialog that confirms IDS_VIETBROWSER_HISTORY_REMOVE_SITE. SITE is the site's domain as the page shows it, such as example.com.">
+        Delete all of the history of <ph name="SITE">$1<ex>example.com</ex></ph>?
+      </message>
+      <message name="IDS_VIETBROWSER_HISTORY_REMOVE_SITE_TEXT" desc="History page: text of the dialog that confirms IDS_VIETBROWSER_HISTORY_REMOVE_SITE. SITE is the site's domain. Subdomains are other names under it, such as www.example.com or news.example.com. Nothing is removed from other devices: the browser has no sync.">
+        Every page of <ph name="SITE">$1<ex>example.com</ex></ph> and its subdomains will be deleted from history on this device.
+      </message>
+      <message name="IDS_VIETBROWSER_HISTORY_REMOVE_SITE_DONE" desc="History page: screen reader message read after the history of a site has been removed with IDS_VIETBROWSER_HISTORY_REMOVE_SITE. SITE is the site's domain.">
+        History of <ph name="SITE">$1<ex>example.com</ex></ph> deleted
+      </message>
       <message name="IDS_VIETBROWSER_NEW_TAB_SEARCH_PLACEHOLDER" desc="New-tab page: placeholder text in the search box, also read out as the box's name. The search goes to the user's default search engine.">
         Search the web
       </message>

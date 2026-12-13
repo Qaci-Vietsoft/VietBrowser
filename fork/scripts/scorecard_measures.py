@@ -14,6 +14,10 @@ verification folder:
                         update source for it is configured
   connection_list.json  the connection-list result of a traffic test run
                         (fork/scripts/traffic_test.py's report.json)
+  lookalike.json        lookalikes generated from every protected Vietnamese
+                        site, and the genuine sites, checked by the build's own
+                        lookalike matcher (vietbrowser_unittests,
+                        ProtectedDomainsTest.LookalikeMeasure; task 3.2)
 
 and, for every other measure, a "not measured" file with the reason, unless a
 result file is already there.
@@ -34,7 +38,9 @@ import argparse
 import datetime as dt
 import json
 import os
+import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -46,7 +52,7 @@ CT_LOG_LIST = Path("components/certificate_transparency/data/log_list.json")
 NOT_YET = {
     "phishing": "no phishing test sets yet (task 1.2) and no harness run (task 1.3)",
     "time_to_block": "no Vietnamese source to monitor yet (owner decision 0.2, row s3)",
-    "lookalike": "the Vietnamese lookalike list is not built yet (tasks 3.1, 3.2)",
+    "lookalike": "vietbrowser_unittests is not built for this target",
     "breach_check_privacy": "no real breach-check server yet (tasks 6.5, 0.2 row s7); "
                             "the browser tests against a test server are recorded in "
                             "fork-gates.md",
@@ -133,6 +139,45 @@ def connection_list(report_path: Path) -> dict:
     }
 
 
+def lookalike(src: Path, target: str) -> dict | None:
+    """Runs the build's lookalike measure; None if the test binary is missing."""
+    binary = src / "out" / target / "vietbrowser_unittests"
+    if not binary.exists():
+        return None
+    start = time.monotonic()
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "lookalike.json"
+        run = subprocess.run(
+            [str(binary), "--gtest_filter=ProtectedDomainsTest.LookalikeMeasure"],
+            env=dict(os.environ, VIETBROWSER_LOOKALIKE_MEASURE_OUT=str(out)),
+            capture_output=True, text=True, check=False)
+        if not out.exists():
+            raise OSError(f"{binary.name} wrote no lookalike result "
+                          f"(exit {run.returncode}): {run.stdout[-500:]}")
+        data = json.loads(out.read_text())
+    return {
+        "method": data["method"],
+        "data": f"{data['protected_sites']} protected sites "
+                "(fork/lookalike/vn-domains.json, the categories in the build), "
+                f"{target} build",
+        "date": now(), "seconds": round(time.monotonic() - start, 1), "against": "real",
+        "platform": target,
+        "generated": data["generated"], "warned": data["warned"],
+        "missed": data["missed"],
+        "sites_without_generated_lookalikes": data["sites_without_generated_lookalikes"],
+        "genuine": data["genuine"], "genuine_warned": data["genuine_warned"],
+        "test_passed": run.returncode == 0,
+        # The test calls Chromium's matcher directly. The browser itself warns
+        # only with a Safety Tips configuration (design D3, 2026-12-11).
+        "warnings_shown_by_the_browser": False,
+        "why_not_shown": "Chromium shows lookalike warnings only once it has a "
+                         "Safety Tips configuration, downloaded through Google's "
+                         "component updater (owner decisions 0.4(d) and s11); "
+                         "before that, in a fresh profile or offline, it shows "
+                         "none",
+    }
+
+
 def latest_traffic_report() -> Path | None:
     reports = sorted(root().glob("logs/traffic-*/report.json"))
     return reports[-1] if reports else None
@@ -157,6 +202,9 @@ def main(argv: list[str]) -> int:
         written["connection_list"] = (
             connection_list(traffic) if traffic else
             {"status": "not measured", "reason": "no traffic test run found"})
+        measured = lookalike(src, args.target)
+        if measured is not None:
+            written["lookalike"] = measured
     except (currency.CurrencyError, OSError, KeyError, json.JSONDecodeError) as error:
         print(f"scorecard_measures.py: {error}", file=sys.stderr)
         return 2
@@ -168,7 +216,13 @@ def main(argv: list[str]) -> int:
             path.write_text(json.dumps({"status": "not measured",
                                         "reason": NOT_YET[measure]}, indent=2) + "\n")
     for measure, result in written.items():
-        print(f"{measure}: {result.get('result', result.get('days', result.get('status')))}")
+        if measure == "lookalike":
+            summary = (f"{result['warned']}/{result['generated']} generated lookalikes "
+                       f"warned, {result['genuine_warned']}/{result['genuine']} genuine "
+                       "sites warned")
+        else:
+            summary = result.get("result", result.get("days", result.get("status")))
+        print(f"{measure}: {summary}")
     return 0
 
 

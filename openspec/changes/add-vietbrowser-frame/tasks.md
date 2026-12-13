@@ -160,7 +160,7 @@ flowchart LR
 
 ## 7. Integration and review
 
-- [ ] 7.1 `BLOCKED: 2.4, 3.3, 4.2, 5.2, 6.1` Run the full checks:
+- [x] 7.1 `BLOCKED: 2.4, 3.3, 4.2, 5.2, 6.1` Run the full checks:
   - all `vietbrowser_browser_tests` and `vietbrowser_unittests`;
   - `verify.py strings` and `verify.py brand`;
   - the `fork/scripts` tests and `test_brand`;

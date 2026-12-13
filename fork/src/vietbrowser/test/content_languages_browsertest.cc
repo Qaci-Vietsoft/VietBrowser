@@ -8,7 +8,6 @@
 #include <string>
 #include <vector>
 
-#include "base/environment.h"
 #include "base/strings/string_split.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser.h"
@@ -23,6 +22,7 @@
 #include "net/test/embedded_test_server/embedded_test_server.h"
 #include "testing/gmock/include/gmock/gmock.h"
 #include "vietbrowser/browser/l10n/content_languages.h"
+#include "vietbrowser/test/system_ui_languages.h"
 
 namespace vietbrowser {
 namespace {
@@ -40,8 +40,7 @@ std::vector<std::string> Languages(const std::string& header) {
 class ContentLanguagesTest : public InProcessBrowserTest,
                              public testing::WithParamInterface<const char*> {
  public:
-  ContentLanguagesTest() { environment_->SetVar("LANGUAGE", GetParam()); }
-  ~ContentLanguagesTest() override { environment_->UnSetVar("LANGUAGE"); }
+  ContentLanguagesTest() : system_languages_(GetParam()) {}
 
   void SetUpOnMainThread() override {
     ASSERT_TRUE(embedded_test_server()->Start());
@@ -61,7 +60,7 @@ class ContentLanguagesTest : public InProcessBrowserTest,
   PrefService* prefs() { return browser()->GetProfile()->GetPrefs(); }
 
  private:
-  std::unique_ptr<base::Environment> environment_ = base::Environment::Create();
+  ScopedSystemUiLanguages system_languages_;
 };
 
 // covers: localization/content-language-preference#vietnamese-preference

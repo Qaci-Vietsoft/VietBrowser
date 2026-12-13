@@ -1,0 +1,386 @@
+VietBrowser patch 0029: l10n: choose the interface language in settings on Linux
+
+Purpose:    the spec asks that the interface language can be changed in
+            settings, with a relaunch that restores windows and tabs, on
+            Linux too. Chromium on Linux takes the interface language only
+            from the environment (LANGUAGE, LC_ALL, LC_MESSAGES, LANG): it
+            ignores the language preference (intl.app_locale in Local State),
+            and settings offers "Display in this language" and its Relaunch
+            button only on Windows. The preference now wins over the
+            environment on Linux as it does on Windows, and the settings
+            controls, their handler and their strings are built for Linux
+            too. The Relaunch button is Chromium's restart, which restores
+            the last session. When the preference is empty (the default),
+            nothing changes: the first-run language still comes from the
+            environment (task 4.2).
+Files:      ui/base/l10n/l10n_util.cc (GetPreferredTag no longer returns
+            nothing on Linux), chrome/browser/ui/webui/settings/
+            languages_handler.cc, settings_ui.cc and
+            settings_localized_strings_provider.cc, chrome/app/
+            settings_chromium_strings.grdp (the two strings; rebrand.py
+            generates VietBrowser's catalog from it), the settings languages
+            page (.ts, .html.ts, .css: "is_win" becomes "is_win or is_linux";
+            isWindows_() is true on Linux), and three settings WebUI test
+            files that must match the page's Linux interface to build. No
+            line that patch 0011 changes in the same files is touched, nor
+            any line next to one.
+Capability: localization/changing-the-interface-language#switch-to-english
+            (establish-chromium-fork, task 4.3, design D6)
+
+diff --git a/chrome/app/settings_chromium_strings.grdp b/chrome/app/settings_chromium_strings.grdp
+--- a/chrome/app/settings_chromium_strings.grdp
++++ b/chrome/app/settings_chromium_strings.grdp
+@@ -316,7 +316,7 @@
+   </message>
+ 
+   <!-- Languages Page -->
+-  <if expr="is_win">
++  <if expr="is_win or is_linux">
+     <message name="IDS_SETTINGS_LANGUAGES_IS_DISPLAYED_IN_THIS_LANGUAGE" desc="The label for a language that is currently used as the UI display language.">
+       This language is used to display menus, settings, alerts, and other text in Chromium
+     </message>
+diff --git a/chrome/browser/resources/settings/languages_page/languages_browser_proxy.ts b/chrome/browser/resources/settings/languages_page/languages_browser_proxy.ts
+--- a/chrome/browser/resources/settings/languages_page/languages_browser_proxy.ts
++++ b/chrome/browser/resources/settings/languages_page/languages_browser_proxy.ts
+@@ -7,12 +7,12 @@
+  * to interact with the browser.
+  */
+ 
+-// <if expr="is_win">
++// <if expr="is_win or is_linux">
+ import {sendWithPromise} from 'chrome://resources/js/cr.js';
+ // </if>
+ 
+ export interface LanguagesBrowserProxy {
+-  // <if expr="is_win">
++  // <if expr="is_win or is_linux">
+   /**
+    * Sets the prospective UI language to the chosen language. This won't
+    * affect the actual UI language until a restart.
+@@ -27,7 +27,7 @@
+ }
+ 
+ export class LanguagesBrowserProxyImpl implements LanguagesBrowserProxy {
+-  // <if expr="is_win">
++  // <if expr="is_win or is_linux">
+   setProspectiveUiLanguage(languageCode: string) {
+     chrome.send('setProspectiveUILanguage', [languageCode]);
+   }
+diff --git a/chrome/browser/resources/settings/languages_page/languages_page.css b/chrome/browser/resources/settings/languages_page/languages_page.css
+--- a/chrome/browser/resources/settings/languages_page/languages_page.css
++++ b/chrome/browser/resources/settings/languages_page/languages_page.css
+@@ -42,7 +42,7 @@
+   padding-top: 12px;
+ }
+ 
+-<if expr="is_win">
++<if expr="is_win or is_linux">
+ .explain-selected {
+   color: var(--google-green-700);
+   font-weight: initial;
+diff --git a/chrome/browser/resources/settings/languages_page/languages_page.html.ts b/chrome/browser/resources/settings/languages_page/languages_page.html.ts
+--- a/chrome/browser/resources/settings/languages_page/languages_page.html.ts
++++ b/chrome/browser/resources/settings/languages_page/languages_page.html.ts
+@@ -33,7 +33,7 @@
+           <div class="target-info secondary">
+             $i18n{translateTargetLabel}
+           </div>
+-<if expr="is_win">
++<if expr="is_win or is_linux">
+           <div class="explain-selected"
+               ?hidden="${!this.isProspectiveUiLanguage_(
+                   item.language.code,
+@@ -42,7 +42,7 @@
+           </div>
+ </if> <!-- is_win -->
+         </div>
+-<if expr="is_win">
++<if expr="is_win or is_linux">
+         ${this.isRestartRequired_(
+             item.language.code, this.prospectiveUILanguage_) ? html`
+           <cr-button id="restartButton" @click="${this.onRestartClick_}">
+@@ -63,7 +63,7 @@
+     <cr-action-menu role-description="$i18n{menu}"
+         class="${this.isWindows_() ? 'complex' : ''}"
+         @close="${this.onMenuClose_}">
+-<if expr="is_win">
++<if expr="is_win or is_linux">
+       <cr-checkbox id="uiLanguageItem"
+           class="dropdown-item"
+           ?checked="${this.isProspectiveUiLanguage_(
+diff --git a/chrome/browser/resources/settings/languages_page/languages_page.ts b/chrome/browser/resources/settings/languages_page/languages_page.ts
+--- a/chrome/browser/resources/settings/languages_page/languages_page.ts
++++ b/chrome/browser/resources/settings/languages_page/languages_page.ts
+@@ -113,7 +113,7 @@
+   private languageSettingsMetricsProxy_: LanguageSettingsMetricsProxy =
+       LanguageSettingsMetricsProxyImpl.getInstance();
+ 
+-  // <if expr="is_win">
++  // <if expr="is_win or is_linux">
+   private isChangeInProgress_: boolean = false;
+   // </if>
+ 
+@@ -145,7 +145,7 @@
+     this.supportedLanguages_ = languages.supported;
+     this.enabledLanguages_ = languages.enabled;
+     this.translateTarget_ = languages.translateTarget;
+-    // <if expr="is_win">
++    // <if expr="is_win or is_linux">
+     this.prospectiveUILanguage_ = languages.prospectiveUILanguage ?? '';
+     // </if>
+     this.canEnableSomeSupportedLanguage_ = languages.supported.some(
+@@ -245,11 +245,18 @@
+   }
+ 
+   protected isWindows_(): boolean {
++    // VietBrowser: the interface language is chosen here on Linux too (patch
++    // 0029).
++    // <if expr="is_linux">
++    return true;
++    // </if>
++    // <if expr="not is_linux">
+     return isWindows;
++    // </if>
+   }
+ 
+   protected async onMenuClose_() {
+-    // <if expr="is_win">
++    // <if expr="is_win or is_linux">
+     if (!this.isChangeInProgress_) {
+       return;
+     }
+@@ -264,7 +271,7 @@
+     // </if>
+   }
+ 
+-  // <if expr="is_win">
++  // <if expr="is_win or is_linux">
+   /**
+    * @param languageCode The language code identifying a language.
+    * @param prospectiveUILanguage The prospective UI language.
+@@ -429,7 +436,7 @@
+    * @return The class name for the language item.
+    */
+   protected getLanguageItemClass_(languageCode: string): string {
+-    if (isWindows && languageCode === this.prospectiveUILanguage_) {
++    if (this.isWindows_() && languageCode === this.prospectiveUILanguage_) {
+       return 'selected';
+     }
+     return '';
+diff --git a/chrome/browser/resources/settings/languages_page/languages.ts b/chrome/browser/resources/settings/languages_page/languages.ts
+--- a/chrome/browser/resources/settings/languages_page/languages.ts
++++ b/chrome/browser/resources/settings/languages_page/languages.ts
+@@ -89,7 +89,7 @@
+   private enabledLanguageSet_: Set<string> = new Set();
+   private observerIds_: number[] = [];
+ 
+-  // <if expr="is_win">
++  // <if expr="is_win or is_linux">
+   /** Prospective UI language when the page was loaded. */
+   private originalProspectiveUILanguage_: string = '';
+   // </if>
+@@ -166,7 +166,7 @@
+               args.neverTranslateCodes = result;
+             }));
+ 
+-    // <if expr="is_win">
++    // <if expr="is_win or is_linux">
+     // Fetch the starting UI language, which affects which actions should be
+     // enabled.
+     promises.push(this.browserProxy_.getProspectiveUiLanguage().then(
+@@ -213,7 +213,7 @@
+         () => this.preferredLanguagesPrefChanged_());
+     this.observePref_<string>(
+         'intl.app_locale', pref => this.intlAppLocalePref_ = pref, () => {
+-          // <if expr="is_win">
++          // <if expr="is_win or is_linux">
+           this.prospectiveUiLanguageChanged_();
+           // </if>
+           this.updateRemovableLanguages_();
+@@ -276,7 +276,7 @@
+     }));
+   }
+ 
+-  // <if expr="is_win">
++  // <if expr="is_win or is_linux">
+   /**
+    * Updates the prospective UI language based on the new pref value.
+    */
+@@ -536,7 +536,7 @@
+     }
+ 
+     let prospectiveUILanguage;
+-    // <if expr="is_win">
++    // <if expr="is_win or is_linux">
+     // eslint-disable-next-line prefer-const
+     prospectiveUILanguage =
+         this.intlAppLocalePref_?.value || this.originalProspectiveUILanguage_;
+@@ -568,7 +568,7 @@
+       neverTranslateSites: args.neverTranslateSites,
+       spellCheckOnLanguages,
+       spellCheckOffLanguages,
+-      // <if expr="is_win">
++      // <if expr="is_win or is_linux">
+       prospectiveUILanguage: prospectiveUILanguage,
+       // </if>
+     };
+@@ -737,7 +737,7 @@
+     return this.resolver_.promise;
+   }
+ 
+-  // <if expr="is_win">
++  // <if expr="is_win or is_linux">
+   /**
+    * Sets the prospective UI language to the chosen language. This won't affect
+    * the actual UI language until a restart.
+@@ -795,7 +795,7 @@
+   }
+ 
+   canDisableLanguage(_languageState: LanguageState): boolean {
+-    // <if expr="is_win">
++    // <if expr="is_win or is_linux">
+     // Cannot disable the prospective UI language.
+     if (_languageState.language.code ===
+         this.languages!.prospectiveUILanguage) {
+diff --git a/chrome/browser/resources/settings/languages_page/languages_types.ts b/chrome/browser/resources/settings/languages_page/languages_types.ts
+--- a/chrome/browser/resources/settings/languages_page/languages_types.ts
++++ b/chrome/browser/resources/settings/languages_page/languages_types.ts
+@@ -71,7 +71,7 @@
+ 
+   whenReady(): Promise<void>;
+ 
+-  // <if expr="is_win">
++  // <if expr="is_win or is_linux">
+   /**
+    * Sets the prospective UI language to the chosen language. This won't affect
+    * the actual UI language until a restart.
+diff --git a/chrome/browser/ui/webui/settings/languages_handler.cc b/chrome/browser/ui/webui/settings/languages_handler.cc
+--- a/chrome/browser/ui/webui/settings/languages_handler.cc
++++ b/chrome/browser/ui/webui/settings/languages_handler.cc
+@@ -67,7 +67,7 @@
+   AllowJavascript();
+   CHECK_EQ(1U, args.size());
+ 
+-#if BUILDFLAG(IS_WIN)
++#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
+   PrefService* prefs = g_browser_process->local_state();
+   const std::string& language_code = args[0].GetString();
+   prefs->SetString(language::prefs::kApplicationLocale, language_code);
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -1490,7 +1490,7 @@
+       {"addLanguages", IDS_SETTINGS_LANGUAGES_LANGUAGES_ADD},
+       {"addLanguagesDialogTitle",
+        IDS_SETTINGS_LANGUAGES_MANAGE_LANGUAGES_TITLE},
+-#if BUILDFLAG(IS_WIN)
++#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
+       {"isDisplayedInThisLanguage",
+        IDS_SETTINGS_LANGUAGES_IS_DISPLAYED_IN_THIS_LANGUAGE},
+       {"displayInThisLanguage",
+diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
+--- a/chrome/browser/ui/webui/settings/settings_ui.cc
++++ b/chrome/browser/ui/webui/settings/settings_ui.cc
+@@ -162,9 +162,9 @@
+ #include "chrome/grit/settings_shared_resources_map.h"
+ #endif
+ 
+-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
++#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+ #include "chrome/browser/ui/webui/settings/languages_handler.h"
+-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
++#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+ #include "ash/webui/eche_app_ui/eche_app_manager.h"
+@@ -261,9 +261,11 @@
+   AddSettingsPageUIHandler(std::make_unique<ImportDataHandler>());
+   AddSettingsPageUIHandler(std::make_unique<HatsHandler>());
+ 
+-#if BUILDFLAG(IS_WIN)
++// VietBrowser: the interface language is chosen in settings on Linux too
++// (patch 0029).
++#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
+   AddSettingsPageUIHandler(std::make_unique<LanguagesHandler>());
+-#endif  // BUILDFLAG(IS_WIN)
++#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
+ 
+   AddSettingsPageUIHandler(
+       std::make_unique<MediaDevicesSelectionHandler>(profile));
+diff --git a/chrome/test/data/webui/settings/languages_page_metrics_test_browser.ts b/chrome/test/data/webui/settings/languages_page_metrics_test_browser.ts
+--- a/chrome/test/data/webui/settings/languages_page_metrics_test_browser.ts
++++ b/chrome/test/data/webui/settings/languages_page_metrics_test_browser.ts
+@@ -8,7 +8,7 @@
+ import {loadTimeData, PrefsBrowserProxy, PrefService} from 'chrome://settings/settings.js';
+ import {assertEquals, assertGT, assertTrue} from 'chrome://webui-test/chai_assert.js';
+ import {microtasksFinished} from 'chrome://webui-test/test_util.js';
+-// <if expr="is_win">
++// <if expr="is_win or is_linux">
+ import {LanguageSettingsActionType} from 'chrome://settings/lazy_load.js';
+ 
+ // </if>
+@@ -72,7 +72,7 @@
+             'recordPageImpressionMetric'));
+   });
+ 
+-  // <if expr="is_win">
++  // <if expr="is_win or is_linux">
+   test('records when chrome language is changed', async () => {
+     // Adding language with supportsUI = true in
+     // fake_language_settings_private.ts
+diff --git a/chrome/test/data/webui/settings/languages_test.ts b/chrome/test/data/webui/settings/languages_test.ts
+--- a/chrome/test/data/webui/settings/languages_test.ts
++++ b/chrome/test/data/webui/settings/languages_test.ts
+@@ -51,7 +51,7 @@
+     languageHelper = getLanguageHelperInstance();
+ 
+     await languageHelper.whenReady();
+-    // <if expr="is_win">
++    // <if expr="is_win or is_linux">
+     await browserProxy.whenCalled('getProspectiveUiLanguage');
+     // </if>
+   });
+diff --git a/chrome/test/data/webui/settings/test_languages_browser_proxy.ts b/chrome/test/data/webui/settings/test_languages_browser_proxy.ts
+--- a/chrome/test/data/webui/settings/test_languages_browser_proxy.ts
++++ b/chrome/test/data/webui/settings/test_languages_browser_proxy.ts
+@@ -16,7 +16,7 @@
+       new FakeLanguageSettingsPrivate() as unknown as
+       typeof chrome.languageSettingsPrivate;
+ 
+-  // <if expr="is_win">
++  // <if expr="is_win or is_linux">
+   constructor() {
+     super([
+       'getProspectiveUiLanguage',
+@@ -34,7 +34,7 @@
+     this.languageSettingsPrivate_ = languageSettingsPrivate;
+   }
+ 
+-  // <if expr="is_win">
++  // <if expr="is_win or is_linux">
+   getProspectiveUiLanguage() {
+     this.methodCalled('getProspectiveUiLanguage');
+     return Promise.resolve('en-US');
+diff --git a/ui/base/l10n/l10n_util.cc b/ui/base/l10n/l10n_util.cc
+--- a/ui/base/l10n/l10n_util.cc
++++ b/ui/base/l10n/l10n_util.cc
+@@ -167,15 +167,15 @@
+ 
+ #endif  // !BUILDFLAG(IS_APPLE)
+ 
+-// Preferred locales are enabled everywhere but Linux systems with GLib. This
+-// function parses `preferred_locale` into a `LanguageTag` if they are enabled.
++// Preferred locales are enabled everywhere. (Chromium ignores them on Linux
++// systems with GLib; VietBrowser lets the interface language chosen in
++// settings win over the environment there too.) This function parses
++// `preferred_locale` into a `LanguageTag`.
+ std::optional<LanguageTag> GetPreferredTag(std::string_view preferred_locale) {
+ #if BUILDFLAG(IS_APPLE)
+   std::string_view locale_override = l10n_util::GetLocaleOverride();
+   return GetLanguageTagFromString(locale_override.empty() ? preferred_locale
+                                                           : locale_override);
+-#elif defined(USE_GLIB) && !BUILDFLAG(IS_CHROMEOS)
+-  return std::nullopt;
+ #else
+   return GetLanguageTagFromString(preferred_locale);
+ #endif

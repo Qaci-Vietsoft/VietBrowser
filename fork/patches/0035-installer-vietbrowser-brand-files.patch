@@ -1,0 +1,90 @@
+VietBrowser patch 0035: installer: the files the Windows installer picks by brand
+
+Purpose:    The Windows installer chooses some sources by
+            branding_path_product, which is "vietbrowser" for VietBrowser
+            (fork/src/vietbrowser/build/args.gni): setup builds
+            <brand>_behaviors.cc, and the installer's string table lists, for
+            each brand, the strings that depend on the install mode. Without
+            VietBrowser's entries, a Windows build stops at the missing
+            vietbrowser_behaviors.cc (found by the first win-dev build,
+            establish-chromium-fork task 7.1). VietBrowser's behaviours are
+            Chromium's: no update client to report to, no distribution data
+            and no uninstall survey. Its mode-specific strings are Chromium's
+            single install mode.
+Files:      chrome/installer/setup/vietbrowser_behaviors.cc (new, a copy of
+            chromium_behaviors.cc) and
+            chrome/installer/util/prebuild/create_installer_string_rc.py. No
+            other patch touches these files.
+Capability: platform-support/release-platforms (establish-chromium-fork
+            task 7.1)
+
+diff --git a/chrome/installer/setup/vietbrowser_behaviors.cc b/chrome/installer/setup/vietbrowser_behaviors.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/installer/setup/vietbrowser_behaviors.cc
+@@ -0,0 +1,23 @@
++// Copyright 2018 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++// VietBrowser: a copy of chromium_behaviors.cc, chosen by branding_path_product.
++// No update client to report to, no distribution data and no uninstall
++// survey.
++
++#include "chrome/installer/setup/brand_behaviors.h"
++
++namespace installer {
++
++void UpdateInstallStatus() {}
++
++std::wstring GetDistributionData() {
++  return std::wstring();
++}
++
++void DoPostUninstallOperations(const base::Version& version,
++                               const base::FilePath& local_data_path,
++                               const std::wstring& distribution_data) {}
++
++}  // namespace installer
+diff --git a/chrome/installer/util/prebuild/create_installer_string_rc.py b/chrome/installer/util/prebuild/create_installer_string_rc.py
+--- a/chrome/installer/util/prebuild/create_installer_string_rc.py
++++ b/chrome/installer/util/prebuild/create_installer_string_rc.py
+@@ -53,6 +53,9 @@ MODE_SPECIFIC_STRINGS = {
+     'chromium': [
+       'IDS_APP_SHORTCUTS_SUBDIR_NAME',
+     ],
++    'vietbrowser': [
++      'IDS_APP_SHORTCUTS_SUBDIR_NAME',
++    ],
+   },
+   'IDS_INBOUND_MDNS_RULE_DESCRIPTION': {
+     'google_chrome': [
+@@ -64,6 +67,9 @@ MODE_SPECIFIC_STRINGS = {
+     'chromium': [
+       'IDS_INBOUND_MDNS_RULE_DESCRIPTION',
+     ],
++    'vietbrowser': [
++      'IDS_INBOUND_MDNS_RULE_DESCRIPTION',
++    ],
+   },
+   'IDS_INBOUND_MDNS_RULE_NAME': {
+     'google_chrome': [
+@@ -75,6 +81,9 @@ MODE_SPECIFIC_STRINGS = {
+     'chromium': [
+       'IDS_INBOUND_MDNS_RULE_NAME',
+     ],
++    'vietbrowser': [
++      'IDS_INBOUND_MDNS_RULE_NAME',
++    ],
+   },
+   # In contrast to the strings above, this one (IDS_PRODUCT_NAME) is used
+   # throughout Chrome in mode-independent contexts. Within the installer (the
+@@ -90,5 +99,8 @@ MODE_SPECIFIC_STRINGS = {
+     'chromium': [
+       'IDS_PRODUCT_NAME',
+     ],
++    'vietbrowser': [
++      'IDS_PRODUCT_NAME',
++    ],
+   },
+ }

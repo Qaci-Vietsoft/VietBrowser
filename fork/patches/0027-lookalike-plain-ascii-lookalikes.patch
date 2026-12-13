@@ -1,0 +1,72 @@
+VietBrowser patch 0027: lookalikes: warn about plain-ASCII lookalikes of protected Vietnamese sites
+
+Purpose:    Chromium compares a site's skeleton with its top domains only
+            when the name has non-ASCII characters. For a plain-ASCII name
+            that differs from a top domain by confusable letters, such as
+            vietcornbank.com.vn ("rn" for "m") for vietcombank.com.vn, the
+            skeletons are equal, but the match is made as an edit-distance
+            match, for which Chromium only records metrics. For the
+            Vietnamese banks and e-wallets that VietBrowser protects
+            (//vietbrowser/components/lookalikes, generated from
+            fork/lookalike/vn-domains.json; patch 0026 puts them in the top
+            bucket), such a name now gets the full-page warning of a
+            top-bucket skeleton match, which names the real site. Other top
+            domains, and other kinds of match, are unchanged.
+Files:      components/lookalikes/core/lookalike_url_util.cc (GetMatchingDomain:
+            the check after the non-ASCII skeleton check); BUILD.gn adds
+            //vietbrowser/components/lookalikes to the core library
+Capability: phishing-protection/lookalikes-of-vietnamese-sites-warned-about
+            (add-scam-and-login-protection, design D3)
+
+diff --git a/components/lookalikes/core/BUILD.gn b/components/lookalikes/core/BUILD.gn
+index a3efba7a7e..9bfb3a6b4e 100644
+--- a/components/lookalikes/core/BUILD.gn
++++ b/components/lookalikes/core/BUILD.gn
+@@ -34,6 +34,7 @@ static_library("core") {
+     "//services/metrics/public/cpp:metrics_cpp",
+     "//services/metrics/public/cpp:ukm_builders",
+     "//ui/base",
++    "//vietbrowser/components/lookalikes",
+   ]
+ }
+ 
+diff --git a/components/lookalikes/core/lookalike_url_util.cc b/components/lookalikes/core/lookalike_url_util.cc
+index c8ffe62ee2..dcd99525b5 100644
+--- a/components/lookalikes/core/lookalike_url_util.cc
++++ b/components/lookalikes/core/lookalike_url_util.cc
+@@ -32,6 +32,7 @@
+ #include "net/base/url_util.h"
+ #include "third_party/icu/source/common/unicode/uchar.h"
+ #include "third_party/icu/source/common/unicode/utypes.h"
++#include "vietbrowser/components/lookalikes/protected_domains.h"
+ 
+ using lookalikes::ComboSquattingParams;
+ using lookalikes::DomainInfo;
+@@ -1029,6 +1030,27 @@ bool GetMatchingDomain(
+     }
+   }
+ 
++  // VietBrowser: skeletons are compared with the top domains above only for
++  // names with non-ASCII characters, and Chromium only records metrics for an
++  // ASCII name within an edit distance of a top domain. A plain-ASCII name
++  // whose skeleton is that of a protected Vietnamese site, such as
++  // vietcornbank.com.vn ("rn" for "m") for vietcombank.com.vn, gets the
++  // full-page warning of a top-bucket skeleton match instead.
++  if (!navigated_domain.idn_result.has_idn_component) {
++    for (const std::string& skeleton : navigated_domain.skeletons) {
++      const url_formatter::TopDomainEntry top_domain =
++          url_formatter::LookupSkeletonInTopDomains(skeleton);
++      if (!top_domain.domain.empty() &&
++          top_domain.domain != navigated_domain.domain_and_registry &&
++          vietbrowser::lookalikes::IsProtectedVietnameseDomain(
++              top_domain.domain)) {
++        *matched_domain = top_domain.domain;
++        *match_type = LookalikeUrlMatchType::kSkeletonMatchTop500;
++        return true;
++      }
++    }
++  }
++
+   if (url_formatter::top_domains::IsEditDistanceCandidate(
+           navigated_domain.domain_and_registry)) {
+     // If we can't find an exact top domain or an engaged site, try to find an

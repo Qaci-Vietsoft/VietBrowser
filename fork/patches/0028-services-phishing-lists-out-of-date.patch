@@ -1,0 +1,224 @@
+VietBrowser patch 0028: services: say when the phishing lists are out of date
+
+Purpose:    the spec asks the security settings to say that phishing
+            protection is out of date when the on-device lists are more than
+            24 hours old, and when they were last updated. Chromium keeps the
+            time of the last update in memory only, and its settings have no
+            such message. The Safe Browsing service now writes the time of
+            each completed list update (whether or not a list changed) to
+            Local State, through //vietbrowser/browser/safe_browsing; a
+            failed update, for example with the security server out of
+            reach, writes nothing. The security page shows a two-line row
+            at the end of the Safe Browsing section, below the protection
+            choices, "Phishing protection is out of date" with the time of
+            the last update, while protection is on and the last update is
+            more than 24 hours old. The values and
+            strings come from //vietbrowser/browser/settings, the strings
+            from //vietbrowser/app:vietbrowser_ui_strings (English and
+            Vietnamese).
+Files:      chrome/browser/safe_browsing/safe_browsing_service.{cc,h} (a
+            subscription to the database manager's "update finished"
+            callbacks, made in Initialize and dropped in ShutDown),
+            chrome/browser/prefs/browser_prefs.cc (registers the Local State
+            preference), chrome/browser/ui/webui/settings/
+            settings_localized_strings_provider.cc (one call, at the end of
+            AddPrivacyStrings), the security settings page (.html, .ts), two
+            BUILD.gn files. No line that patch 0011 or 0018 changes in the
+            same files is touched, nor any line next to one, so that each
+            patch still checks on its own (apply.py --check).
+Capability: phishing-protection/lists-kept-current
+            (add-scam-and-login-protection, task 4.3, design D2)
+
+diff --git a/chrome/browser/prefs/BUILD.gn b/chrome/browser/prefs/BUILD.gn
+--- a/chrome/browser/prefs/BUILD.gn
++++ b/chrome/browser/prefs/BUILD.gn
+@@ -58,6 +58,7 @@
+   ]
+ 
+   deps = [
++    "//vietbrowser/browser/safe_browsing",  # VietBrowser (patch 0028)
+     ":prefs",
+     ":util",
+     "//chrome/browser:browser_process",
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -230,6 +230,7 @@
+ #include "rlz/buildflags/buildflags.h"
+ #include "ui/accessibility/accessibility_prefs.h"
+ #include "ui/webui/buildflags.h"
++#include "vietbrowser/browser/safe_browsing/list_freshness.h"
+ 
+ #if BUILDFLAG(ENABLE_WEBUI_NTP)
+ #include "chrome/browser/new_tab_page/modules/v2/most_relevant_tab_resumption/most_relevant_tab_resumption_page_handler.h"
+@@ -1582,6 +1583,7 @@
+ #endif
+   RegisterScreenshotPrefs(registry);
+   safe_browsing::RegisterLocalStatePrefs(registry);
++  vietbrowser::RegisterPhishingListPrefs(registry);  // VietBrowser (patch 0028)
+   search_engines::SearchEngineChoiceService::RegisterLocalStatePrefs(registry);
+   secure_origin_allowlist::RegisterPrefs(registry);
+   segmentation_platform::SegmentationPlatformService::RegisterLocalStatePrefs(
+diff --git a/chrome/browser/resources/settings/privacy_page/security/security_page.html b/chrome/browser/resources/settings/privacy_page/security/security_page.html
+--- a/chrome/browser/resources/settings/privacy_page/security/security_page.html
++++ b/chrome/browser/resources/settings/privacy_page/security/security_page.html
+@@ -84,6 +84,16 @@
+       padding-bottom: 12px;
+       pointer-events: auto;
+     }
++
++    /* VietBrowser: padded like patch 0011's "unavailable" row (patch
++       0028). */
++    #vietbrowserPhishingListsOutOfDate {
++      padding: 0;
++    }
++
++    :host-context([settings-refresh-2026]) #vietbrowserPhishingListsOutOfDate {
++      padding: 0 var(--cr-section-padding);
++    }
+   </style>
+   <settings-subpage page-title="$i18n{securityPageTitle}"
+       learn-more-url="$i18n{safeBrowsingHelpCenterURL}"
+@@ -222,6 +232,18 @@
+             indicator-aria-label="$i18n{controlledSettingPolicy}">
+         </settings-collapse-radio-button>
+       </settings-radio-group>
++      <!-- VietBrowser: no list update for more than 24 hours (patch 0028). -->
++      <div id="vietbrowserPhishingListsOutOfDate"
++          class="cr-row two-line"
++          hidden="[[!showPhishingListsOutOfDate_(
++              prefs.generated.safe_browsing.value)]]">
++        <div class="flex cr-padded-text">
++          <div>$i18n{vietbrowserPhishingListsOutOfDateLabel}</div>
++          <div class="secondary">
++            $i18n{vietbrowserPhishingListsOutOfDateReason}
++          </div>
++        </div>
++      </div>
+     </div>
+     <template is="dom-if" if="[[enableHttpsFirstModeNewSettings_]]" restamp>
+       <div id="secureConnectionsSection">
+diff --git a/chrome/browser/resources/settings/privacy_page/security/security_page.ts b/chrome/browser/resources/settings/privacy_page/security/security_page.ts
+--- a/chrome/browser/resources/settings/privacy_page/security/security_page.ts
++++ b/chrome/browser/resources/settings/privacy_page/security/security_page.ts
+@@ -217,6 +217,15 @@
+         },
+       },
+ 
++      // VietBrowser: no list update for more than 24 hours (patch 0028).
++      phishingListsOutOfDate_: {
++        type: Boolean,
++        readOnly: true,
++        value() {
++          return loadTimeData.getBoolean('vietbrowserPhishingListsOutOfDate');
++        },
++      },
++
+       showDisableSafebrowsingDialog_: Boolean,
+ 
+       /**
+@@ -266,6 +275,7 @@
+   declare private totalTimeInFocus_: number;
+   declare private lastInteraction_: SecurityPageInteraction;
+   declare private safeBrowsingStateOnOpen_: SafeBrowsingSetting;
++  declare private phishingListsOutOfDate_: boolean;  // VietBrowser (0028)
+   declare private isRouteSecurity_: boolean;
+   private eventTracker_: EventTracker = new EventTracker();
+   declare private hideExtendedReportingRadioButton_: boolean;
+@@ -442,6 +452,14 @@
+     this.lastInteraction_ = securityPageInteraction;
+   }
+ 
++  // VietBrowser: says that phishing protection is out of date only while it
++  // is on (patch 0028).
++  private showPhishingListsOutOfDate_(setting: SafeBrowsingSetting): boolean {
++    return this.phishingListsOutOfDate_ &&
++        !this.phishingProtectionUnavailable_ &&
++        setting !== SafeBrowsingSetting.DISABLED;
++  }
++
+   private getDisabledExtendedSafeBrowsing_(): boolean {
+     return this.getPref('generated.safe_browsing').value !==
+         SafeBrowsingSetting.STANDARD;
+diff --git a/chrome/browser/safe_browsing/BUILD.gn b/chrome/browser/safe_browsing/BUILD.gn
+--- a/chrome/browser/safe_browsing/BUILD.gn
++++ b/chrome/browser/safe_browsing/BUILD.gn
+@@ -108,6 +108,7 @@
+     "//services/metrics/public/cpp:ukm_builders",
+     "//services/preferences/public/cpp",
+     "//ui/base",
++    "//vietbrowser/browser/safe_browsing",  # VietBrowser (patch 0028)
+   ]
+ 
+   if (enable_extensions) {
+diff --git a/chrome/browser/safe_browsing/safe_browsing_service.cc b/chrome/browser/safe_browsing/safe_browsing_service.cc
+--- a/chrome/browser/safe_browsing/safe_browsing_service.cc
++++ b/chrome/browser/safe_browsing/safe_browsing_service.cc
+@@ -79,6 +79,7 @@
+ #include "services/network/public/cpp/features.h"
+ #include "services/network/public/cpp/shared_url_loader_factory.h"
+ #include "services/preferences/public/mojom/tracked_preference_validation_delegate.mojom.h"
++#include "vietbrowser/browser/safe_browsing/list_freshness.h"
+ 
+ #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN) || \
+     BUILDFLAG(IS_MAC)
+@@ -346,6 +347,13 @@
+ 
+   services_delegate_->Initialize();
+ 
++  // VietBrowser: the security settings say when the phishing lists are out
++  // of date, from the time of the last completed update (patch 0028).
++  if (database_manager() && g_browser_process->local_state()) {
++    vietbrowser_list_updates_ = vietbrowser::RecordPhishingListUpdates(
++        *database_manager(), g_browser_process->local_state());
++  }
++
+   // Needs to happen after |ui_manager_| is created.
+   CreateTriggerManager();
+ 
+@@ -378,6 +386,7 @@
+   min_allowed_time_for_referrer_chains_.clear();
+   pref_change_handlers_map_.clear();
+   bundled_settings_pref_change_handlers_map_.clear();
++  vietbrowser_list_updates_ = {};  // VietBrowser (patch 0028).
+ 
+   Stop(true);
+ 
+diff --git a/chrome/browser/safe_browsing/safe_browsing_service.h b/chrome/browser/safe_browsing/safe_browsing_service.h
+--- a/chrome/browser/safe_browsing/safe_browsing_service.h
++++ b/chrome/browser/safe_browsing/safe_browsing_service.h
+@@ -416,6 +416,10 @@
+   // Should only be accessed on the UI thread.
+   base::RepeatingClosureList state_callback_list_;
+ 
++  // VietBrowser: records the time of each completed list update in Local
++  // State, for the security settings (patch 0028).
++  base::CallbackListSubscription vietbrowser_list_updates_;
++
+   // The UI manager handles showing interstitials.  Accessed on both UI and IO
+   // thread.
+   scoped_refptr<SafeBrowsingUIManager> ui_manager_;
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -189,6 +189,9 @@
+ #include "device/vr/public/cpp/features.h"
+ #endif
+ 
++// VietBrowser (patch 0028).
++#include "vietbrowser/browser/settings/phishing_list_freshness.h"
++
+ namespace settings {
+ namespace {
+ 
+@@ -2991,6 +2994,10 @@
+                              GURL(chrome::kChooserUsbOverviewURL),
+                              g_browser_process->GetApplicationLocale())
+                              .spec());
++
++  // VietBrowser: phishing protection out of date (patch 0028).
++  vietbrowser::AddPhishingListFreshnessStrings(
++      html_source, *g_browser_process->local_state());
+ }
+ 
+ void AddPrivacyGuideStrings(content::WebUIDataSource* html_source,

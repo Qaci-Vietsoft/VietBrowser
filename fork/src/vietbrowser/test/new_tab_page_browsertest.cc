@@ -15,7 +15,6 @@
 #include <utility>
 #include <vector>
 
-#include "base/environment.h"
 #include "base/functional/bind.h"
 #include "base/run_loop.h"
 #include "base/strings/string_util.h"
@@ -84,6 +83,7 @@
 #include "url/origin.h"
 #include "vietbrowser/browser/new_tab/vietsoft_apps.h"
 #include "vietbrowser/common/new_tab_page.h"
+#include "vietbrowser/test/system_ui_languages.h"
 
 namespace vietbrowser {
 namespace {
@@ -863,17 +863,15 @@ IN_PROC_BROWSER_TEST_F(NewTabPageStyleTest, KeyboardFocusIsVisible) {
 }
 
 // --- Languages (task 4.1) ----------------------------------------------------
-// On Linux the interface language comes from the environment (LANGUAGE), as
-// in ui_languages_browsertest.cc; on Windows and macOS it comes from the
-// system, which task 5.2 checks by hand.
+// The interface language comes from the system's languages
+// (system_ui_languages.h), as in ui_languages_browsertest.cc. macOS is not
+// covered yet.
 
-#if BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
 class NewTabPageLanguageTest : public NewTabPageTest {
  public:
-  explicit NewTabPageLanguageTest(const char* language) {
-    environment_->SetVar("LANGUAGE", language);
-  }
-  ~NewTabPageLanguageTest() override { environment_->UnSetVar("LANGUAGE"); }
+  explicit NewTabPageLanguageTest(const char* language)
+      : system_languages_(language) {}
 
  protected:
   static std::string Text(content::WebContents* page, const char* selector) {
@@ -883,7 +881,7 @@ class NewTabPageLanguageTest : public NewTabPageTest {
   }
 
  private:
-  std::unique_ptr<base::Environment> environment_ = base::Environment::Create();
+  ScopedSystemUiLanguages system_languages_;
 };
 
 class NewTabPageVietnameseTest : public NewTabPageLanguageTest {
@@ -925,7 +923,7 @@ IN_PROC_BROWSER_TEST_F(NewTabPageEnglishTest, EnglishText) {
             true);
   EXPECT_EQ(Text(page, "#incognito .card-title"), "Incognito window");
 }
-#endif  // BUILDFLAG(IS_LINUX)
+#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
 
 }  // namespace
 }  // namespace vietbrowser

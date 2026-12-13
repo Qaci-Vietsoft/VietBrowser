@@ -1,10 +1,11 @@
 # VietBrowser roadmap and change decomposition
 
-Status: draft for owner review, 2026-12-09. Written for the Chromium fork (change `establish-chromium-fork`, task 6.3), ahead of task 6.2.
+Status: draft for owner review. Written on 2026-12-09 for the Chromium fork (change `establish-chromium-fork`, task 6.3). Updated on 2026-12-11 with the results of task 6.2.
 The previous roadmap, for the paused Tauri + WebView2 architecture, is in `../wb_old/docs/product/roadmap.md`.
 
 - **No dates or durations.** Team size and dates are unknown (capability-map Q7, decision 0.4(h)).
-- Each backlog row is an OpenSpec change with its own proposal, specs and tasks. Only `establish-chromium-fork` exists today. The others are proposed names.
+- Each backlog row is an OpenSpec change with its own proposal, specs and tasks. Rows that link to a proposal exist as changes; the others are proposed names.
+- Row numbers are identifiers: a change added later takes the next number, whatever its milestone.
 - MVP, V1 and Future are defined in [capability-map.md](capability-map.md) section 3. They are a proposal [P] for owner review. Classes are explained in [feature-classification.md](feature-classification.md).
 
 ## Milestones
@@ -21,16 +22,19 @@ flowchart LR
 
 | Milestone | Exit criteria (each independently testable) | Waits on |
 |---|---|---|
-| **M1-F Linux** (task 8.1) | `verify.py` passes on the Linux development build, every check except signing. The smoke test and all VietBrowser browser tests pass. Gates F1-F5 and F9 (Linux) are `PASSED` in [fork-gates.md](../architecture/fork-gates.md). Every Inherited claim has a recorded check (task 6.2), and failed claims have moved to Customize | 0.4(d) (task 3.6) and 0.4(i): gate F5 fails while their hosts are `pending` |
+| **M1-F Linux** (task 8.1) | `verify.py` passes on the Linux development build, every check except signing. The smoke test and all VietBrowser browser tests pass. Gates F1-F5 and F9 (Linux) are `PASSED` in [fork-gates.md](../architecture/fork-gates.md). Every "met by Chromium" claim of the [carry-over](requirements-carry-over.md) has a recorded check, and failed claims have moved to customize (task 6.2: done on 2026-12-11, 33 of 34 hold) | 0.4(d) (task 3.6) and 0.4(i): gate F5 fails while their hosts are `pending` |
 | **M1-F release platforms** (tasks 7.1-7.5, 8.2) | `win-x64`, `win-arm64`, `mac-arm64` and `mac-x64` build and pass the smoke test (F6, F7). The Windows installer is signed, and the macOS app is signed and notarized (F8). The traffic test, string and catalog checks, and Vietnamese input procedures pass on Windows and macOS (task 7.4). Full `verify.py` passes, and the owner has reviewed the result | 0.4(a), 0.4(b) |
 | **MVP** | 1. M1-F is met: gates F1-F9 are `PASSED`.<br/>2. Every MVP change below is archived, with its acceptance met on Windows and macOS.<br/>3. Release verification passes on a release candidate for all four platform and processor combinations.<br/>4. An installed build updates itself to the next build, verified by signature, on all four combinations.<br/>5. Phishing protection is on by default; the provider's test URLs show the warning page.<br/>6. Decisions 0.4(a)-(i) are recorded as decided. Legal advice is recorded for every terms-review item marked "before public release".<br/>7. Internal testers use VietBrowser as their daily browser on Windows and macOS through at least one security release shipped within the target time, with no open P0 bug | 0.4(a)-(i); legal advice |
 | **V1** | 1. Every V1 change below is archived.<br/>2. The AI page assistant answers with citations and sends nothing without per-site consent.<br/>3. Content blocking meets its page-load budget.<br/>4. Crash-free sessions, measured from opt-in reports, are ≥ 99.5% [P].<br/>5. If the Widevine licence exists, DRM test streams play on all four combinations | Q3, Q8, Q9, Q10; 0.4(f) licence |
 | **Future** | Each change starts only after its question is answered and has its own exit criteria. The Store needs Q1 and Q5, sync needs Q4, the AI agent must pass its evaluation and red-team suite, and the mobile spike needs an owner-reviewed decision record | Q1, Q4, Q5; owner decision on a mobile track |
 
-**M1-F progress on 2026-12-09:**
-- **Done:** gates F1 and F2 `PASSED` on Linux; tasks 3.1, 3.2 and 3.7 done, with records in fork-gates.md.
-- **Still open on Linux:** tasks 3.3-3.6 and 3.8, groups 4 and 5, tasks 6.2-6.4 and 8.1. This document covers the capability-map and roadmap part of 6.3; the README part is not done.
-- **Deferred:** group 7 and task 8.2, waiting on 0.4(a) and 0.4(b).
+**M1-F progress, updated 2026-12-13:**
+- **Gates:** F1, F2 and F9 `PASSED` on Linux (F9 on 2026-12-11; its Windows and macOS runs are task 7.4). F3 and F4 `PENDING`. F5 `PENDING`, waiting for decisions 0.4(d) and 0.4(i). F6 `PENDING`: `win-x64` passed on Windows 11 on 2026-12-13; `win-arm64` and Windows 10 are not run. F7 and F8 `DEFERRED` to 0.4(a) (Mac) and 0.4(b).
+- **Done on Linux:** tasks 0.1-0.3, 0.5, 1.1-1.3, 2.1-2.6, 3.1-3.4, 3.7, 3.8, 4.1-4.5, 5.1, 5.2, and 6.1-6.3. Task 6.2 checked the 34 "met by Chromium" carry-over claims. 33 hold. "Delete history" failed and moved to customize, delivered by the new `add-history-site-deletion` (row 32).
+- **Still open on Linux:** task 0.4 (owner decisions), 3.5 and 3.6 (waiting on 0.4(d) and 0.4(i)), 5.3, 5.4, 6.4 (the comparison sheet, which is not in this repository), and 8.1.
+- **Deferred:** group 7 and task 8.2, waiting on Windows 10 and ARM64 machines, a Mac (0.4(a)) and 0.4(b). Task 7.1 is partly done on Windows 11 (below).
+- **Windows, 2026-12-13:** decision 0.4(a) for Windows is recorded: a Windows 11 test virtual machine on the build server. The `win-x64` development build, cross-compiled on Linux, passes the smoke test (14 of 14 checks), `vietbrowser_unittests` (42 of 42) and `vietbrowser_browser_tests` (182 of 182) there. Task 7.1 and gate F6 stay open: `win-arm64`, Windows 10 and the identity scenarios (0.4(b)) are not done. The publisher in 0.4(b) is FPT; the rest of 0.4(b) and the Mac are open.
+- **Other changes built on Linux, with their Linux checks complete:** `add-vietsoft-visual-identity` and `add-vietbrowser-frame` wait only on their Windows and macOS checks; `add-new-tab-page` also waits on the owner's review of its captures (its task 4.3). `add-scam-and-login-protection` is in progress.
 
 ## Change backlog
 
@@ -38,7 +42,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | 0 | `establish-chromium-fork` | M1-F | Fork overlay, identity, Google services boundary, localization, security currency, platform support, carry-over | 0.4(a), 0.4(b) for group 7; 0.4(d), 0.4(i) for task 3.6 and gate F5 | Tasks 8.1 and 8.2; gates F1-F9 `PASSED` | High (maintenance load; no Windows or Mac yet) |
 | 1 | [`add-windows-macos-dev-packages`](../../openspec/changes/add-windows-macos-dev-packages/proposal.md) (proposed 2026-12-10) | M1-F | Unsigned development packages for Windows and macOS testers, before signing and the installer: packaging, a development identity, manifest and checksums, tester instructions in Vietnamese and English, restricted distribution; and a costed build-machine comparison for 0.4(a) | Tasks 7.1, 7.2 (0.4(a)); the packaging tool and the development identity can start now on Linux | A first round of packages for each available target reaches the named testers, with every required check passed or recorded as not run (its task 5.1) | Medium (unsigned packages trigger operating-system warnings) |
-| 2 | `add-baseline-specs` | MVP | Main specs that restate the carried-over requirements against Chromium; the owner accepts or rejects the 9 decision-only behaviors | 0 (task 6.2) | `openspec validate` passes; every requirement has our test or a cited Chromium test | Low |
+| 2 | `add-baseline-specs` | MVP | Main specs that restate the carried-over requirements against Chromium; the owner accepts or rejects the 9 decision-only behaviors. Proposed [P]: a check on our build for each Inherited capability-map row still marked [K] | 0 (task 6.2, done) | `openspec validate` passes; every requirement has our test or a cited Chromium test; no Inherited row is left at [K] | Low |
 | 3 | `add-security-hardening` | MVP | Typed `javascript:`, external protocols, launch URLs, setting validation, certificate-error bypass, HTTPS-First by default, forbidden switches | 0 (F2) | Each of the 7 carry-over items has a passing test; `verify.py` fails a build with a planted forbidden switch | Medium (site compatibility; patch footprint) |
 | 4 | `add-vietbrowser-defaults` | MVP | Vietnam search engine list in every region, Home button, remote suggestions as opt-in, start-up choice | 0 (F2) | A fresh profile in a non-Vietnamese region offers the Vietnam list; the traffic test shows no suggestion request while typing until the user opts in | Low |
 | 5 | `add-vietnamese-text-matching` | MVP | Folding of diacritics and `đ`, plus NFC, in address-bar history matching and history search | 0 (F2); 7 | `da nang` finds `Đà Nẵng` in both; p95 budgets met at 100,000 entries | Medium (patches in hot code paths) |
@@ -68,6 +72,7 @@ flowchart LR
 | 29 | `add-store-app-windows` | Future | Store app windows with isolated sessions | 28 | One isolated session per app | Medium |
 | 30 | `add-store-payments` | Future | F-Coin payments with native confirmation | 28, 29; Q5 | Native confirmation; idempotent payment intents | High (financial) |
 | 31 | `spike-mobile-apps` (revised) | Future | Android and iOS feasibility for the Chromium product | Owner decision on a mobile track | Decision record per platform | High |
+| 32 | [`add-history-site-deletion`](../../openspec/changes/add-history-site-deletion/proposal.md) (from task 6.2; built on Linux 2026-12-12) | MVP [P] | A "Delete all from this site" action on the history page. Chromium's page deletes only the entries it has loaded, at most 150 at a time. Built on Linux as patch 0031 and `//vietbrowser/browser/history`. Its browser tests passed on Windows 11 on 2026-12-13; the manual Windows check on the installed package and macOS wait (task 4.2) | 0 | With 200 visits to a site, the action leaves none, and the site's pages are no longer suggested or found | Low |
 
 ## Dependency graph
 
@@ -91,8 +96,9 @@ flowchart TD
     INST[9 installer and updates]
     POL[10 enterprise policies]
     COD[11 proprietary codecs]
+    HSD[32 history site deletion]
   end
-  F --> BS & SH & DEF & TXT & A11Y & PERF & PH & INST & POL
+  F --> BS & SH & DEF & TXT & A11Y & PERF & PH & INST & POL & HSD
   PERF --> TXT
   De{{"0.4(e) provider"}} --> PH
   Db --> INST & POL
@@ -154,7 +160,7 @@ flowchart TD
   - the validation gates L1-L14 and W1-W12 are replaced by the fork gates F1-F9;
   - milestones M0-M6 become M1-F, MVP, V1 and Future;
   - priorities P0-P3 become the proposed Release column.
-- **Removed because Chromium provides them** (Inherited [K], checked in task 6.2):
+- **Removed because Chromium provides them** (Inherited; task 6.2 checked the parts the carry-over covers, such as downloads and permission prompts, and `add-baseline-specs` is proposed to check the rest):
   - `add-session-restore`, `add-bookmarks`, `add-download-manager`, `add-permission-prompts`;
   - `add-private-browsing`, `add-reader-mode`, `add-tab-lifecycle-policy`, `add-profiles`;
   - `add-password-manager`, `add-pwa`, `spike-extensions` / `add-extensions`, and `add-tab-groups` (capability map only).
@@ -175,6 +181,7 @@ flowchart TD
 - **Revised:** `add-vertical-tabs`, now a customization of Chromium's vertical tabs; `spike-mobile-apps`, which needs revision for the Chromium product.
 - **New:**
   - from the carry-over: `add-security-hardening`, `add-baseline-specs`, `add-phishing-protection`, `add-performance-baseline`, `add-vietnamese-text-matching`, `add-accessibility-checks`, `add-vietbrowser-defaults`;
+  - from the task 6.2 checks: `add-history-site-deletion`;
   - `add-windows-macos-dev-packages` (planned);
   - for owner decisions 0.4(f) and 0.4(g), and Q11: `add-widevine` [P], `add-proprietary-codecs` [P], `add-extension-policy` [P].
 - **Same intent, updated for the fork:**

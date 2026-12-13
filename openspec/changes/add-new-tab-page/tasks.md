@@ -84,7 +84,7 @@ flowchart LR
 
 ## 5. Integration
 
-- [ ] 5.1 `BLOCKED: 3.1, 4.1, 1.2` Run, on Linux:
+- [x] 5.1 `BLOCKED: 3.1, 4.1, 1.2` Run, on Linux:
   - all `fork/scripts` tests, and `test_brand.py` in the brand environment;
   - the server tests;
   - `apply.py --check`;

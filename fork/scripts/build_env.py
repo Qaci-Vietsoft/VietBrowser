@@ -24,6 +24,9 @@ Run options:
                     seccomp-bpf sandbox still applies to its child processes.
   --cap-add CAP     Add a Linux capability, e.g. NET_RAW and NET_ADMIN for the
                     traffic test's capture; may be repeated.
+  --fuse            Give the container FUSE (/dev/fuse, CAP_SYS_ADMIN, no
+                    AppArmor profile), for ciopfs, the case-insensitive folder
+                    of the Windows SDK in Windows cross builds.
   --min-free-gb N   Refuse to start if the checkout's disk has less than N GB
                     free (default: 60, the floor set in task 1.2).
   --name NAME       Container name, e.g. to sample `docker stats` during a build.
@@ -169,6 +172,9 @@ def run_command(args: argparse.Namespace) -> int:
         cmd += ["--security-opt", "seccomp=unconfined"]
     for cap in args.cap_add:
         cmd += ["--cap-add", cap]
+    if args.fuse:
+        cmd += ["--device", "/dev/fuse", "--cap-add", "SYS_ADMIN",
+                "--security-opt", "apparmor=unconfined"]
     cmd.append(tag)
     cmd += args.command
     return subprocess.run(cmd).returncode
@@ -204,6 +210,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
                      help="lift Docker's seccomp filter so Chrome's sandbox can start")
     run.add_argument("--cap-add", action="append", default=[], metavar="CAP",
                      help="add a Linux capability (repeatable)")
+    run.add_argument("--fuse", action="store_true",
+                     help="FUSE for ciopfs (Windows cross builds)")
     run.add_argument("--min-free-gb", type=float, default=DEFAULT_MIN_FREE_GB)
     run.add_argument("--name", help="container name (for docker stats while it runs)")
     run.add_argument("--detach", action="store_true",

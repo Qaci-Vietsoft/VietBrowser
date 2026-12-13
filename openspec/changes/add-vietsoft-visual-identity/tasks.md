@@ -128,7 +128,7 @@ flowchart LR
 
 ## 5. Integration
 
-- [ ] 5.1 `BLOCKED: 2.1, 3.3, 4.2` Run, on Linux:
+- [x] 5.1 `BLOCKED: 2.1, 3.3, 4.2` Run, on Linux:
   - all `fork/scripts` tests;
   - the server tests;
   - `apply.py --check`;

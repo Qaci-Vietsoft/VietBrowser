@@ -1,3 +1,4 @@
+import("//build/config/ozone.gni")
 import("//testing/test.gni")
 
 # VietBrowser's browser tests (design D7): in-process browser tests of
@@ -16,21 +17,29 @@ test("vietbrowser_browser_tests") {
     "background_requests_browsertest.cc",
     "brand_browsertest.cc",
     "browser_frame_browsertest.cc",
+    "carry_over_browsertest.cc",
     "content_languages_browsertest.cc",
     "google_services_browsertest.cc",
+    "history_site_deletion_browsertest.cc",
     "https_by_default_browsertest.cc",
     "identity_browsertest.cc",
+    "interface_language_change_browsertest.cc",
+    "lookalike_browsertest.cc",
     "new_tab_page_browsertest.cc",
     "security_features_browsertest.cc",
     "security_server_browsertest.cc",
+    "system_ui_languages.cc",
+    "system_ui_languages.h",
     "ui_languages_browsertest.cc",
     "unavailable_services_browsertest.cc",
     "user_agent_browsertest.cc",
+    "vietnamese_input_browsertest.cc",
     "website_signin_browsertest.cc",
   ]
   defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
   deps = [
     "//base",
+    "//base:i18n",
     "//base/test:test_support",
     "//chrome/app:branded_strings",
     "//chrome/app:generated_resources",
@@ -46,10 +55,13 @@ test("vietbrowser_browser_tests") {
     "//chrome/browser/password_manager/factories",
     "//chrome/common/extensions/api",
     "//components/keyed_service/core",
+    "//components/lookalikes/core:safety_tips",
+    "//components/security_interstitials/content:security_interstitial_page",
     "//components/password_manager/core/browser",
     "//components/password_manager/core/browser/password_store:password_store_interface",
     "//chrome/browser/infobars",
     "//chrome/browser/interstitials:test_support",
+    "//chrome/browser/lookalikes",
     "//chrome/browser/ssl",
     "//chrome/browser/navigation_predictor",
     "//chrome/browser/renderer_context_menu",
@@ -67,6 +79,8 @@ test("vietbrowser_browser_tests") {
     "//chrome/browser/ui/toolbar",
     "//chrome/browser/ui/toolbar/pinned_toolbar",
     "//chrome/browser/bookmarks",
+    "//chrome/browser/first_run:test_support",
+    "//chrome/browser/ui:accelerator_table",
     "//chrome/browser/ui:browser_element_identifiers",
     "//chrome/browser/ui:browser_window_header",
     "//chrome/browser/ui:layout_constants",
@@ -74,6 +88,7 @@ test("vietbrowser_browser_tests") {
     "//chrome/browser/ui/tabs",
     "//chrome/browser/ui/tabs:tab_enums",
     "//chrome/browser/ui/views/download",
+    "//chrome/browser/ui/views/exclusive_access",
     "//chrome/browser/ui/views/frame:app_menu_button",
     "//chrome/browser/ui/views/frame:browser_view_header",
     "//chrome/browser/ui/views/frame:toolbar_button_provider",
@@ -88,6 +103,8 @@ test("vietbrowser_browser_tests") {
     "//chrome/browser/ui/views/toolbar:toolbar_button",
     "//components/bookmarks/browser",
     "//components/bookmarks/test",
+    "//components/history/core/browser",
+    "//components/history/core/common",
     "//components/history_embeddings/core",
     "//components/omnibox/browser:vector_icons",
     "//components/strings:components_strings",
@@ -100,6 +117,8 @@ test("vietbrowser_browser_tests") {
     "//chrome/browser/ui/startup",
     "//chrome/installer/util:with_no_strings",
     "//components/autofill/core/common",
+    "//components/javascript_dialogs",
+    "//components/input",
     "//components/infobars/content",
     "//components/language/core/browser",
     "//components/infobars/core",
@@ -137,6 +156,7 @@ test("vietbrowser_browser_tests") {
     "//skia",
     "//testing/gmock",
     "//testing/gtest",
+    "//third_party/blink/public/common",
     "//third_party/re2",
     "//ui/base",
     "//ui/base/mojom",
@@ -163,6 +183,7 @@ test("vietbrowser_browser_tests") {
     "//vietbrowser/browser/frame:vector_icons",
     "//vietbrowser/browser/l10n",
     "//vietbrowser/browser/new_tab:apps",
+    "//vietbrowser/browser/safe_browsing",
     "//vietbrowser/browser/services",
     "//vietbrowser/common:new_tab_page",
     "//vietbrowser/common:security_services",
@@ -171,6 +192,16 @@ test("vietbrowser_browser_tests") {
   ]
   if (is_linux) {
     deps += [ "//chrome/browser:shell_integration_linux" ]
+  }
+  if (use_ozone) {
+    # The headless-platform checks of carry_over_browsertest.cc and
+    # history_site_deletion_browsertest.cc.
+    deps += [ "//ui/ozone" ]
+  }
+  if (is_win) {
+    # Chromium's test launcher adds firewall rules for the test binary on
+    # Windows, named with the installer's strings, as browser_tests does.
+    deps += [ "//chrome/installer/util:strings" ]
   }
   data = [
     # Read by AboutPageTest.ShowsTheVietBrowserLogo.
@@ -182,6 +213,16 @@ test("vietbrowser_browser_tests") {
     "//chrome/app/theme/default_100_percent/vietbrowser/product_logo_32.png",
     "//chrome/app/theme/default_200_percent/vietbrowser/product_logo_16.png",
     "//chrome/app/theme/default_200_percent/vietbrowser/product_logo_32.png",
+
+    # Pages the tests' servers serve from chrome/test/data. On Linux the tests
+    # run in the checkout; elsewhere only these files are copied with the
+    # binary (the Windows test machine, tools/windows-vm).
+    "//chrome/test/data/password/done.html",
+    "//chrome/test/data/password/password_form.html",
+    "//chrome/test/data/simple.html",
+    "//chrome/test/data/title1.html",
+    "//chrome/test/data/title2.html",
+    "//chrome/test/data/title3.html",
   ]
   data_deps = [ "//chrome:packed_resources" ]
 }
@@ -205,10 +246,14 @@ test("vietbrowser_unittests") {
     "//build:branding_buildflags",
     "//mojo/core/test:run_all_unittests",
     "//testing/gtest",
+    "//vietbrowser/browser/history:unit_tests",
     "//vietbrowser/browser/new_tab:apps",
+    "//vietbrowser/browser/omnibox:unit_tests",
+    "//vietbrowser/browser/safe_browsing:unit_tests",
     "//vietbrowser/common:buildflags",
     "//vietbrowser/common:security_services",
     "//vietbrowser/components/breach_check:unit_tests",
+    "//vietbrowser/components/lookalikes:unit_tests",
   ]
   if (is_linux) {
     # The provider's header also needs its D-Bus and key-provider headers.

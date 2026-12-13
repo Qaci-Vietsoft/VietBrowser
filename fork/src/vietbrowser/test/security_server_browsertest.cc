@@ -1,6 +1,6 @@
 // Phishing protection and password breach warnings through VietBrowser's
-// security server (add-scam-and-login-protection, tasks 4.1 and 6.1, design
-// D2 and D4).
+// security server (add-scam-and-login-protection, tasks 4.1, 4.3 and 6.1,
+// design D2 and D4).
 //
 // An embedded test server stands in for the security server, configured with
 // the development-build switches --vietbrowser-safe-browsing-url and
@@ -17,6 +17,7 @@
 
 #include "base/command_line.h"
 #include "base/functional/bind.h"
+#include "base/i18n/time_formatting.h"
 #include "base/run_loop.h"
 #include "base/scoped_observation.h"
 #include "base/strings/string_number_conversions.h"
@@ -31,6 +32,7 @@
 #include "base/test/test_future.h"
 #include "base/time/time.h"
 #include "base/timer/elapsed_timer.h"
+#include "chrome/browser/browser_process.h"
 #include "chrome/browser/extensions/api/passwords_private/passwords_private_delegate.h"
 #include "chrome/browser/extensions/api/passwords_private/passwords_private_delegate_factory.h"
 #include "chrome/browser/password_manager/factories/bulk_leak_check_service_factory.h"
@@ -71,6 +73,7 @@
 #include "ui/views/widget/any_widget_observer.h"
 #include "ui/views/widget/widget.h"
 #include "url/gurl.h"
+#include "vietbrowser/browser/safe_browsing/list_freshness.h"
 #include "vietbrowser/browser/services/google_services.h"
 #include "vietbrowser/common/security_services.h"
 #include "vietbrowser/components/breach_check/breach_check.h"
@@ -180,11 +183,18 @@ class ServerLog {
 // empty v4 list update, and for the breach check a padded range answer that
 // lists kBreachedPassword's and kBreachedPassword2's hashes when their prefix
 // is asked. While `breach_unavailable` is set, the breach check gets a slow
-// "503 Service Unavailable" instead.
+// "503 Service Unavailable" instead; while `lists_unavailable` is set, so do
+// the v4 endpoints, at once.
 std::unique_ptr<net::test_server::HttpResponse> HandleSecurityRequest(
     const std::atomic<bool>* breach_unavailable,
+    const std::atomic<bool>* lists_unavailable,
     const net::test_server::HttpRequest& request) {
   const std::string path(request.GetURL().path());
+  if (base::StartsWith(path, "/v4/") && lists_unavailable->load()) {
+    auto response = std::make_unique<net::test_server::BasicHttpResponse>();
+    response->set_code(net::HTTP_SERVICE_UNAVAILABLE);
+    return response;
+  }
   if (base::StartsWith(path, "/v4/")) {
     auto response = std::make_unique<net::test_server::BasicHttpResponse>();
     response->set_content_type("application/x-protobuf");
@@ -318,7 +328,8 @@ class SecurityServerTest : public InProcessBrowserTest {
     security_server_.RegisterRequestMonitor(base::BindRepeating(
         &ServerLog::Record, base::Unretained(&server_log_)));
     security_server_.RegisterRequestHandler(base::BindRepeating(
-        &HandleSecurityRequest, base::Unretained(&breach_unavailable_)));
+        &HandleSecurityRequest, base::Unretained(&breach_unavailable_),
+        base::Unretained(&lists_unavailable_)));
     security_server_.StartAcceptingConnections();
   }
 
@@ -459,6 +470,7 @@ class SecurityServerTest : public InProcessBrowserTest {
   bool configure_safe_browsing_ = true;
   bool configure_breach_check_ = true;
   std::atomic<bool> breach_unavailable_{false};
+  std::atomic<bool> lists_unavailable_{false};
   scoped_refptr<extensions::PasswordsPrivateDelegate> settings_;
   net::EmbeddedTestServer security_server_;
   ServerLog server_log_;
@@ -527,6 +539,78 @@ IN_PROC_BROWSER_TEST_F(SecurityServerTest, NoClientSidePhishingDetection) {
   EXPECT_FALSE(service->IsEnabled());
   EXPECT_FALSE(
       prefs()->GetBoolean(prefs::kSafeBrowsingExtendedReportingOptInAllowed));
+}
+
+// --- Lists kept current (task 4.3) -------------------------------------------
+
+PrefService* local_state() {
+  return g_browser_process->local_state();
+}
+
+base::Time LastListUpdate() {
+  return local_state()->GetTime(kPhishingListsLastUpdatedPref);
+}
+
+// The browser's record of its list updates, which the security settings use.
+// covers: phishing-protection/lists-kept-current#regular-update
+IN_PROC_BROWSER_TEST_F(SecurityServerTest, ListUpdateRecorded) {
+  const base::Time start = base::Time::Now();
+  EXPECT_TRUE(LastListUpdate().is_null());
+  ASSERT_TRUE(WaitFor(base::BindRepeating(&SecurityServerTest::ListUpdates,
+                                          base::Unretained(this))))
+      << "no list update reached the configured server";
+  base::test::ScopedRunLoopTimeout timeout(FROM_HERE, base::Seconds(30));
+  ASSERT_TRUE(base::test::RunUntil([] { return !LastListUpdate().is_null(); }))
+      << "the update was not recorded";
+  EXPECT_GE(LastListUpdate(), start);
+  EXPECT_LE(LastListUpdate(), base::Time::Now());
+}
+
+IN_PROC_BROWSER_TEST_F(SecurityServerTest, CurrentListsNotOutOfDate) {
+  local_state()->SetTime(kPhishingListsLastUpdatedPref,
+                         base::Time::Now() - base::Hours(23));
+  OpenSecuritySettings("#safeBrowsingStandard");
+  EXPECT_FALSE(Visible("#vietbrowserPhishingListsOutOfDate"));
+}
+
+class SecurityServerUnreachableTest : public SecurityServerTest {
+ protected:
+  SecurityServerUnreachableTest() { lists_unavailable_ = true; }
+};
+
+// The lists are 25 hours old and the server does not answer. The other half
+// of the scenario, that the lists on the device are still used, needs lists:
+// security_test.py checks it against the test list server.
+// covers: phishing-protection/lists-kept-current#server-unreachable-for-a-day
+IN_PROC_BROWSER_TEST_F(SecurityServerUnreachableTest, OutOfDateAfterADay) {
+  const base::Time last_update = base::Time::Now() - base::Hours(25);
+  local_state()->SetTime(kPhishingListsLastUpdatedPref, last_update);
+  ASSERT_TRUE(WaitFor(base::BindRepeating(&SecurityServerTest::ListUpdates,
+                                          base::Unretained(this))))
+      << "no update was attempted";
+  RunFor(base::Seconds(2));
+  EXPECT_EQ(LastListUpdate(), last_update) << "a failed update was recorded";
+
+  OpenSecuritySettings("#vietbrowserPhishingListsOutOfDate");
+  const std::string text =
+      Js("deepFind(document, '#vietbrowserPhishingListsOutOfDate').innerText")
+          .ExtractString();
+  EXPECT_THAT(text, HasSubstr("Phishing protection is out of date"));
+  EXPECT_THAT(text, HasSubstr(base::UTF16ToUTF8(
+                        base::TimeFormatShortDateAndTime(last_update))));
+
+  // With protection turned off there is nothing to be out of date.
+  prefs()->SetBoolean(prefs::kSafeBrowsingEnabled, false);
+  EXPECT_EQ(true, Js(R"((async () => {
+    const deadline = performance.now() + 10000;
+    while (performance.now() < deadline) {
+      if (!isVisible('#vietbrowserPhishingListsOutOfDate')) {
+        return true;
+      }
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    return false;
+  })())"));
 }
 
 class SecurityServerWithGooglePingsTest : public SecurityServerTest {

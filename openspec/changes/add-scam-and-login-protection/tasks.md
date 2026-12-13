@@ -84,10 +84,12 @@ flowchart LR
 - [ ] 2.3 `BLOCKED: 2.2` Generate `OverrideFeatureDefaults`'s overrides from the list, add the `--vietbrowser-dump-security-features` switch, and add the comparison to `verify.py` (D6). Verify on a Linux build, recording build and test times:
   - `listed-features-hold-in-the-release-build#matching-build`;
   - `#feature-marked-on-but-off-in-the-build`, with a test build that adds one contradicting override.
-- [ ] 2.4 `BLOCKED: 2.2` Turn on HTTPS by default as the list decides. Verify with browser tests on Linux, using local servers and host-resolver rules for the public test name:
+- [x] 2.4 `BLOCKED: 2.2` Turn on HTTPS by default as the list decides. Verify with browser tests on Linux, using local servers and host-resolver rules for the public test name:
   - `https-by-default#site-available-over-https`;
   - `#site-only-on-http`, with the warning in Vietnamese and in English;
   - `#local-network-address`.
+
+  Done on Linux, 2026-12-11 (fork-gates.md). `HttpsFirstBalancedModeAutoEnable` is on through the reviewed list. Its entry cites Google's statements that Chrome turned this on for all users in October 2026. Like every entry of the list, a person has not yet reviewed it. The tests set no feature, preference or switch, so they test the browser as it ships. Three fixes to the tests: the list check reads the feature switches, since Chromium counts the list's own overrides as command-line overrides; the "continue" click waits out the dialog's input protection; and the local-address test serves its page itself, without reaching the real network.
 - [ ] 2.5 `DEFERRED: EC 7.1` On Windows 11 x64, verify `network-service-sandbox-on-windows#sandbox-state` on a release-candidate build.
 
 ## 3. Vietnamese lookalike list
@@ -98,6 +100,8 @@ flowchart LR
   - `#genuine-site`.
 
   Add the lookalike measure to `scorecard.py` (generated lookalikes of every listed domain, and no warning on the genuine ones), and record it in `fork-gates.md`.
+
+  Status 2026-12-11 (fork-gates.md): built and tested on Linux for the 60 banks and e-wallets, as the owner asked, ahead of 3.1's review. `fork/scripts/lookalike.py` writes patch 0026. Patch 0027 adds the plain-ASCII case, which Chromium does not check (design D3). Unit tests cover the trie, `vietcornbank.com.vn` and the genuine sites. The browser tests pass with a Safety Tips configuration loaded: `vietcornbank.com.vn` shows the full-page warning naming `vietcombank.com.vn`, and the genuine sites none. The measure is in the scorecard: 24 of 24 lookalikes warned, 0 of 60 genuine sites. **Not done:** Chromium shows lookalike warnings only once it has a Safety Tips configuration. It downloads the configuration through Google's component updater, which is registered in this build and waits on decision 0.4(d). This was read in the code, not checked in a run. Until the download, the browser shows no lookalike warning: for example in a fresh profile, or with no connection to Google. So the scenario "a fresh profile, with network requests other than to the test server blocked" fails in the built browser. The scorecard does not count the measure for release until this is settled. This waits on open decision (s11). Combo-squatting brands were not added; they need the same configuration (D3).
 
 ## 4. Safe Browsing client, against a local test server
 
@@ -115,6 +119,18 @@ flowchart LR
 - [ ] 4.3 `BLOCKED: 4.2` Verify with browser tests against the test server, using a shortened update wait from the server, and a profile whose last update time is set back:
   - `lists-kept-current#regular-update`;
   - `#server-unreachable-for-a-day`.
+
+  Status 2026-12-11 (fork-gates.md), on Linux against a mock:
+  - **Built:** patch 0028 and `//vietbrowser/browser/safe_browsing`. The browser records each completed list update in Local State. The security settings say "Phishing protection is out of date" with that time, once it is more than 24 hours old and protection is on. The strings are in Vietnamese and English; a native speaker has not reviewed the Vietnamese.
+  - **`#regular-update`:** verified.
+    - With the server's wait shortened to 60 s, consecutive updates came 60.0 s apart, and an address listed in between was warned about after the next update.
+    - The browser's record matches the server's log.
+    - The security server's default wait is 30 minutes, which `test_vbsecurity.py` keeps at 60 minutes at most. Chromium does not cap the server's wait; it only raises it to at least 60 s.
+  - **`#server-unreachable-for-a-day`:** verified, except one finding.
+    - With the browser's record set back by 25 hours and the server answering 503, the settings say protection is out of date and give the time.
+    - A failed update records nothing.
+    - The lists on the device are still consulted: a listed page makes its full-hash request.
+    - **Finding:** the listed page then opens with no warning, because Chromium needs the server's full-hash answer to warn. This is left open as decision (s12), so the task stays open.
 - [x] 4.4 `BLOCKED: 4.2` Patch the warning pages' "Learn more" and "report a mistake" links (D2). Write the help page they point to, in Vietnamese and English, in `docs/help/`: what is protected, what is sent, and to whom. Check D2's [A] that Chromium's Vietnamese strings cover every Safe Browsing page. Verify:
   - `warning-pages-link-to-vietbrowser-and-the-data-provider#reporting-a-wrong-warning` and `#links-on-the-warning-page`, by browser tests;
   - no Google address in any warning page's links.

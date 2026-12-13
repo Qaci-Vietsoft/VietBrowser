@@ -111,9 +111,10 @@ flowchart LR
 
 - [x] 4.1 `BLOCKED: F2` Ship only the `vi` and `en-US` locales. Add VietBrowser's strings to both catalogs, and add a catalog check to verify.py. Verify `localization/supported-ui-languages#*`.
 - [x] 4.2 `BLOCKED: 4.1` Add the first-run language hook (design D6). Verify browser tests with Linux language lists, the Linux forms of `localization/first-run-language-from-the-operating-system#*`. The Windows and macOS forms run in 7.1 and 7.2.
-- [ ] 4.3 `BLOCKED: 4.1` Change the language with a relaunch that restores windows and tabs, on Linux. Verify `localization/changing-the-interface-language#switch-to-english` on Linux. The macOS per-application language form runs in 7.2.
+- [x] 4.3 `BLOCKED: 4.1` Change the language with a relaunch that restores windows and tabs, on Linux. Verify `localization/changing-the-interface-language#switch-to-english` on Linux. The macOS per-application language form runs in 7.2.
+  - Open: in one real relaunch out of 42, only the settings tab came back; the cause is not known (fork-gates.md, 2026-12-11).
 - [x] 4.4 `BLOCKED: 4.1` Set the default `Accept-Language` from the interface language. Verify a header captured by a local server, for `localization/content-language-preference#vietnamese-preference`.
-- [ ] 4.5 `BLOCKED: 4.1` Reproduce and fix Telex corruption in the address bar (design D6):
+- [x] 4.5 `BLOCKED: 4.1` Reproduce and fix Telex corruption in the address bar (design D6):
   - first on Linux, with an IBus Vietnamese engine under Xvfb;
   - write the Unikey/EVKey (Windows) and macOS input-source procedures into `docs/quality/manual-tests.md`.
 
@@ -132,8 +133,8 @@ flowchart LR
 ## 6. Carry-over and product documents
 
 - [x] 6.1 `READY` Write the carry-over classification in `docs/product/requirements-carry-over.md` (design D9). Classify every requirement of the 13 paused foundation specs (`../wb_old/openspec/changes/establish-vietbrowser-foundation/specs/`) as met by Chromium, customize, or drop, with a reason and a Chromium source reference. Verify by script that every requirement header in the paused specs appears exactly once in the matrix.
-- [ ] 6.2 `BLOCKED: 6.1, F2` Check each "met by Chromium" claim on the Linux branded build, with a recorded behavior check or a cited Chromium test. Verify that no claim is left without a check, and move failed claims to "customize".
-- [ ] 6.3 `BLOCKED: 6.2` Update the product documents:
+- [x] 6.2 `BLOCKED: 6.1, F2` Check each "met by Chromium" claim on the Linux branded build, with a recorded behavior check or a cited Chromium test. Verify that no claim is left without a check, and move failed claims to "customize".
+- [x] 6.3 `BLOCKED: 6.2` Update the product documents:
   - `docs/product/capability-map.md`: engine-support column to Chromium, our own code, or a service; macOS becomes a release platform;
   - `docs/product/roadmap.md`: M1-F, follow-up changes from 6.2, installer and updates, provider decisions;
   - `README.md`: status, stack, how to build the fork.
@@ -143,12 +144,17 @@ flowchart LR
 
 ## 7. Windows and macOS
 
-- [ ] 7.1 `DEFERRED: 0.4(a) Windows toolchain or machine` Build `win-x64` and `win-arm64` (cross-compiled from Linux with the packaged toolchain, or on Windows). Verify:
+- [ ] 7.1 `DEFERRED: Windows 10 and ARM64 machines; 0.4(b) for the identity scenarios` (0.4(a) for Windows decided 2026-12-13: a Windows 11 virtual machine on the build server) Build `win-x64` and `win-arm64` (cross-compiled from Linux with the packaged toolchain, or on Windows). Verify:
   - the smoke test on Windows 10 and Windows 11 x64, and on Windows 11 ARM64;
   - `browser-identity/separate-application-identity#*`, including default-browser registration;
   - the Windows form of the first-run language scenarios.
 
   Record gate F6.
+
+  Progress on 2026-12-13 ([`fork-gates.md`](../../../docs/architecture/fork-gates.md), record of that date; not done):
+  - done on Windows 11 x64, in the virtual machine: the `win-x64` build (`fork/config/win-dev.gn`, patches 0034 and 0035), the smoke test (14 of 14 checks), `vietbrowser_unittests` (42 of 42) and `vietbrowser_browser_tests` (182 of 182);
+  - the Windows form of the first-run language scenarios: browser tests that set Windows' preferred UI languages (`ScopedSystemUiLanguages`), and the installed browser following Windows' display language, Vietnamese and then English;
+  - not done: `win-arm64`, Windows 10, ARM64 machines, and the identity scenarios (the install folder and publisher are still Chromium's until 0.4(b)).
 - [ ] 7.2 `DEFERRED: 0.4(a) Mac` Build `mac-arm64` and `mac-x64`. Verify:
   - the smoke test on Apple Silicon and Intel;
   - the identity scenarios;

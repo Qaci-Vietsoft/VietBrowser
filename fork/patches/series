@@ -25,3 +25,11 @@
 0023-frame-colours.patch
 0024-frame-tab-shape.patch
 0025-frame-address-bar-hint.patch
+0026-lookalike-vietnamese-sites-in-top-domains.patch
+0027-lookalike-plain-ascii-lookalikes.patch
+0028-services-phishing-lists-out-of-date.patch
+0029-l10n-interface-language-in-settings-on-linux.patch
+0030-omnibox-vietnamese-retype-input-tools.patch
+0031-history-remove-all-visits-to-a-site.patch
+0034-build-mini-installer-snapshot-dependency.patch
+0035-installer-vietbrowser-brand-files.patch

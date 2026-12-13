@@ -1,0 +1,31 @@
+# win-dev: Windows x64 development and test build, cross-compiled on Linux
+# with the packaged Visual Studio and Windows SDK toolchain
+# (establish-chromium-fork task 7.1, decision 0.4(a); docs/win_cross.md).
+# Not a release build: unsigned, for the Windows test VM (tools/windows-vm).
+#
+# Release build without debug symbols, like linux-dev.
+
+# VietBrowser branding and other arguments shared by every target.
+import("//vietbrowser/build/args.gni")
+
+target_os = "win"
+target_cpu = "x64"
+
+is_debug = false
+is_component_build = false
+dcheck_always_on = false
+symbol_level = 0
+blink_symbol_level = 0
+v8_symbol_level = 0
+
+# Local build only: no remote execution service.
+use_remoteexec = false
+
+# No PGO profiles (they are downloaded only for Google's internal builds).
+chrome_pgo_phase = 0
+
+# Open codecs only and no Widevine until the owner decides items (f) and (g)
+# of docs/architecture/fork-decisions.md.
+proprietary_codecs = false
+ffmpeg_branding = "Chromium"
+enable_widevine = false

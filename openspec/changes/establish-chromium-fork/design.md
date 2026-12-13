@@ -140,9 +140,21 @@ tools/chromium-build/Dockerfile   (Ubuntu 22.04 + Chromium build dependencies)
   - On macOS, the system chooses among the app bundle's localizations, so the bundle must list only `en` and `vi` (task 7.2).
 - **Content languages:** until the user changes them, the default list is the interface language, then the other supported language. It is set through the preference-defaults hook (task 4.4). Chromium's catalog defaults put French before English for Vietnamese, and give English no Vietnamese fallback.
 - **Changing the language:**
-  - Windows and Linux: Chromium's language setting, with its relaunch.
+  - Windows: Chromium's language setting, with its relaunch.
+  - Linux: Chromium takes the interface language only from the environment (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`), ignores the language preference, and shows the setting and its Relaunch button only on Windows (found in task 4.3). Patch 0029 lets the preference win over the environment, as on Windows, and builds the setting for Linux. An empty preference, the default, changes nothing, so the first-run language still comes from the system. The Relaunch button is Chromium's restart, which restores the last session.
   - macOS: Chromium follows the system's per-application language, so our setting writes the application's language preference and offers a relaunch [K]. Session restore on that relaunch reuses Chromium's restart path.
-- **Vietnamese input in the address bar:** first reproduce the corruption with Unikey and EVKey (F-9) on Windows, and with IBus on Linux. Then fix it in the address bar's inline autocomplete handling (likely by not replacing the selection while the input tool's backspace-and-retype sequence is in progress [A]). Linux is verified first; Windows and macOS when their machines exist.
+- **Vietnamese input in the address bar:** first reproduce the corruption with Unikey and EVKey (F-9) on Windows, and with IBus on Linux. Then fix it in the address bar's inline autocomplete handling. Linux is verified first; Windows and macOS when their machines exist.
+  - Found in task 4.5, on Linux:
+    - The address bar shows the suggestion as selected text after the caret.
+    - Tools that compose (IBus Unikey, macOS input sources) were already handled by Chromium.
+    - Tools that retype send Backspace, then the changed letter (Unikey and EVKey, ibus-bamboo's key modes). Their first Backspace deletes only the suggestion, so "vieetj nam" became "vieệt nam". This was reproduced with real X11 key events.
+    - Tools that edit the text around the caret deleted the wrong text. Chromium's text field extended a backwards selection from its start and end, not from its first and last characters.
+  - Fix (patch 0030, `//vietbrowser/browser/omnibox`):
+    - The address bar notes a Backspace that deletes only the suggestion.
+    - If the next letter inserted is the letter before the caret with other Vietnamese marks (e → ê, ê → ệ, d → đ, or back), with only Backspaces in between, it replaces that letter.
+    - The text field's surrounding-text deletion now works as Blink's does.
+  - Rejected: holding the suggestion back while a tool's sequence is in progress. The address bar cannot tell a tool's Backspace from the user's, and the suggestion would stay hidden for every user of these tools.
+  - Remaining case: a user who removes a suggestion with Backspace, then types the same letter with other marks without a tool, gets one letter replaced. Few words have such a pair ("goòng").
 
 ### D7. Build and test
 

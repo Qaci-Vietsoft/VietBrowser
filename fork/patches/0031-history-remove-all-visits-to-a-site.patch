@@ -1,0 +1,210 @@
+VietBrowser patch 0031: history: remove all visits to a site from the history page
+
+Purpose:    Chromium's history page can remove only the entries it has
+            loaded, at most 150 at a time, so a site with more visits stays
+            in history (found by the carry-over check, establish-chromium-fork
+            task 6.2). Each entry's menu gets "Delete all from this site",
+            below "Delete from history". After a confirmation dialog that
+            names the site, the page sends the entry's domain to a chrome.send
+            handler of VietBrowser's, which deletes every page of that domain
+            and its subdomains (the set "More from this site" lists), hidden
+            rows included, on the history database's thread through
+            HistoryBackend::DeleteURLs. The handler refuses when
+            AllowDeletingBrowserHistory is false. The page shows the item only
+            where VietBrowser's strings exist, so other users of the history
+            list never show it. The logic and the strings live in
+            //vietbrowser/browser/history.
+Files:      chrome/browser/ui/webui/history/history_ui.cc (the strings and
+            the handler), its BUILD.gn (the dependency), and
+            chrome/browser/resources/history/history_list.html.ts and
+            history_list.ts (the menu item, the dialog and the call). No other
+            patch touches these files.
+Capability: history-site-deletion/remove-all-visits-to-a-site-from-the-history-page
+            (add-history-site-deletion, tasks 1.1 and 2.1, design D1-D4)
+
+diff --git a/chrome/browser/resources/history/history_list.html.ts b/chrome/browser/resources/history/history_list.html.ts
+--- a/chrome/browser/resources/history/history_list.html.ts
++++ b/chrome/browser/resources/history/history_list.html.ts
+@@ -70,6 +70,30 @@ export function getHtml(this: HistoryListElement) {
+     `}">
+ </cr-lazy-render-lit>
+ 
++<cr-lazy-render-lit id="removeSiteDialog"
++    .template="${() => html`
++      <cr-dialog consume-keydown-event>
++        <div slot="title" id="removeSiteTitle">
++          ${this.removeSiteString_('vietbrowserRemoveSiteTitle')}
++        </div>
++        <div slot="body" id="removeSiteBody">
++          ${this.removeSiteString_('vietbrowserRemoveSiteText')}
++        </div>
++        <div slot="button-container">
++          <cr-button class="cancel-button"
++              @click="${this.onRemoveSiteCancelClick_}">
++            $i18n{cancel}
++          </cr-button>
++          <cr-button class="action-button" id="removeSiteConfirm"
++              @click="${this.onRemoveSiteConfirmClick_}"
++              aria-describedby="removeSiteTitle removeSiteBody">
++            $i18n{deleteConfirm}
++          </cr-button>
++        </div>
++      </cr-dialog>
++    `}">
++</cr-lazy-render-lit>
++
+ <cr-lazy-render-lit id="sharedMenu"
+     .template="${() => html`
+       <cr-action-menu auto-close-on-focusout
+@@ -99,6 +123,12 @@ export function getHtml(this: HistoryListElement) {
+             @click="${this.onRemoveFromHistoryClick_}">
+           $i18n{removeFromHistory}
+         </button>
++        <button id="menuRemoveSiteButton" class="dropdown-item"
++            ?hidden="${!this.canRemoveSite_()}"
++            ?disabled="${this.pendingDelete}"
++            @click="${this.onRemoveSiteClick_}">
++          ${this.removeSiteString_('vietbrowserRemoveSite')}
++        </button>
+         <button id="menuRemoveBookmarkButton" class="dropdown-item"
+             ?hidden="${!this.actionMenuModel_?.item.starred}"
+             @click="${this.onRemoveBookmarkClick_}">
+diff --git a/chrome/browser/resources/history/history_list.ts b/chrome/browser/resources/history/history_list.ts
+--- a/chrome/browser/resources/history/history_list.ts
++++ b/chrome/browser/resources/history/history_list.ts
+@@ -20,6 +20,7 @@ import type {CrLazyRenderLitElement} from 'chrome://resources/cr_elements/cr_laz
+ import type {CrToastElement} from 'chrome://resources/cr_elements/cr_toast/cr_toast.js';
+ import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
+ import {assert} from 'chrome://resources/js/assert.js';
++import {sendWithPromise} from 'chrome://resources/js/cr.js';
+ import {loadTimeData} from 'chrome://resources/js/load_time_data.js';
+ import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+@@ -49,6 +50,7 @@ export interface HistoryListElement {
+     infiniteList: CrInfiniteListElement<HistoryEntry>,
+     dialog: CrLazyRenderLitElement<CrDialogElement>,
+     noResults: HTMLElement,
++    removeSiteDialog: CrLazyRenderLitElement<CrDialogElement>,
+     sharedMenu: CrLazyRenderLitElement<CrActionMenuElement>,
+   };
+ }
+@@ -107,6 +109,7 @@ export class HistoryListElement extends HistoryListElementBase {
+       queryState: {type: Object},
+ 
+       actionMenuModel_: {type: Object},
++      removeSiteDomain_: {type: String},
+ 
+       scrollTarget: {type: Object},
+       scrollOffset: {type: Number},
+@@ -126,6 +129,8 @@ export class HistoryListElement extends HistoryListElementBase {
+   protected accessor canDeleteHistory_: boolean =
+       loadTimeData.getBoolean('allowDeletingHistory');
+   protected accessor actionMenuModel_: ActionMenuModel|null = null;
++  // VietBrowser: the domain the "Delete all from this site" dialog is for.
++  protected accessor removeSiteDomain_: string = '';
+   private lastOffsetHeight_: number = 0;
+   private resizeObserver_: ResizeObserver = new ResizeObserver(() => {
+     if (this.lastOffsetHeight_ === 0) {
+@@ -609,6 +614,52 @@ export class HistoryListElement extends HistoryListElementBase {
+     this.closeMenu_();
+   }
+ 
++  // VietBrowser: "Delete all from this site" (add-history-site-deletion). Only
++  // chrome://history adds the strings and the handler, so the action is not
++  // shown where the list is used without them.
++  protected canRemoveSite_(): boolean {
++    const domain = this.actionMenuModel_?.item.domain ?? '';
++    return loadTimeData.valueExists('vietbrowserRemoveSite') &&
++        this.canDeleteHistory_ && domain !== '' && !domain.includes(':');
++  }
++
++  protected removeSiteString_(id: string): string {
++    return loadTimeData.valueExists(id) ?
++        loadTimeData.getStringF(id, this.removeSiteDomain_) :
++        '';
++  }
++
++  protected async onRemoveSiteClick_() {
++    assert(this.canRemoveSite_());
++    this.removeSiteDomain_ = this.actionMenuModel_!.item.domain;
++    this.closeMenu_();
++    await this.updateComplete;
++    this.$.removeSiteDialog.get().showModal();
++  }
++
++  protected onRemoveSiteCancelClick_() {
++    this.$.removeSiteDialog.get().cancel();
++  }
++
++  protected async onRemoveSiteConfirmClick_() {
++    const domain = this.removeSiteDomain_;
++    this.$.removeSiteDialog.get().close();
++    if (this.pendingDelete || domain === '') {
++      return;
++    }
++    this.pendingDelete = true;
++    const removed =
++        await sendWithPromise<boolean>('vietbrowserRemoveSiteHistory', domain);
++    this.pendingDelete = false;
++    if (!removed) {
++      return;
++    }
++    getAnnouncerInstance().announce(
++        loadTimeData.getStringF('vietbrowserRemoveSiteDone', domain));
++    this.fire('unselect-all');
++    this.fire('query-history', false);
++  }
++
+   private onItemSelected_(e: HistoryCheckboxSelectEvent) {
+     const index = e.detail.index;
+     const indices = [];
+diff --git a/chrome/browser/ui/webui/history/BUILD.gn b/chrome/browser/ui/webui/history/BUILD.gn
+--- a/chrome/browser/ui/webui/history/BUILD.gn
++++ b/chrome/browser/ui/webui/history/BUILD.gn
+@@ -82,6 +82,7 @@ source_set("history") {
+     "//ui/webui/resources/cr_components/history_clusters:mojo_bindings",
+     "//ui/webui/tracked_element",
+     "//url",
++    "//vietbrowser/browser/history",
+   ]
+ 
+   if (enable_dice_support) {
+diff --git a/chrome/browser/ui/webui/history/history_ui.cc b/chrome/browser/ui/webui/history/history_ui.cc
+--- a/chrome/browser/ui/webui/history/history_ui.cc
++++ b/chrome/browser/ui/webui/history/history_ui.cc
+@@ -14,6 +14,7 @@
+ #include "base/memory/weak_ptr.h"
+ #include "build/build_config.h"
+ #include "build/buildflag.h"
++#include "chrome/browser/history/history_service_factory.h"
+ #include "chrome/browser/page_image_service/image_service_factory.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/profiles/profile_avatar_icon_util.h"
+@@ -43,6 +44,7 @@
+ #include "ui/base/resource/resource_bundle.h"
+ #include "ui/webui/tracked_element/tracked_element_handler_document_singleton.h"
+ #include "ui/webui/webui_util.h"
++#include "vietbrowser/browser/history/site_deletion_handler.h"
+ 
+ #if !BUILDFLAG(IS_ANDROID)
+ #include "chrome/browser/ui/webui/cr_components/history_embeddings/history_embeddings_handler.h"
+@@ -92,6 +94,8 @@ content::WebUIDataSource* CreateAndAddHistoryUIHTMLSource(Profile* profile) {
+        IDS_RECENT_TABS_SYNC_HISTORY_PROMO_BODY_PENDING_SIGN_IN_SYNC_HISTORY_ON},
+       {"verifyItsYou", IDS_VERIFY_IT_IS_YOU}};
+   source->AddLocalizedStrings(kStrings);
++  // VietBrowser: "Delete all from this site" (add-history-site-deletion).
++  vietbrowser::AddSiteDeletionStrings(source);
+ 
+   source->AddLocalizedString("turnOnSyncHistoryButton",
+                              IDS_HISTORY_SYNC_HISTORY_BUTTON);
+@@ -186,6 +190,10 @@ HistoryUI::HistoryUI(content::WebUI* web_ui)
+   web_ui->AddMessageHandler(
+       std::make_unique<HistoryLoginHandler>(base::BindRepeating(
+           &HistoryUI::UpdateDataSource, base::Unretained(this))));
++  web_ui->AddMessageHandler(std::make_unique<vietbrowser::SiteDeletionHandler>(
++      HistoryServiceFactory::GetForProfile(profile,
++                                           ServiceAccessType::EXPLICIT_ACCESS),
++      profile->GetPrefs()));
+ 
+   ui::TrackedElementHandlerDocumentSingleton::Register(
+       this,

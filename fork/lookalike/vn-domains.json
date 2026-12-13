@@ -2,6 +2,14 @@
   "description": "Vietnamese sites added to Chromium's lookalike list (task 3.1 of add-scam-and-login-protection, design D3).",
   "reviewed": "2026-12-10",
   "reviewed_by": "Claude (research agent), to be checked by a person",
+  "in_build": {
+    "categories": [
+      "bank",
+      "e-wallet"
+    ],
+    "date": "2026-12-11",
+    "reason": "The owner asked on 2026-12-11 to start with banks and e-wallets: every option of the open decision on the list's scope (docs/product/vietshield.md, decision 6) includes them. Government, shop, delivery, telecom and utility sites stay in this file, out of the build, until that decision. fork/scripts/lookalike.py generates the browser's list from the categories named here."
+  },
   "sources": [
     {
       "id": "sbv-state-commercial-banks",
@@ -1133,7 +1141,7 @@
     "total": 93
   },
   "combo_squatting": {
-    "finding": "Design D3's [A], checked in Chromium 156 (components/lookalikes/core/lookalike_url_util.cc): combo-squatting brand names do not come from the top bucket. They come from a hard-coded list, kBrandNamesForCSQ (50 global brands, no Vietnamese one), and from sites the user already engages with. A new user is therefore not warned about, for example, vietcombank-dangnhap.com. Chromium also suggests brand + '.com' as the real site, which is wrong for most Vietnamese banks (.com.vn), so each brand needs its real domain. Task 3.2's patch adds these brands to the list with their domains. Brands shorter than 4 letters are not checked by Chromium (kMinBrandNameLengthForComboSquatting).",
+    "finding": "Design D3's [A], checked in Chromium 156 (components/lookalikes/core/lookalike_url_util.cc): combo-squatting brand names do not come from the top bucket. They come from a hard-coded list, kBrandNamesForCSQ (50 global brands, no Vietnamese one), and from sites the user already engages with. A new user is therefore not warned about, for example, vietcombank-dangnhap.com. Chromium also suggests brand + '.com' as the real site, which is wrong for most Vietnamese banks (.com.vn), so each brand needs its real domain. Task 3.2's patch adds these brands to the list with their domains. Brands of 4 letters or fewer are not checked by Chromium (IsComboSquattingCandidate: longer than kMinBrandNameLengthForComboSquatting, 4).",
     "checked_on": "2026-12-10",
     "brands": [
       {
@@ -1381,6 +1389,7 @@
         "domain": "zalopay.vn",
         "category": "e-wallet"
       }
-    ]
+    ],
+    "finding_2026_12_11": "Found in task 3.2 (components/lookalikes/core/lookalike_url_util.cc, GetActionForMatchType): a combo-squatting match of a hard-coded brand shows a Safety Tip only when HEURISTIC_COMBO_SQUATTING_TOP_DOMAINS is launched in the Safety Tips configuration, which Chrome downloads from Google as a component; with no configuration it only records metrics. VietBrowser downloads no such configuration (component updates wait on decision 0.4(d)), so adding these brands to kBrandNamesForCSQ would show nothing. They are therefore not added in task 3.2; whether VietBrowser shows combo-squatting warnings without that configuration is left open (design D3)."
   }
 }

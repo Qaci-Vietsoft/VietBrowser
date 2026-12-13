@@ -1,0 +1,151 @@
+VietBrowser patch 0030: omnibox: Vietnamese typed with input tools over inline autocompletion
+
+Purpose:    Vietnamese typed in the address bar with Telex was corrupted
+            when a history suggestion was completed inline: "vieetj nam"
+            became "vieệt nam" (reproduced on Linux with real X11 key
+            events, task 4.5). The address bar shows the completion as
+            selected text after the caret. Input tools that change a typed
+            letter by sending Backspace and the new letter (Unikey and EVKey
+            on Windows, OpenKey, ibus-bamboo's key modes) lose their first
+            Backspace to that selection. The address bar now notes a
+            Backspace that deletes only the completion, and if the next
+            letter inserted is the letter before the caret with other
+            Vietnamese marks, that letter replaces it
+            (//vietbrowser/browser/omnibox, with unit tests). Input tools
+            that compose (preedit, IBus Unikey) were already handled by
+            Chromium. Input tools that edit the surrounding text deleted the
+            wrong text for the same reason: views::Textfield's
+            ExtendSelectionAndDelete extended a backwards selection's start
+            and end instead of its first and last characters; it now does
+            what Blink does.
+Files:      chrome/browser/ui/views/omnibox/omnibox_view_views.{h,cc} (a
+            member; one call each in HandleKeyEvent, DoInsertChar, OnBlur;
+            an InsertText override), chrome/browser/ui/views/omnibox/BUILD.gn
+            (one dependency, below patch 0025's lines),
+            ui/views/controls/textfield/textfield.cc (ExtendSelectionAndDelete).
+            No line that patch 0025 changes in the same files is touched, nor
+            any line next to one.
+Capability: localization/vietnamese-input-in-browser-fields
+            (establish-chromium-fork, task 4.5, design D6)
+
+diff --git a/chrome/browser/ui/views/omnibox/BUILD.gn b/chrome/browser/ui/views/omnibox/BUILD.gn
+--- a/chrome/browser/ui/views/omnibox/BUILD.gn
++++ b/chrome/browser/ui/views/omnibox/BUILD.gn
+@@ -182,6 +182,10 @@
+   # allow_circular_includes_from entry on //chrome/browser/ui:ui.
+   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
+ 
++  # VietBrowser: Vietnamese typed with "backspace and retype" input tools
++  # (patch 0030).
++  deps += [ "//vietbrowser/browser/omnibox" ]
++
+   if (is_mac) {
+     deps += [ ":native_widget_mac" ]
+   }
+diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
+--- a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
++++ b/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
+@@ -1775,6 +1775,7 @@
+ }
+ 
+ void OmniboxViewViews::OnBlur() {
++  vb_retype_.Reset();  // VietBrowser (patch 0030).
+   views::Textfield::OnBlur();
+   is_user_initiated_focus_ = false;
+ 
+@@ -1962,9 +1963,28 @@
+     insert_char_time_ = base::TimeTicks::Now();
+     controller()->edit_model()->NotifyObserversCharTyped(insert_char_time_);
+   }
++  // VietBrowser (patch 0030): a letter that an input tool retypes with other
++  // marks replaces the letter its Backspace was meant for.
++  if (const std::optional<gfx::Range> range =
++          vb_retype_.RangeToReplace(GetText(), GetSelectedRange(), ch)) {
++    SetSelectedRange(*range);
++  }
+   Textfield::DoInsertChar(ch);
+ }
+ 
++void OmniboxViewViews::InsertText(const std::u16string& text,
++                                  InsertTextCursorBehavior cursor_behavior) {
++  // VietBrowser (patch 0030): as in DoInsertChar, for input methods that
++  // commit the retyped letters as text.
++  if (IsIMEComposing() || text.empty()) {
++    vb_retype_.Reset();
++  } else if (const std::optional<gfx::Range> range = vb_retype_.RangeToReplace(
++                 GetText(), GetSelectedRange(), text.front())) {
++    SetSelectedRange(*range);
++  }
++  views::Textfield::InsertText(text, cursor_behavior);
++}
++
+ bool OmniboxViewViews::IsTextEditCommandEnabled(
+     ui::TextEditCommand command) const {
+   switch (command) {
+@@ -2075,6 +2095,18 @@
+     return false;
+   }
+ 
++  // VietBrowser (patch 0030): notes a Backspace that is about to delete only
++  // the inline autocompletion; see vietbrowser/browser/omnibox.
++  {
++    const gfx::Range selection = GetSelectedRange();
++    vb_retype_.OnKeyPressed(
++        event.key_code(), GetText(), selection,
++        !IsIMEComposing() && !selection.is_empty() &&
++            selection.GetMax() == GetText().size() &&
++            GetText().substr(0, selection.GetMin()) ==
++                controller()->edit_model()->user_text());
++  }
++
+   // Skip processing of [Alt]+<num-pad digit> Unicode alt key codes.
+   // Otherwise, if num-lock is off, the events are handled as [Up], [Down], etc.
+   if (event.IsUnicodeKeyCode()) {
+diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.h b/chrome/browser/ui/views/omnibox/omnibox_view_views.h
+--- a/chrome/browser/ui/views/omnibox/omnibox_view_views.h
++++ b/chrome/browser/ui/views/omnibox/omnibox_view_views.h
+@@ -38,6 +38,7 @@
+ #include "ui/views/controls/textfield/textfield.h"
+ #include "ui/views/controls/textfield/textfield_controller.h"
+ #include "ui/views/view.h"
++#include "vietbrowser/browser/omnibox/vietnamese_retype.h"
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+ #include "ui/base/ime/ash/input_method_manager.h"
+@@ -342,6 +343,8 @@
+       base::OnceCallback<void(bool)> callback,
+       std::u16string text);
+   void DoInsertChar(char16_t ch) override;
++  void InsertText(const std::u16string& text,
++                  InsertTextCursorBehavior cursor_behavior) override;
+   bool IsTextEditCommandEnabled(ui::TextEditCommand command) const override;
+   void ExecuteTextEditCommand(ui::TextEditCommand command) override;
+   bool ShouldShowPlaceholderText() const override;
+@@ -482,6 +485,10 @@
+   // painted. Used to measure omnibox responsiveness with a histogram.
+   base::TimeTicks insert_char_time_;
+ 
++  // VietBrowser: repairs Vietnamese typed with "backspace and retype" input
++  // tools over the inline autocompletion (patch 0030).
++  vietbrowser::RetypeAfterAutocompletion vb_retype_;
++
+   // The state machine for logging the Omnibox.CharTypedToRepaintLatency
+   // histogram.
+   enum class LatencyHistogramState {
+diff --git a/ui/views/controls/textfield/textfield.cc b/ui/views/controls/textfield/textfield.cc
+--- a/ui/views/controls/textfield/textfield.cc
++++ b/ui/views/controls/textfield/textfield.cc
+@@ -2011,7 +2011,12 @@
+ }
+ 
+ void Textfield::ExtendSelectionAndDelete(size_t before, size_t after) {
+-  gfx::Range range = GetRenderText()->selection();
++  // VietBrowser (patch 0030): extend the selection from its first and last
++  // characters, as Blink does, also when it runs backwards (the address
++  // bar's inline autocompletion). Chromium extended its start and end, which
++  // deleted the wrong text for input methods that edit surrounding text.
++  const gfx::Range selection = GetRenderText()->selection();
++  gfx::Range range(selection.GetMin(), selection.GetMax());
+   // Discard out-of-bound operations.
+   // TODO(crbug.com/40852753): this is a temporary fix to prevent the
+   // checked_cast failure in gfx::Range. There does not seem to be any

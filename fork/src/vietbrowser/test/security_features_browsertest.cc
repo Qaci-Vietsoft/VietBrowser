@@ -7,8 +7,11 @@
 #include <string>
 #include <string_view>
 
+#include "base/base_switches.h"
+#include "base/command_line.h"
 #include "base/feature_list.h"
 #include "base/logging.h"
+#include "base/strings/string_split.h"
 #include "chrome/browser/navigation_predictor/search_engine_preconnector.h"
 #include "chrome/test/base/in_process_browser_test.h"
 #include "components/omnibox/browser/aim_eligibility_service_features.h"
@@ -22,16 +25,40 @@ namespace {
 
 using SecurityFeatureListTest = InProcessBrowserTest;
 
+// Whether a --enable-features or --disable-features switch of this process
+// names `feature`. Entries can carry a "*" prefix, and a "<trial" or ":params"
+// suffix.
+bool NamedInFeatureSwitches(std::string_view feature) {
+  const base::CommandLine& command_line =
+      *base::CommandLine::ForCurrentProcess();
+  for (const char* feature_switch :
+       {switches::kEnableFeatures, switches::kDisableFeatures}) {
+    const std::string value = command_line.GetSwitchValueASCII(feature_switch);
+    for (std::string_view entry : base::SplitStringPiece(
+             value, ",", base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY)) {
+      if (entry.starts_with('*')) {
+        entry.remove_prefix(1);
+      }
+      entry = entry.substr(0, entry.find_first_of("<:"));
+      if (entry == feature) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 // covers: security-feature-parity/listed-features-hold-in-the-release-build#matching-build
 // Every listed feature that this build has is in the state the list gives,
-// with no command-line switch and no field trial behind it.
+// with no command-line switch and no field trial behind it. FeatureList's
+// IsFeatureOverriddenFromCommandLine cannot tell a switch from the list: it
+// is true for every override without a field trial. The switches are read
+// instead.
 IN_PROC_BROWSER_TEST_F(SecurityFeatureListTest, ListedFeaturesHaveTheirSetting) {
-  base::FeatureList* feature_list = base::FeatureList::GetInstance();
   int checked = 0;
   for (const ListedSecurityFeature& listed : ListedSecurityFeatures()) {
     const std::string name = listed.feature->name;
-    EXPECT_FALSE(feature_list->IsFeatureOverriddenFromCommandLine(name))
-        << name;
+    EXPECT_FALSE(NamedInFeatureSwitches(name)) << name;
     EXPECT_EQ(base::FeatureList::GetFieldTrial(*listed.feature), nullptr)
         << name;
     ASSERT_TRUE(listed.setting.has_value()) << name;

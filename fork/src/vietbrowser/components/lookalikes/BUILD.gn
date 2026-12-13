@@ -1,0 +1,26 @@
+# The Vietnamese sites whose lookalikes VietBrowser warns about
+# (add-scam-and-login-protection, design D3). Chromium's lookalike matcher
+# uses this list (fork/patches/0027-lookalike-plain-ascii-lookalikes.patch),
+# so it depends on nothing but //base, and no cycle can form.
+source_set("lookalikes") {
+  sources = [
+    "protected_domains.cc",
+    "protected_domains.h",
+  ]
+  deps = [ "//base" ]
+}
+
+source_set("unit_tests") {
+  testonly = true
+  sources = [ "protected_domains_unittest.cc" ]
+  deps = [
+    ":lookalikes",
+    "//base",
+    "//base/test:test_support",
+    "//components/lookalikes/core",
+    "//components/url_formatter",
+    "//components/version_info:channel",
+    "//testing/gtest",
+    "//url",
+  ]
+}

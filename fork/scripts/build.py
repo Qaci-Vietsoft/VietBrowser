@@ -25,6 +25,14 @@ Options:
 
   build.py status   show detached builds: running or finished, last progress
                     line, and the report once the build has ended
+
+Windows targets (a config with target_os = "win", e.g. win-dev) are cross
+builds (establish-chromium-fork task 7.1, docs/win_cross.md). They need the
+packaged Visual Studio and Windows SDK toolchain in
+$VB_CHROMIUM_ROOT/win-toolchain, with an `env` file of KEY=VALUE lines
+(DEPOT_TOOLS_WIN_TOOLCHAIN_BASE_URL and GYP_MSVS_HASH_<hash>), passed to the
+container. The container gets FUSE, and the SDK's case-insensitive folder
+(ciopfs) is mounted before gn and ninja run.
 """
 
 from __future__ import annotations
@@ -42,6 +50,41 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_env  # noqa: E402
 
 CONFIG_DIR = build_env.REPO / "fork" / "config"
+
+# Chromium's build/vs_toolchain.py mounts the case-insensitive SDK folder only
+# when it downloads the toolchain; each new container must mount it again.
+# ciopfs keeps a file open for every header a compiler has open, so it gets
+# the hard limit of open files: with the default soft limit (1024), a parallel
+# build stopped with "Too many open files" (2026-12-13).
+MOUNT_WINDOWS_SDK = (
+    'ulimit -n "$(ulimit -Hn)"; '
+    'd=third_party/depot_tools/win_toolchain; '
+    'mountpoint -q "$d/vs_files" || build/ciopfs -o use_ino "$d/vs_files.ciopfs" "$d/vs_files" '
+    '|| { echo "build.py: cannot mount the Windows SDK folder (ciopfs)" >&2; exit 1; }; '
+    'exec "$@"')
+
+
+def is_windows_config(text: str) -> bool:
+    return re.search(r'^\s*target_os\s*=\s*"win"', text, re.MULTILINE) is not None
+
+
+def windows_options(root: Path) -> tuple[list[str], list[str]]:
+    """The container options and the command prefix of a Windows cross build."""
+    env_file = root / "win-toolchain" / "env"
+    if not env_file.is_file():
+        raise build_env.EnvError(
+            f"no {env_file}: package the Visual Studio toolchain first "
+            "(docs/win_cross.md; fork/scripts/winvm.py)")
+    options = ["--fuse"]
+    for line in env_file.read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            if "=" not in line:
+                raise build_env.EnvError(f"{env_file}: expected KEY=VALUE, got {line!r}")
+            options += ["--env", line]
+    return options, ["bash", "-c", MOUNT_WINDOWS_SDK, "build.py"]
+
+
 UNITS = {"B": 1, "KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40,
          "kB": 1e3, "MB": 1e6, "GB": 1e9}
 
@@ -79,8 +122,9 @@ def dir_size_gb(path: Path) -> float:
     return int(out.split()[0]) / 1e9 if out else 0.0
 
 
-def run_in_container(command: list[str], name: str | None = None) -> int:
-    argv = ["run"] + (["--name", name] if name else []) + ["--", *command]
+def run_in_container(command: list[str], name: str | None = None,
+                     options: list[str] | None = None) -> int:
+    argv = ["run"] + (["--name", name] if name else []) + (options or []) + ["--", *command]
     return build_env.run_command(build_env.parse_args(argv))
 
 
@@ -176,8 +220,17 @@ def main(argv: list[str]) -> int:
     if not args_gn.exists() or args_gn.read_text() != wanted:
         args_gn.write_text(wanted)
 
+    options: list[str] = []
+    prefix: list[str] = []
+    if is_windows_config(config.read_text()):
+        try:
+            options, prefix = windows_options(root)
+        except build_env.EnvError as error:
+            print(f"build.py: {error}", file=sys.stderr)
+            return 2
+
     started = time.time()
-    code = run_in_container(["gn", "gen", out_rel])
+    code = run_in_container(prefix + ["gn", "gen", out_rel], options=options)
     if code != 0 or args.gen_only:
         return code
 
@@ -186,7 +239,7 @@ def main(argv: list[str]) -> int:
         runner = str(build_env.REPO / "fork" / "scripts" / "container_build.py")
         command = ["python3", runner, "--name", name, "--out", out_rel]
         command += (["--jobs", str(args.jobs)] if args.jobs else []) + args.ninja_targets
-        argv_run = ["run", "--detach", "--name", name, "--", *command]
+        argv_run = ["run", "--detach", "--name", name, *options, "--", *prefix, *command]
         code = build_env.run_command(build_env.parse_args(argv_run))
         if code == 0:
             print(f"Started {name} in the background. It keeps running after this session ends.")
@@ -198,7 +251,7 @@ def main(argv: list[str]) -> int:
     sampler = MemorySampler(name)
     sampler.start()
     ninja = ["autoninja", "-C", out_rel] + (["-j", str(args.jobs)] if args.jobs else []) + args.ninja_targets
-    code = run_in_container(ninja, name=name)
+    code = run_in_container(prefix + ninja, name=name, options=options)
     sampler.stop.set()
     sampler.join(timeout=30)
 
