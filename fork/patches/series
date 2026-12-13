@@ -31,3 +31,5 @@
 0029-l10n-interface-language-in-settings-on-linux.patch
 0030-omnibox-vietnamese-retype-input-tools.patch
 0031-history-remove-all-visits-to-a-site.patch
+0034-build-mini-installer-snapshot-dependency.patch
+0035-installer-vietbrowser-brand-files.patch

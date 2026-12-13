@@ -13,7 +13,6 @@
 
 #include "base/base_switches.h"
 #include "base/command_line.h"
-#include "base/environment.h"
 #include "base/feature_list.h"
 #include "base/files/file_path.h"
 #include "base/memory/scoped_refptr.h"
@@ -62,6 +61,7 @@
 #include "ui/views/widget/widget_delegate.h"
 #include "ui/views/window/dialog_delegate.h"
 #include "url/gurl.h"
+#include "vietbrowser/test/system_ui_languages.h"
 
 namespace vietbrowser {
 namespace {
@@ -110,14 +110,12 @@ bool NamedInFeatureSwitches(std::string_view feature) {
   return false;
 }
 
-// Sets the interface language before the browser starts. On Linux Chromium
-// takes it from the environment (see ui_languages_browsertest.cc).
+// Sets the system's interface language before the browser starts
+// (system_ui_languages.h).
 class HttpsByDefaultTest : public InProcessBrowserTest {
  public:
-  explicit HttpsByDefaultTest(const char* language = "en_US") {
-    environment_->SetVar("LANGUAGE", language);
-  }
-  ~HttpsByDefaultTest() override { environment_->UnSetVar("LANGUAGE"); }
+  explicit HttpsByDefaultTest(const char* language = "en_US")
+      : system_languages_(language) {}
 
   void SetUpCommandLine(base::CommandLine* command_line) override {
     InProcessBrowserTest::SetUpCommandLine(command_line);
@@ -179,7 +177,7 @@ class HttpsByDefaultTest : public InProcessBrowserTest {
   net::EmbeddedTestServer https_server_{net::EmbeddedTestServer::TYPE_HTTPS};
 
  private:
-  std::unique_ptr<base::Environment> environment_ = base::Environment::Create();
+  ScopedSystemUiLanguages system_languages_;
   content::ContentMockCertVerifier mock_cert_verifier_;
 };
 
@@ -195,7 +193,7 @@ IN_PROC_BROWSER_TEST_F(HttpsByDefaultTest, SiteAvailableOverHttps) {
 
 // The warning's title and its "continue" button, in the interface language.
 struct WarningText {
-  const char* language;  // LANGUAGE, as the environment gives it
+  const char* language;  // the system's, as ScopedSystemUiLanguages takes it
   const char* locale;    // the browser's interface language
   const char16_t* title;
   const char16_t* continue_button;

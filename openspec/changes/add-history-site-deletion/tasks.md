@@ -48,7 +48,9 @@ flowchart LR
   - the carry-over test `CarryOverTest.SiteDeletionFromHistoryPageLeavesVisits`, which still records Chromium's own select-all behaviour.
 
   Update roadmap row 32 with a link to this proposal, the capability map's "Browsing history and search" row, the carry-over row "Delete history" in `requirements-carry-over.md`, and a fork-gates entry with every result, time and the new footprint. Verify that nothing failed or was skipped without a recorded reason.
-- [ ] 4.2 `DEFERRED: 0.4(a), EC 7.1, EC 7.2` On Windows 11 and macOS, remove a site with more than 150 visits from the history page of the development package, and check the address bar and history search afterwards.
+- [ ] 4.2 `DEFERRED: EC 7.2 (macOS)` On Windows 11 and macOS, remove a site with more than 150 visits from the history page of the development package, and check the address bar and history search afterwards.
+  - Windows 11, 2026-12-13 (`fork-gates.md`, record of that date): the 8 browser tests of `history_site_deletion_browsertest.cc` passed in the Windows 11 virtual machine (`win-dev` test binary), including the 201-visit site, the address bar and history search afterwards, and the Vietnamese dialog. The manual run on the installed package has not been done.
+  - macOS: not run (no Mac, decision 0.4(a)).
 
 ## Workflow follow-up
 

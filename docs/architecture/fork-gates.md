@@ -11,7 +11,7 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 | F3 Rebase dry run | Rebase to the next tracked major: all checks green; hours and conflicts recorded | PENDING | |
 | F4 Security update dry run | A patch-level update of the tracked branch reaches a verified build within 3 working days | PENDING | |
 | F5 Background connections | Traffic test passes on Linux: first run plus 10 minutes idle | PENDING: waiting for decisions 0.4(d) and 0.4(i) | [Record below](#2026-12-09-traffic-test-background-requests-and-website-sign-in-for-f5-tasks-33-34-35-38): the traffic test fails on 5 hosts listed as pending; 0 unlisted hosts after task 3.8; a planted fetch is caught |
-| F6 Windows build | `win-x64` and `win-arm64` build and pass the smoke test on Windows | DEFERRED: no Windows toolchain or machine (decision 0.4(a)) | |
+| F6 Windows build | `win-x64` and `win-arm64` build and pass the smoke test on Windows | PENDING: `win-x64` passed the smoke test on a Windows 11 virtual machine (2026-12-13); `win-arm64` and Windows 10 not run | [Record below](#2026-12-13-windows-x64-build-cross-compiled-on-linux-and-tested-in-a-windows-11-virtual-machine-establish-chromium-fork-task-71-in-progress-gate-f6-pending): smoke test 14 of 14 checks; browser tests 182 of 182, unit tests 42 of 42 |
 | F7 macOS build | `mac-arm64` and `mac-x64` build and pass the smoke test | DEFERRED: no Mac (decision 0.4(a)) | |
 | F8 Signing | Signed Windows installer; signed and notarized macOS app | DEFERRED: no signing identities (decision 0.4(b)) | |
 | F9 Vietnamese input | Telex in the address bar with matching history, no corruption (Linux IBus now; Windows and macOS later) | PASSED on Linux (2026-12-11); Windows and macOS: task 7.4 | [Record below](#2026-12-11-interface-language-changed-in-settings-with-a-relaunch-and-vietnamese-input-in-the-address-bar-on-linux-gate-f9-passed-on-linux-establish-chromium-fork-tasks-43-and-45): real X11 keys through IBus Unikey and a retype tool's keys, `vieệt nam` before patch 0030, `việt nam` after; settings search `tìm kiếm` |
@@ -19,6 +19,77 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 ## Records
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
+
+### 2026-12-13: Windows x64 build cross-compiled on Linux and tested in a Windows 11 virtual machine (establish-chromium-fork task 7.1, in progress; gate F6 pending)
+
+- **Host:** the Linux build server (Ubuntu 22.04.5, Linux 6.8), Chromium 156.0.8078.149. Configurations `win-dev` (new, [`fork/config/win-dev.gn`](../../fork/config/win-dev.gn): x64, release, no symbols, open codecs only, no Widevine) and `linux-dev`. The tree now has 33 VietBrowser patches: 0034 and 0035 are new (0032 and 0033 are reserved for `add-vietnamese-text-matching`, not written yet).
+- **Decisions recorded:** 0.4(a) for Windows (a Windows 11 evaluation virtual machine on the build server) and the publisher in 0.4(b) ("FPT"; the exact legal entity is still to come), both on 2026-12-13 in [`fork-decisions.md`](fork-decisions.md). The rest of 0.4(b) and the Mac in 0.4(a) stay open.
+- **Kinds of verification:**
+  - **Windows 11 virtual machine:** Windows 11 Enterprise Evaluation 25H2 (x64) in QEMU 8.2.2 with KVM, UEFI Secure Boot and a software TPM, 8 processors and 16 GB, no GPU (`tools/windows-vm`, `fork/scripts/winvm.py`). Jobs run over WinRM as scheduled tasks; the browser tests run in the desktop session of the test account (`--interactive`). The evaluation licence expires on 2027-03-13.
+  - **Synthetic data:** local test servers and made-up `.test` sites; no real account or service.
+  - **Not verified:** Windows 10, Windows on ARM64 (`win-arm64` not built), default-browser registration and the separate application identity (the install folder and publisher are still Chromium's until 0.4(b)), signing (F8), GPU paths and performance.
+- **Machine set-up, once** (times from the guest's logs):
+  - Visual Studio 2026 Build Tools with the C++ and ATL components, Windows SDK 10.0.28000.2270 (435 s) and Python 3.13.1 (18 s). The Build Tools install time was not kept in a log.
+  - Toolchain package for the Linux cross build: packed in the guest in 626 s, 2.11 GB (`ce0237ab4c.zip`), uploaded in 25 s; installed on Linux with `toolchain-install` in 117 s. It stays outside the repository.
+  - Vietnamese language pack (vi-VN, with the Telex keyboard): `install-vietnamese.ps1`, 1,015 s. Windows keeps vi out of a program's preferred UI languages until the pack is installed (French and German are kept without one).
+  - Account lockout turned off for the test account (`net accounts /lockoutthreshold:0`, now also in `firstlogon.ps1`). Each browser test starts a fresh profile, and Chromium's check for a blank Windows password (`CheckBlankPasswordWithPrefs`, through `LogonUser` with an empty password) makes one failed logon per test (event 4625). Windows' default policy, 10 failures in 10 minutes, locked the account three times during the test runs (event 4740), and WinRM then refused the jobs.
+- **Builds** (`build.py --detach`; start times in UTC, 2026-12-13):
+
+  | Build | Targets | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `win-dev-1797154945` (09:42) | `chrome`, `mini_installer`, `vietbrowser_unittests`, `vietbrowser_browser_tests` | exit 1: the installer archive packs `snapshot_blob.bin` without a dependency on the target that writes it → patch 0034 | 0.1 min | 1.5 GB |
+  | `win-dev-1797155065` (09:44) | the same | exit 1, 12 failed steps: "Too many open files" when reading the Windows SDK through the case-insensitive mount → `build.py` raises the open-file limit | 15.4 min | 27.5 GB |
+  | `win-dev-1797156056` (10:01) | the same, and `chromedriver` | exit 1 after the full build (50,128 steps): `protected_domains_unittest.cc` built a `base::FilePath` from a `std::string` → `FilePath::FromUTF8Unsafe` | 128.1 min | 29.9 GB |
+  | `win-dev-1797163787` (12:10) | the same | exit 1: `carry_over_browsertest.cc` compared a wide string with a narrow one | 0.6 min | 22.2 GB |
+  | `win-dev-1797163862` (12:11) | the same | exit 0 | 0.9 min | 6.8 GB |
+  | `win-dev-1797164331` (12:18) | `vietbrowser_browser_tests`: Chromium's test launcher names its Windows firewall rules with the installer's strings, so the target depends on `//chrome/installer/util:strings`, as `browser_tests` does | exit 0 | 0.4 min | 5.7 GB |
+  | `win-dev-1797165829` (12:43) | `vietbrowser_browser_tests`: the system-language helper, and the test pages listed as data | exit 0 | 1.4 min | 11.5 GB |
+  | `win-dev-1797166913` (13:02) | `vietbrowser_browser_tests` | exit 1: `switches::kNoErrorDialogs` is in `base/base_switches.h` | 0.5 min | 6.3 GB |
+  | `win-dev-1797167049` (13:04) | `vietbrowser_browser_tests` | exit 0 | 0.7 min | 5.6 GB |
+  | `win-dev-1797174678` (15:11) | `vietbrowser_browser_tests`, `vietbrowser_unittests`, final sources | exit 0, 5 steps | 1.2 min | 9.0 GB |
+  | `linux-dev-1797167738` (13:15) | `chrome`, `vietbrowser_unittests`, `vietbrowser_browser_tests` | exit 1 after 51,718 steps: the Linux branch of the new helper passed a `std::string_view` to `Environment::SetVar` | 110.5 min | 31.6 GB |
+  | `linux-dev-1797174405` (15:06) | the same | exit 0, 34 steps | 0.7 min | 20.9 GB |
+
+  - The Linux build was a full rebuild: adding `win` to the checkout's target systems re-extracted clang at 15:52 (UTC+8) on 2026-12-13, which made every object out of date. This is a one-time cost.
+  - `gn check` passed on `//vietbrowser/test:*` for Windows (3 s, then 2 s) and on `//vietbrowser/*` for Linux (5 s, then 3 s).
+- **What changed:**
+  - **Patch 0034** (`chrome/installer/mini_installer/BUILD.gn`, +3): the installer archive depends on `//v8:run_mksnapshot_default` when it packs `snapshot_blob.bin`, as a build made on Linux does.
+  - **Patch 0035** (2 files, +28): `vietbrowser_behaviors.cc` for setup, a copy of Chromium's, and VietBrowser's entries in the installer's string table.
+  - **Tests set the system's languages the way each system reads them:** `vietbrowser/test/system_ui_languages.{h,cc}` (`ScopedSystemUiLanguages`) sets `LANGUAGE` on Linux and the thread's preferred UI languages on Windows (`SetThreadPreferredUILanguages`, which Chromium reads first), and checks that Windows kept them. Nine test files use it in place of `LANGUAGE`. The `covers:` lines of the first-run and interface-language tests now name the Windows form.
+  - **Windows-only test changes:**
+    - the test pages under `chrome/test/data` that the tests load are listed as the target's data, so that they are staged;
+    - `CarryOverCorruptPreferencesTest` adds `--noerrdialogs`: with no browser window yet, Windows shows the unreadable-profile message as a native message box, which waits for a click;
+    - `CarryOverUnknownPreferenceTest.UnknownKeyIsKept` writes the content languages instead of the homepage, which Windows keeps in "Secure Preferences" as a protected setting;
+    - `VietnameseInputTest.CompositionTools` does not run on Windows: the field's input method there is always TSF (`InputMethodWinTSF`), which commits a composition set straight on the field. The same steps passed with a neutral input method (`ui::ScopedTestInputMethodFactory`, a temporary diagnostic test, since removed). Composition through Windows' own Telex keyboard is part of task 7.4.
+- **Staging:** `winvm.py stage-build` packs 5,235 files, 3.09 GB, in 10 to 16 s (19 to 26 s for the command); the guest unpacks them in 66 to 97 s.
+- **Smoke test on Windows 11** (`winvm.py smoke`, `smoke_test.py` against an HTTPS test server, the browser installed by `mini_installer.exe` for the test account): 14 of 14 checks, 33.0 s. Start 21.3 s; the page over TLS 1.3 with the brands "Chromium" and "VietBrowser"; a second tab and a second window; on quit, both browser processes exited within 1.1 s; the page opened 1.68 s before quitting is in history; no crash.
+- **Unit tests on Windows** (`vietbrowser_unittests.exe`): 42 of 42, as SYSTEM and again in the desktop session (`--interactive`, 2 s of tests, 33 s for the job). Linux has 43: one test is Linux-only.
+- **Browser tests on Windows** (`vietbrowser_browser_tests.exe --interactive --jobs 1`, no retries; counts exclude the 7 `PRE_` steps):
+
+  | Run | Build | Result | Time |
+  |---|---|---|---|
+  | First full run | `-1797164331` | 142 of 179 passed, 30 failed, 4 timed out, 3 crashed. The interface stayed English (`LANGUAGE` has no effect on Windows), test pages were not staged (404), and the Windows-only issues above | 684 s |
+  | Subset of the failed areas | `-1797165829` | 57 of 60: the corrupt-profile test timed out on the message box; `UnknownKeyIsKept`; `CompositionTools` | 294 s |
+  | Second full run | `-1797167049` | 182 of 184: `CompositionTools` failed (TSF), and `SecurityServerTest.BreachedPasswordWarned` timed out at 45 s after the password form loaded | 457 s |
+  | **Final run** | `-1797174678` | **182 of 182 passed, 0 skipped** | 393 s (404 s for the job) |
+  | `SecurityServer*` again, 3 runs | `-1797174678` | 16 of 16 each time, 48 of 48 | 156, 150 and 155 s |
+
+  - The one time-out of `BreachedPasswordWarned` was not seen again in 5 later runs (the subset, the final run and the 3 runs above). It is noted, not explained.
+  - The final run includes, on Windows: `FirstRunLanguageTest/0` to `/6`, `VietnameseUiTest`, `FrenchUiTest`, `ContentLanguagesTest`, `ChangeInterfaceLanguageTest.SwitchToEnglish` (with its relaunch), the 8 `HistorySiteDeletion*` tests, `CarryOverVietnameseTest`, `BrowserFrameVietnameseTest`, `NewTabPageVietnameseTest` and `VietnameseSettingsSearchTest.CompositionInSearch`.
+- **The installed browser follows Windows' display language** (installed VietBrowser, fresh profile, ChromeDriver, `ui-language-check.ps1`; no `--lang` in the launch line each time):
+
+  | Windows display language | Page `lang` | `navigator.languages` | chrome://version title | Time |
+  |---|---|---|---|---|
+  | English | en | en-US, en, vi-VN, vi | "About Version" | 40 s |
+  | Vietnamese (`Set-WinUserLanguageList vi-VN,en-US`, `Set-WinUILanguageOverride vi-VN`, restart 178 s) | vi | vi-VN, vi, en-US, en | "Giới thiệu Phiên bản" | 42 s |
+  | English again (restart 162 s) | en | en-US, en, vi-VN, vi | "About Version" | 40 s |
+
+- **Linux, re-checked after the shared test changes** (build `-1797174405`):
+  - browser tests, headless, 4 jobs: 186 results, 174 passed and 12 skipped (they need a window system), 94 s;
+  - the 12 under X11 (Xvfb in the container, 1 job, with the two other `HistorySiteDeletion` tests): 14 of 14, 14.7 s;
+  - `vietbrowser_unittests`: 43 of 43, 0.5 s;
+  - Python tests: 288, OK with 2 skipped (the `cryptography` cross-check, as before), 10.7 s.
+- **Gate F6:** still `PENDING`. `win-x64` builds and passes the smoke test on Windows 11. `win-arm64` is not built, and Windows 10 and ARM64 machines are missing.
 
 ### 2026-12-12: "Delete all from this site" on the history page, on Linux (add-history-site-deletion, tasks 1.1 to 4.1; 4.2 not done)
 

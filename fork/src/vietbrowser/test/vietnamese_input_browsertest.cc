@@ -25,11 +25,11 @@
 #include <string_view>
 #include <vector>
 
-#include "base/environment.h"
 #include "base/memory/raw_ptr.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
+#include "build/build_config.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_commands.h"
@@ -57,6 +57,7 @@
 #include "ui/gfx/range/range.h"
 #include "ui/views/widget/widget.h"
 #include "url/gurl.h"
+#include "vietbrowser/test/system_ui_languages.h"
 
 namespace vietbrowser {
 namespace {
@@ -220,15 +221,32 @@ IN_PROC_BROWSER_TEST_F(VietnameseInputTest, UsersBackspaceRemovesSuggestion) {
 }
 
 // covers: localization/vietnamese-input-in-browser-fields#telex-in-the-address-bar-with-matching-history (composition: ibus-unikey, ibus-bamboo's default mode, macOS)
+// Not on Windows. There the field's input method is TSF (InputMethodWinTSF),
+// which keeps its own copy of the text: a composition set straight on the
+// field, not through TSF, is committed at once. In the Windows 11 test machine
+// (2026-12-13) the first step already showed "v" committed; with a neutral
+// input method in place of TSF (ui::ScopedTestInputMethodFactory) the same
+// steps passed. Windows' composition keyboard, Microsoft's Vietnamese Telex,
+// goes through TSF; no automated test covers it yet.
+#if !BUILDFLAG(IS_WIN)
 IN_PROC_BROWSER_TEST_F(VietnameseInputTest, CompositionTools) {
   AddTypedAddress("http://vietnamnet.vn/");
   StartTyping();
+  // The text stays a composition until the tool commits it.
   auto compose = [&](std::u16string_view text) {
     ui::CompositionText composition;
     composition.text = std::u16string(text);
     composition.selection = gfx::Range(text.size());
     Input()->SetCompositionText(composition);
+    EXPECT_TRUE(Input()->HasCompositionText())
+        << "\"" << base::UTF16ToUTF8(text)
+        << "\" was committed as it was composed; the field shows "
+        << Shown();
     WaitForSuggestions();
+    EXPECT_TRUE(Input()->HasCompositionText())
+        << "\"" << base::UTF16ToUTF8(text)
+        << "\" was committed while the suggestions came; the field shows "
+        << Shown();
   };
   auto commit = [&](std::u16string_view text) {
     Input()->InsertText(
@@ -252,6 +270,7 @@ IN_PROC_BROWSER_TEST_F(VietnameseInputTest, CompositionTools) {
             << "; result: " << Shown();
   ExpectTyped(u"việt nam", "composition");
 }
+#endif  // !BUILDFLAG(IS_WIN)
 
 // covers: localization/vietnamese-input-in-browser-fields#telex-in-the-address-bar-with-matching-history (surrounding text: ibus-bamboo and fcitx5-unikey in that mode)
 IN_PROC_BROWSER_TEST_F(VietnameseInputTest, SurroundingTextTools) {
@@ -287,16 +306,14 @@ IN_PROC_BROWSER_TEST_F(VietnameseInputTest, SurroundingTextTools) {
   ExpectTyped(u"việt nam", "surrounding text");
 }
 
-// Settings search is a web page field: Blink handles the composition.
+// Settings search is a web page field: Blink handles the composition. The
+// interface is in Vietnamese (system_ui_languages.h).
 class VietnameseSettingsSearchTest : public InProcessBrowserTest {
  public:
-  VietnameseSettingsSearchTest() { environment_->SetVar("LANGUAGE", "vi"); }
-  ~VietnameseSettingsSearchTest() override {
-    environment_->UnSetVar("LANGUAGE");
-  }
+  VietnameseSettingsSearchTest() : system_languages_("vi") {}
 
  private:
-  std::unique_ptr<base::Environment> environment_ = base::Environment::Create();
+  ScopedSystemUiLanguages system_languages_;
 };
 
 constexpr char kDeepHelpers[] = R"(

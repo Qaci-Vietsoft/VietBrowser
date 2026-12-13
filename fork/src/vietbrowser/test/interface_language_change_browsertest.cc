@@ -7,13 +7,14 @@
 // Relaunch button only on Windows. Patch 0029 lets the preference win over
 // the environment on Linux, and shows those settings controls there. The
 // Relaunch button is Chromium's restart, which restores the last session.
+// The system's languages come from ScopedSystemUiLanguages: LANGUAGE on
+// Linux, the thread's preferred UI languages on Windows.
 
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "base/command_line.h"
-#include "base/environment.h"
 #include "base/functional/bind.h"
 #include "base/test/run_until.h"
 #include "chrome/browser/browser_process.h"
@@ -39,6 +40,7 @@
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/strings/grit/ui_strings.h"
 #include "url/gurl.h"
+#include "vietbrowser/test/system_ui_languages.h"
 
 namespace vietbrowser {
 namespace {
@@ -124,18 +126,14 @@ std::vector<std::vector<std::string>> WindowsAndTabs() {
   return windows;
 }
 
-// The interface starts in Vietnamese: the environment asks for it, as a
-// Vietnamese system does. The environment stays the same across the relaunch.
+// The interface starts in Vietnamese: the system's languages ask for it
+// (system_ui_languages.h), and they stay the same across the relaunch.
 class ChangeInterfaceLanguageTest : public InProcessBrowserTest {
  public:
-  ChangeInterfaceLanguageTest() {
-    environment_->SetVar("LANGUAGE", "vi");
+  ChangeInterfaceLanguageTest() : system_languages_("vi") {
     // The browser opens what the startup settings and the restart say, with
     // no page added by the test harness.
     set_open_about_blank_on_browser_launch(false);
-  }
-  ~ChangeInterfaceLanguageTest() override {
-    environment_->UnSetVar("LANGUAGE");
   }
 
   void SetUpInProcessBrowserTestFixture() override {
@@ -169,13 +167,13 @@ class ChangeInterfaceLanguageTest : public InProcessBrowserTest {
   }
 
  private:
-  std::unique_ptr<base::Environment> environment_ = base::Environment::Create();
+  ScopedSystemUiLanguages system_languages_;
   std::unique_ptr<upgrade_util::ScopedRelaunchChromeBrowserOverride>
       relaunch_override_;
   bool relaunched_ = false;
 };
 
-// covers: localization/changing-the-interface-language#switch-to-english (Linux)
+// covers: localization/changing-the-interface-language#switch-to-english (Linux, Windows)
 // Before the relaunch: Vietnamese interface, two windows; the user chooses
 // English in settings and accepts the relaunch.
 IN_PROC_BROWSER_TEST_F(ChangeInterfaceLanguageTest, PRE_SwitchToEnglish) {
@@ -227,8 +225,8 @@ IN_PROC_BROWSER_TEST_F(ChangeInterfaceLanguageTest, PRE_SwitchToEnglish) {
       [] { return GetAllBrowserWindowInterfaces().empty(); }));
 }
 
-// After the relaunch: English, with the same windows and tabs. LANGUAGE is
-// still "vi", so the setting is what changed the language.
+// After the relaunch: English, with the same windows and tabs. The system
+// still asks for "vi", so the setting is what changed the language.
 IN_PROC_BROWSER_TEST_F(ChangeInterfaceLanguageTest, SwitchToEnglish) {
   EXPECT_EQ(g_browser_process->GetApplicationLocale(), "en-US");
   EXPECT_EQ(l10n_util::GetStringUTF16(IDS_APP_CANCEL), u"Cancel");

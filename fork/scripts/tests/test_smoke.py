@@ -11,6 +11,7 @@ test itself runs against a build: smoke_test.py --target linux-dev.
 from __future__ import annotations
 
 import base64
+import hashlib
 import shutil
 import socket
 import sqlite3
@@ -45,6 +46,26 @@ class ServerTest(unittest.TestCase):
             self.assertIn(b"200", reply.split(b"\r\n")[0])
             self.assertIn(smoke_test.PAGES["/tab"].encode(), reply)
             self.assertEqual(server.requests, [{"path": "/tab", "tls": "TLSv1.3", "status": 200}])
+
+
+class CertificateTest(unittest.TestCase):
+    def test_spki_hash_matches_openssl(self) -> None:
+        if not shutil.which("openssl"):
+            self.skipTest("openssl is not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            cert, key, spki = smoke_test.make_certificate(Path(tmp))
+            public = subprocess.run(["openssl", "x509", "-in", str(cert), "-pubkey", "-noout"],
+                                    check=True, capture_output=True).stdout
+            der = subprocess.run(["openssl", "pkey", "-pubin", "-outform", "der"], input=public,
+                                 check=True, capture_output=True).stdout
+            self.assertEqual(spki, base64.b64encode(hashlib.sha256(der).digest()).decode())
+            # A certificate made beforehand gives the same hash.
+            self.assertEqual(smoke_test.certificate_from(Path(tmp)), (cert, key, spki))
+
+    def test_certificate_from_needs_both_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(smoke_test.SetupError):
+                smoke_test.certificate_from(Path(tmp))
 
 
 class ProcessAndCrashTest(unittest.TestCase):

@@ -12,7 +12,6 @@
 #include <utility>
 #include <vector>
 
-#include "base/environment.h"
 #include "base/functional/bind.h"
 #include "base/i18n/rtl.h"
 #include "base/logging.h"
@@ -131,6 +130,7 @@
 #include "vietbrowser/browser/appearance/vietsoft_colors.h"
 #include "vietbrowser/browser/frame/frame_defaults.h"
 #include "vietbrowser/browser/frame/vector_icons.h"
+#include "vietbrowser/test/system_ui_languages.h"
 
 namespace vietbrowser {
 namespace {
@@ -616,18 +616,16 @@ IN_PROC_BROWSER_TEST_F(BrowserFrameKeywordHintTest, KeywordMode) {
                         IDS_OMNIBOX_BOOKMARKS_SCOPE_PLACEHOLDER_TEXT));
 }
 
-#if BUILDFLAG(IS_LINUX)
-// On Linux the interface language comes from the environment (LANGUAGE), as
-// in new_tab_page_browsertest.cc.
+#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
+// The interface language comes from the system's languages
+// (system_ui_languages.h), as in new_tab_page_browsertest.cc.
 class BrowserFrameLanguageTest : public BrowserFrameHintTest {
  public:
-  explicit BrowserFrameLanguageTest(const char* language) {
-    environment_->SetVar("LANGUAGE", language);
-  }
-  ~BrowserFrameLanguageTest() override { environment_->UnSetVar("LANGUAGE"); }
+  explicit BrowserFrameLanguageTest(const char* language)
+      : system_languages_(language) {}
 
  private:
-  std::unique_ptr<base::Environment> environment_ = base::Environment::Create();
+  ScopedSystemUiLanguages system_languages_;
 };
 
 class BrowserFrameVietnameseTest : public BrowserFrameLanguageTest {
@@ -653,7 +651,7 @@ IN_PROC_BROWSER_TEST_F(BrowserFrameEnglishTest, English) {
   OpenNewTabAndBlur();
   EXPECT_EQ(Hint(), u"Search or type an address");
 }
-#endif  // BUILDFLAG(IS_LINUX)
+#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
 
 // --- The frame's icons (design D1) ------------------------------------------
 //

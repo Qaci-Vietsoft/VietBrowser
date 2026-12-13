@@ -13,7 +13,6 @@
 #include <string>
 #include <vector>
 
-#include "base/environment.h"
 #include "base/json/string_escape.h"
 #include "base/run_loop.h"
 #include "base/strings/strcat.h"
@@ -23,6 +22,7 @@
 #include "base/test/bind.h"
 #include "base/test/run_until.h"
 #include "base/values.h"
+#include "build/build_config.h"
 #include "chrome/browser/autocomplete/chrome_autocomplete_scheme_classifier.h"
 #include "chrome/browser/autocomplete/shortcuts_backend_factory.h"
 #include "chrome/browser/browser_process.h"
@@ -55,17 +55,29 @@
 #include "content/public/test/browser_test_utils.h"
 #include "testing/gtest/include/gtest/gtest.h"
 #include "third_party/metrics_proto/omnibox_event.pb.h"
-#include "ui/ozone/public/ozone_platform.h"
 #include "url/gurl.h"
+#include "vietbrowser/test/system_ui_languages.h"
+
+#if BUILDFLAG(IS_OZONE)
+#include "ui/ozone/public/ozone_platform.h"
+#endif
 
 namespace vietbrowser {
 namespace {
 
+#if BUILDFLAG(IS_OZONE)
 #define SKIP_UNDER_HEADLESS()                                               \
   if (ui::OzonePlatform::GetPlatformNameForTest() == "headless") {          \
     GTEST_SKIP() << "needs a window system: run under X11 (the headless "   \
                     "platform does not show the history page's list)";      \
   }
+#else
+// Windows and macOS have no headless platform: these tests run in the
+// signed-in desktop session there.
+#define SKIP_UNDER_HEADLESS() \
+  do {                       \
+  } while (false)
+#endif  // BUILDFLAG(IS_OZONE)
 
 constexpr char kSite[] = "nhieu-trang.test";
 constexpr int kSiteVisits = 200;
@@ -136,10 +148,8 @@ std::string SendRequestScript(const std::string& domain) {
 
 class HistorySiteDeletionTest : public InProcessBrowserTest {
  public:
-  explicit HistorySiteDeletionTest(const char* language = "en_US") {
-    environment_->SetVar("LANGUAGE", language);
-  }
-  ~HistorySiteDeletionTest() override { environment_->UnSetVar("LANGUAGE"); }
+  explicit HistorySiteDeletionTest(const char* language = "en_US")
+      : system_languages_(language) {}
 
  protected:
   Profile* profile() { return browser()->GetProfile(); }
@@ -251,7 +261,7 @@ class HistorySiteDeletionTest : public InProcessBrowserTest {
   }
 
  private:
-  std::unique_ptr<base::Environment> environment_ = base::Environment::Create();
+  ScopedSystemUiLanguages system_languages_;
 };
 
 // covers: history-site-deletion/remove-all-visits-to-a-site-from-the-history-page#more-visits-than-the-page-has-loaded

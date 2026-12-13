@@ -1,3 +1,4 @@
+import("//build/config/ozone.gni")
 import("//testing/test.gni")
 
 # VietBrowser's browser tests (design D7): in-process browser tests of
@@ -27,6 +28,8 @@ test("vietbrowser_browser_tests") {
     "new_tab_page_browsertest.cc",
     "security_features_browsertest.cc",
     "security_server_browsertest.cc",
+    "system_ui_languages.cc",
+    "system_ui_languages.h",
     "ui_languages_browsertest.cc",
     "unavailable_services_browsertest.cc",
     "user_agent_browsertest.cc",
@@ -166,7 +169,6 @@ test("vietbrowser_browser_tests") {
     "//ui/gfx/codec",
     "//ui/menus",
     "//ui/native_theme",
-    "//ui/ozone",
     "//ui/native_theme:test_support",
     "//ui/strings",
     "//ui/views",
@@ -191,6 +193,16 @@ test("vietbrowser_browser_tests") {
   if (is_linux) {
     deps += [ "//chrome/browser:shell_integration_linux" ]
   }
+  if (use_ozone) {
+    # The headless-platform checks of carry_over_browsertest.cc and
+    # history_site_deletion_browsertest.cc.
+    deps += [ "//ui/ozone" ]
+  }
+  if (is_win) {
+    # Chromium's test launcher adds firewall rules for the test binary on
+    # Windows, named with the installer's strings, as browser_tests does.
+    deps += [ "//chrome/installer/util:strings" ]
+  }
   data = [
     # Read by AboutPageTest.ShowsTheVietBrowserLogo.
     "//chrome/app/theme/default_100_percent/chromium/product_logo_32.png",
@@ -201,6 +213,16 @@ test("vietbrowser_browser_tests") {
     "//chrome/app/theme/default_100_percent/vietbrowser/product_logo_32.png",
     "//chrome/app/theme/default_200_percent/vietbrowser/product_logo_16.png",
     "//chrome/app/theme/default_200_percent/vietbrowser/product_logo_32.png",
+
+    # Pages the tests' servers serve from chrome/test/data. On Linux the tests
+    # run in the checkout; elsewhere only these files are copied with the
+    # binary (the Windows test machine, tools/windows-vm).
+    "//chrome/test/data/password/done.html",
+    "//chrome/test/data/password/password_form.html",
+    "//chrome/test/data/simple.html",
+    "//chrome/test/data/title1.html",
+    "//chrome/test/data/title2.html",
+    "//chrome/test/data/title3.html",
   ]
   data_deps = [ "//chrome:packed_resources" ]
 }

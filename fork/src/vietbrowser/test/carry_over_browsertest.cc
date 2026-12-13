@@ -23,8 +23,8 @@
 #include <variant>
 #include <vector>
 
+#include "base/base_switches.h"
 #include "base/command_line.h"
-#include "base/environment.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/i18n/time_formatting.h"
@@ -40,6 +40,7 @@
 #include "base/test/run_until.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/time/time.h"
+#include "build/build_config.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/browser/autocomplete/autocomplete_classifier_factory.h"
 #include "chrome/browser/autocomplete/chrome_autocomplete_scheme_classifier.h"
@@ -50,8 +51,8 @@
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
-#include "chrome/browser/ssl/https_upgrades_interceptor.h"
 #include "chrome/browser/ssl/chrome_security_state_util.h"
+#include "chrome/browser/ssl/https_upgrades_interceptor.h"
 #include "chrome/browser/ui/accelerator_table.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_command_controller.h"
@@ -81,7 +82,6 @@
 #include "chrome/test/base/in_process_browser_test.h"
 #include "chrome/test/base/search_test_utils.h"
 #include "chrome/test/base/ui_test_utils.h"
-#include "components/omnibox/browser/autocomplete_match_type.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
@@ -92,10 +92,12 @@
 #include "components/javascript_dialogs/app_modal_dialog_view.h"
 #include "components/javascript_dialogs/tab_modal_dialog_manager.h"
 #include "components/keyed_service/core/service_access_type.h"
+#include "components/language/core/browser/pref_names.h"
 #include "components/omnibox/browser/autocomplete_classifier.h"
 #include "components/omnibox/browser/autocomplete_controller.h"
 #include "components/omnibox/browser/autocomplete_input.h"
 #include "components/omnibox/browser/autocomplete_match.h"
+#include "components/omnibox/browser/autocomplete_match_type.h"
 #include "components/omnibox/browser/autocomplete_result.h"
 #include "components/permissions/permission_request_manager.h"
 #include "components/prefs/pref_service.h"
@@ -136,13 +138,17 @@
 #include "ui/events/keycodes/dom/keycode_converter.h"
 #include "ui/events/keycodes/keyboard_codes.h"
 #include "ui/gfx/range/range.h"
-#include "ui/ozone/public/ozone_platform.h"
 #include "ui/views/controls/label.h"
 #include "ui/views/focus/focus_manager.h"
 #include "ui/views/view.h"
 #include "ui/views/widget/widget.h"
 #include "url/gurl.h"
 #include "url/origin.h"
+#include "vietbrowser/test/system_ui_languages.h"
+
+#if BUILDFLAG(IS_OZONE)
+#include "ui/ozone/public/ozone_platform.h"
+#endif
 
 namespace vietbrowser {
 namespace {
@@ -162,11 +168,19 @@ constexpr char16_t kMarkupTitle[] =
 // a permission prompt or a list that waits for its page to be shown never
 // appears. The tests that need this are skipped there, never passed, and run
 // under X11 (Xvfb), as Chromium's own browser tests do on Linux.
+#if BUILDFLAG(IS_OZONE)
 #define SKIP_UNDER_HEADLESS()                                               \
   if (ui::OzonePlatform::GetPlatformNameForTest() == "headless") {          \
     GTEST_SKIP() << "needs a window system: run under X11 (the headless "   \
                     "platform does not show a tab brought to the front)";   \
   }
+#else
+// Windows and macOS have no headless platform: these tests run in the
+// signed-in desktop session there.
+#define SKIP_UNDER_HEADLESS() \
+  do {                       \
+  } while (false)
+#endif  // BUILDFLAG(IS_OZONE)
 
 // All visible text under `view`, from its labels, in order.
 void CollectLabelText(views::View* view, std::u16string* out) {
@@ -181,10 +195,8 @@ void CollectLabelText(views::View* view, std::u16string* out) {
 
 class CarryOverTest : public InProcessBrowserTest {
  public:
-  explicit CarryOverTest(const char* language = "en_US") {
-    environment_->SetVar("LANGUAGE", language);
-  }
-  ~CarryOverTest() override { environment_->UnSetVar("LANGUAGE"); }
+  explicit CarryOverTest(const char* language = "en_US")
+      : system_languages_(language) {}
 
   void SetUpCommandLine(base::CommandLine* command_line) override {
     InProcessBrowserTest::SetUpCommandLine(command_line);
@@ -459,7 +471,7 @@ class CarryOverTest : public InProcessBrowserTest {
   net::EmbeddedTestServer https_server_{net::EmbeddedTestServer::TYPE_HTTPS};
 
  private:
-  std::unique_ptr<base::Environment> environment_ = base::Environment::Create();
+  ScopedSystemUiLanguages system_languages_;
   content::ContentMockCertVerifier mock_cert_verifier_;
 };
 
@@ -1092,7 +1104,8 @@ IN_PROC_BROWSER_TEST_F(CarryOverTest, DownloadIsSavedAndNotOpened) {
       profile()->GetPrefs()->GetDefaultPrefValue(
           prefs::kDownloadDefaultDirectory);
   ASSERT_TRUE(default_folder && default_folder->is_string());
-  EXPECT_EQ(DownloadPrefs::GetDefaultDownloadDirectory().value(),
+  // The pref holds the path as UTF-8 on every platform.
+  EXPECT_EQ(DownloadPrefs::GetDefaultDownloadDirectory().AsUTF8Unsafe(),
             default_folder->GetString());
   LOG(INFO) << "default download folder: " << default_folder->GetString();
 
@@ -1538,6 +1551,15 @@ class CarryOverCorruptPreferencesTest : public CarryOverPreferencesFileTest {
  public:
   CarryOverCorruptPreferencesTest()
       : CarryOverPreferencesFileTest("{ \"homepage\": \"https://") {}
+
+  // The browser tells the user about the unreadable file in a message box
+  // (ProfileErrorBrowserTest checks it). With no browser window yet, Windows
+  // shows it as a native message box, which waits for a click and would
+  // stop the test; --noerrdialogs leaves it out.
+  void SetUpCommandLine(base::CommandLine* command_line) override {
+    CarryOverPreferencesFileTest::SetUpCommandLine(command_line);
+    command_line->AppendSwitch(switches::kNoErrorDialogs);
+  }
 };
 
 // carry-over: browser-settings / Settings file resilience # Corrupted
@@ -1567,9 +1589,12 @@ class CarryOverUnknownPreferenceTest : public CarryOverPreferencesFileTest {
 
 // carry-over: browser-settings / Settings file resilience # Settings from
 //             newer version
+// The browser writes a setting of its own to the file. Not the home page:
+// on Windows the home page is a protected setting, kept in the "Secure
+// Preferences" file instead.
 IN_PROC_BROWSER_TEST_F(CarryOverUnknownPreferenceTest, UnknownKeyIsKept) {
   PrefService* prefs = profile()->GetPrefs();
-  prefs->SetString(prefs::kHomePage, "https://nha.test/");
+  prefs->SetString(language::prefs::kAcceptLanguages, "fr-FR,vi-VN");
   base::RunLoop written;
   prefs->CommitPendingWrite(written.QuitClosure());
   written.Run();
@@ -1580,7 +1605,7 @@ IN_PROC_BROWSER_TEST_F(CarryOverUnknownPreferenceTest, UnknownKeyIsKept) {
   ASSERT_TRUE(parsed && parsed->is_dict());
   EXPECT_EQ(7, parsed->GetDict().FindIntByDottedPath(
                    "vietbrowser_future.tinh_nang_moi"));
-  EXPECT_NE(std::string::npos, file.find("https://nha.test/"));
+  EXPECT_NE(std::string::npos, file.find("fr-FR,vi-VN"));
 }
 
 // carry-over: connection-security / Security state indicator # Valid HTTPS,

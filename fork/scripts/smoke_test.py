@@ -26,7 +26,8 @@ Steps, each timed:
              writes" and "Engine processes terminated".
 
 Uses only the Python standard library and the W3C WebDriver protocol, so it
-runs wherever ChromeDriver and Python run. openssl makes the test certificate.
+runs wherever ChromeDriver and Python run. openssl makes the test certificate;
+where there is none (Windows), --certificate-dir gives one made beforehand.
 Process checks use /proc on Linux, `ps` on macOS and PowerShell on Windows; the
 macOS and Windows forms are untested until those builds exist (task 7.5).
 
@@ -92,17 +93,55 @@ class CheckFailed(Exception):
 def make_certificate(folder: Path) -> tuple[Path, Path, str]:
     """A self-signed certificate for 127.0.0.1 and localhost, and its SPKI hash."""
     if not shutil.which("openssl"):
-        raise SetupError("openssl is needed to make the test certificate")
+        raise SetupError("openssl is needed to make the test certificate "
+                         "(or give --certificate-dir)")
     cert, key = folder / "cert.pem", folder / "key.pem"
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
                     "-subj", "/CN=VietBrowser smoke test", "-keyout", str(key), "-out", str(cert),
                     "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1"],
                    check=True, capture_output=True)
-    public = subprocess.run(["openssl", "x509", "-in", str(cert), "-pubkey", "-noout"],
-                            check=True, capture_output=True).stdout
-    der = subprocess.run(["openssl", "pkey", "-pubin", "-outform", "der"], input=public,
-                         check=True, capture_output=True).stdout
-    return cert, key, base64.b64encode(hashlib.sha256(der).digest()).decode()
+    return cert, key, spki_hash(cert.read_bytes())
+
+
+def _der_header(data: bytes, at: int) -> tuple[int, int, int]:
+    """(tag, header length, content length) of the DER element at `at`."""
+    tag, first = data[at], data[at + 1]
+    if first < 0x80:
+        return tag, 2, first
+    count = first & 0x7F
+    return tag, 2 + count, int.from_bytes(data[at + 2:at + 2 + count], "big")
+
+
+def spki_hash(pem: bytes) -> str:
+    """Base64 SHA-256 of a PEM certificate's SubjectPublicKeyInfo: the value
+    of --ignore-certificate-errors-spki-list. Pure Python, so a machine
+    without openssl (Windows) can check a certificate made elsewhere."""
+    text = pem.decode("ascii")
+    body = text.split("-----BEGIN CERTIFICATE-----", 1)[1].split("-----END CERTIFICATE-----", 1)[0]
+    der = base64.b64decode("".join(body.split()))
+    _, header, _ = _der_header(der, 0)  # Certificate
+    at = header
+    _, header, _ = _der_header(der, at)  # TBSCertificate
+    at += header
+    # version [0] (optional), serialNumber, signature, issuer, validity,
+    # subject, subjectPublicKeyInfo.
+    tag, header, length = _der_header(der, at)
+    if tag == 0xA0:
+        at += header + length
+    for _ in range(5):
+        _, header, length = _der_header(der, at)
+        at += header + length
+    _, header, length = _der_header(der, at)
+    return base64.b64encode(hashlib.sha256(der[at:at + header + length]).digest()).decode()
+
+
+def certificate_from(folder: Path) -> tuple[Path, Path, str]:
+    """cert.pem and key.pem made beforehand in `folder`, and the SPKI hash."""
+    cert, key = folder / "cert.pem", folder / "key.pem"
+    for path in (cert, key):
+        if not path.is_file():
+            raise SetupError(f"no {path}")
+    return cert, key, spki_hash(cert.read_bytes())
 
 
 class Server:
@@ -285,8 +324,10 @@ def free_port() -> int:
 
 
 class Smoke:
-    def __init__(self, browser: Path, chromedriver: Path, work: Path, headed: bool) -> None:
+    def __init__(self, browser: Path, chromedriver: Path, work: Path, headed: bool,
+                 certificate_dir: Path | None = None) -> None:
         self.browser, self.chromedriver, self.work, self.headed = browser, chromedriver, work, headed
+        self.certificate_dir = certificate_dir
         self.profile = work / "profile"
         self.log = work / "chromedriver.log"
         self.steps: list[dict] = []
@@ -321,7 +362,8 @@ class Smoke:
         return env
 
     def run(self) -> None:
-        cert, key, spki = make_certificate(self.work)
+        cert, key, spki = (certificate_from(self.certificate_dir) if self.certificate_dir
+                           else make_certificate(self.work))
         server = Server(cert, key)
         self.info["server"] = server.url
         port = free_port()
@@ -446,6 +488,9 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--chromedriver", type=Path)
     parser.add_argument("--headed", action="store_true", help="Linux: use the display instead of headless Ozone")
     parser.add_argument("--keep", action="store_true", help="keep the temporary folder")
+    parser.add_argument("--certificate-dir", type=Path,
+                        help="use cert.pem and key.pem from this folder instead of making "
+                             "them with openssl (Windows has no openssl)")
     args = parser.parse_args(argv)
     if args.target:
         out = Path(os.environ.get("VB_CHROMIUM_ROOT", "~/vb-chromium")).expanduser() / "src" / "out" / args.target
@@ -460,7 +505,8 @@ def main(argv: list[str]) -> int:
             return 2
 
     work = Path(tempfile.mkdtemp(prefix="vb-smoke-"))
-    smoke = Smoke(args.browser.resolve(), args.chromedriver.resolve(), work, args.headed)
+    smoke = Smoke(args.browser.resolve(), args.chromedriver.resolve(), work, args.headed,
+                  args.certificate_dir)
     started = time.monotonic()
     error, code = None, 0
     try:

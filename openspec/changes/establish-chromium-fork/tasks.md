@@ -144,12 +144,17 @@ flowchart LR
 
 ## 7. Windows and macOS
 
-- [ ] 7.1 `DEFERRED: 0.4(a) Windows toolchain or machine` Build `win-x64` and `win-arm64` (cross-compiled from Linux with the packaged toolchain, or on Windows). Verify:
+- [ ] 7.1 `DEFERRED: Windows 10 and ARM64 machines; 0.4(b) for the identity scenarios` (0.4(a) for Windows decided 2026-12-13: a Windows 11 virtual machine on the build server) Build `win-x64` and `win-arm64` (cross-compiled from Linux with the packaged toolchain, or on Windows). Verify:
   - the smoke test on Windows 10 and Windows 11 x64, and on Windows 11 ARM64;
   - `browser-identity/separate-application-identity#*`, including default-browser registration;
   - the Windows form of the first-run language scenarios.
 
   Record gate F6.
+
+  Progress on 2026-12-13 ([`fork-gates.md`](../../../docs/architecture/fork-gates.md), record of that date; not done):
+  - done on Windows 11 x64, in the virtual machine: the `win-x64` build (`fork/config/win-dev.gn`, patches 0034 and 0035), the smoke test (14 of 14 checks), `vietbrowser_unittests` (42 of 42) and `vietbrowser_browser_tests` (182 of 182);
+  - the Windows form of the first-run language scenarios: browser tests that set Windows' preferred UI languages (`ScopedSystemUiLanguages`), and the installed browser following Windows' display language, Vietnamese and then English;
+  - not done: `win-arm64`, Windows 10, ARM64 machines, and the identity scenarios (the install folder and publisher are still Chromium's until 0.4(b)).
 - [ ] 7.2 `DEFERRED: 0.4(a) Mac` Build `mac-arm64` and `mac-x64`. Verify:
   - the smoke test on Apple Silicon and Intel;
   - the identity scenarios;

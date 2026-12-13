@@ -28,11 +28,12 @@ flowchart LR
 | **V1** | 1. Every V1 change below is archived.<br/>2. The AI page assistant answers with citations and sends nothing without per-site consent.<br/>3. Content blocking meets its page-load budget.<br/>4. Crash-free sessions, measured from opt-in reports, are ≥ 99.5% [P].<br/>5. If the Widevine licence exists, DRM test streams play on all four combinations | Q3, Q8, Q9, Q10; 0.4(f) licence |
 | **Future** | Each change starts only after its question is answered and has its own exit criteria. The Store needs Q1 and Q5, sync needs Q4, the AI agent must pass its evaluation and red-team suite, and the mobile spike needs an owner-reviewed decision record | Q1, Q4, Q5; owner decision on a mobile track |
 
-**M1-F progress on 2026-12-11:**
-- **Gates:** F1, F2 and F9 `PASSED` on Linux (F9 on 2026-12-11; its Windows and macOS runs are task 7.4). F3 and F4 `PENDING`. F5 `PENDING`, waiting for decisions 0.4(d) and 0.4(i). F6-F8 `DEFERRED` to 0.4(a) and 0.4(b).
+**M1-F progress, updated 2026-12-13:**
+- **Gates:** F1, F2 and F9 `PASSED` on Linux (F9 on 2026-12-11; its Windows and macOS runs are task 7.4). F3 and F4 `PENDING`. F5 `PENDING`, waiting for decisions 0.4(d) and 0.4(i). F6 `PENDING`: `win-x64` passed on Windows 11 on 2026-12-13; `win-arm64` and Windows 10 are not run. F7 and F8 `DEFERRED` to 0.4(a) (Mac) and 0.4(b).
 - **Done on Linux:** tasks 0.1-0.3, 0.5, 1.1-1.3, 2.1-2.6, 3.1-3.4, 3.7, 3.8, 4.1-4.5, 5.1, 5.2, and 6.1-6.3. Task 6.2 checked the 34 "met by Chromium" carry-over claims. 33 hold. "Delete history" failed and moved to customize, delivered by the new `add-history-site-deletion` (row 32).
 - **Still open on Linux:** task 0.4 (owner decisions), 3.5 and 3.6 (waiting on 0.4(d) and 0.4(i)), 5.3, 5.4, 6.4 (the comparison sheet, which is not in this repository), and 8.1.
-- **Deferred:** group 7 and task 8.2, waiting on 0.4(a) and 0.4(b).
+- **Deferred:** group 7 and task 8.2, waiting on Windows 10 and ARM64 machines, a Mac (0.4(a)) and 0.4(b). Task 7.1 is partly done on Windows 11 (below).
+- **Windows, 2026-12-13:** decision 0.4(a) for Windows is recorded: a Windows 11 test virtual machine on the build server. The `win-x64` development build, cross-compiled on Linux, passes the smoke test (14 of 14 checks), `vietbrowser_unittests` (42 of 42) and `vietbrowser_browser_tests` (182 of 182) there. Task 7.1 and gate F6 stay open: `win-arm64`, Windows 10 and the identity scenarios (0.4(b)) are not done. The publisher in 0.4(b) is FPT; the rest of 0.4(b) and the Mac are open.
 - **Other changes built on Linux, with their Linux checks complete:** `add-vietsoft-visual-identity` and `add-vietbrowser-frame` wait only on their Windows and macOS checks; `add-new-tab-page` also waits on the owner's review of its captures (its task 4.3). `add-scam-and-login-protection` is in progress.
 
 ## Change backlog
@@ -71,7 +72,7 @@ flowchart LR
 | 29 | `add-store-app-windows` | Future | Store app windows with isolated sessions | 28 | One isolated session per app | Medium |
 | 30 | `add-store-payments` | Future | F-Coin payments with native confirmation | 28, 29; Q5 | Native confirmation; idempotent payment intents | High (financial) |
 | 31 | `spike-mobile-apps` (revised) | Future | Android and iOS feasibility for the Chromium product | Owner decision on a mobile track | Decision record per platform | High |
-| 32 | [`add-history-site-deletion`](../../openspec/changes/add-history-site-deletion/proposal.md) (from task 6.2; built on Linux 2026-12-12) | MVP [P] | A "Delete all from this site" action on the history page. Chromium's page deletes only the entries it has loaded, at most 150 at a time. Built on Linux as patch 0031 and `//vietbrowser/browser/history`; the Windows and macOS checks wait (task 4.2) | 0 | With 200 visits to a site, the action leaves none, and the site's pages are no longer suggested or found | Low |
+| 32 | [`add-history-site-deletion`](../../openspec/changes/add-history-site-deletion/proposal.md) (from task 6.2; built on Linux 2026-12-12) | MVP [P] | A "Delete all from this site" action on the history page. Chromium's page deletes only the entries it has loaded, at most 150 at a time. Built on Linux as patch 0031 and `//vietbrowser/browser/history`. Its browser tests passed on Windows 11 on 2026-12-13; the manual Windows check on the installed package and macOS wait (task 4.2) | 0 | With 200 visits to a site, the action leaves none, and the site's pages are no longer suggested or found | Low |
 
 ## Dependency graph
 

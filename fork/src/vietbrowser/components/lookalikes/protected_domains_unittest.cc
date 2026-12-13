@@ -291,7 +291,7 @@ TEST(ProtectedDomainsTest, LookalikeMeasure) {
     std::string json;
     ASSERT_TRUE(base::JSONWriter::WriteWithOptions(
         result, base::JSONWriter::OPTIONS_PRETTY_PRINT, &json));
-    ASSERT_TRUE(base::WriteFile(base::FilePath(*out), json));
+    ASSERT_TRUE(base::WriteFile(base::FilePath::FromUTF8Unsafe(*out), json));
   }
 }
 
