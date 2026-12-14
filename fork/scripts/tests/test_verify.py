@@ -218,6 +218,7 @@ class BrandedBuildTest(unittest.TestCase):
 API_KEY = "AIza" + "Sy" + "A" * 33
 CLIENT_ID = "123456789012-" + "a" * 32 + ".apps.googleusercontent.com"
 SECRET = "GOCSPX-" + "b" * 28
+ANTHROPIC_KEY = "sk-" + "ant-api03-" + "c" * 93 + "AA"
 
 
 class KeysTest(unittest.TestCase):
@@ -277,6 +278,33 @@ class KeysTest(unittest.TestCase):
     def test_key_shaped_text_inside_a_longer_token_is_not_a_key(self) -> None:
         self.assertEqual(list(verify.key_matches(b"xAIzaSy" + b"A" * 33)), [])
         self.assertEqual(len(list(verify.key_matches(f" {API_KEY} ".encode()))), 1)
+
+    # covers: model-gateway/provider-key-held-by-the-gateway-only#build-and-repository-without-the-key
+    def test_planted_anthropic_key_fails_and_is_named(self) -> None:
+        (self.out / "chrome").write_bytes(f"\0{ANTHROPIC_KEY}\0".encode())
+        findings = self.check().findings
+        self.assertEqual([(f["kind"], f["where"]) for f in findings],
+                         [("Anthropic API key", "chrome")])
+        self.assertNotIn(ANTHROPIC_KEY, json.dumps(findings))  # reported masked
+        for not_a_key in (b"sk-ant-test-0000", b"x" + ANTHROPIC_KEY.encode(),
+                          b"sk-ant-api03-short"):
+            self.assertEqual(list(verify.key_matches(not_a_key)), [], not_a_key)
+
+    # covers: model-gateway/provider-key-held-by-the-gateway-only#build-and-repository-without-the-key
+    def test_repository_holds_no_key(self) -> None:
+        import subprocess
+        repo = Path(__file__).resolve().parents[3]
+        names = subprocess.run(["git", "-C", str(repo), "ls-files", "-z"], check=True,
+                               capture_output=True).stdout.split(b"\0")
+        found = []
+        for name in filter(None, names):
+            path = repo / name.decode()
+            if path.is_file() and not path.is_symlink():
+                found += verify.scan_for_keys(path.read_bytes(), name.decode())
+        # Patches 0006 and 0007 quote, in the lines they remove, the public
+        # Google values Chromium ships; this scan is about provider keys.
+        self.assertEqual([f for f in found if f["kind"] == "Anthropic API key"], [])
+        self.assertGreater(len(names), 100)
 
 
 class TrafficCheckTest(unittest.TestCase):

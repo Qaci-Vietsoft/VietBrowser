@@ -1,0 +1,214 @@
+# Summaries of the page the user is reading (add-ai-page-summary):
+# - page_text: the text of the page, read with Chromium's open-source page
+#   content extraction (design D6);
+# - source_link: the text directives that show the sources in the page (D7);
+# - config, availability: where the gateway is and where the feature is
+#   offered (D10);
+# - gateway_client: the browser's side of the gateway protocol (D4);
+# - consent_store: the sites the user agreed for (D8);
+# - summary_controller: one tab's summary, from the request to the answer
+#   (D7 to D9);
+# - :ui, the panel's page chrome://vietbrowser-summary/ (D9);
+# - :panel, the menus' item and the side panel (D9), which Chromium calls
+#   through fork/patches/0036-ai-page-summary-side-panel.patch.
+
+import("//chrome/common/features.gni")
+import("//tools/grit/grit_rule.gni")
+import("//ui/webui/resources/tools/generate_grd.gni")
+
+source_set("ai_summary") {
+  sources = [
+    "availability.cc",
+    "availability.h",
+    "config.cc",
+    "config.h",
+    "consent_store.cc",
+    "consent_store.h",
+    "gateway_client.cc",
+    "gateway_client.h",
+    "page_text.cc",
+    "page_text.h",
+    "source_link.cc",
+    "source_link.h",
+    "summary_controller.cc",
+    "summary_controller.h",
+  ]
+  public_deps = [
+    "//base",
+    "//content/public/browser",
+    "//mojo/public/cpp/bindings",
+    "//third_party/blink/public/mojom:mojom_platform",
+    "//url",
+  ]
+  deps = [
+    "//base:i18n",
+    "//chrome/browser/profiles:profile",
+    "//components/optimization_guide/content/browser",
+    "//components/optimization_guide/proto:optimization_guide_proto",
+    "//components/prefs",
+    "//components/security_interstitials/content:security_interstitial_page",
+    "//components/shared_highlighting/core/common",
+    "//net",
+    "//services/network/public/cpp",
+    "//services/network/public/mojom",
+    "//services/service_manager/public/cpp",
+    "//third_party/icu",
+    "//ui/base",
+    "//vietbrowser/common:buildflags",
+  ]
+}
+
+# The panel's page. It uses the new-tab page's design tokens and fonts
+# (add-new-tab-page, design D4), served from this page's own address.
+_brand_dir = "new_tab/resources/generated"
+_brand_files = [
+  "vietsoft_tokens.css",
+  "fonts/OFL-be-vietnam-pro.txt",
+  "fonts/be-vietnam-pro-latin-400-normal.woff2",
+  "fonts/be-vietnam-pro-latin-500-normal.woff2",
+  "fonts/be-vietnam-pro-latin-700-normal.woff2",
+  "fonts/be-vietnam-pro-latin-ext-400-normal.woff2",
+  "fonts/be-vietnam-pro-latin-ext-500-normal.woff2",
+  "fonts/be-vietnam-pro-latin-ext-700-normal.woff2",
+  "fonts/be-vietnam-pro-vietnamese-400-normal.woff2",
+  "fonts/be-vietnam-pro-vietnamese-500-normal.woff2",
+  "fonts/be-vietnam-pro-vietnamese-700-normal.woff2",
+]
+_page_files = [
+  "summary.css",
+  "summary.html",
+  "summary.js",
+]
+
+# Paths relative to //vietbrowser/browser, and the paths they are served at.
+_resource_files = []
+_resource_rewrites = []
+foreach(file, _page_files) {
+  _resource_files += [ "ai_summary/resources/$file" ]
+  _resource_rewrites += [ "ai_summary/resources/$file|$file" ]
+}
+foreach(file, _brand_files) {
+  _resource_files += [ "$_brand_dir/$file" ]
+  _resource_rewrites += [ "$_brand_dir/$file|generated/$file" ]
+}
+
+generate_grd("build_grd") {
+  grd_prefix = "vietbrowser_ai_summary"
+  out_grd = "$target_gen_dir/resources.grd"
+  input_files = _resource_files
+  input_files_base_dir = rebase_path("..", "//")
+  resource_path_rewrites = _resource_rewrites
+}
+
+# The ID range is in tools/gritsettings/resource_ids.spec
+# (fork/patches/0003-build-register-vietbrowser-resources.patch).
+grit("resources") {
+  defines = chrome_grit_defines
+  enable_input_discovery_for_gn_analyze = false
+  source = "$target_gen_dir/resources.grd"
+  inputs = rebase_path(_resource_files, ".", "..")
+  deps = [ ":build_grd" ]
+  outputs = [
+    "grit/vietbrowser_ai_summary_resources.h",
+    "grit/vietbrowser_ai_summary_resources_map.cc",
+    "grit/vietbrowser_ai_summary_resources_map.h",
+    "vietbrowser_ai_summary_resources.pak",
+  ]
+}
+
+source_set("ui") {
+  sources = [
+    "summary_ui.cc",
+    "summary_ui.h",
+  ]
+  public_deps = [ "//content/public/browser" ]
+  deps = [
+    ":ai_summary",
+    ":resources",
+    "//base",
+    "//base:i18n",
+    "//chrome/browser/profiles:profile",
+    "//components/url_formatter",
+    "//services/network/public/mojom",
+    "//ui/base",
+    "//vietbrowser/app:vietbrowser_ui_strings",
+  ]
+}
+
+source_set("panel") {
+  sources = [
+    "summary_panel.cc",
+    "summary_panel.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [
+    ":ai_summary",
+    ":ui",
+    "//chrome/browser/ui/actions:actions_headers",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/side_panel",
+    "//chrome/browser/ui/side_panel:side_panel_views_dependent",
+    "//components/autofill/core/common",
+    "//components/password_manager/content/browser",
+    "//components/password_manager/core/browser",
+    "//components/tabs:public",
+    "//components/vector_icons",
+    "//content/public/browser",
+    "//ui/actions",
+    "//ui/base",
+    "//ui/color",
+    "//ui/views",
+    "//ui/views/controls/webview",
+    "//url",
+    "//vietbrowser/app:vietbrowser_ui_strings",
+  ]
+}
+
+# The page summaries section of chrome://settings (task 3.2, design D8),
+# added through fork/patches/0037-ai-page-summary-settings.patch.
+source_set("settings") {
+  sources = [
+    "summary_settings.cc",
+    "summary_settings.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [
+    ":ai_summary",
+    "//chrome/browser/profiles:profile",
+    "//components/prefs",
+    "//components/url_formatter",
+    "//content/public/browser",
+    "//ui/base",
+    "//url",
+    "//vietbrowser/app:vietbrowser_ui_strings",
+  ]
+}
+
+source_set("unit_tests") {
+  testonly = true
+  sources = [
+    "config_unittest.cc",
+    "consent_store_unittest.cc",
+    "gateway_client_unittest.cc",
+    "page_text_unittest.cc",
+    "source_link_unittest.cc",
+    "summary_settings_unittest.cc",
+  ]
+  deps = [
+    ":ai_summary",
+    ":settings",
+    "//base",
+    "//base/test:test_support",
+    "//components/optimization_guide/proto:optimization_guide_proto",
+    "//components/prefs:test_support",
+    "//components/shared_highlighting/core/common",
+    "//net",
+    "//services/network:test_support",
+    "//services/network/public/cpp",
+    "//services/network/public/mojom",
+    "//testing/gmock",
+    "//testing/gtest",
+    "//url",
+    "//vietbrowser/common:buildflags",
+  ]
+}

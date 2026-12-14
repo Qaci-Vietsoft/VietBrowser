@@ -19,6 +19,15 @@ declare_args() {
   vietbrowser_safe_browsing_url = ""
   vietbrowser_breach_check_url = ""
 
+  # VietBrowser's model gateway for page summaries (add-ai-page-summary,
+  # design D1 and D10), e.g. "https://ai.example.vn". The browser asks
+  # "<url>/v1/info" and "<url>/v1/summary"; the provider's key stays in the
+  # gateway. Empty means the feature is unavailable: no provider agreement
+  # exists yet (owner question 33), so it is empty by default. Development
+  # builds also accept --vietbrowser-ai-gateway-url, for the development
+  # gateway (docs/development/ai-gateway.md).
+  vietbrowser_ai_gateway_url = ""
+
   # Test builds only (add-scam-and-login-protection, task 2.3): turn off one
   # feature that the security feature list marks as on, so that release
   # verification (verify.py features) can be seen to fail and name it.
@@ -47,3 +56,11 @@ foreach(url,
              string_replace(url, "https://", "") != url,
          "Release builds reach the security server over HTTPS only: $url")
 }
+
+# The address must start with "https://": only then is the first part that
+# string_split() gives empty. (A name starting with "_" stays in this file.)
+_ai_gateway_url_parts = string_split(vietbrowser_ai_gateway_url, "https://")
+assert(vietbrowser_ai_gateway_url == "" || !vietbrowser_release_build ||
+           _ai_gateway_url_parts[0] == "",
+       "Release builds reach the model gateway over HTTPS only: " +
+           vietbrowser_ai_gateway_url)

@@ -1,0 +1,311 @@
+VietBrowser patch 0037: ai: page summaries section in settings
+
+Purpose:    the spec ai-page-summary asks settings to say that page
+            summaries are unavailable in this version, with the reason, when
+            the build has no summary server, and otherwise to list the sites
+            where the user chose "Don't ask again", each with a button that
+            removes it. VietBrowser offers none of Google's AI features, so
+            the AI page ("AI innovations") holds this section in place of
+            Chromium's card about them, whose text says that data is sent to
+            Google. The page is always shown. The section's data, strings
+            and message handler come from //vietbrowser/browser/ai_summary
+            (summary_settings.cc), the strings from
+            //vietbrowser/app:vietbrowser_ui_strings (English and
+            Vietnamese).
+Files:      chrome/browser/ui/webui/settings/settings_ui.cc (one call, after
+            Chromium sets "showAiPage"), the AI page index (.html.ts, .ts:
+            the section takes the card's place as the first view), three new
+            files for the section (vietbrowser_summary_section.ts, .html.ts,
+            .css), two BUILD.gn files. No line that patch 0011 or 0029
+            changes in the same files is touched, nor any line next to one,
+            so that each patch still checks on its own (apply.py --check).
+Capability: ai-page-summary (add-ai-page-summary, task 3.2, design D8)
+
+diff --git a/chrome/browser/resources/settings/BUILD.gn b/chrome/browser/resources/settings/BUILD.gn
+index 1795e894fc..bb4d601396 100644
+--- a/chrome/browser/resources/settings/BUILD.gn
++++ b/chrome/browser/resources/settings/BUILD.gn
+@@ -222,6 +222,8 @@ build_webui("build") {
+     "ai_page/offer_writing_help_page.ts",
+     "ai_page/skills_page.html.ts",
+     "ai_page/skills_page.ts",
++    "ai_page/vietbrowser_summary_section.html.ts",  # VietBrowser (patch 0037)
++    "ai_page/vietbrowser_summary_section.ts",  # VietBrowser (patch 0037)
+     "appearance_page/appearance_browser_proxy.ts",
+     "appearance_page/appearance_fonts_page.html.ts",
+     "appearance_page/appearance_fonts_page.ts",
+@@ -566,6 +568,7 @@ build_webui("build") {
+     "ai_page/inline_cue_menu_page.css",
+     "ai_page/offer_writing_help_page.css",
+     "ai_page/skills_page.css",
++    "ai_page/vietbrowser_summary_section.css",  # VietBrowser (patch 0037)
+     "a11y_page/a11y_page_index.css",
+     "a11y_page/captions_page.css",
+     "a11y_page/live_caption.css",
+diff --git a/chrome/browser/resources/settings/ai_page/ai_page_index.html.ts b/chrome/browser/resources/settings/ai_page/ai_page_index.html.ts
+index bd6c4bd023..b81210a7c5 100644
+--- a/chrome/browser/resources/settings/ai_page/ai_page_index.html.ts
++++ b/chrome/browser/resources/settings/ai_page/ai_page_index.html.ts
+@@ -10,7 +10,10 @@ export function getHtml(this: SettingsAiPageIndexElement) {
+   return html`<!--_html_template_start_-->
+ <cr-view-manager id="viewManager" class="cr-centered-card-container"
+     ?show-all="${this.shouldShowAll}">
+-  <settings-ai-info-card slot="view" id="aiInfoCard"></settings-ai-info-card>
++  <!-- VietBrowser: no Google AI features, so the page summaries section
++       takes the place of the card about them (patch 0037). -->
++  <settings-vietbrowser-summary-section slot="view" id="vietbrowserSummary">
++  </settings-vietbrowser-summary-section>
+ 
+   ${this.enableAiModeSearchSetting_ ? html`
+     <settings-ai-mode-search-page slot="view" id="aiModeSearch">
+diff --git a/chrome/browser/resources/settings/ai_page/ai_page_index.ts b/chrome/browser/resources/settings/ai_page/ai_page_index.ts
+index b349cf8fa7..92542ac225 100644
+--- a/chrome/browser/resources/settings/ai_page/ai_page_index.ts
++++ b/chrome/browser/resources/settings/ai_page/ai_page_index.ts
+@@ -16,6 +16,7 @@ import '../geic_page/geic_subpage.js';
+ import '../glic_page/glic_page.js';
+ import '../glic_page/glic_subpage.js';
+ import './inline_cue_menu_page.js';
++import './vietbrowser_summary_section.js';  // VietBrowser (patch 0037)
+ 
+ import type {CrViewManagerElement} from 'chrome://resources/cr_elements/cr_view_manager/cr_view_manager.js';
+ import {assert} from 'chrome://resources/js/assert.js';
+@@ -97,7 +98,9 @@ export class SettingsAiPageIndexElement extends SettingsAiPageIndexElementBase
+       loadTimeData.getBoolean('showDictationControl');
+ 
+   private showDefaultViews_() {
+-    const defaultViews: string[] = ['aiInfoCard'];
++    // VietBrowser: the page summaries section, in place of 'aiInfoCard'
++    // (patch 0037).
++    const defaultViews: string[] = ['vietbrowserSummary'];
+ 
+     if (this.showAiPageAiFeatureSection_) {
+       defaultViews.push('parent');
+diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
+--- a/chrome/browser/ui/webui/settings/BUILD.gn
++++ b/chrome/browser/ui/webui/settings/BUILD.gn
+@@ -311,6 +311,7 @@ source_set("impl") {
+     "//components/permissions:permissions_common",
+     "//components/personal_context/core",
+     "//components/prefs",
++    "//vietbrowser/browser/ai_summary:settings",  # VietBrowser (patch 0037)
+     "//components/privacy_sandbox",
+     "//components/safe_browsing/core/common:features",
+     "//components/safe_browsing/core/common:safe_browsing_prefs",
+diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
+--- a/chrome/browser/ui/webui/settings/settings_ui.cc
++++ b/chrome/browser/ui/webui/settings/settings_ui.cc
+@@ -156,6 +156,7 @@
+ #include "ui/base/interaction/element_identifier.h"
+ #include "ui/webui/tracked_element/tracked_element_handler_document_singleton.h"
+ #include "ui/webui/webui_util.h"
++#include "vietbrowser/browser/ai_summary/summary_settings.h"
+ 
+ #if !BUILDFLAG(OPTIMIZE_WEBUI)
+ #include "chrome/grit/settings_shared_resources.h"
+@@ -665,6 +666,9 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
+                               enable_ai_mode_search || show_geic_section);
+   html_source->AddBoolean("showAiPageAiFeatureSection",
+                           show_ai_features_section);
++  // VietBrowser: the AI page holds the page summaries section, in place of
++  // the card about Google's AI features (patch 0037).
++  vietbrowser::ai_summary::AddSummarySettings(*web_ui, *html_source, *profile);
+ 
+   html_source->AddBoolean("replaceSyncPromosWithSignInPromos",
+                           syncer::IsReplaceSyncPromosWithSignInPromosEnabled());
+diff --git a/chrome/browser/resources/settings/ai_page/vietbrowser_summary_section.css b/chrome/browser/resources/settings/ai_page/vietbrowser_summary_section.css
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/settings/ai_page/vietbrowser_summary_section.css
+@@ -0,0 +1,11 @@
++/* VietBrowser (fork/patches/0037-ai-page-summary-settings.patch). */
++
++/* #css_wrapper_metadata_start
++ * #type=style-lit
++ * #import=../settings_shared_lit.css.js
++ * #include=settings-shared-lit
++ * #css_wrapper_metadata_end */
++
++.site {
++  flex: 1;
++}
+diff --git a/chrome/browser/resources/settings/ai_page/vietbrowser_summary_section.html.ts b/chrome/browser/resources/settings/ai_page/vietbrowser_summary_section.html.ts
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/settings/ai_page/vietbrowser_summary_section.html.ts
+@@ -0,0 +1,52 @@
++// VietBrowser (fork/patches/0037-ai-page-summary-settings.patch).
++
++import {html} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++
++import type {SettingsVietbrowserSummarySectionElement} from './vietbrowser_summary_section.js';
++
++export function getHtml(this: SettingsVietbrowserSummarySectionElement) {
++  // clang-format off
++  return html`<!--_html_template_start_-->
++<settings-section page-title="$i18n{vietbrowserSummaryTitle}">
++  ${this.available_ ? html`
++    <div class="cr-row first">
++      <div id="description" class="flex cr-padded-text">
++        $i18n{vietbrowserSummaryDescription}
++      </div>
++    </div>
++    <div class="cr-row continuation">
++      <h2 id="sitesHeading">$i18n{vietbrowserSummarySites}</h2>
++    </div>
++    <div class="list-frame">
++      ${this.sites_.length ? html`
++        <div id="sites" role="list" aria-labelledby="sitesHeading">
++          ${this.sites_.map((site, index) => html`
++            <div class="list-item" role="listitem">
++              <div id="site${index}" class="site text-elide">
++                ${site.label}
++              </div>
++              <cr-button data-key="${site.key}"
++                  aria-label="${this.getRemoveLabel_(site)}"
++                  @click="${this.onRemoveClick_}">
++                $i18n{vietbrowserSummaryRemove}
++              </cr-button>
++            </div>
++          `)}
++        </div>
++      ` : html`
++        <div id="noSites" class="list-item secondary">
++          $i18n{vietbrowserSummaryNoSites}
++        </div>
++      `}
++    </div>
++  ` : html`
++    <div id="unavailable" class="cr-row first">
++      <div class="flex cr-padded-text">
++        $i18n{vietbrowserSummaryUnavailableReason}
++      </div>
++    </div>
++  `}
++</settings-section>
++<!--_html_template_end_-->`;
++  // clang-format on
++}
+diff --git a/chrome/browser/resources/settings/ai_page/vietbrowser_summary_section.ts b/chrome/browser/resources/settings/ai_page/vietbrowser_summary_section.ts
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/settings/ai_page/vietbrowser_summary_section.ts
+@@ -0,0 +1,118 @@
++// VietBrowser (fork/patches/0037-ai-page-summary-settings.patch).
++
++/**
++ * @fileoverview
++ * 'settings-vietbrowser-summary-section' is VietBrowser's page summaries
++ * section of the AI page (add-ai-page-summary, task 3.2, design D8). It says
++ * that summaries are unavailable, with the reason, or lists the sites where
++ * the user chose "Don't ask again", each with a button that removes it. The
++ * browser's side is //vietbrowser/browser/ai_summary/summary_settings.cc.
++ */
++import 'chrome://resources/cr_elements/cr_button/cr_button.js';
++import '../settings_page/settings_section.js';
++
++import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
++import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_listener_mixin_lit.js';
++import {sendWithPromise} from 'chrome://resources/js/cr.js';
++import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++
++import {loadTimeData} from '../i18n_setup.js';
++
++import {getCss} from './vietbrowser_summary_section.css.js';
++import {getHtml} from './vietbrowser_summary_section.html.js';
++
++/** A remembered site: its key in the preference, and how it is shown. */
++export interface VietbrowserSummarySite {
++  key: string;
++  label: string;
++}
++
++export interface VietbrowserSummaryBrowserProxy {
++  getSites(): Promise<VietbrowserSummarySite[]>;
++  removeSite(key: string): void;
++}
++
++export class VietbrowserSummaryBrowserProxyImpl implements
++    VietbrowserSummaryBrowserProxy {
++  getSites(): Promise<VietbrowserSummarySite[]> {
++    return sendWithPromise('vietbrowserSummaryGetSites');
++  }
++
++  removeSite(key: string) {
++    chrome.send('vietbrowserSummaryRemoveSite', [key]);
++  }
++
++  static getInstance(): VietbrowserSummaryBrowserProxy {
++    return instance || (instance = new VietbrowserSummaryBrowserProxyImpl());
++  }
++
++  static setInstance(obj: VietbrowserSummaryBrowserProxy) {
++    instance = obj;
++  }
++}
++
++let instance: VietbrowserSummaryBrowserProxy|null = null;
++
++const SettingsVietbrowserSummarySectionElementBase =
++    I18nMixinLit(WebUiListenerMixinLit(CrLitElement));
++
++export class SettingsVietbrowserSummarySectionElement extends
++    SettingsVietbrowserSummarySectionElementBase {
++  static get is() {
++    return 'settings-vietbrowser-summary-section';
++  }
++
++  static override get styles() {
++    return getCss();
++  }
++
++  override render() {
++    return getHtml.bind(this)();
++  }
++
++  static override get properties() {
++    return {
++      available_: {type: Boolean},
++      sites_: {type: Array},
++    };
++  }
++
++  protected accessor available_: boolean =
++      loadTimeData.getBoolean('vietbrowserSummaryAvailable');
++  protected accessor sites_: VietbrowserSummarySite[] = [];
++  private browserProxy_: VietbrowserSummaryBrowserProxy =
++      VietbrowserSummaryBrowserProxyImpl.getInstance();
++
++  override connectedCallback() {
++    super.connectedCallback();
++    if (!this.available_) {
++      return;
++    }
++    this.addWebUiListener(
++        'vietbrowser-summary-sites-changed',
++        (sites: VietbrowserSummarySite[]) => this.sites_ = sites);
++    this.browserProxy_.getSites().then(sites => this.sites_ = sites);
++  }
++
++  protected getRemoveLabel_(site: VietbrowserSummarySite): string {
++    return this.i18n('vietbrowserSummaryRemoveSite', site.label);
++  }
++
++  protected onRemoveClick_(e: Event) {
++    const key = (e.currentTarget as HTMLElement).dataset['key'];
++    if (key) {
++      this.browserProxy_.removeSite(key);
++    }
++  }
++}
++
++declare global {
++  interface HTMLElementTagNameMap {
++    'settings-vietbrowser-summary-section':
++        SettingsVietbrowserSummarySectionElement;
++  }
++}
++
++customElements.define(
++    SettingsVietbrowserSummarySectionElement.is,
++    SettingsVietbrowserSummarySectionElement);

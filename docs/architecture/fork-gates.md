@@ -20,6 +20,426 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-15: page summaries on a real page, Vietnamese Wikipedia, in Windows 11 (add-ai-page-summary, after task 5.2)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` and `win-dev`, and the Windows 11 virtual machine of 2026-12-13. No patch changed.
+- **Kinds of verification:**
+  - **Real page, at the developer's request:** in the browser in Windows 11, a search for "công ty FPT" from the new tab page, then the Vietnamese Wikipedia article "Tập đoàn FPT" from the results, summarized from the context menu. This replaces the synthetic pages for this check only.
+  - **Paid calls:** four summaries with the developer's key and model `claude-opus-5-5`, within the 1 USD budget. The tests used a fake gateway.
+  - **Not verified:** macOS, the installed Windows package, and the 12 tests that need a window system (not rerun under X11 this time).
+- **Real runs.** Each run is a new profile, so each asked for consent first. "Gateway" is the gateway's own time for the call to Claude.
+
+  | Run | Build | Gateway | Tokens in / out | Cost | Sources |
+  |---|---|---|---|---|---|
+  | 1 | before the fix | 5.83 s | 16,877 / 786 | 0.083 USD | 2 highlighted from the page's title and table of contents on |
+  | 2 | first fix | 6.81 s | 16,756 / 821 | 0.083 USD | the first right; one that begins with a heading and its "[sửa \| sửa mã nguồn]" links: no highlight |
+  | 3 | sentence blocks first | 6.15 s | 16,877 / 836 | 0.084 USD | that one right; the first, which has a date with a no-break space: no highlight |
+  | 4 | no-break space as a space | 6.31 s | 16,877 / 809 | 0.084 USD | all 8 different sources of the 5 points within their passages |
+
+  - **Cost:** 0.33 USD for the four runs, so about 0.41 USD of the 1 USD in all, at 4 and 20 USD per million tokens.
+  - **Each summary** had 5 points in Vietnamese. The page text sent was about 25,600 bytes.
+  - **Gateway logs:** one line per call, with sizes, tokens and times. The words "wikipedia", "FPT", "Tập" and "http" appear in none of them, so they hold no address or page text.
+- **Found and fixed** (design D7, `source_link.cc`): the browser now chooses each source's start and end texts with the page text it sent.
+  - **Run 1, highlights from too early.** Chromium compares without case and accents, and highlights from the first match of the start text. The start and end texts are now made long enough that nothing earlier in the page can match them.
+  - **Run 2, Wikipedia's edit links.** A start text was taken from "[sửa | sửa mã nguồn]", inline blocks that cannot be selected, where Chromium finds no text. Blocks that read like sentences are now tried first.
+  - **Run 3, a no-break space.** Wikipedia writes `13<span>&nbsp;</span>tháng 9`, and the page text has "13 \u00a0 tháng". A no-break space now separates words, so the start text is "13 tháng 9 năm", which Chromium finds.
+  - **Tests:** 15 unit tests of `SourceLinkTest`; browser tests `PassageWhoseFirstWordsComeEarlier` (a page with a table of contents and Wikipedia-like edit links) and `NoBreakSpaceInThePassage`.
+- **Mutation checks**, each on Linux with one fix taken out:
+
+  | Taken out | Build | Result | Time |
+  |---|---|---|---|
+  | Start and end texts chosen with the page text | `-1797266989` | `PassageWhoseFirstWordsComeEarlier` fails: no scroll, and the highlight begins at the table of contents; the other 4 source tests pass | 6.4 s |
+  | Sentence blocks first | `-1797268800` | `PassageWhoseFirstWordsComeEarlier` fails: no highlight, no scroll; the other 5 source tests pass. 3 unit tests fail | 11.4 s |
+  | No-break space as a space | `-1797269699` | `NoBreakSpaceInThePassage` fails: no highlight, no scroll. `NoBreakSpaceBetweenWords` fails | 11.8 s |
+
+- **Linux**, on build `-1797269741`, which has both fixes:
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `vietbrowser_unittests` | 109 of 109 | 0.8 s |
+  | `AiPageSummary*:AiSummary*`, headless, 3 times | 117 of 117 (39 tests) | 31.9 s |
+  | `vietbrowser_browser_tests`, headless, 4 jobs | 225 results: 213 passed, 12 skipped (they need a window system) | 102.6 s |
+  | `fork/scripts` tests | 292, OK, 3 skipped (the brand artwork tests, CairoSVG is not installed) | 9.3 s |
+  | `gn check //vietbrowser/*` | passed | 1.0 s |
+
+  - **Builds:** 7 `linux-dev` builds for the last two fixes, 0.3 to 0.6 min each, peak 5.5 to 7.8 GB, all exit 0.
+  - **The first fix**, before run 2, took 4 more builds. One failed on `-Wunsafe-buffer-usage` in 0.1 min and was fixed. Its tests passed: 106 of 106 unit tests, 114 of 114 for the summary tests 3 times (29.7 s), and 212 passed and 12 skipped of the full suite (114.0 s).
+- **Windows 11**, on build `-1797269915`, with `--interactive` and `--jobs 1`:
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `vietbrowser_unittests.exe` | 108 of 108 | 3 s of tests, 31 s for the job |
+  | `AiPageSummary*:AiSummary*` | 39 of 39, none skipped | 42 s of tests, 62 s for the job |
+
+  - **Builds:** 3 `win-dev` builds, 1.2, 0.7 and 0.7 min, peak 7.8 to 7.9 GB. The build with the first fix passed 105 of 105 and 38 of 38 (64 s for the job), and the one with the first two fixes 107 of 107 and 38 of 38 (2 s and 47 s of tests).
+  - **Staging:** 5,233 files, 2.96 GB, packed in 10 s and 11 s.
+  - **The virtual machine stopped** during an unpack (container exit code 139, not out of memory), as it did once earlier the same day. It was restarted in 140 s, and the next unpack took 64 s. Both times the browser had been open for a long time before the unpack.
+- **Videos and screenshots** in `.vb-results/ai-page-summary/2026-12-15/real-page/`, which is not committed:
+  - `ai-page-summary-real-page-fpt-2026-12-15.mp4`, 88 s: run 1, with the defect.
+  - `ai-page-summary-real-page-fpt-after-fix-2026-12-15.mp4`, 162 s with Vietnamese captions: run 4, from the search to the last source. The full recording, `…-after-fix-2026-12-15-full.mp4`, is 251.9 s.
+  - Screenshots `01` to `16`, from runs 1 to 4.
+
+### 2026-12-15: page summaries on Windows 11, real summaries with the developer's key, and the integration checks (add-ai-page-summary, tasks 4.1, 5.1 and 5.2)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` and `win-dev`, and the Windows 11 virtual machine of 2026-12-13. No patch changed.
+- **Kinds of verification:**
+  - **Linux:** the build and the runs are on this machine.
+  - **Windows:** the `win-dev` build, cross-compiled on Linux and run from its build folder in the Windows 11 virtual machine. The tests run in the desktop session.
+  - **Synthetic data:** two made-up articles on `tin.test`, one in Vietnamese and one in English, served locally.
+  - **Paid calls:** four summaries with the developer's own key and model `claude-opus-5-5`. They were run with the developer's go-ahead and a budget of 1 USD. Every other test used a fake gateway.
+  - **Not verified:** macOS, and the installed Windows package.
+- **Found and fixed: earlier highlights stayed** (design D7).
+  - In the real run on Linux, each source chosen added a highlight, so the page ended with every passage chosen so far highlighted.
+  - `SummaryController::OpenSource` now removes the page's highlights first, so only the passage chosen last is highlighted. The spec has a new scenario, "Another source moves the highlight", and the browser test `AnotherSourceMovesTheHighlight` covers it.
+  - With the removal taken out, the test fails with both passages highlighted.
+- **Real summaries** (task 5.2). "Click to summary" is read from screen captures, every 0.2 s on Linux and every 0.125 s on Windows. "Gateway" is the gateway's own time for the call to Claude.
+
+  | Platform | Page | Started from | Click to summary | Gateway | Tokens in / out | Cost |
+  |---|---|---|---|---|---|---|
+  | Linux | Vietnamese | context menu, consent | 4.8 s | 4.75 s | 1,984 / 614 | 0.020 USD |
+  | Linux | English | context menu, consent | 5.7 s | 5.58 s | 1,609 / 617 | 0.019 USD |
+  | Windows 11 | Vietnamese | context menu, consent with "Không hỏi lại" | 5.2 s | 4.91 s | 1,984 / 637 | 0.021 USD |
+  | Windows 11 | English | app menu, no question (site remembered) | 6.0 s | 5.71 s | 1,609 / 625 | 0.019 USD |
+
+  - **Cost:** 0.079 USD in all, at the list prices of 4 and 20 USD per million tokens. The output counts include the model's thinking.
+  - **Latency:** the capability map's proposed budget, p50 ≤ 4 s, is not met with this model; the summaries took 4.8 to 6.0 s.
+  - **Points:** each summary had 5 points, in Vietnamese. The English page's sources are quoted in English.
+  - **Sources:**
+    - On Linux, every source of both pages was chosen: 8 Vietnamese and 1 for each English point. Each scrolled to the right sentence and highlighted it.
+    - On Windows, 3 sources of each page were chosen in a row, after the fix: each time, only the chosen sentence was highlighted.
+  - **One flaw in the model's text:** one Vietnamese point joined two sentences without a space ("húng quế.Rau muống"). The browser shows the point as the model wrote it.
+  - **Gateway log:** 4 summary lines and 7 provider lines (3 of them from the connection checks). It holds no page text, title, address or key.
+  - **Key custody:** the gateway ran on the Linux host. The browser on Linux ran in a container with no network, and the browser on Windows ran in the virtual machine. Both reached the gateway only through a unix socket shared with the host. The key file was checked with `stat` only (mode 600, 157 bytes).
+  - **Video of the Windows run:** `.vb-results/ai-page-summary/2026-12-15/ai-page-summary-windows-2026-12-15.mp4` is 69 s long, with Vietnamese captions. It cuts the parts where the screen did not change, and keeps the waits for Claude at real speed. The full recording, `…-full.mp4`, is 143.8 s; the screenshots are in the same folder. `.vb-results/` is the repository's ignored folder for build and test outputs, so none of these is committed.
+- **Windows 11** (task 4.1). Every run used `--interactive` (the desktop session), `--jobs 1` and no retries.
+
+  | Run | Build | Result | Time |
+  |---|---|---|---|
+  | `vietbrowser_unittests.exe` | `-1797262997` | 93 of 93 | 31 s for the job |
+  | `AiPageSummary*:AiSummary*` | `-1797262997` | 36 of 36, none skipped | 41 s of tests, 62 s for the job |
+  | The full `vietbrowser_browser_tests.exe` | `-1797262997` | 218 of 218 | 358 s |
+  | `AiPageSummary*:AiSummary*`, with the fix | `-1797264287` | 37 of 37, none skipped | 44 s of tests, 62 s for the job |
+  | `vietbrowser_unittests.exe`, with the fix | `-1797264287` | 93 of 93 | 31 s for the job |
+
+  - **Unit test counts:** Windows has 93 and Linux 94. One test is Linux-only, as before.
+  - **Staging:** `stage-build` packs 5,233 files, 2.96 GB, in 12 s and then 9 s. The guest unpacks them in 62 s and then 74 s.
+- **Linux** (task 5.1), on build `-1797264258`, which has the fix:
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `vietbrowser_browser_tests`, headless, 4 jobs | 223 results: 211 passed, 12 skipped (they need a window system) | 98.1 s |
+  | The 12 skipped tests and the 37 summary tests under X11 (50 tests with all of `HistorySiteDeletionTest.*`), 3 times, 1 job | 150 of 150 | 154.3 s |
+  | `AiPageSummary*:AiSummary*`, headless, 3 times | 111 of 111 | 29.0 s |
+  | `AnotherSourceMovesTheHighlight` with the removal taken out (build `-1797264221`) | fails; the other 3 source tests pass | 6.3 s |
+  | `vietbrowser_unittests` | 94 of 94 | 0.4 s |
+  | `fork/scripts` tests | 292, OK, 2 skipped (the `cryptography` cross-check, as before) | 11.7 s |
+  | Gateway tests | 47 of 47 | 10.7 s |
+  | `apply.py --check` | 35 patches, 124 files, +1,273 −121 lines, 509 Chromium files touched | 16.0 s |
+  | `verify.py keys` | PASS: 13,865 compile files and 24 shipped files, no Google or Anthropic key | 3.1 s |
+  | `verify.py strings` | PASS: 28,894 strings | 0.3 s |
+  | `gn check //vietbrowser/*` | passed on Windows, then on Linux after the fix | 2.4 s, 5.1 s |
+
+- **Builds** (start times in UTC; 2026-12-14):
+
+  | Build | Targets | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `win-dev-1797261628` (15:20) | `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests` | stopped at the developer's request after 35 s, at step 321 of 1,318 | — | — |
+  | `win-dev-1797262997` (15:43) | the same | exit 0, 390 steps | 3.8 min | 27.8 GB |
+  | `linux-dev-1797263993` (15:59) | the same, with the fix and its test | exit 0, 7 steps | 0.5 min | 7.1 GB |
+  | `linux-dev-1797264098` (16:01) | `vietbrowser_browser_tests`: the test waits for the tab to reach the source before it asks for the highlights | exit 0, 2 steps | 0.4 min | 6.0 GB |
+  | `linux-dev-1797264185` (16:03) | the removal taken out with `if (true)` | exit 1: `-Wunreachable-code` | 0.1 min | 3.4 GB |
+  | `linux-dev-1797264221` (16:03) | the `RemoveFragments` call taken out | exit 0, 2 steps | 0.3 min | 5.7 GB |
+  | `linux-dev-1797264258` (16:04) | the fix put back | exit 0, 4 steps | 0.3 min | 7.6 GB |
+  | `win-dev-1797264287` (16:04) | the same, for Windows | exit 0, 9 steps | 0.6 min | 7.4 GB |
+
+- **Found while testing:**
+  - A page has one connection for its highlights (`TextFragmentReceiver`), and a new one ends the one before. The first version of the new test asked for the highlights while the summary was removing them, and so ended the summary's connection. The test now waits until the tab is at the source.
+  - Windows shows Chromium's notice about the unsupported flag `--host-resolver-rules`, as Linux does. It comes from the test setup, not from VietBrowser.
+- **Documents:**
+  - The capability map's section E and roadmap rows 14 and 16 now say what this change built and what stays in `add-model-gateway` and `add-ai-page-assistant`.
+  - The connection list (`fork/connection-list.json`) has no AI entry and needs none: a summary is a request the user makes.
+
+### 2026-12-14: browser tests for every page summary scenario, on Linux (add-ai-page-summary, task 3.4, in progress)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. No patch changed.
+- **Kinds of verification:**
+  - **Linux build and local runs:** every result below comes from this machine.
+  - **Synthetic data:** made-up pages on `tin-tuc.test`, `khac.test`, `ngan-hang.test`, `news.test` and `lua-dao.test`, served by the test's own server.
+  - **No paid call:** every summary came from a fake gateway inside the tests.
+  - **Not verified:** Windows (task 4.1) and a real summary (task 5.2).
+- **What was added:** `ai_page_summary_browsertest.cc` now has 21 tests:
+  - one for each of the 17 scenarios of `ai-page-summary`, each with its `covers:` comment;
+  - the page context menu's path through `RenderViewContextMenu::ExecuteCommand`, which stopped the browser before task 3.1;
+  - the two extra source tests of task 3.3.
+
+  How the tests are set up:
+  - The fake gateway records every request: method, path, query, headers and body.
+  - The interface is in Vietnamese, and the panel's messages are compared with the Vietnamese strings.
+  - The phishing warning comes from Chromium's fake Safe Browsing database.
+  - Settings are driven through the page summaries section of task 3.2.
+  - Test dependencies added: `//chrome/browser/renderer_context_menu:test_support`, `//chrome/browser/safe_browsing:test_support`, `//components/safe_browsing/core/browser/db:test_database_manager`, `//vietbrowser/browser/ai_summary:panel` and `:ui`.
+- **Checked by the tests, among others:**
+  - A request carries only `title`, `text`, `language` and `truncated`. It has no cookie and no referrer, even though the gateway's origin has a cookie, which the test sets first as a positive control.
+  - No request holds the page's host, path or query, the search box's text, or the page's cookie.
+  - A page three times the limit is cut to the limit, flagged, and the panel says so.
+  - On a sign-in page, an incognito window and a phishing warning, neither menu offers the item and the gateway receives nothing.
+  - Markup in the answer shows as text: no element, no link and no script.
+  - Removing the site in settings makes the panel ask again.
+- **Found:** no fault in the browser. The first run's failures were all in the tests:
+  - `TestRenderViewContextMenu::Create` already initializes the menu, and a second `Init()` hit Chromium's "Observers can only be added once". This crashed 5 tests.
+  - The long page had 5,636 characters, under three times the 2,000 limit. The test's own check of this condition caught it; the page now has more paragraphs.
+  - The check for links matched the panel page's own `<link>` and `<script>`. It now looks only at the summary.
+  - Opening the gateway's cookie page also asked that server for `/favicon.ico`. The test now asserts that this is the only extra request.
+- **Checks and builds** (start times in UTC, 2026-12-14):
+
+  | Step | Result | Time |
+  |---|---|---|
+  | `gn check //vietbrowser/test:vietbrowser_browser_tests` | failed: the test includes `summary_panel.h` and `summary_ui.h`, whose targets were not dependencies | 4.5 s |
+  | The same, with `:panel` and `:ui` added | passed | 4.4 s |
+  | Build `-1797261055` (15:10) | exit 1: `CreateIncognitoBrowser()` returns a `BrowserWindowInterface*` | 0.3 min, 4.6 GB |
+  | Build `-1797261087` (15:11) | exit 1: `-Wunsafe-buffer-usage` on an array index | 0.3 min, 4.3 GB |
+  | Build `-1797261121` (15:12) | exit 0, 2 steps | 0.4 min, 5.5 GB |
+  | Build `-1797261204` (15:13) | exit 0, 2 steps: the four test fixes | 0.4 min, 5.7 GB |
+  | Build `-1797261272` (15:14) | exit 0, 2 steps: the favicon assertion | 0.4 min, 6.0 GB |
+
+- **Tests:**
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `AiPageSummary*`, headless, 4 jobs, no retries, first run | 13 passed, 5 crashed, 3 failed: the test faults above | 5.6 s |
+  | The same, after build `-1797261204` | 21 of 21 | 5.7 s |
+  | The same, after build `-1797261272` | 21 of 21; none skipped | 6.0 s |
+  | `AiPageSummary*`, X11 under Xvfb in the build container, 1 job, no retries, run 1 | 21 of 21 | 19.3 s with the container start |
+  | The same, run 2 | 21 of 21 | 20.5 s |
+  | The same, run 3 | 21 of 21 | 20.2 s |
+  | `vietbrowser_browser_tests`, headless, 4 jobs, no retries | 210 passed, 12 skipped: the tests that run only on X11, as before | 99.3 s |
+
+### 2026-12-14: sources that jump to the passage, tested in the browser, on Linux (add-ai-page-summary, task 3.3, in progress)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. No patch changed.
+- **Kinds of verification:**
+  - **Linux build and local runs:** every result below comes from this machine.
+  - **Synthetic data:** a long made-up Vietnamese article on `tin-tuc.test`, served by the test's own server.
+  - **No paid call:** the summary came from a fake gateway inside the test.
+  - **Not verified:** Windows (task 4.1).
+- **Method:** Chromium's own handling of text directives. On the same-document navigation the browser starts, it scrolls to the passage and highlights it, so D7's fallback script was not added (design D7).
+- **What was added:** `fork/src/vietbrowser/test/ai_page_summary_browsertest.cc`, with a fake gateway that answers `/v1/info` and `/v1/summary`, and 3 tests. Each test runs the command both menus run, agrees in the panel and chooses the source in the panel:
+  - `SourceJumpScrollsAndHighlights`: the spec's example, "Hà Nội có mưa lớn vào chiều nay." (`covers: ai-page-summary/a-source-for-every-point#jump-to-the-source`);
+  - `LongSourceFoundByItsEnds`: a passage of 21 words, found by its first and last 4 words;
+  - `SourceOverTwoParagraphs`: a passage over two paragraphs.
+
+  Each test checks:
+  - **Scroll:** before the jump the page is at the top and the passage is out of view; after it the page has scrolled and the passage is wholly in view.
+  - **Highlight:** Blink's `TextFragmentReceiver` reports the highlighted text, and it is the passage.
+  - **No new document:** the navigation is same-document with `#:~:text=`, the page's script state is still there, the page's server got one request in all, and the panel still shows the summary.
+- **Found:** under the headless platform the tab had a 0 × 0 viewport once the panel opened, so the page could not scroll to the passage in view. The tests now give the window a size first, as the new tab page tests do.
+- **Check that the tests can fail:** with the `:~:` left out of the source address, all 3 tests failed on the address, the scroll, the position and the highlight. The code was then restored and the build rerun.
+- **Checks and builds** (start times in UTC, 2026-12-14):
+
+  | Step | Result | Time |
+  |---|---|---|
+  | `gn check //vietbrowser/test:vietbrowser_browser_tests` (new dependencies: `//services/service_manager/public/cpp`, `//third_party/blink/public/mojom:mojom_platform`) | passed, twice | 4.4 s, 4.5 s with the container start |
+  | `clang-format` on the test | clean | under 1 s |
+  | Build `-1797259772` (14:49), `vietbrowser_browser_tests` | exit 0, 2 steps | 0.4 min, 5.7 GB |
+  | Builds `-1797259846`, `-1797259899` (14:50, 14:51) | exit 0, 2 steps each: a failure message that prints the geometry | 0.4 min each, 5.8 and 5.5 GB |
+  | Build `-1797259969` (14:52) | exit 1: `BrowserWindowInterface` has `GetWindow()`, not `window()` | 0.2 min, 4.0 GB |
+  | Builds `-1797260002`, `-1797260080` (14:53, 14:54) | exit 0, 2 steps each: the window size, then the waits | 0.4 min each, 5.7 and 5.6 GB |
+  | Build `-1797260157` (14:56), with the address broken on purpose | exit 0, 2 steps | 0.3 min, 5.9 GB |
+  | Build `-1797260200` (14:56), `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests`, code restored | exit 0, 4 steps | 0.3 min, 7.9 GB |
+  | Build `-1797260334` (14:58), `vietbrowser_browser_tests` | exit 0, 2 steps: the window header the test uses | 0.4 min, 5.6 GB |
+
+- **Tests:**
+
+  | Run | Result | Time |
+  |---|---|---|
+  | The 3 tests, headless, before the window size | 3 failed: the passage was not in view, in a 0 × 0 viewport | 1.1 s |
+  | The 3 tests, headless, 3 times each | 9 of 9 | 2.7 s |
+  | The 3 tests, X11 under Xvfb in the build container, 3 times each, 1 job | 9 of 9 | 7.8 s with the container start |
+  | The 3 tests with the address broken on purpose, headless | 3 failed, as expected | 11.3 s |
+  | `vietbrowser_browser_tests`, headless, 4 jobs, no retries, after the code was restored | 192 passed, 12 skipped: the tests that run only on X11, as before | 91.2 s |
+  | After build `-1797260334`: the 3 tests, headless | 3 of 3 | 1.0 s |
+  | After build `-1797260334`: the 3 tests, X11, 3 times each | 9 of 9 | 9.4 s with the container start |
+
+### 2026-12-14: the page summaries section in settings and patch 0037, on Linux (add-ai-page-summary, task 3.2, in progress)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. The tree now has 35 VietBrowser patches: 0037 is new, and 0036's header now also names the context menu recording it skips.
+- **Kinds of verification:**
+  - **Linux build and local runs:** every result below comes from this machine.
+  - **Synthetic data:** the made-up articles `tin.test` (Vietnamese) and `news.test` (English).
+  - **No paid call:** the browser used the gateway in test mode, with its fake model.
+  - **Not verified:** the "not a regular profile" reason in settings (settings open in the regular profile), browser tests of the section (task 3.4), Windows (task 4.1), and a real summary (task 5.2).
+- **What was added:**
+  - `//vietbrowser/browser/ai_summary:settings` (`summary_settings.cc`): the section's data and strings for the settings page, whether summaries are available and why not, and a handler that lists and removes remembered sites and follows the pref while the page is open. Site labels: the host for `https`, `scheme://host` otherwise, international domain names in Unicode.
+  - English and Vietnamese strings in `vietbrowser_ui_strings`.
+  - Patch 0037 (8 files, +197 −2): one call in `settings_ui.cc`; the AI page index shows the section in place of Chromium's card about Google's AI features; three new files for the section; two `BUILD.gn` lines. The choices are in design D8.
+- **Patch checks:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `apply.py --check` | every patch already applied and checked on its own; nothing to write; 35 patches, 124 patched files, +1,271 −121 lines, 509 Chromium files touched | 16.0 s |
+  | `apply.py --check` again, after the formatting fixes below | the same; 0037 is +197 −2, total +1,273 −121 lines | 16.2 s |
+  | `gn check` on `//vietbrowser/browser/ai_summary:*` and `//chrome/browser/ui/webui/settings:impl`, while writing | passed | 6.3 s with the container start |
+  | `gn check` on `//vietbrowser/*`, `//chrome/browser/ui/webui/settings:impl`, `//chrome/browser/renderer_context_menu:impl`, after the patches were made | passed | 6.5 s with the container start |
+  | `clang-format` on the new C++ and TypeScript files | `summary_settings.cc` had one line over 80 columns, and the section's template was not guarded the way Chromium guards its own (`// clang-format off` and `on`); both fixed, now clean | under 1 s |
+
+- **Builds** (`chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests`; start times in UTC, 2026-12-14):
+
+  | Build | Result | Time | Peak memory |
+  |---|---|---|---|
+  | `-1797258533` (14:28) | exit 1: the settings lint requires every property a template uses to be declared as a Lit reactive property (`available_` was not) | 0.3 min | 5.6 GB |
+  | `-1797258573` (14:29) | exit 0, 17 steps | 0.6 min | 7.9 GB |
+  | `-1797258886` (14:34) | exit 0, no work, after patches 0036 and 0037 were made | 0.1 min | 3.5 GB |
+  | `-1797259224` (14:40) | exit 0, 4 steps: the C++ formatting fix | 0.3 min | 8.2 GB |
+  | `-1797259271` (14:41) | exit 0, 14 steps: the template guard; patch 0037 made again | 0.3 min | 5.8 GB |
+
+- **The section in the built browser:** `chrome` ran in the build container, network off, under Xvfb (1600 × 1000), with or without the test-mode gateway, from build `-1797258573`; the formatting fixes after it change no behaviour. 9 screenshots were kept in the session's scratchpad.
+  - **With the gateway, in Vietnamese and English:** after "Don't ask again" in the panel, `chrome://settings/ai` lists the site (`http://tin.test`, `http://news.test`) with a remove button. Removing it empties the list at once ("Chưa có trang web nào"), and the next summary on that site asks again.
+  - **Without the gateway, in Vietnamese and English:** the section says that page summaries are unavailable in this version because there is no summary service. Neither the page context menu nor the app menu has the item (checked in English).
+  - **Gateway log during the run:** method, endpoint, status, sizes, model, token counts and time only. No address, title or page text. A kept-alive `GET info` logged `in=0`, as the fix from task 3.1 intends.
+  - **Seen, not changed:** the AI page still has Chromium's row "Google Search AI Mode and connected apps" (Vietnamese: "Chế độ AI của Google Tìm kiếm…"). It was there before this change and is not part of page summaries.
+- **Tests:**
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `vietbrowser_unittests` | 94 of 94, with 4 new `SummarySiteLabelTest` tests | 0.4 s |
+  | The same, after build `-1797259224` | 94 of 94 | 0.9 s |
+  | `vietbrowser_browser_tests`, headless, 4 jobs, no retries | 189 passed, 12 skipped: the tests that run only on X11, as before | 90.9 s |
+  | The same, after build `-1797259271` | 189 passed, 12 skipped | 93.9 s |
+  | `verify.py keys`, `strings`, `catalogs` | all passed; 0 of 14,080 messages without Vietnamese | 2.8 s, 0.3 s, 43.1 s |
+  | `fork/scripts` tests | 292 run, OK, 2 skipped (`cryptography` not installed, as before) | 9.3 s |
+
+  No browser test opens the section yet; that is task 3.4.
+
+### 2026-12-14: the summary panel, its menus and patch 0036, on Linux (add-ai-page-summary, task 3.1, in progress)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. The tree now has 34 VietBrowser patches: 0036 is new, and 0003 has one more resource ID range.
+- **Kinds of verification:**
+  - **Linux build and local runs:** every result below comes from this machine.
+  - **Synthetic data:** two made-up articles (`tin.test`, in Vietnamese, and `news.test`, in English) and a made-up sign-in page.
+  - **No paid call:** the browser used the gateway in test mode, with its fake model.
+  - **Not verified:** the settings section (task 3.2), a browser test of the source jump (task 3.3; seen in a screenshot only), browser tests of the panel's scenarios (task 3.4), Windows (task 4.1), and a real summary (task 5.2).
+- **What was added:**
+  - `//vietbrowser/browser/ai_summary`: the page `chrome://vietbrowser-summary` (plain JavaScript, `chrome.send`), its page handler, the per-tab `SummaryController`, the side panel entry and its action.
+  - Patch 0036 (14 files, +87 lines): the IDs, the action, the command, the app menu and page context menu items, the WebUI config, the consent preference's registration, and 5 `BUILD.gn` dependencies. The list and the choices are in design D9.
+  - Patch 0003, refreshed with `rebase.py refresh` (12.7 s): the resource ID range of the panel's page.
+- **Patch checks:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `apply.py --check` before the change | 33 patches, 110 patched files, +982 −119 lines, 495 Chromium files touched | 16.1 s |
+  | `apply.py --check` after | every patch already applied and checked on its own; nothing to write; 34 patches, 118 patched files, +1,076 −119 lines, 503 Chromium files touched | 16.1 s |
+  | `apply.py` | 34 of 34 already applied, nothing written; the build after it had no work | 17 s |
+  | `gn check` on `//vietbrowser/*`, `//chrome/browser/ui:browser_actions_impl`, `:browser_command_controller_impl`, `//chrome/browser/ui/toolbar:impl`, `//chrome/browser/renderer_context_menu:impl`, `//chrome/browser/prefs:impl`, `//chrome/browser/ui/webui:configs` | all passed | 10.9 s with the container start |
+
+- **Builds** (`build.py linux-dev --detach`; start times in UTC, 2026-12-14):
+
+  | Build | Targets | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `-1797256694` (13:58) | the panel's targets | exit 1: the page's resource ID is named after its input path (`IDR_VIETBROWSER_AI_SUMMARY_AI_SUMMARY_RESOURCES_SUMMARY_HTML`) | 0.3 min | 5.5 GB |
+  | `-1797256837` (14:00) | the same | exit 1: target names given with a leading `//` | 0.1 min | 3.2 GB |
+  | `-1797256866` (14:01) | the same | exit 1: `GURL::host()` returns a `std::string_view` | 0.1 min | 4.1 GB |
+  | `-1797256894` (14:01) | the same | exit 0, 34 steps | 0.5 min | 8.1 GB |
+  | `-1797256943` (14:02) | `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests` | exit 0, 381 steps | 3.6 min | 28.7 GB |
+  | `-1797257176` (14:06) | the same | exit 0, no work | 0.1 min | 3.8 GB |
+  | `-1797257376` (14:09) | `chrome`, `vietbrowser_browser_tests` | exit 0, 3 steps: fix 1 below | 0.6 min | 7.8 GB |
+  | `-1797257467` (14:11) | the same | exit 0, 16 steps: fix 2 | 0.3 min | 8.4 GB |
+  | `-1797257832` (14:17) | the same | exit 0, 13 steps: fix 4 | 0.1 min | 3.7 GB |
+  | `-1797258040` (14:20) | `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests`, after `apply.py` | exit 0, no work | 0.1 min | 3.3 GB |
+
+- **The panel in the built browser:** `chrome` ran in the build container, network off, under Xvfb (1600 × 1000), with the test-mode gateway and a local server for the made-up pages. The interface language came from `LANGUAGE=vi` or `en`. 16 screenshots were kept in the session's scratchpad.
+  - **Seen working, in Vietnamese and English:**
+    - "Tóm tắt trang" / "Summarize page" in the page context menu, and in the app menu after "Find and edit".
+    - The consent question, naming the site and the provider; "Send" gives three points, each with its sources, and the "made by" note.
+    - With "Don't ask again" ticked, the next summary on the site was sent with no question.
+    - "Don't send": the panel says nothing was sent, and the gateway received nothing.
+    - On the sign-in page the menu item is not shown. The panel's own button says the page has a password field, and the gateway received nothing.
+    - With the gateway stopped, the panel says the service can't be reached. "Try again" worked once the gateway was back.
+    - A source scrolled the page to its sentence and highlighted it. The address gained `#:~:text=…`, and the page server received no new request.
+    - Dark mode (`--force-dark-mode`).
+  - **Found and fixed during this run:**
+    1. Choosing the context menu item stopped the browser. `RenderViewContextMenu::RecordUsedItem` hits `NOTREACHED` for a command that has no value in Chromium's histogram enum, in every build type. Patch 0036 skips the recording for this command.
+    2. The panel was empty. Chromium 156's `cr.js` exports `addWebUiListener`, not `addWebUIListener`. Its content security policy also blocked the brand fonts; it now allows `font-src 'self'`.
+    3. The gateway's log gave a request on a kept-alive connection the size of the request before it (`GET info … in=725`). Each request now starts its own count. New test: `test_each_request_on_a_kept_connection_logs_its_own_size`.
+    4. In dark mode the sources' colour was 3.36:1 on a card, under 4.5:1. They now use `vs-secondary` in dark mode, as the brand's token file says. New test: `SummaryPanelContrastTest` in `test_brand.py`, which checks every colour pair of `summary.css` in light and dark mode.
+  - **Gateway log during the run:** method, endpoint, status, sizes, model, token counts and time only. No address, title or page text.
+- **Tests:**
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `vietbrowser_unittests` | 90 of 90 | 1 s |
+  | `vietbrowser_browser_tests`, headless, 4 jobs, no retries, before fixes 1 to 4 | 189 passed, 12 skipped: the tests that run only on X11, as before | 94 s |
+  | The same, after the fixes | 189 passed, 12 skipped | 97 s |
+  | `fork/scripts` tests | 292 run, OK, 2 skipped (`cryptography` not installed, as before) | 9.7 s |
+  | Gateway tests, in `~/.venvs/vietbrowser-ai` | 47 of 47 | 10.7 s |
+
+  None of these tests opens the panel yet; that is task 3.4. Fix 1 needs a test there that runs the context menu command.
+
+### 2026-12-14: page summaries, the development gateway, the page text, the gateway client and the strings, on Linux (add-ai-page-summary, tasks 1.1 to 2.3, in progress)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. No new patch yet.
+- **Kinds of verification:**
+  - **Linux build and local runs:** every result below comes from this machine.
+  - **Synthetic data:** made-up `.test` sites and Vietnamese text.
+  - **No paid call:** no test called Anthropic. The gateway's tests inject a fake model or a fake SDK client. The developer's key file was checked only for its permissions (`-rw-------`, owner only, in a `drwx------` folder); its content was not read.
+  - **Not verified:** the panel, the menus and the consent (tasks 2.2 to 3.4), Windows (task 4.1), and a real summary (task 5.2).
+- **Gateway** `services/ai-gateway` (package `vbai`, tasks 1.1 to 1.3):
+  - Python virtual environment `~/.venvs/vietbrowser-ai` with `anthropic` 2.20.0 and its dependencies, pinned in `requirements.txt`: 8 s to create and install.
+
+  | Run | Result | Time |
+  |---|---|---|
+  | System Python, 3 runs in a row | 28 of 28 each; the 18 tests of `vbai.claude` skip with their reason, because the SDK is not installed there | 7.2 s each |
+  | System Python, in a network namespace with only the loopback interface (`unshare -rn`) | 28 of 28 | 6.7 s |
+  | The virtual environment, with no network | 46 of 46 | 9.3 s |
+  | Every test-mode command of `docs/development/ai-gateway.md`, as written | all answered as the guide says; the log holds no page text, title or address | 17.7 s |
+
+- **Key check** (task 1.4): `verify.py` also looks for Anthropic keys (`sk-ant-` followed by a lowercase kind, two digits, a dash and at least 32 key characters).
+  - `fork/scripts` tests: 290 run, OK, 2 skipped (as before), 9.1 s. They include a planted synthetic key, found and named, three near-misses that are not reported, and a scan of the repository's tracked files that finds no Anthropic key.
+  - `verify.py keys --target linux-dev`: PASS, 13,859 compile files and 24 shipped files (35,678 pack resources), 0 Google or Anthropic keys, 11.5 s.
+- **Page text** (task 2.1): Chromium's open-source page content extraction, `optimization_guide::GetAIPageContent()`, works in this non-branded build. It needs no Google library and no feature switch, so D6's fallback script is not needed. `//vietbrowser/browser/ai_summary` (new) turns the extraction into lines of text, leaves out form controls, finds password fields and cuts the text at a line or sentence end.
+  - `gn check` passed on `//vietbrowser/browser/ai_summary/*` and `//vietbrowser/test:*`, 9 s with the container start.
+  - **Builds** (`build.py linux-dev --detach`; start times in UTC, 2026-12-14):
+
+    | Build | Targets | Result | Time | Peak memory |
+    |---|---|---|---|---|
+    | `-1797254155` (13:16) | `vietbrowser_browser_tests`, `vietbrowser_unittests` | exit 1: `GURL::path()` returns a `std::string_view` in Chromium 156 | 0.3 min | 6.3 GB |
+    | `-1797254198` (13:16) | the same | exit 0, 4 steps | 0.8 min | 8.5 GB |
+
+  - **Unit tests** `PageTextTest` (9) and `CutTextTest` (9), on extraction results written by hand: 18 of 18. The whole `vietbrowser_unittests`: 61 of 61, 0.5 s.
+  - **Browser tests `ai_summary_page_text_browsertest.cc`** (9), headless, 4 jobs, no retries: 9 of 9, then 27 of 27 in 3 runs in a row, 3 s each run. None skipped, counted from each test's output.
+
+    | Test | Result |
+    |---|---|
+    | `TextInDocumentOrder` | The heading, the paragraph, two list items, two table rows with a tab between cells, a form label, two plain `<div>`s joined with a space, a link's text and a same-origin frame's paragraph, each on its own line, in page order |
+    | `NoFieldValueNoAddress` | No value of the text field, text area or list, no button label, and no part of the address or of the link and frame addresses |
+    | `NoTitleIsNotTheAddress` | A page with no `<title>` gives an empty title |
+    | `EmptyPasswordField`, `FilledPasswordField`, `PasswordFieldShownAsText` | Found; the typed password is not in the text |
+    | `PasswordFieldInASameOriginFrame`, `PasswordFieldInACrossSiteFrame` | Found, the cross-site frame in its own renderer process |
+    | `CutAtTheLimit` | A page of 3,299 characters cut at 1,000 gives 30 whole sentences (989 characters) and says it was cut |
+
+- **Configuration, availability, gateway client and consent** (task 2.2), in `//vietbrowser/browser/ai_summary`:
+  - The GN argument `vietbrowser_ai_gateway_url` (empty by default) and the switch `--vietbrowser-ai-gateway-url`, which release builds ignore. In C++, a release build also accepts only an `https` address.
+  - The availability rule: a gateway address, a regular profile, an `http` or `https` page, not an error or warning page. The password check comes from the page text.
+  - The gateway client: no cookies, no referrer, not cached, 15 s for `/v1/info` and 150 s for a summary, answers of at most 256 KiB, every gateway error code, and `unreachable` when no answer comes. It keeps at most 5 points, and only the sources that are passages of the text it sent.
+  - The consent store: the profile preference `vietbrowser.ai_summary.allowed_sites`, keyed by schemeful site. Its registration in Chromium's profile preferences comes with patch 0036 (task 3.1).
+  - **`gn gen` of a Windows release configuration** (`win-dev.gn` with `vietbrowser_release_build = true`), in the build container with the network off:
+
+    | `vietbrowser_ai_gateway_url` | Result | Time |
+    |---|---|---|
+    | `"http://ai.example.vn"` | fails: "Release builds reach the model gateway over HTTPS only: http://ai.example.vn" | 1.3 s |
+    | `"https://ai.example.vn"` (control) | passes: 37,225 targets | 5.7 s |
+    | `"http://ai.example.vn/https://x"` (an `https://` that is not at the start) | fails with the same message | 1.4 s |
+
+    A Linux configuration cannot show this: Linux release builds already fail on their own assertion. The security server's assertion only checks that `https://` appears somewhere in the address, so the third address would pass it. That assertion belongs to `add-scam-and-login-protection` and was not changed.
+  - `gn check` passed on `//vietbrowser/browser/ai_summary/*`, `//vietbrowser/test:*` and `//vietbrowser/common:*`, 4 s.
+  - **Builds** (UTC, 2026-12-14): `-1797254755` (13:25) exit 1, `base/containers/contains.h` is gone in Chromium 156 (`std::ranges::contains` instead); `-1797254786` (13:26) exit 1, a raw string in a test ended early at `(Claude)"`; `-1797254853` (13:27) exit 1, a missing include in a test; `-1797254882` (13:28) exit 0, 0.4 min, 5.9 GB; `-1797255014` (13:30) exit 0, 0.4 min, 5.6 GB; `-1797255077` (13:31) exit 0, 0.3 min, 5.7 GB.
+  - **Unit tests** (29 new): `GatewayUrlTest` (5), `ConsentStoreTest` (5), `SummaryRequestBodyTest` (2), `ParseInfoAnswerTest` (3), `ParseSummaryAnswerTest` (8) and `GatewayClientTest` (6), on a `TestURLLoaderFactory`. The whole `vietbrowser_unittests`: 90 of 90, 0.4 s.
+  - **Browser tests `ai_summary_availability_browsertest.cc`** (6): a web page is available; an incognito window, `chrome://version`, `about:blank`, a `data:` page, a network error page and a certificate warning page are not, each with its reason; a build with no address gives `kNoGateway`. The first run had 2 failures in the test's own wait (`WaitForLoadStop` is false on error pages), not in the rule. After the fix, the 15 `AiSummary*` tests, headless with 4 jobs and no retries: 45 of 45 in 3 runs in a row, 3 to 4 s each. None skipped.
+- **Strings** (task 2.3): 34 messages in `vietbrowser_ui_strings.grd`, with Vietnamese in `vietbrowser_ui_strings_vi.xtb` and IDs from `xtb_ids.py`. They cover the menu item ("Summarize page", "Tóm tắt trang"), the panel's title, the consent question with its site and provider, working, the summary's note and sources, the cut-text notice, 5 reasons for "unavailable", 7 reasons for "no summary", "Try again", and the settings section.
+  - Build `-1797255271` (13:34 UTC): `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests`, exit 0, 21 steps, 0.5 min, 6.9 GB.
+  - All 34 are in `locales/vi.pak` and `locales/en-US.pak`.
+  - `verify.py strings`: PASS, 28,894 strings in en-US and vi (68 new), none names the product as Chrome, 0.3 s. `verify.py catalogs`: PASS, 0 of 14,080 messages without Vietnamese (34 new), 44 s.
+
+
 ### 2026-12-13: Windows x64 build cross-compiled on Linux and tested in a Windows 11 virtual machine (establish-chromium-fork task 7.1, in progress; gate F6 pending)
 
 - **Host:** the Linux build server (Ubuntu 22.04.5, Linux 6.8), Chromium 156.0.8078.149. Configurations `win-dev` (new, [`fork/config/win-dev.gn`](../../fork/config/win-dev.gn): x64, release, no symbols, open codecs only, no Widevine) and `linux-dev`. The tree now has 33 VietBrowser patches: 0034 and 0035 are new (0032 and 0033 are reserved for `add-vietnamese-text-matching`, not written yet).

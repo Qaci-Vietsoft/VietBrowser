@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- The page summary panel (change add-ai-page-summary, design D9).
+     Strings come from //vietbrowser/app:vietbrowser_ui_strings through i18n
+     placeholders, which the WebUI data source fills in and HTML-escapes;
+     summary.js shows everything else with textContent. -->
+<html dir="$i18n{textdirection}" lang="$i18n{language}">
+<head>
+  <meta charset="utf-8">
+  <title>$i18n{title}</title>
+  <link rel="stylesheet" href="generated/vietsoft_tokens.css">
+  <link rel="stylesheet" href="summary.css">
+  <script type="module" src="summary.js"></script>
+</head>
+<body>
+  <main id="content" aria-live="polite"></main>
+</body>
+</html>

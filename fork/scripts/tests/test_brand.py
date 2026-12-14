@@ -386,7 +386,9 @@ class NewTabContrastTest(unittest.TestCase):
     Text needs 4.5:1; the search field's border, the search icon and the
     focus outline need 3:1."""
 
-    # (what, foreground token, background token, minimum)
+    CSS = NEW_TAB_CSS
+
+    # (what, foreground token, background token, minimum[, only in these themes])
     PAIRS = (
         ("heading and tile names on the page", "vs-heading", "vs-bg", 4.5),
         ("'coming soon' on the page", "vs-muted-fg", "vs-bg", 4.5),
@@ -406,7 +408,9 @@ class NewTabContrastTest(unittest.TestCase):
         tokens = brand.json.loads((REPO / brand.TOKENS).read_text(encoding="utf-8"))
         failures = []
         for theme in ("light", "dark"):
-            for what, fg, bg, minimum in self.PAIRS:
+            for what, fg, bg, minimum, *only in self.PAIRS:
+                if only and theme not in only[0]:
+                    continue
                 f, b = brand.token(tokens, fg, theme), brand.token(tokens, bg, theme)
                 ratio = contrast_ratio(f, b)
                 print(f"contrast {theme}: {what}: {fg} {f} on {bg} {b} = {ratio:.2f}:1 (minimum {minimum})")
@@ -415,15 +419,40 @@ class NewTabContrastTest(unittest.TestCase):
         self.assertEqual(failures, [])
 
     def test_the_stylesheet_uses_only_the_listed_colours(self):
-        """Keeps PAIRS in step with the page: every colour new_tab_page.css
+        """Keeps PAIRS in step with the page: every colour the stylesheet
         names is a token from PAIRS (or a border or shadow token, which
         carries no information), and it sets no literal colour."""
-        css = re.sub(r"/\*.*?\*/", "", NEW_TAB_CSS.read_text(encoding="utf-8"), flags=re.S)
+        css = re.sub(r"/\*.*?\*/", "", self.CSS.read_text(encoding="utf-8"), flags=re.S)
         used = set(re.findall(r"var\(--(vs-[a-z-]+)\)", css))
-        listed = {t for _, fg, bg, _ in self.PAIRS for t in (fg, bg)}
+        listed = {t for _, fg, bg, *_ in self.PAIRS for t in (fg, bg)}
         self.assertEqual(used - listed - {"vs-border", "vs-shadow"}, set())
         self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", css), [])
 
+
+
+class SummaryPanelContrastTest(NewTabContrastTest):
+    """The same checks for the page summary panel's summary.css
+    (add-ai-page-summary task 3.1, design D9). Text needs 4.5:1; the
+    secondary button's border, the checkbox, the turning ring and the focus
+    outline need 3:1."""
+
+    CSS = REPO / "fork/src/vietbrowser/browser/ai_summary/resources/summary.css"
+
+    PAIRS = (
+        ("text on the panel", "vs-heading", "vs-bg", 4.5),
+        ("'made by' line on the panel", "vs-muted-fg", "vs-bg", 4.5),
+        ("card and point text", "vs-heading", "vs-card", 4.5),
+        ("note and 'sources' label on a card", "vs-muted-fg", "vs-card", 4.5),
+        ("source quotation on a card", "vs-primary-strong", "vs-card", 4.5, ("light",)),
+        ("source quotation on a card", "vs-secondary", "vs-card", 4.5, ("dark",)),
+        ("primary button text", "vs-on-cta", "vs-cta", 4.5),
+        ("primary button text, hovered", "vs-on-cta", "vs-cta-hover", 4.5),
+        ("secondary button border on a card", "vs-muted-fg", "vs-card", 3.0),
+        ("checkbox on a card", "vs-cta", "vs-card", 3.0),
+        ("turning ring on the panel", "vs-cta", "vs-bg", 3.0),
+        ("focus outline on the panel", "vs-ring", "vs-bg", 3.0),
+        ("focus outline on a card", "vs-ring", "vs-card", 3.0),
+    )
 
 FRAME_SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{}</svg>')
 STROKED = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"'

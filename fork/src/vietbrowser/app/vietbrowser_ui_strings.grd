@@ -197,6 +197,108 @@
       <message name="IDS_VIETBROWSER_OMNIBOX_HINT" desc="Address bar at the top of the browser window: hint shown in grey while the address bar is empty, saying that the user can type words to search for or a web address to open. It does not name the search engine. Short: it must fit in a narrow window.">
         Search or type an address
       </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_MENU" desc="App menu and the context menu of a web page: opens a side panel with a short AI summary of the page. Short: it is a menu item.">
+        Summarize page
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_PANEL_TITLE" desc="Page summary side panel: title at the top of the panel.">
+        Page summary
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_CONSENT_TITLE" desc="Page summary side panel: title of the question asked before a page's text is sent for the first time on a site. PROVIDER is the name of the AI service, as the summary server reports it.">
+        Send this page's text to <ph name="PROVIDER">$1<ex>Anthropic (Claude)</ex></ph>?
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_CONSENT_TEXT" desc="Page summary side panel: text under IDS_VIETBROWSER_AI_SUMMARY_CONSENT_TITLE. SITE is the site of the page, such as tin-tuc.vn. PROVIDER is the name of the AI service. VietBrowser's summary server passes the text on to it.">
+        To make the summary, VietBrowser sends the title and text of this page of <ph name="SITE">$1<ex>tin-tuc.vn</ex></ph> to <ph name="PROVIDER">$2<ex>Anthropic (Claude)</ex></ph>, an AI service, through VietBrowser's summary server. The page's address, what you typed in its fields and your cookies are not sent.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_CONSENT_REMEMBER" desc="Page summary side panel: checkbox under the consent question. When checked, choosing 'Send' is remembered and later pages of the same site are summarized without asking. SITE is the site, such as tin-tuc.vn.">
+        Don't ask again on <ph name="SITE">$1<ex>tin-tuc.vn</ex></ph>
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_CONSENT_SEND" desc="Page summary side panel: button that agrees to send the page's text and makes the summary.">
+        Send
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_CONSENT_DECLINE" desc="Page summary side panel: button that declines; nothing is sent.">
+        Don't send
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_DECLINED" desc="Page summary side panel: shown after the user chose 'Don't send'.">
+        Nothing was sent.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_WORKING" desc="Page summary side panel: shown while the summary is being made, which can take some seconds.">
+        Summarizing…
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_MADE_BY" desc="Page summary side panel: note under the summary. PROVIDER is the name of the AI service that made it. Each point of the summary lists the passages of the page it is based on.">
+        Summary made by <ph name="PROVIDER">$1<ex>Anthropic (Claude)</ex></ph>. AI can make mistakes: check the sources.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_TRUNCATED" desc="Page summary side panel: note above the summary when the page was longer than the summary server accepts, so only its beginning was sent.">
+        This page is long: only its first part was summarized.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_SOURCES" desc="Page summary side panel: label before the passages of the page a point of the summary is based on. Each passage is a link that scrolls the page to it.">
+        Sources:
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_GO_TO_SOURCE" desc="Page summary side panel: read out by screen readers for a passage link. Choosing it scrolls the page to the passage and highlights it. PASSAGE is the quoted text.">
+        Go to the passage: <ph name="PASSAGE">$1<ex>Hà Nội có mưa lớn vào chiều nay.</ex></ph>
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_UNAVAILABLE_TITLE" desc="Page summary side panel: title shown when the current page cannot be summarized. One of the IDS_VIETBROWSER_AI_SUMMARY_UNAVAILABLE_* reasons follows it.">
+        This page can't be summarized
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_UNAVAILABLE_NO_SERVICE" desc="Page summaries: why they are unavailable, in the side panel and in settings: this version of the browser was built without a summary server.">
+        Page summaries are unavailable in this version: it has no summary service.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_UNAVAILABLE_PROFILE" desc="Page summary side panel: why the page cannot be summarized: it is in an incognito or guest window. Use the browser's own words for these windows.">
+        Pages are not summarized in incognito and guest windows.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_UNAVAILABLE_NOT_WEB_PAGE" desc="Page summary side panel: why the page cannot be summarized: it is a page of the browser itself (such as settings) or a file on the computer, not a web page.">
+        Only web pages can be summarized, not the browser's own pages or files on this device.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_UNAVAILABLE_ERROR_PAGE" desc="Page summary side panel: why the page cannot be summarized: it is a network error page or a security warning page.">
+        Error and warning pages are not summarized.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_UNAVAILABLE_PASSWORD" desc="Page summary side panel: why the page cannot be summarized: it has a password field, such as a sign-in page, so nothing from it is sent.">
+        This page has a password field, so nothing from it is sent.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_FAILED_TITLE" desc="Page summary side panel: title shown when a summary was asked for but none was made. One of the IDS_VIETBROWSER_AI_SUMMARY_ERROR_* reasons and a 'Try again' button follow it.">
+        No summary was made
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_ERROR_UNREACHABLE" desc="Page summary side panel: why no summary was made: the browser got no answer from VietBrowser's summary server.">
+        The summary service can't be reached. Check your internet connection.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_ERROR_RATE_LIMITED" desc="Page summary side panel: why no summary was made: the summary server allows only a number of summaries per hour. TIME is when the user can try again, in the user's short time format.">
+        The limit of summaries per hour has been reached. Try again after <ph name="TIME">$1<ex>14:30</ex></ph>.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_ERROR_TOO_LARGE" desc="Page summary side panel: why no summary was made: the summary server refused the page's text as too long.">
+        This page is too long for the summary service.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_ERROR_REFUSED" desc="Page summary side panel: why no summary was made: the AI service declined to summarize this page's content.">
+        The AI service declined to summarize this page.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_ERROR_SERVICE" desc="Page summary side panel: why no summary was made: the summary server or its AI service has a problem, or gave an answer the browser could not use.">
+        The summary service isn't working right now.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_ERROR_NO_SOURCES" desc="Page summary side panel: why no summary was made: the AI service answered, but none of its points could be linked to a passage of the page, and the browser shows no point without one.">
+        None of the summary's points could be linked to a passage of this page.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_ERROR_READ_PAGE" desc="Page summary side panel: why no summary was made: the browser could not read the page's text, for example because the page was closing or loading another page.">
+        The page's text could not be read. Reload the page, then try again.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_TRY_AGAIN" desc="Page summary side panel: button that asks for the summary again.">
+        Try again
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_SETTINGS_TITLE" desc="Settings: title of the section about page summaries.">
+        Page summaries
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_SETTINGS_DESCRIPTION" desc="Settings: text of the page summaries section, when the feature is available.">
+        When you ask for a summary, VietBrowser sends the page's text to an AI service. You are asked first on each site.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_SETTINGS_SITES" desc="Settings, page summaries section: heading of the list of sites where the user chose 'Don't ask again' (IDS_VIETBROWSER_AI_SUMMARY_CONSENT_REMEMBER).">
+        Sites that don't ask again
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_SETTINGS_NO_SITES" desc="Settings, page summaries section: shown instead of the list when there is no site in it.">
+        No sites
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_SETTINGS_REMOVE" desc="Settings, page summaries section: button beside a site of the list. Removes it, so that the site asks again before its next summary. Short: the button is small.">
+        Remove
+      </message>
+      <message name="IDS_VIETBROWSER_AI_SUMMARY_SETTINGS_REMOVE_SITE" desc="Settings, page summaries section: read out by screen readers for the button IDS_VIETBROWSER_AI_SUMMARY_SETTINGS_REMOVE. SITE is the site, such as tin-tuc.vn.">
+        Remove <ph name="SITE">$1<ex>tin-tuc.vn</ex></ph>
+      </message>
     </messages>
   </release>
 </grit>

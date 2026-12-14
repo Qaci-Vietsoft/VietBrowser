@@ -135,8 +135,8 @@ A Chromium-based browser for Vietnamese users on Windows and macOS. It combines 
 
 | Capability | Class | Release | Delivered by | Notes |
 |---|---|---|---|---|
-| Model gateway (provider-independent) | External service | V1 | `add-model-gateway` | Q3 |
-| Page understanding: summarize, Q&A with citations | External service | V1 | `add-ai-page-assistant` | Consent per site; Q3 |
+| Model gateway (provider-independent) | External service | V1 | `add-model-gateway` | Q3. A development version with one provider (Claude) came with [`add-ai-page-summary`](../../openspec/changes/add-ai-page-summary/proposal.md) (2026-12-15). A second provider, users, billing and production hosting stay in `add-model-gateway` |
+| Page understanding: summarize, Q&A with citations | External service | V1 | `add-ai-page-assistant`; `add-ai-page-summary` | Consent per site; Q3. The summary is built [L] on Linux and Windows 11 (2026-12-15), in development builds only: at most 5 points in Vietnamese, each with sources that jump to the passage. Release builds keep the gateway address empty until Q3. Q&A and chat stay in `add-ai-page-assistant` |
 | AI safety policy | New development | V1 | `add-ai-safety-policy` | Prerequisite for the agent |
 | Agentic interaction | Deferred | Future | `add-ai-agent` | High risk; behind a feature flag |
 | Agent evaluation suite | Deferred | Future | `add-ai-agent` | Public benchmarks plus Vietnamese tasks |

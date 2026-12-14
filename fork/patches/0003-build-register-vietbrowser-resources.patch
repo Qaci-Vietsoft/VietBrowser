@@ -3,13 +3,16 @@ VietBrowser patch 0003: build: register VietBrowser's string catalogs
 Purpose:    give resource IDs to VietBrowser's product-string catalogs (generated
             by fork/scripts/rebrand.py beside Chromium's, at the same IDs as
             Chromium's, since a build uses only one of them), to
-            VietBrowser's own interface strings (//vietbrowser/app) and to its
-            new-tab page's resources (//vietbrowser/browser/new_tab); and pack
-            VietBrowser's interface strings into each locale pack.
-Files:      tools/gritsettings/resource_ids.spec (four entries),
+            VietBrowser's own interface strings (//vietbrowser/app), to its
+            new-tab page's resources (//vietbrowser/browser/new_tab) and to
+            its page summary panel's resources
+            (//vietbrowser/browser/ai_summary); and pack VietBrowser's
+            interface strings into each locale pack.
+Files:      tools/gritsettings/resource_ids.spec (five entries),
             chrome/chrome_repack_locales.gni (one source pattern, one dependency)
 Capability: browser-identity/product-name-in-the-user-interface,
-            localization (design D5, D6); new-tab-page (add-new-tab-page, D4)
+            localization (design D5, D6); new-tab-page (add-new-tab-page, D4);
+            ai-page-summary (add-ai-page-summary, D9)
 
 diff --git a/chrome/chrome_repack_locales.gni b/chrome/chrome_repack_locales.gni
 index 226c91dd84..2f6da72a10 100644
@@ -32,7 +35,7 @@ index 226c91dd84..2f6da72a10 100644
      if (defined(invoker.deps)) {
        deps += invoker.deps
 diff --git a/tools/gritsettings/resource_ids.spec b/tools/gritsettings/resource_ids.spec
-index 8749c14d44..5dac261e1c 100644
+index 8749c14d44..0f26f606c4 100644
 --- a/tools/gritsettings/resource_ids.spec
 +++ b/tools/gritsettings/resource_ids.spec
 @@ -41,6 +41,10 @@
@@ -57,7 +60,7 @@ index 8749c14d44..5dac261e1c 100644
    "components/components_locale_settings.grd": {
      "META": {"join": 2},
      "includes": [7040],
-@@ -1799,6 +1807,18 @@
+@@ -1799,6 +1807,25 @@
      "includes": [10140],
    },
  
@@ -71,6 +74,13 @@ index 8749c14d44..5dac261e1c 100644
 +  "<(SHARED_INTERMEDIATE_DIR)/vietbrowser/browser/new_tab/resources.grd": {
 +    "META": {"sizes": {"includes": [50]}},
 +    "includes": [10340],
++  },
++
++  # VietBrowser's page summary panel
++  # (//vietbrowser/browser/ai_summary:resources).
++  "<(SHARED_INTERMEDIATE_DIR)/vietbrowser/browser/ai_summary/resources.grd": {
++    "META": {"sizes": {"includes": [30]}},
++    "includes": [10390],
 +  },
 +
    "<(SHARED_INTERMEDIATE_DIR)/THIS_IS_A_PLACEHOLDER.grd": {

@@ -28,4 +28,38 @@
 <translation id="7631782684175427485">Xoá toàn bộ nhật ký của <ph name="SITE" />?</translation>
 <translation id="8147403658442251554">Mọi trang của <ph name="SITE" /> và các tên miền con sẽ bị xoá khỏi nhật ký trên thiết bị này.</translation>
 <translation id="3584245522622130142">Đã xoá nhật ký của <ph name="SITE" /></translation>
+<translation id="1544653821167545205">Tóm tắt trang</translation>
+<translation id="6570116402456758630">Bản tóm tắt trang</translation>
+<translation id="3000815998103093037">Gửi văn bản của trang này đến <ph name="PROVIDER" />?</translation>
+<translation id="7770308943461238691">Để tóm tắt, VietBrowser gửi tiêu đề và văn bản của trang này trên <ph name="SITE" /> đến <ph name="PROVIDER" />, một dịch vụ AI, qua máy chủ tóm tắt của VietBrowser. Địa chỉ của trang, nội dung bạn đã nhập vào các ô và cookie của bạn không được gửi.</translation>
+<translation id="5817229435832223621">Không hỏi lại trên <ph name="SITE" /></translation>
+<translation id="1483493594462132177">Gửi</translation>
+<translation id="7375503501404196310">Không gửi</translation>
+<translation id="4226919746637954015">Không có gì được gửi đi.</translation>
+<translation id="4244446611106656280">Đang tóm tắt…</translation>
+<translation id="289695512622326980">Bản tóm tắt do <ph name="PROVIDER" /> tạo. AI có thể sai: hãy xem các nguồn.</translation>
+<translation id="819606736062804553">Trang này dài: chỉ phần đầu của trang được tóm tắt.</translation>
+<translation id="7265456703287095862">Nguồn:</translation>
+<translation id="9039856177860498405">Đi đến đoạn: <ph name="PASSAGE" /></translation>
+<translation id="4146288333266327990">Không thể tóm tắt trang này</translation>
+<translation id="6449359469442957480">Phiên bản này không có tính năng tóm tắt trang vì chưa có dịch vụ tóm tắt.</translation>
+<translation id="2872421519684863428">Trang không được tóm tắt trong cửa sổ Ẩn danh và cửa sổ Khách.</translation>
+<translation id="4838579327406083272">Chỉ tóm tắt được trang web, không tóm tắt được trang của trình duyệt hay tệp trên thiết bị này.</translation>
+<translation id="7524967244394812142">Trang lỗi và trang cảnh báo không được tóm tắt.</translation>
+<translation id="8630044154696440890">Trang này có ô mật khẩu nên không có gì từ trang được gửi đi.</translation>
+<translation id="6096210626793449588">Chưa tạo được bản tóm tắt</translation>
+<translation id="6085766269016779415">Không kết nối được với dịch vụ tóm tắt. Hãy kiểm tra kết nối Internet.</translation>
+<translation id="2358935733291389580">Đã đạt giới hạn số bản tóm tắt mỗi giờ. Hãy thử lại sau <ph name="TIME" />.</translation>
+<translation id="7684721380294278912">Trang này quá dài đối với dịch vụ tóm tắt.</translation>
+<translation id="1439450659093486324">Dịch vụ AI đã từ chối tóm tắt trang này.</translation>
+<translation id="6350419750317929546">Dịch vụ tóm tắt hiện không hoạt động.</translation>
+<translation id="5644942266513057026">Không ý nào của bản tóm tắt gắn được với một đoạn của trang này.</translation>
+<translation id="5029003207145734512">Không đọc được văn bản của trang. Hãy tải lại trang rồi thử lại.</translation>
+<translation id="8725066075913043281">Thử lại</translation>
+<translation id="5897254618948981371">Tóm tắt trang</translation>
+<translation id="1956886992516584980">Khi bạn yêu cầu tóm tắt, VietBrowser gửi văn bản của trang đến một dịch vụ AI. Bạn sẽ được hỏi trước trên mỗi trang web.</translation>
+<translation id="1588827121881949717">Trang web không hỏi lại</translation>
+<translation id="7656721520530864426">Chưa có trang web nào</translation>
+<translation id="1181037720776840403">Xoá</translation>
+<translation id="150411034776756821">Xoá <ph name="SITE" /></translation>
 </translationbundle>

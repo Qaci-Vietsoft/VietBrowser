@@ -22,6 +22,10 @@ repack("resources") {
     # The new-tab page (add-new-tab-page, design D4).
     sources += [ "$root_gen_dir/vietbrowser/browser/new_tab/vietbrowser_new_tab_resources.pak" ]
     deps += [ "//vietbrowser/browser/new_tab:resources" ]
+
+    # The page summary panel (add-ai-page-summary, design D9).
+    sources += [ "$root_gen_dir/vietbrowser/browser/ai_summary/vietbrowser_ai_summary_resources.pak" ]
+    deps += [ "//vietbrowser/browser/ai_summary:resources" ]
   }
 }
 

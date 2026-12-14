@@ -23,8 +23,10 @@ far:
             (the list in chrome/installer/linux: executables, libraries, packs
             with their compressed resources unpacked, V8 snapshots) must not
             contain a Google API key (AIza...), an OAuth client ID
-            (....apps.googleusercontent.com) or a client secret (GOCSPX-...).
-            There are no exceptions.
+            (....apps.googleusercontent.com), a client secret (GOCSPX-...)
+            or an Anthropic API key (sk-ant-api03-..., add-ai-page-summary,
+            model-gateway/provider-key-held-by-the-gateway-only). There are no
+            exceptions.
 
   currency  Chromium version currency (task 5.1, engine-security-currency).
             Writes the release record (out/<target>/release-record.json:
@@ -257,6 +259,10 @@ KEY_PATTERNS = {
     "Google API key": re.compile(rb"(?<![0-9A-Za-z_-])AIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])"),
     "OAuth client ID": re.compile(rb"(?<![0-9])[0-9]{6,}(?:-[0-9a-z]{32})?\.apps\.googleusercontent\.com"),
     "OAuth client secret": re.compile(rb"(?<![0-9A-Za-z_-])GOCSPX-[0-9A-Za-z_-]{28}(?![0-9A-Za-z_-])"),
+    # add-ai-page-summary (spec model-gateway): the provider key stays in the
+    # gateway. Anthropic keys look like sk-ant-api03-<95 characters>; other
+    # kinds (admin01, oat01) share the form.
+    "Anthropic API key": re.compile(rb"(?<![0-9A-Za-z_-])sk-ant-[a-z]{2,10}[0-9]{2}-[0-9A-Za-z_-]{32,}"),
 }
 # What a Linux package ships: chrome/installer/linux/BUILD.gn (packaging_files)
 # and chrome/installer/linux/common/installer.py (the staged packs and data).
@@ -268,7 +274,7 @@ SHIPPED = ["chrome", "chrome_crashpad_handler", "chrome_sandbox", "chrome_manage
            "v8_context_snapshot.bin", "snapshot_blob.bin", "MEIPreload/preloaded_data.pb",
            "locales/*.pak"]
 KEY_ANCHORS = {"Google API key": b"AIza", "OAuth client ID": b".apps.googleusercontent.com",
-               "OAuth client secret": b"GOCSPX-"}
+               "OAuth client secret": b"GOCSPX-", "Anthropic API key": b"sk-ant-"}
 GRIT_BROTLI_MAGIC = b"\x1e\x9b"  # grit's brotli header: 2 magic bytes, then 6 bytes of size
 
 
@@ -375,7 +381,7 @@ def check_keys(out: Path, brotli: Path | None = None) -> CheckResult:
             with path.open("rb") as handle, mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as data:
                 findings += scan_for_keys(data, rel)
     summary = (f"{len(ninja_files)} compile files, {len(files)} shipped files ({resources} pack resources): "
-               f"{len(findings)} Google keys, client IDs, secrets or key defines")
+               f"{len(findings)} Google or Anthropic keys, client IDs, secrets or key defines")
     return CheckResult("keys", not findings, summary, findings)
 
 
