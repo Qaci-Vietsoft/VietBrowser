@@ -20,6 +20,96 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-16: the page summary panel in the VietSoft pack's style (add-ai-page-summary task 3.5)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` and `win-dev`, and the Windows 11 virtual machine of 2026-12-13. No patch changed.
+- **Change, at the owner's request:** the panel used the pack's tokens only; it now uses its Card, Button, Message and Badge too, at the pack's compact density (design D9). Only `summary.css` and `summary.js` changed, with `SummaryPanelContrastTest`. No paid call: the Windows run used the test-mode gateway.
+- **Checks:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `SummaryPanelContrastTest` and the other contrast tests | 21 colour pairs of the panel, light and dark, all at or above their minimum | |
+  | `fork/scripts` tests | 292, OK, 3 skipped (the brand artwork tests, CairoSVG is not installed) | 13.3 s |
+  | `apply.py --check` | OK: 36 patches, 126 patched files, 511 Chromium files touched | |
+  | `linux-dev` build `-1797391472` | exit 0, peak 3.5 GB | 0.2 min |
+  | `vietbrowser_unittests`, Linux | 109 of 109 | 0.4 s |
+  | `AiPageSummary*:AiSummary*`, Linux, headless | 39 of 39 | 10.0 s |
+  | `vietbrowser_browser_tests`, Linux, headless, 4 jobs | 225 results: 213 passed, 12 skipped (they need a window system) | 104.5 s |
+  | `win-dev` build `-1797391672` (`chrome`, `mini_installer`, both test targets) | exit 0, peak 4.8 GB | 0.2 min |
+  | Staging and unpacking in the virtual machine | 5,237 files, 3.20 GB; unpack exit 0 | 24 s and 123 s |
+  | `vietbrowser_unittests.exe`, `--interactive` | 108 of 108 | 2 s of tests |
+  | `AiPageSummary*:AiSummary*`, `--interactive --jobs 1` | 39 of 39, none skipped | 41 s of tests |
+
+- **Screenshots** in `.vb-results/ai-page-summary/2026-12-16/vietsoft-style/`, which is not committed:
+  - every step (idle, consent, working, summary, declined, unavailable, failed) in light and dark mode, from a static copy of the page with the built stylesheet and sample text, in the built browser, headless, 380 px wide;
+  - the consent and a summary in the browser in Windows 11, against the test-mode gateway (a Vietnamese Wikipedia page; the fake model's points);
+  - `so-sanh-truoc-sau.png`: the Amazon run of 2026-12-15 before, and the same text in the new style.
+- **Development installer:** `windows/VietBrowser-0.1.0-dev-Setup-x64.exe`, 163,011,072 bytes, SHA-256 `6305cfe89a772a2eab0150c2cdda0bfb384f1c11f191b7092476ebbc4eb1ae8e`, not signed, not committed, and not installed in this run (the tests ran on the staged build). The one of 2026-12-15 20:39 is in `windows/2026-12-15-2039/`.
+- **Not changed:** the side panel's own header ("Bản tóm tắt trang" and its close button), which Chromium draws, and the page summaries section in settings, which follows Chromium's settings pages.
+
+### 2026-12-15: page summaries on a shopping site, amazon.com, in Windows 11 (add-ai-page-summary, after task 5.2)
+
+- **Host:** the installed `win-dev` build with patch 0038, Chromium 156.0.8078.149, in the Windows 11 virtual machine; the gateway on the Linux host. A new profile with `--lang=vi`. No code changed.
+- **Run, at the developer's request:** amazon.com, a search for "books about Vietnam", a summary of the results page, then of the page of one book from the results ("Lions of Medina", Kindle edition). No CAPTCHA. Amazon showed a delivery country from the network location, not an address.
+- **Paid calls**, model `claude-opus-5-5`, "Gateway" being the gateway's own time:
+
+  | Page | Gateway | Bytes sent | Tokens in / out | Cost |
+  |---|---|---|---|---|
+  | Search results | 5.71 s | 21,440 | 12,798 / 590 | 0.063 USD |
+  | One book | 7.47 s | 19,552 | 11,057 / 682 | 0.058 USD |
+
+  - **Budget:** about 0.61 USD of the 1 USD used in all.
+  - **Gateway log:** one line per call, with sizes, tokens and times. "amazon", "medina", "vietnam" and "http" appear in none of them.
+- **Summaries:** both in Vietnamese and true to the pages: the results page as a list of books on the Vietnam War and Vietnamese history, with titles and authors; the book page with its subject, its 494 pages and publication date, its price and its rating.
+- **Sources** (7 clicked):
+
+  | Page | Source | Result |
+  |---|---|---|
+  | Search results | point 1: starts with "EN Hello, sign in" | no highlight, no scroll |
+  | Search results | point 2: ends with "Price, product page SGD 12.95 SGD 12." | no highlight, no scroll |
+  | Search results | point 3: starts with "92 List: SGD 26.00" | no highlight, no scroll |
+  | Book | point 2, first: a sentence of the description | scrolled, and exactly that sentence highlighted |
+  | Book | point 2, second: a sentence in the part of the description that "Read more" hides | found, but mostly under the fold, and the page's own layout overlapped afterwards |
+  | Book | point 3, first: from a review quote through the product details | scrolled, the whole run highlighted |
+  | Book | point 3, second: "… with 88 percent savings -88%S$2." | no highlight |
+
+- **Likely causes, not yet confirmed in the page's markup:**
+  - **Text that is not on the screen.** The page text has words the page does not show, such as "Price, product page", "List: SGD 26.00" and "with 88 percent savings": probably Amazon's text for screen readers. Claude quotes them, and Chromium's search of the visible page cannot find them.
+  - **Small boxes on one line.** "EN" (the language menu) and "Hello, sign in" are separate boxes in Amazon's header, but the page text puts them on one line, so the start text spans two boxes and does not match.
+  - **Product listings** come out as one long line each, so a source is a long run of prices and labels rather than a sentence.
+- **Video and screenshots** in `.vb-results/ai-page-summary/2026-12-15/amazon/`, which is not committed: `ai-page-summary-amazon-2026-12-15.mp4`, 199 s with Vietnamese captions; the full recording, `…-full.mp4`, 370.8 s; screenshots `01` to `13`.
+
+### 2026-12-15: the VietBrowser icon on Windows, patch 0038, and five feature screenshots in Windows 11 (add-vietsoft-visual-identity task 2.2, in progress)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `win-dev`, and the Windows 11 virtual machine of 2026-12-13.
+- **Found:** on the installed development package, `chrome.exe`, its desktop shortcut and the taskbar showed Chromium's blue icon, although `fork/branding` puts VietBrowser's `.ico` files in `chrome/app/theme/vietbrowser/win/`. The reason: `chrome_exe.rc` and `chrome_dll.rc` name `theme\chromium\win` for every build that is not Google Chrome's, and ignore `branding_path_component`.
+- **Fix, patch 0038** (`win-app-icon-from-vietbrowser-theme`): the Chromium-branding lines of both files now name `theme\vietbrowser\win`. The app, app-list, document and PDF icons are VietBrowser's. `rebrand.py` copies the incognito, isolated and omnibox icons there from Chromium's folder. The resource IDs do not change. The installer's own icons (`mini_installer.ico`, `setup.ico`) are generic and not changed.
+- **Checks:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `apply.py --check` | OK: 36 patches, 126 patched files, 511 Chromium files touched | 17.1 s |
+  | `win-dev` build `-1797337750` (`chrome`, `mini_installer`, both test targets) | exit 0, peak 9.8 GB | 0.9 min |
+  | Icon images in the built files (a byte search) | all 8 images of VietBrowser's app icon in `chrome.exe` and in `chrome.dll`; none of Chromium's 7 | |
+  | Staging and unpacking in the virtual machine | 5,237 files, 3.20 GB; unpack exit 0 | 26 s and 132 s |
+  | Installer (`mini_installer.exe --do-not-launch-chrome`) | exit 0; `chrome.exe` in `%LOCALAPPDATA%\Chromium\Application` and a "VietBrowser" desktop shortcut | 69 s |
+  | Desktop shortcut, taskbar while running, `chrome.exe` in File Explorer (large icons) | the VietBrowser icon in all three | |
+  | `vietbrowser_unittests.exe`, `--interactive` | 108 of 108 | 2 s of tests, 5 s in all |
+  | `vietbrowser_browser_tests.exe`, `--interactive --jobs 1` | 221 of 221 passed, none skipped or disabled | 411 s of tests, 460 s for the job |
+  | `fork/scripts` tests | 292, OK, 3 skipped (the brand artwork tests, CairoSVG is not installed) | 9.8 s |
+  | `openspec validate add-vietsoft-visual-identity` | valid | |
+
+  - **Not run:** Linux builds and tests. Resource (`.rc`) files are compiled only for Windows, so the Linux build does not change.
+  - **Not done:** macOS (task 2.2 stays open). The install folder is still `Chromium` and the Windows identifiers are Chromium's until decision 0.4(b).
+- **Development installer:** `windows/VietBrowser-0.1.0-dev-Setup-x64.exe`, 163,009,536 bytes, SHA-256 `352bd41dbf7e4524e2ad8f60143c8617fc24d0c1ee7fbddd4ad6758d8d583f38`, not signed and not committed. The installer of 10:37 that day, without the fix, is in `windows/2026-12-15-1037/`.
+- **Five feature screenshots, at the developer's request,** in a new profile with `--lang=vi`. They are in `.vb-results/features/2026-12-15/`, which is not committed. The logo checks are in its `logo/` folder.
+  1. The new tab page: VietBrowser's logo, the search box, the VietSoft app shortcuts.
+  2. A page summary of the Vietnamese Wikipedia article "Tập đoàn FPT", after consent, with the passage of the second point's source highlighted on the page. One paid call: gateway 6.02 s, 16,804 tokens in and 789 out, about 0.083 USD, so about 0.49 USD of the 1 USD budget in all. Only that source was clicked. The first point's source quotes the article's information box as one long run of text.
+  3. The app menu in Vietnamese, with "Tóm tắt trang" and "Giới thiệu về VietBrowser".
+  4. Settings, "Bạn và Google": "Tính năng đồng bộ hoá không có trong phiên bản này".
+  5. History, the menu of an entry, with "Xoá mọi lượt truy cập trang web này".
+  - **Gateway log:** three lines (start, `info`, `summary`), with sizes, tokens and times. "http", "wikipedia" and "FPT" appear in none of them.
+
 ### 2026-12-15: page summaries on a real page, Vietnamese Wikipedia, in Windows 11 (add-ai-page-summary, after task 5.2)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` and `win-dev`, and the Windows 11 virtual machine of 2026-12-13. No patch changed.

@@ -150,6 +150,11 @@ flowchart LR
   - under X11 with one job, 3 runs in a row with no retries;
   - headless, where tests that need a real display skip with their reason.
 
+- [x] 3.5 `BLOCKED: 3.4` At the owner's request of 2026-12-16, draw the panel with the VietSoft pack's components, not only its tokens (design D9): Card, Button (the step's action is `.cta`, "Không gửi" is `.secondary`), Message for the note, the unavailable and failed steps, and Badge for the point numbers. Keep the class names the browser tests use. Update `SummaryPanelContrastTest`. Verify:
+  - `fork/scripts` tests, and the summary browser tests on Linux and in Windows 11;
+  - screenshots of every step in light and dark mode, and of a summary in the Windows 11 browser against the test-mode gateway (no paid call).
+  Done 2026-12-16: every check passed (fork-gates record of that day). The panel's states were drawn from a static copy of the page with sample text; the Windows 11 run used the test-mode gateway.
+
 ## 4. Windows
 
 - [x] 4.1 `BLOCKED: 3.4` Build `win-dev` (`//chrome:chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests`) and stage it in the Windows 11 virtual machine. Run `vietbrowser_unittests` and `vietbrowser_browser_tests --gtest_filter=AiPageSummary*` there, with `--interactive`. Verify that every test passes and none is skipped. Record the times in the fork-gates entry. The manual run with a real key stays Linux-only in this change.

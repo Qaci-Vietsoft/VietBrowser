@@ -37,13 +37,15 @@ function summarizeButton(textKey) {
       loadTimeData.getString(textKey), () => chrome.send('summarize'), true);
 }
 
-function message(title, text) {
-  const card = element('section', 'card');
+// A notice in the style of the pack's Message: `kind` is '' (plain),
+// 'info' or 'error'.
+function message(kind, title, text) {
+  const box = element('section', kind ? `msg ${kind}` : 'msg');
   if (title) {
-    card.append(element('h2', '', title));
+    box.append(element('h2', '', title));
   }
-  card.append(element('p', '', text));
-  return card;
+  box.append(element('p', '', text));
+  return box;
 }
 
 function working() {
@@ -116,14 +118,15 @@ function render(state) {
       break;
     case 'unavailable':
       nodes.push(
-          message(loadTimeData.getString('unavailableTitle'), state.message));
+          message('info', loadTimeData.getString('unavailableTitle'),
+                  state.message));
       break;
     case 'consent':
       nodes.push(consent(state));
       break;
     case 'declined':
       nodes.push(
-          message('', loadTimeData.getString('declined')),
+          message('', '', loadTimeData.getString('declined')),
           summarizeButton('tryAgain'));
       break;
     case 'done':
@@ -131,7 +134,8 @@ function render(state) {
       break;
     case 'failed':
       nodes.push(
-          message(loadTimeData.getString('failedTitle'), state.message),
+          message('error', loadTimeData.getString('failedTitle'),
+                  state.message),
           summarizeButton('tryAgain'));
       break;
   }

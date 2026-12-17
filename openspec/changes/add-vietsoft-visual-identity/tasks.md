@@ -79,6 +79,7 @@ flowchart LR
 
   Verify that the test and the check pass and that the existing `AboutPageTest` still passes. Record the build and test times.
 - [ ] 2.2 `DEFERRED: 0.4(a), EC 7.1, EC 7.2` On Windows 11 and on macOS, install the development package, then check the application file, the shortcut, and the taskbar or dock icon (`#icon-on-windows-and-macos`). On macOS, also build `app.icns`, `Assets.car` and `AppIcon.icon` from the generated asset-catalog PNGs with Apple's tools.
+  - **Windows 11, 2026-12-15 (macOS not run, so not done):** `chrome.exe`, its desktop shortcut and the taskbar showed Chromium's icon, because `chrome_exe.rc` and `chrome_dll.rc` name `theme\chromium\win` for every build that is not Google Chrome's. Patch 0038 makes them name `theme\vietbrowser\win`. After it, the installed package shows the VietBrowser icon on `chrome.exe` in File Explorer, the desktop shortcut and the taskbar (fork-gates record of 2026-12-15).
 
 ## 3. Default colour
 

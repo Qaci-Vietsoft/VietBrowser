@@ -254,6 +254,14 @@ Found while doing task 3.1:
 - **The entry's name,** "VietBrowserSummary", is not added to Chromium's histograms list. Only a presubmit check reads that list.
 - **Fonts and colour tokens** come from the new-tab page's files, packed again with the panel's page.
 - **Colours.** In dark mode the brand's link colour, `vs-primary-strong`, is only 3.36:1 on a card, under 4.5:1. The sources use `vs-secondary` there, as the token file says. `test_brand.py` checks every colour pair of the panel, in light and dark mode.
+- **The VietSoft pack's components** (task 3.5, at the owner's request of 2026-12-16). The panel first took only the pack's tokens; it now follows its components as well, at the pack's compact density, which suits a side panel:
+  - cards are its Card: `vs-card`, a 1px `vs-border` line, `r-lg`, 20px padding, 10px apart;
+  - buttons are its Button: 48px high, its label style. Each step's action is its `.cta`, and "Không gửi" is its `.secondary`, with no border, as in the pack: the label identifies the button;
+  - the "only the first part" note, the unavailable step and the failed step are its Message (information, information, error), and "Nothing was sent" its plain Message;
+  - the point numbers are its Badge in the information colours; a point's text is in its body style;
+  - a source is a quotation block in the link colour on the page colour, with a line on its start side.
+
+  The class names stay those the browser tests use. The lines beside messages and sources carry no information, so the contrast test lists them apart.
 - **The files patch 0036 changes** (14):
   - the command, action and entry IDs: `chrome_command_ids.h`, `chrome_action_id.h`, `side_panel_entry_id.h`;
   - the action: `browser_actions.cc`;

@@ -1,44 +1,89 @@
-/* The page summary panel (change add-ai-page-summary, design D9).
-   Colours, radii and fonts come only from generated/vietsoft_tokens.css;
+/* The page summary panel (change add-ai-page-summary, design D9), in the
+   style of the VietSoft design system (design/vietsoft): its Card, Button,
+   Message and Badge, at the pack's compact density, which suits a side
+   panel. Colours, radii, spacing, durations and fonts come only from
+   generated/vietsoft_tokens.css; the type sizes are the pack's styles.
    fork/scripts/tests/test_brand.py (SummaryPanelContrastTest) checks every
-   colour pair in light and dark mode. */
+   colour pair in light and dark mode. The class names are the ones the
+   browser tests use: .primary is the pack's .cta. */
 
 *, *::before, *::after { box-sizing: border-box; }
 
 body {
   margin: 0;
   background: var(--vs-bg);
-  color: var(--vs-heading);
-  font: 400 14px/1.5 var(--font-body);
+  color: var(--vs-fg);
+  font: 400 15.2px/1.55 var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
 
 main {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
+  gap: var(--gap-compact);
+  padding: var(--gap);
 }
 
-:focus-visible { outline: 3px solid var(--vs-ring); outline-offset: 2px; }
+/* Keyboard focus, as everywhere in the pack: 3px, 3px away. */
+:focus-visible { outline: 3px solid var(--vs-ring); outline-offset: 3px; }
 
+/* The pack's h3 style. */
 h2 {
   margin: 0 0 8px;
-  font: 700 16px/1.35 var(--font-heading);
+  color: var(--vs-heading);
+  font: 700 18.4px/1.25 var(--font-heading);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 p { margin: 0; }
 
-.card {
-  padding: 16px;
+/* Card: vs-card, a 1px vs-border line, r-lg, and the compact padding. */
+.card,
+.point {
+  padding: var(--pad-compact);
   background: var(--vs-card);
   border: 1px solid var(--vs-border);
-  border-radius: var(--r);
+  border-radius: var(--r-lg);
 }
 
-.card p + p, .card p + .choice { margin-top: 12px; }
+.card p + p,
+.card p + .choice { margin-top: 12px; }
 
-/* Waiting: a turning ring beside the text. */
+/* Message: a 6px line on the start side, the state's colours, r-sm. The
+   plain one says nothing was sent; .info that the page can't be
+   summarized; .error that the summary failed. .note is the "only the first
+   part" notice above a summary. */
+.msg,
+.note {
+  padding: 12px 16px;
+  border-inline-start: 6px solid var(--vs-border);
+  border-radius: var(--r-sm);
+  background: var(--vs-muted);
+  color: var(--vs-fg);
+  font: 500 15.2px/1.5 var(--font-body);
+}
+
+.msg h2 {
+  margin-bottom: 4px;
+  color: inherit;
+  font-size: 16px;
+}
+
+.msg.info,
+.note {
+  border-inline-start-color: var(--vs-primary);
+  background: var(--vs-info-bg);
+  color: var(--vs-info-fg);
+}
+
+.msg.error {
+  border-inline-start-color: var(--vs-danger);
+  background: var(--vs-bad-bg);
+  color: var(--vs-bad-fg);
+}
+
+/* Waiting: a turning ring beside the text, on a card. */
 .working {
   display: flex;
   align-items: center;
@@ -47,8 +92,8 @@ p { margin: 0; }
 
 .spinner {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border: 3px solid var(--vs-border);
   border-top-color: var(--vs-cta);
   border-radius: var(--r-pill);
@@ -57,125 +102,172 @@ p { margin: 0; }
 
 @keyframes turn { to { transform: rotate(360deg); } }
 
-@media (prefers-reduced-motion: reduce) {
-  .spinner { animation: none; }
-}
-
-/* The consent question. */
+/* The consent question: the pack's checkbox, 20px, in the accent colour. */
 .choice {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
 }
 
 .choice input {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   margin: 2px 0 0;
-  accent-color: var(--vs-cta);
+  accent-color: var(--vs-primary-strong);
+  cursor: pointer;
+}
+
+.choice label {
+  color: var(--vs-fg);
+  font: 500 15.2px/1.45 var(--font-body);
+  cursor: pointer;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
 }
 
+/* Button: 48px high, r-sm, the label style (700, .95rem). Hover lifts it
+   by 1px. */
 button {
-  min-height: 36px;
-  padding: 6px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 2px solid transparent;
   border-radius: var(--r-sm);
-  font: 500 14px/1.4 var(--font-body);
+  font: 700 15.2px/1.2 var(--font-body);
+  text-align: center;
   cursor: pointer;
+  transition: background-color var(--dur) var(--ease),
+              color var(--dur) var(--ease),
+              transform var(--dur-fast) var(--ease);
 }
 
+button:hover { transform: translateY(-1px); }
+button:active { transform: translateY(1px); }
+
+/* The panel's one action on each step: the pack's .cta. */
 button.primary {
   background: var(--vs-cta);
   color: var(--vs-on-cta);
-  border: 1px solid var(--vs-cta);
 }
 
-button.primary:hover {
-  background: var(--vs-cta-hover);
-  border-color: var(--vs-cta-hover);
-}
+button.primary:hover { background: var(--vs-cta-hover); }
 
+/* The pack's .secondary: vs-muted, the accent colour as text; in dark mode
+   the text takes vs-heading, as the pack does. */
 button.secondary {
-  background: var(--vs-card);
-  color: var(--vs-heading);
-  border: 1px solid var(--vs-muted-fg);
+  background: var(--vs-muted);
+  color: var(--vs-primary-strong);
 }
 
-main > button { align-self: flex-start; }
-
-/* The summary: numbered points, each with its sources. */
-.note {
-  padding: 10px 12px;
-  background: var(--vs-card);
-  color: var(--vs-muted-fg);
-  border: 1px solid var(--vs-border);
-  border-radius: var(--r-sm);
+button.secondary:hover {
+  background: var(--vs-primary-strong);
+  color: var(--vs-on-primary);
 }
 
+/* A button alone on the panel spans its width, as a bare button does in the
+   pack. */
+main > button { width: 100%; }
+
+/* The summary: a card per point, numbered with the pack's Badge in the
+   information colours. */
 .points {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--gap-compact);
   margin: 0;
   padding: 0;
   list-style: none;
   counter-reset: point;
 }
 
-.point {
-  padding: 12px 14px;
-  background: var(--vs-card);
-  border: 1px solid var(--vs-border);
-  border-radius: var(--r);
-  counter-increment: point;
+.point { counter-increment: point; }
+
+.point-text {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 12px;
+  color: var(--vs-heading);
+  font: 400 16px/1.6 var(--font-body);
 }
 
 .point-text::before {
-  content: counter(point) ". ";
-  font-weight: 700;
+  content: counter(point);
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: var(--r-pill);
+  background: var(--vs-info-bg);
+  color: var(--vs-info-fg);
+  font: 700 12.5px/1 var(--font-body);
 }
 
 .sources {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  margin-top: 8px;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--vs-border);
 }
 
+/* The pack's small style. */
 .sources-label {
   color: var(--vs-muted-fg);
-  font-size: 12px;
+  font: 500 14px/1.45 var(--font-body);
 }
 
-/* A source: a button that reads like a quotation, in the brand's link
-   colour. vs-primary-strong reaches only 3.36:1 on vs-card in dark mode, so
-   there links take vs-secondary, as the token file says. */
+/* A source: a button that reads like a quotation (design D7), in the pack's
+   link colour on the page colour, with a line on its start side. In dark
+   mode vs-primary-strong is only 3.36:1 on a card, so links take
+   vs-secondary, as the token file says. */
 button.source {
-  min-height: 0;
-  padding: 2px 0;
-  background: none;
-  border: none;
-  border-radius: 0;
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-inline-start: 3px solid var(--vs-primary);
+  border-radius: var(--r-sm);
+  background: var(--vs-bg);
   color: var(--vs-primary-strong);
-  font: 400 13px/1.45 var(--font-body);
+  font: 500 14px/1.45 var(--font-body);
   text-align: start;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
-@media (prefers-color-scheme: dark) {
-  button.source { color: var(--vs-secondary); }
+button.source:hover {
+  background: var(--vs-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transform: none;
 }
 
 .made-by {
+  padding: 0 4px;
   color: var(--vs-muted-fg);
-  font-size: 12px;
+  font: 500 14px/1.45 var(--font-body);
+}
+
+@media (prefers-color-scheme: dark) {
+  button.secondary { color: var(--vs-heading); }
+  button.source { color: var(--vs-secondary); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+  button { transition: none; }
+  button:hover,
+  button:active { transform: none; }
 }

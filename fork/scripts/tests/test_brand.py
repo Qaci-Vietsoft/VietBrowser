@@ -388,6 +388,10 @@ class NewTabContrastTest(unittest.TestCase):
 
     CSS = NEW_TAB_CSS
 
+    # Colour tokens the stylesheet may use for lines that carry no
+    # information, besides vs-border and vs-shadow.
+    DECORATIVE = ()
+
     # (what, foreground token, background token, minimum[, only in these themes])
     PAIRS = (
         ("heading and tile names on the page", "vs-heading", "vs-bg", 4.5),
@@ -425,34 +429,48 @@ class NewTabContrastTest(unittest.TestCase):
         css = re.sub(r"/\*.*?\*/", "", self.CSS.read_text(encoding="utf-8"), flags=re.S)
         used = set(re.findall(r"var\(--(vs-[a-z-]+)\)", css))
         listed = {t for _, fg, bg, *_ in self.PAIRS for t in (fg, bg)}
-        self.assertEqual(used - listed - {"vs-border", "vs-shadow"}, set())
+        decorative = {"vs-border", "vs-shadow", *self.DECORATIVE}
+        self.assertEqual(used - listed - decorative, set())
         self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", css), [])
 
 
 
 class SummaryPanelContrastTest(NewTabContrastTest):
     """The same checks for the page summary panel's summary.css
-    (add-ai-page-summary task 3.1, design D9). Text needs 4.5:1; the
-    secondary button's border, the checkbox, the turning ring and the focus
-    outline need 3:1."""
+    (add-ai-page-summary task 3.1, design D9), in the VietSoft pack's style.
+    Text needs 4.5:1; the checkbox, the turning ring and the focus outline
+    need 3:1. The secondary button has no border, as in the pack: its label
+    identifies it."""
 
     CSS = REPO / "fork/src/vietbrowser/browser/ai_summary/resources/summary.css"
 
     PAIRS = (
-        ("text on the panel", "vs-heading", "vs-bg", 4.5),
+        ("text on the panel", "vs-fg", "vs-bg", 4.5),
         ("'made by' line on the panel", "vs-muted-fg", "vs-bg", 4.5),
-        ("card and point text", "vs-heading", "vs-card", 4.5),
-        ("note and 'sources' label on a card", "vs-muted-fg", "vs-card", 4.5),
-        ("source quotation on a card", "vs-primary-strong", "vs-card", 4.5, ("light",)),
-        ("source quotation on a card", "vs-secondary", "vs-card", 4.5, ("dark",)),
+        ("headings and point text on a card", "vs-heading", "vs-card", 4.5),
+        ("card text and the checkbox's label", "vs-fg", "vs-card", 4.5),
+        ("'sources' label on a card", "vs-muted-fg", "vs-card", 4.5),
+        ("point number, note and information message", "vs-info-fg", "vs-info-bg", 4.5),
+        ("error message", "vs-bad-fg", "vs-bad-bg", 4.5),
+        ("plain message", "vs-fg", "vs-muted", 4.5),
+        ("source quotation", "vs-primary-strong", "vs-bg", 4.5, ("light",)),
+        ("source quotation, hovered", "vs-primary-strong", "vs-muted", 4.5, ("light",)),
+        ("source quotation", "vs-secondary", "vs-bg", 4.5, ("dark",)),
+        ("source quotation, hovered", "vs-secondary", "vs-muted", 4.5, ("dark",)),
         ("primary button text", "vs-on-cta", "vs-cta", 4.5),
         ("primary button text, hovered", "vs-on-cta", "vs-cta-hover", 4.5),
-        ("secondary button border on a card", "vs-muted-fg", "vs-card", 3.0),
-        ("checkbox on a card", "vs-cta", "vs-card", 3.0),
-        ("turning ring on the panel", "vs-cta", "vs-bg", 3.0),
+        ("secondary button text", "vs-primary-strong", "vs-muted", 4.5, ("light",)),
+        ("secondary button text", "vs-heading", "vs-muted", 4.5, ("dark",)),
+        ("secondary button text, hovered", "vs-on-primary", "vs-primary-strong", 4.5),
+        ("checkbox on a card", "vs-primary-strong", "vs-card", 3.0),
+        ("turning ring on a card", "vs-cta", "vs-card", 3.0),
         ("focus outline on the panel", "vs-ring", "vs-bg", 3.0),
         ("focus outline on a card", "vs-ring", "vs-card", 3.0),
     )
+
+    # The start-side line of a message and of a source: it stands beside
+    # text that already says the same, so it carries no information.
+    DECORATIVE = ("vs-primary", "vs-danger")
 
 FRAME_SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{}</svg>')
 STROKED = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"'

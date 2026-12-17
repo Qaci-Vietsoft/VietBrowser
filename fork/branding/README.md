@@ -69,7 +69,7 @@ What `brand.py` writes from `design/vietsoft/assets/Apps/VietBrowser.svg`, witho
 | Files | How |
 |---|---|
 | `product_logo_*.png`, `linux/…`, `default_{100,200}_percent/…/product_logo_{16,32}.png` | The artwork rendered at each size |
-| `win/*.ico` | One image per size (16, 20, 24, 32, 40, 48, 64: 32-bit bitmaps; 256: PNG). The document and PDF icons use the app icon until the designer supplies their own |
+| `win/*.ico` | One image per size (16, 20, 24, 32, 40, 48, 64: 32-bit bitmaps; 256: PNG). The document and PDF icons use the app icon until the designer supplies their own. Patch 0038 makes `chrome.exe` and `chrome.dll` take their icons from this folder: without it they carry Chromium's |
 | `win/tiles/Logo.png`, `SmallLogo.png` | The icon centred, covering the same share of the tile as in Chromium's tiles (220/600, 118/176) |
 | `mac/Assets.xcassets/…` | From 64 px up, the artwork on Apple's app-icon grid (824/1024), with no shadow; all of 16 px and 30/32 px, as in Chromium's macOS icons |
 | `product_logo_22_mono.png` (Linux status-tray icon) | One dark colour (`vs-heading`): the square stays dark and the globe and cursor are cut out |

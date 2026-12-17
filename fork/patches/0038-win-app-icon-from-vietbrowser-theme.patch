@@ -1,0 +1,67 @@
+VietBrowser patch 0038: win: the app icon from VietBrowser's theme folder
+
+Purpose:    the spec visual-identity asks the Windows application file, its
+            shortcut and its taskbar entry to show the VietBrowser icon.
+            fork/branding puts VietBrowser's .ico files in
+            chrome/app/theme/vietbrowser/win/, the folder that
+            branding_path_component names, but chrome_exe.rc and
+            chrome_dll.rc name chrome/app/theme/chromium/win/ for every
+            build that is not Google Chrome's. chrome.exe and chrome.dll
+            therefore carried Chromium's icon, which the taskbar and the
+            desktop shortcut showed (found in Windows 11 on 2026-12-15).
+            The icons of the non-Google branch now come from
+            theme\vietbrowser\win: the app, app list, document and PDF icons
+            are VietBrowser's; incognito, isolated and omnibox_everywhere
+            are Chromium's, copied there. The resource IDs and their order
+            do not change.
+Files:      chrome/app/chrome_exe.rc and chrome/app/chrome_dll.rc, the
+            #else (Chromium branding) lines only. No other patch touches
+            these files.
+Capability: visual-identity/application-icon-from-the-design-source#icon-on-windows-and-macos
+            (add-vietsoft-visual-identity task 2.2)
+
+diff --git a/chrome/app/chrome_dll.rc b/chrome/app/chrome_dll.rc
+index 02e08e0d49..cc8c379ed1 100644
+--- a/chrome/app/chrome_dll.rc
++++ b/chrome/app/chrome_dll.rc
+@@ -174,7 +174,7 @@ IDR_X005_BETA       ICON                        "theme\google_chrome\win\chrome_
+ #elif BUILDFLAG(GOOGLE_CHROME_FOR_TESTING_BRANDING)
+ IDR_MAINFRAME       ICON                        "theme\google_chrome\google_chrome_for_testing\win\chrome.ico"
+ #else
+-IDR_MAINFRAME       ICON                        "theme\chromium\win\chromium.ico"
++IDR_MAINFRAME       ICON                        "theme\vietbrowser\win\chromium.ico"
+ #endif
+ 
+ // We include these resources because all ICON types need to be in the
+diff --git a/chrome/app/chrome_exe.rc b/chrome/app/chrome_exe.rc
+index 40e0c2736e..5606ec03ce 100644
+--- a/chrome/app/chrome_exe.rc
++++ b/chrome/app/chrome_exe.rc
+@@ -56,7 +56,7 @@ IDR_SXS                 ICON       "theme\\google_chrome\\win\\chrome_sxs.ico"
+ #elif BUILDFLAG(GOOGLE_CHROME_FOR_TESTING_BRANDING)
+ IDR_MAINFRAME           ICON       "theme\\google_chrome\\google_chrome_for_testing\\win\\chrome.ico"
+ #else
+-IDR_MAINFRAME           ICON       "theme\\chromium\\win\\chromium.ico"
++IDR_MAINFRAME           ICON       "theme\\vietbrowser\\win\\chromium.ico"
+ #endif
+ 
+ // Start a naming scheme to keep icons in order. A leading X is used to keep
+@@ -75,12 +75,12 @@ IDR_X007_PDF_DOC        ICON       "theme\\google_chrome\\win\\chrome_pdf.ico"
+ IDR_X008_ISOLATED       ICON       "theme\\google_chrome\\win\\isolated.ico"
+ IDR_X009_OMNIBOX_EVERYWHERE ICON   "theme\\google_chrome\\win\\omnibox_everywhere.ico"
+ #else
+-IDR_X001_APP_LIST       ICON       "theme\\chromium\\win\\app_list.ico"
+-IDR_X003_INCOGNITO      ICON       "theme\\chromium\\win\\incognito.ico"
+-IDR_X006_HTML_DOC       ICON       "theme\\chromium\\win\\chromium_doc.ico"
+-IDR_X007_PDF_DOC        ICON       "theme\\chromium\\win\\chromium_pdf.ico"
+-IDR_X008_ISOLATED       ICON       "theme\\chromium\\win\\isolated.ico"
+-IDR_X009_OMNIBOX_EVERYWHERE ICON   "theme\\chromium\\win\\omnibox_everywhere.ico"
++IDR_X001_APP_LIST       ICON       "theme\\vietbrowser\\win\\app_list.ico"
++IDR_X003_INCOGNITO      ICON       "theme\\vietbrowser\\win\\incognito.ico"
++IDR_X006_HTML_DOC       ICON       "theme\\vietbrowser\\win\\chromium_doc.ico"
++IDR_X007_PDF_DOC        ICON       "theme\\vietbrowser\\win\\chromium_pdf.ico"
++IDR_X008_ISOLATED       ICON       "theme\\vietbrowser\\win\\isolated.ico"
++IDR_X009_OMNIBOX_EVERYWHERE ICON   "theme\\vietbrowser\\win\\omnibox_everywhere.ico"
+ #endif
+ 
+ 
