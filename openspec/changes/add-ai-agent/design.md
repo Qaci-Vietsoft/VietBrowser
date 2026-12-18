@@ -251,6 +251,9 @@ The first build on Linux kept the decisions above, with these differences. Each 
 - **D10: release builds.** A GN argument, `vietbrowser_ai_agent_in_release` (default false), is the only way to turn the feature on in a release build. `verify.py agent` fails a release configuration that sets it, until the owner answers Q1.
 - **D11: patch 0044** also adds the connector to the Linux installer's dependencies (`installer_deps`), which GN needs for the package list.
 - **D12: tests.** The keyboard test focuses the bar's Stop button and presses Enter; F6 moving the focus into the bar is Chromium's own behaviour and is not tested again.
+- **D3 on Windows (2026-12-18).**
+  - The pipe is closed by closing its handle, not by `DisconnectNamedPipe()`, which discards what the client has not read yet. Without this, the last answer before a close (a refusal, "stopped", "only one agent") was lost on Windows.
+  - Open follow-up: the installer puts `vietbrowser-agent-mcp.exe` in the version folder (`Application\<version>\`), and the panel's command names that folder. After an update the old folder is removed, so Claude Code must be given the new command. A path that survives updates (next to `chrome.exe`, as `chrome_proxy.exe` is) needs the installer's handling of a running connector during an update, and is left for a later change.
 
 ## Risks / Trade-offs
 

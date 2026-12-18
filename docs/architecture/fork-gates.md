@@ -20,6 +20,155 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-18: the AI agent for Claude Code, on Linux and on the Windows 11 VM (add-ai-agent, tasks 0.3 to 6.3 and 6.5)
+
+- **Host:**
+  - Builds and Linux runs: Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` and the cross-compiled `win-dev`.
+  - Windows runs: the Windows 11 VM of the records below (QEMU with KVM, 8 processors, 16 GB), in its desktop session.
+  - Times are UTC.
+- **Kinds of verification:**
+  - Unit and browser tests on Linux (headless, 6 jobs) and on Windows (`--interactive --jobs 1`, no retries).
+  - One traffic run under Xvfb.
+  - The desktop image, with its connector reached through `docker exec -i`.
+  - A script on Windows with the installed package and a second user account.
+  - Pictures of the drawn panel and window.
+  - **No test called a model.** A scripted test agent speaks MCP, and the pages come from local test servers under the scenario host names (`vnexpress.net`, `www.vietcombank.com.vn`, `claude.ai` and others, mapped by the host resolver).
+  - Not done here: the developer's run with their own Claude Code (task 6.4) and macOS (task 6.6).
+- **What was built:**
+  - The overlay `//vietbrowser/browser/ai_agent`, 10,309 lines with its unit tests:
+    - the feature `kVietBrowserAiAgent` and the pref `vietbrowser.ai_agent.enabled`;
+    - the local channel: a Unix socket in a private directory linked from `<user data dir>/AgentSocket`, or on Windows a named pipe with a current-user DACL;
+    - the connector `vietbrowser-agent-mcp`;
+    - the MCP server and its 15 tools;
+    - the approval, the session and the "Claude" tab group with its bar;
+    - `AgentPolicy` with `blocked_sites.json`, the navigation throttle, held downloads and file choosers;
+    - the agent section of the AI panel.
+  - The browser tests, `test/ai_agent_browsertest.cc`, are 2,209 lines. `test/view_capture.{h,cc}` is shared with the panel's picture tests.
+  - Patch 0044, `ai-agent-hooks`: 5 files, +34 lines. It adds the infobar identifier, the throttle's line, and the connector in the Linux package and in `chrome.release`. The series is 42 patches.
+  - Patch 0037 gained the toggle "Claude điều khiển trình duyệt" in `chrome://settings/ai`.
+  - Scripts:
+    - `fork/scripts/agent_connector_check.py` checks the connector locally or in the desktop image (`--docker`);
+    - `traffic_test.py` has the scenario `ai-agent-idle`;
+    - `tools/windows-vm/guest/agent-check.ps1` checks the installed package and a second account on Windows.
+  - The MCP server accepts the protocol versions 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25. The version that the developer's Claude Code uses goes into 6.4's record.
+- **Deviations from the design:** listed in `design.md`, "Implementation notes (2026-12-18)". The main ones:
+  - `tools/list` is answered before Allow;
+  - the service is the profile's user data, and the settings page only writes the pref;
+  - more fixed CDP commands than D6 lists;
+  - payment-card fields are found by `autocomplete` only;
+  - a GN argument, `vietbrowser_ai_agent_in_release`, is the only way to turn the feature on in a release build.
+- **Checks of the sources (final tree):**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `apply.py --check`, on the patched checkout | 42 patches already applied: 144 patched files, +1,661 −129 lines, 529 Chromium files touched | 38.9 s |
+  | The series on a clean tree: `git apply`, in order, on the tag's own copies of the 138 files it changes (6 more are new), and of DevTools' 2, in a scratch repository | 42 of 42 apply, patch 0044 among them | 0.2 s |
+  | `gn check out/linux-dev "//vietbrowser/*"` | passed | 7.3 s |
+  | `verify.py strings`, `agent`, `keys`, `brand` | passed: 29,202 strings; development build with the agent on by default; 13,899 compile files and 24 shipped files without keys; 102 brand files | 0.4 s, 0.07 s, 5.0 s, 0.1 s |
+  | Script tests (`fork/scripts/tests`) | 312 run, 309 passed, 3 skipped (CairoSVG and Pillow are not installed) | 10.0 s |
+  | `openspec validate --strict`, `add-ai-agent` and `add-ai-side-panel` | valid | 2.7 s, 0.9 s |
+  | `covers:` comments | each of the spec's 39 scenarios is named by at least one test or script | |
+
+- **Builds:**
+  - Linux builds during the work took 0.5 to 1.0 min each, with peak memory at most 10.1 GB. The last, before the final runs, had 0 steps (4.8 s).
+  - Windows (`build.py win-dev ... --detach`):
+
+    | Build | Started | Result |
+    |---|---|---|
+    | `-1797603281` | 14:14 | exit 1: `local_channel_win.cc`, a span conversion |
+    | `-1797603421` | 14:17 | exit 1: `SendMessage` is a Windows macro; the method is now `SendToClient` |
+    | `-1797603485` | 14:18 | exit 1, 1.1 min, 11.6 GB: `vietbrowser_unittests` did not link. The settings code pulled in the agent's code, which needs the browser's windows; lld on Linux had dropped the unused references. The settings now depend on `ai_agent:offered` only |
+    | `-1797603763` | 14:22 | exit 0, 0.3 min |
+    | `-1797603963` | 14:26 | exit 0, 8.1 min, 21.8 GB, with `chrome` |
+    | `-1797605307` | 14:48 | exit 0, 0.5 min, 6.1 GB |
+    | `-1797606012` | 15:00 | exit 1, 0.5 min, 20.8 GB: the browser tests' test agent used POSIX sockets; it now has a Windows version |
+    | `-1797606298` | 15:05 | exit 0, 2.4 min, 26.3 GB |
+    | `-1797606485` | 15:08 | exit 0, 1.0 min, 8.7 GB: the first build run on Windows |
+    | `-1797607134` | 15:18 | exit 1, 0.1 min: a wrong target name |
+    | `-1797607151` | 15:19 | exit 0, 10 steps, 0.5 min, 8.8 GB: the pipe fix below; the build of every Windows result after it |
+
+- **Tests on Linux (task 6.2), final tree:**
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `vietbrowser_unittests` | 247 of 247 passed | 1 s |
+  | `vietbrowser_browser_tests`, all, headless, 6 jobs | 374 results (383 with the 9 `PRE_` steps): all passed at the first try, none skipped, none disabled | 150 s |
+
+  - 70 of the unit tests are the agent's: policy 21, MCP server 11, local channel 11, connector 7, key presses 6, accessibility text 5, page content 4, channel name 3, feature 2.
+  - 51 of the browser tests are the agent's, 133 s in all across the 6 jobs. The slowest are the two `AiAgentCaptureTest` pictures, 29 s each. The slowest test overall is still `HealthTrafficTest.TrafficWhileOpen`, 61.1 s.
+  - No socket directory was left in the temporary directory after the run.
+  - Unstable tests seen during the work:
+    - `AiAgentTest.TurnedOffDuringASession`: the link is removed on the channel's sequence, after the pref changes. The test now waits for it.
+    - `AiAgentTest.ReadingAFilledForm` failed once in a run while a Windows build loaded the host. Its output was lost. 24 of 24 repeats passed. Unexplained.
+    - `CarryOverTest.ClosingTabsAndBeforeUnload` timed out on its beforeunload dialog once in 10 runs with the agent on, and once in 20 with `--disable-features=VietBrowserAiAgent`. Not the agent's.
+- **Tests on Windows (task 6.5):**
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `vietbrowser_unittests.exe`, build `-1797606485` | 235 of 235 passed | 9 s |
+  | `AiAgent*` browser tests, build `-1797606485` | 46 of 51 passed | 117 s |
+  | `vietbrowser_unittests.exe`, build `-1797607151` | 238 of 238 passed, with the 3 new Windows channel tests | 6 s |
+  | `AiAgent*` browser tests, build `-1797607151` | 51 of 51 passed | 107 s |
+  | All of `vietbrowser_browser_tests.exe`, 16:09 to 16:22 | 370 results (379 with the `PRE_` steps): 369 passed, 1 crashed, none skipped or disabled | 780 s |
+  | `AiAgentTest.HandOver`, `--gtest_repeat=20` | 20 of 20 passed | 15 s |
+  | All of `vietbrowser_browser_tests.exe` again, 16:45 to 16:58 | 370 results: all 370 passed, the 51 agent tests among them; none skipped or disabled | 778 s |
+
+  - **The 5 failures of the first run** were `ConnectionDenied`, `ConnectionDeniedBeforeAnyCall`, `OneSessionAtATime`, `Stopping` and `StopDuringHandOver`. Each lost the browser's last answer before a close. `DisconnectNamedPipe()` discards what the client has not read yet. The pipe is now closed by closing its handle, and the client reads what is left. Claude Code would have lost the same answers. The new test `LocalChannelTest.AnswerSentJustBeforeClosingIsRead` checks this on Linux and Windows.
+  - **The crash:** `AiAgentTest.HandOver`, at its first wait for the hand-over message, with an access violation while reading the agent tab. So the tab's `WebContents` was gone. The agent's code closes a tab only for `tab_close`, which this test does not call. The Windows test binary has no symbols that would say more. It passed in both `AiAgent*` runs, in 20 of 20 repeats and in the second full run. Unexplained.
+  - The other suites, the AI panel's 37 among them, passed on Windows.
+  - The VM's container stopped with exit code 139 at 15:21:57, while a staging command of this work was interrupted. It was restarted (145 s), and the build was staged again (17 s, 5,240 files, 3.18 GB) and unpacked (62 s).
+- **The installed package and another account on Windows (task 6.5):**
+  - `winvm.py smoke` installed the build: installer exit 0 in 23 s, then 14 of 14 smoke checks in 28.2 s.
+  - `agent-check.ps1` then passed 7 of 7 checks in 6.2 s:
+    1. The installed `vietbrowser-agent-mcp.exe` is in `Application\156.0.8078.149\` and is the built file (same SHA-256, 1,503,744 bytes).
+    2. With no browser, it answers `initialize` with "VietBrowser is not running…" (`a-connector-for-mcp-clients#browser-not-running`).
+    3. The installed browser, with the setting on, opened `\\.\pipe\vietbrowser-agent.<hash>` 0.6 s after its start.
+    4. This user's connector reached it: server `vietbrowser` 156.0.8078.149 and 15 tools.
+    5. A standard account made for the check, `vbagentother`, called `CreateFileW` on the pipe and got error 5, `ERROR_ACCESS_DENIED` (`a-connector-for-mcp-clients#another-user-account`).
+    6. That account's connector got no session; it answered with an error.
+    7. The same probe as the browser's user opened the pipe, so the refusal is the account's.
+  - The script then stopped the browser it had started and removed the account and its profile. Nothing was left.
+  - Two earlier tries of the script did not finish:
+    - `net user` waited for an answer to its question about passwords longer than 14 characters; it was stopped after 620 s, before any account was made. The script now uses `New-LocalUser`.
+    - The probe passed `0xC0000000`, which PowerShell reads as a negative Int32, so `CreateFileW` was not called. The probe now fails clearly in that case.
+    - In both tries, chrome.exe, started from the elevated job, had started itself again without elevation. The script now finds the browser by its user data folder to stop it.
+- **Idle traffic (task 6.1, scenario `ai-agent-idle`):**
+  - The setting on, no agent, 3 local tabs for 300 s, compared with the setting off.
+  - Run 1 (`~/vb-chromium/logs/traffic-20261218-225004`, 608 s) is not counted: `chrome` was relinked during it.
+  - Run 2 (`traffic-20261218-230044`, 618 s):
+    - Setting off, 300.2 s: 5 hosts, no channel.
+    - Setting on, 300.1 s: the channel opened and 5 hosts were seen. None was unlisted, and none was absent from the run with the setting off.
+    - `no-new-internet-connection#idle-with-the-setting-on` is verified on Linux.
+  - The 5 hosts are Google's update hosts, pending decisions 0.4(d) and 0.4(i). The script exits 1 for them, as in every idle scenario.
+  - The run with the setting on ends with SIGTERM, which leaves the link (`chrome::SessionEnding()`). The next channel removes it (design notes, D3).
+- **The desktop image (task 6.3):**
+  - `desktop_image.py` built `vietbrowser-desktop:0.1.0-dev-220d33b-dirty` in 31 s: 401 MB staged, with `/opt/vietbrowser/vietbrowser-agent-mcp` (1.38 MB).
+  - Its smoke test passed in 10 s: 12 browser processes, seccomp sandbox, the viewer connected.
+  - `agent_connector_check.py --docker` passed in 3 s. It starts the image with the setting on and runs the connector through `docker exec -i`. A scripted test agent got server `vietbrowser` 156.0.8078.149 and its 15 tools (0.1 s).
+  - Locally, `agent_connector_check.py` passed in 0.33 s: without a browser the connector opens no socket; with a browser it opens only an AF_UNIX one and lists 15 tools.
+  - At the developer's request, the image was built again from commit `5117dde` (with this record's documents not yet committed), so as not to replace the tag `0.1.0-dev-220d33b-dirty` pushed earlier with another image:
+    - `vietbrowser-desktop:0.1.0-dev-5117dde-dirty`, 134 s;
+    - its smoke test passed in 13 s (12 browser processes, seccomp sandbox, the viewer connected);
+    - `agent_connector_check.py --docker` passed in 2 s (server `vietbrowser` 156.0.8078.149, 15 tools);
+    - `desktop_image.py push --private-confirmed` pushed it to the developer's private Docker Hub repository in 25 s, digest `sha256:312c0b0f2d36…f479`. Read back with the developer's login, the tag has the same digest, and an anonymous lookup of the repository answers 404.
+- **Pictures (task 5.1):** 8 PNGs in `openspec/changes/add-ai-agent/review/`, taken by `AiAgentCaptureTest`:
+  - the panel's agent section off, waiting and active, and the window with the "Claude" group and its bar, each light and dark;
+  - the command's text is at 13.2:1 in light and 9.8:1 in dark;
+  - they show local test pages only (the address bar reads `vnexpress.net:<port>`), with no IP address and no account.
+- **Documents (task 5.2):**
+  - User pages `docs/help/ai-agent.vi.md` and `ai-agent.en.md`, with their names checked against the interface strings.
+  - The roadmap: row 27 starts early, building on part of row 15. The capability map: "Agentic interaction" is now New development.
+  - `docs/architecture/third-party-ideas.md` (task 0.3) and the desktop image's README.
+  - 39 relative links, none broken (checked by a script, 29 ms).
+- **Open follow-ups:**
+  - On Windows, the installer puts the connector in the version folder, so the panel's command must be copied again after an update. The help pages say so; see the design notes, D3 on Windows.
+  - A connector run by another account says that agents are turned off. The operating system's refusal is right; only the message is wrong.
+  - The `HandOver` crash above.
+- **Not done here:**
+  - the owner's answers (0.1, risk appetite; 0.2, the blocked-site list);
+  - the developer's run with their own Claude Code (6.4);
+  - macOS (6.6).
+
 ### 2026-12-18: the AI extension on Linux: every test, the idle traffic, and the user page (add-ai-side-panel, tasks 1.2 to 6.1)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. Times are UTC.

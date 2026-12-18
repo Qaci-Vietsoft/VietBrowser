@@ -1,6 +1,6 @@
 # Let Claude control the browser
 
-> **Draft.** This feature is only in development builds of VietBrowser for now. Release builds will have it only after the product owner decides. It is still being checked on Windows and macOS. A Vietnamese version is in [ai-agent.vi.md](ai-agent.vi.md).
+> **Draft.** This feature is only in development builds of VietBrowser for now. Release builds will have it only after the product owner decides. It has been tested on Linux and Windows 11; it has not been tested on macOS yet. A Vietnamese version is in [ai-agent.vi.md](ai-agent.vi.md).
 
 With this setting on, **Claude Code** on your computer can open and use tabs of VietBrowser: search, read articles, fill in a search box, and so on. It works only in a tab group named "Claude", and the browser asks you before it uses each site.
 
@@ -24,7 +24,7 @@ Once it is on, the panel says "Waiting for Claude Code. Add VietBrowser to Claud
 claude mcp add vietbrowser -- "<VietBrowser's folder>/vietbrowser-agent-mcp"
 ```
 
-- On Windows the program is `vietbrowser-agent-mcp.exe`.
+- On Windows the program is `vietbrowser-agent-mcp.exe`, in the folder of the installed version. After VietBrowser updates, run `claude mcp remove vietbrowser`, then the command copied again from the panel.
 - If you start VietBrowser with `--user-data-dir`, the copied command includes it. Use the command from the panel rather than typing it.
 - In Claude Code, `/mcp` shows whether `vietbrowser` is connected. Then ask a task in plain words, for example "search vnexpress.net for công ty FPT and summarize the first article".
 

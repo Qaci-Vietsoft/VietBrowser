@@ -1,6 +1,6 @@
 # Claude điều khiển trình duyệt
 
-> **Bản nháp.** Hiện tính năng này chỉ có trong bản phát triển của VietBrowser. Bản phát hành chỉ có tính năng này sau khi chủ sản phẩm quyết định. Tính năng vẫn đang được kiểm tra trên Windows và macOS. Bản tiếng Anh: [ai-agent.en.md](ai-agent.en.md).
+> **Bản nháp.** Hiện tính năng này chỉ có trong bản phát triển của VietBrowser. Bản phát hành chỉ có tính năng này sau khi chủ sản phẩm quyết định. Tính năng đã được kiểm tra trên Linux và Windows 11; chưa được kiểm tra trên macOS. Bản tiếng Anh: [ai-agent.en.md](ai-agent.en.md).
 
 Khi bật cài đặt này, **Claude Code** trên máy tính của bạn có thể mở và dùng các tab của VietBrowser: tìm kiếm, đọc bài báo, điền ô tìm kiếm, v.v. Claude chỉ làm việc trong nhóm tab tên "Claude", và trình duyệt hỏi bạn trước khi Claude dùng mỗi trang web.
 
@@ -24,7 +24,7 @@ Khi đã bật, bảng ghi "Đang chờ Claude Code. Thêm VietBrowser vào Clau
 claude mcp add vietbrowser -- "<thư mục của VietBrowser>/vietbrowser-agent-mcp"
 ```
 
-- Trên Windows, chương trình là `vietbrowser-agent-mcp.exe`.
+- Trên Windows, chương trình là `vietbrowser-agent-mcp.exe`, nằm trong thư mục của phiên bản đã cài. Sau khi VietBrowser cập nhật, hãy chạy `claude mcp remove vietbrowser`, rồi chạy câu lệnh sao chép lại từ bảng.
 - Nếu bạn mở VietBrowser với `--user-data-dir`, câu lệnh được sao chép đã có sẵn tham số đó. Hãy dùng câu lệnh trong bảng thay vì tự gõ.
 - Trong Claude Code, lệnh `/mcp` cho biết `vietbrowser` đã kết nối chưa. Sau đó, giao việc bằng lời thường, ví dụ "tìm công ty FPT trên vnexpress.net rồi tóm tắt bài đầu tiên".
 
