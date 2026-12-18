@@ -1,0 +1,137 @@
+VietBrowser patch 0044: ai: the AI agent's hooks
+
+Purpose:    the spec ai-agent lets Claude Code on the user's computer control
+            tabs of a "Claude" tab group through the connector
+            vietbrowser-agent-mcp, with the rules enforced by the browser.
+            Everything the feature does is in //vietbrowser/browser/ai_agent;
+            Chromium needs four hooks: an identifier for the agent's bar
+            (an infobar, far from Chromium's values), the navigation
+            throttle of the agent's tabs (blocked sites, browser pages, the
+            site and form questions, design D8), and the connector in the
+            Linux packages and the Windows installer, beside the browser
+            (design D3). The throttles file includes the agent's header
+            without a GN dependency, which would make a cycle; the agent
+            links in through the AI panel's UI targets, as patch 0043's
+            panel does. No line that patch 0043 changes in the same file is
+            touched, nor any line within three lines of one, so that each
+            patch still checks on its own (apply.py --check).
+Files:      components/infobars/core/infobar_delegate.h (one identifier),
+            chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+            (one include, one call), chrome/installer/linux/BUILD.gn (the
+            connector's strip step and package dependency),
+            chrome/installer/linux/common/installer.py (one artifact),
+            chrome/installer/mini_installer/chrome.release (one file)
+Capability: ai-agent (add-ai-agent, task 1.4, design D3, D8, D11)
+
+diff --git a/chrome/browser/chrome_content_browser_client_navigation_throttles.cc b/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+--- a/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
++++ b/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+@@ -84,6 +84,8 @@
+ #include "third_party/blink/public/common/features.h"
+ #include "third_party/blink/public/mojom/loader/referrer.mojom.h"
+ #include "url/gurl.h"
++// VietBrowser (fork/patches/0044-ai-agent-hooks.patch).
++#include "vietbrowser/browser/ai_agent/agent_navigation_throttle.h"
+ 
+ #if BUILDFLAG(IS_ANDROID)
+ #include "chrome/android/features/dev_ui/buildflags.h"
+@@ -316,6 +318,12 @@
+     SearchPrefetchNavigationThrottle::MaybeCreateAndAdd(registry);
+   }
+ 
++#if !BUILDFLAG(IS_ANDROID)
++  // VietBrowser: the rules of the AI agent's tabs
++  // (fork/patches/0044-ai-agent-hooks.patch).
++  vietbrowser::ai_agent::MaybeCreateAndAddNavigationThrottle(registry);
++#endif  // !BUILDFLAG(IS_ANDROID)
++
+ #if BUILDFLAG(IS_ANDROID)
+   // TODO(davidben): This is insufficient to integrate with prerender properly.
+   // https://crbug.com/40364296
+diff --git a/chrome/installer/linux/BUILD.gn b/chrome/installer/linux/BUILD.gn
+--- a/chrome/installer/linux/BUILD.gn
++++ b/chrome/installer/linux/BUILD.gn
+@@ -75,6 +75,10 @@
+   "$root_out_dir/chrome_crashpad_handler",
+   "$root_out_dir/chrome_management_service",
+   "$root_out_dir/chrome_sandbox",
++
++  # VietBrowser: the AI agent's connector
++  # (fork/patches/0044-ai-agent-hooks.patch).
++  "$root_out_dir/vietbrowser-agent-mcp",
+ ]
+ 
+ packaging_files_shlibs = []
+@@ -225,6 +229,13 @@
+ strip_binary("strip_chrome_sandbox") {
+   binary_input = "$root_out_dir/chrome_sandbox"
+   deps = [ "//sandbox/linux:chrome_sandbox" ]
++}
++
++# VietBrowser: the AI agent's connector
++# (fork/patches/0044-ai-agent-hooks.patch).
++strip_binary("strip_vietbrowser_agent_mcp") {
++  binary_input = "$root_out_dir/vietbrowser-agent-mcp"
++  deps = [ "//vietbrowser/browser/ai_agent/connector:vietbrowser_agent_mcp" ]
+ }
+ 
+ # On ChromeOS, system services depend on real ANGLE libraries rather than dummy
+@@ -481,6 +492,7 @@
+     ":strip_chrome_crashpad_handler",
+     ":strip_chrome_management_service",
+     ":strip_chrome_sandbox",
++    ":strip_vietbrowser_agent_mcp",  # VietBrowser (patch 0044)
+     ":theme_files",
+     "//chrome",
+   ]
+@@ -490,6 +502,7 @@
+     "//chrome/browser/resources/media/mei_preload:component",
+     "//components/crash/core/app:chrome_crashpad_handler",
+     "//sandbox/linux:chrome_sandbox",
++    "//vietbrowser/browser/ai_agent/connector:vietbrowser_agent_mcp",  # VietBrowser (patch 0044)
+   ]
+   if (bundle_widevine_cdm) {
+     public_deps += [ "//third_party/widevine/cdm" ]
+diff --git a/chrome/installer/linux/common/installer.py b/chrome/installer/linux/common/installer.py
+--- a/chrome/installer/linux/common/installer.py
++++ b/chrome/installer/linux/common/installer.py
+@@ -584,6 +584,14 @@
+             Artifact(
+                 "chrome_management_service.stripped",
+                 "chrome-management-service",
++                ArtifactType.BINARY,
++                StandardPermissions.EXECUTABLE,
++            ),
++            # VietBrowser: the AI agent's connector
++            # (fork/patches/0044-ai-agent-hooks.patch).
++            Artifact(
++                "vietbrowser-agent-mcp.stripped",
++                "vietbrowser-agent-mcp",
+                 ArtifactType.BINARY,
+                 StandardPermissions.EXECUTABLE,
+             ),
+diff --git a/chrome/installer/mini_installer/chrome.release b/chrome/installer/mini_installer/chrome.release
+--- a/chrome/installer/mini_installer/chrome.release
++++ b/chrome/installer/mini_installer/chrome.release
+@@ -34,6 +34,8 @@
+ notification_helper.exe: %(VersionDir)s\
+ optimization_guide_internal.dll: %(VersionDir)s\
+ resources.pak: %(VersionDir)s\
++# VietBrowser: the AI agent's connector (fork/patches/0044-ai-agent-hooks.patch).
++vietbrowser-agent-mcp.exe: %(VersionDir)s\
+ vk_swiftshader.dll: %(VersionDir)s\
+ vk_swiftshader_icd.json: %(VersionDir)s\
+ vulkan-1.dll: %(VersionDir)s\
+diff --git a/components/infobars/core/infobar_delegate.h b/components/infobars/core/infobar_delegate.h
+--- a/components/infobars/core/infobar_delegate.h
++++ b/components/infobars/core/infobar_delegate.h
+@@ -213,6 +213,9 @@
+     FORMS_AI_PRIVATE_INFERENCE_INFOBAR_DELEGATE_IOS = 138,
+     PASSWORD_SAVED_INFOBAR_DELEGATE_IOS = 139,
+     CONTEXTUAL_CUE_INFOBAR_DELEGATE_IOS = 140,
++    // VietBrowser's AI agent bar, far from Chromium's values
++    // (fork/patches/0044-ai-agent-hooks.patch).
++    VIETBROWSER_AI_AGENT_INFOBAR_DELEGATE = 4000,
+   };
+   // LINT.ThenChange(//tools/metrics/histograms/metadata/browser/enums.xml:InfoBarIdentifier)
+ 

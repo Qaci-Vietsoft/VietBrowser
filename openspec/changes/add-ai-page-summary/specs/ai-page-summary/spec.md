@@ -7,11 +7,11 @@ Defines how VietBrowser summarizes the page the user is reading, on the user's r
 ## ADDED Requirements
 
 ### Requirement: Summary on request
-The system SHALL offer "Summarize page" ("Tóm tắt trang") in the app menu and in the context menu of a web page. Choosing it SHALL open a side panel for the current tab that shows the page's summary. The system SHALL NOT send any page content to a gateway until the user chooses the action for that page, and SHALL send it again only when the user asks again.
+The system SHALL offer the summary as "VietBrowser AI (thử nghiệm)" in the Tiện ích AI panel (since 2026-12-18, `add-ai-side-panel`), and "Tóm tắt trang" in the app menu and the context menu only while that panel is off. Choosing it SHALL open a side panel for the current tab that shows the page's summary. The system SHALL NOT send any page content to a gateway until the user chooses the action for that page, and SHALL send it again only when the user asks again.
 
-#### Scenario: Summary from the app menu
+#### Scenario: Summary from the AI panel
 - **GIVEN** a gateway is configured, the user has agreed for the site `tin-tuc.test`, and the current tab shows an article on `tin-tuc.test`
-- **WHEN** the user chooses "Tóm tắt trang" in the app menu
+- **WHEN** the user opens the Tiện ích AI panel and chooses "VietBrowser AI (thử nghiệm)"
 - **THEN** a side panel opens next to the tab and shows a summary of the article
 - **AND** the gateway received exactly one summary request
 
@@ -21,12 +21,12 @@ The system SHALL offer "Summarize page" ("Tóm tắt trang") in the app menu and
 - **THEN** the gateway receives no request
 
 ### Requirement: Shown as unavailable without a gateway
-When no gateway address is configured, the system SHALL show the feature as unavailable in settings, with a short reason, and SHALL NOT offer the action in the app menu or the context menu.
+When no gateway address is configured, the system SHALL show the feature as unavailable in settings, with a short reason, and SHALL NOT offer the action in the Tiện ích AI panel, the app menu or the context menu.
 
 #### Scenario: Build without a gateway address
 - **GIVEN** a build with no gateway address and no development switch
-- **WHEN** the user opens the app menu, right-clicks a web page, and opens the AI section of settings
-- **THEN** neither menu offers "Tóm tắt trang"
+- **WHEN** the user opens the app menu, right-clicks a web page, opens the Tiện ích AI panel, and opens the AI section of settings
+- **THEN** neither menu offers "Tóm tắt trang" and the panel does not list "VietBrowser AI (thử nghiệm)"
 - **AND** settings say that page summaries are unavailable in this version
 
 ### Requirement: Consent per site, naming the provider

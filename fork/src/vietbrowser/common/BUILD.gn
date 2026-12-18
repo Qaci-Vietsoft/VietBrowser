@@ -9,6 +9,7 @@ buildflag_header("buildflags") {
     "VIETBROWSER_SAFE_BROWSING_URL=\"$vietbrowser_safe_browsing_url\"",
     "VIETBROWSER_BREACH_CHECK_URL=\"$vietbrowser_breach_check_url\"",
     "VIETBROWSER_AI_GATEWAY_URL=\"$vietbrowser_ai_gateway_url\"",
+    "VIETBROWSER_AI_AGENT_IN_RELEASE=$vietbrowser_ai_agent_in_release",
   ]
 }
 

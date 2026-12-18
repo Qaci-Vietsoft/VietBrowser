@@ -12,7 +12,9 @@ import("//testing/test.gni")
 test("vietbrowser_browser_tests") {
   sources = [
     "about_page_browsertest.cc",
+    "ai_agent_browsertest.cc",
     "ai_page_summary_browsertest.cc",
+    "ai_panel_browsertest.cc",
     "ai_summary_availability_browsertest.cc",
     "ai_summary_page_text_browsertest.cc",
     "appearance_browsertest.cc",
@@ -38,6 +40,8 @@ test("vietbrowser_browser_tests") {
     "unavailable_services_browsertest.cc",
     "user_agent_browsertest.cc",
     "vietnamese_input_browsertest.cc",
+    "view_capture.cc",
+    "view_capture.h",
     "website_signin_browsertest.cc",
   ]
   defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
@@ -94,6 +98,7 @@ test("vietbrowser_browser_tests") {
     "//chrome/browser/bookmarks",
     "//chrome/browser/first_run:test_support",
     "//chrome/browser/ui:accelerator_table",
+    "//chrome/browser/ui:browser_actions",
     "//chrome/browser/ui:browser_element_identifiers",
     "//chrome/browser/ui:browser_window_header",
     "//chrome/browser/ui:layout_constants",
@@ -101,6 +106,7 @@ test("vietbrowser_browser_tests") {
     "//chrome/browser/ui/tabs",
     "//chrome/browser/ui/tabs:tab_enums",
     "//chrome/browser/ui/views/download",
+    "//chrome/browser/ui/views/infobars",
     "//chrome/browser/ui/views/exclusive_access",
     "//chrome/browser/ui/views/frame:app_menu_button",
     "//chrome/browser/ui/views/frame:browser_view_header",
@@ -198,10 +204,17 @@ test("vietbrowser_browser_tests") {
     "//ui/snapshot",
     "//ui/strings",
     "//ui/views",
+    "//ui/shell_dialogs:test_support",
     "//ui/views:test_support",
     "//ui/webui/resources/cr_components/theme_color_picker:mojom",
     "//url",
     "//vietbrowser/app:vietbrowser_ui_strings",
+    "//vietbrowser/browser/ai_agent:agent",
+    "//vietbrowser/browser/ai_agent:channel_name",
+    "//vietbrowser/browser/ai_agent:features",
+    "//vietbrowser/browser/ai_agent:prefs",
+    "//vietbrowser/browser/ai_panel",
+    "//vietbrowser/browser/ai_panel:panel",
     "//vietbrowser/browser/ai_summary",
     "//vietbrowser/browser/ai_summary:panel",
     "//vietbrowser/browser/ai_summary:ui",
@@ -259,7 +272,12 @@ test("vietbrowser_browser_tests") {
     "//chrome/test/data/title2.html",
     "//chrome/test/data/title3.html",
   ]
-  data_deps = [ "//chrome:packed_resources" ]
+  data_deps = [
+    "//chrome:packed_resources",
+
+    # Started by ai_agent_browsertest.cc as Claude Code starts it.
+    "//vietbrowser/browser/ai_agent/connector:vietbrowser_agent_mcp",
+  ]
 }
 
 # VietBrowser's unit tests: tests of VietBrowser code that need no browser,
@@ -281,6 +299,8 @@ test("vietbrowser_unittests") {
     "//build:branding_buildflags",
     "//mojo/core/test:run_all_unittests",
     "//testing/gtest",
+    "//vietbrowser/browser/ai_agent:unit_tests",
+    "//vietbrowser/browser/ai_panel:unit_tests",
     "//vietbrowser/browser/ai_summary:unit_tests",
     "//vietbrowser/browser/health:unit_tests",
     "//vietbrowser/browser/history:unit_tests",

@@ -38,6 +38,13 @@ Availability AvailabilityForProfile(const Profile& profile);
 // page's text and is made when the panel reads it.
 Availability AvailabilityForPage(content::WebContents& web_contents);
 
+// The same checks without the gateway's: the tab's profile is a regular one
+// and its page may be read. The Tiện ích AI panel's quick actions use them
+// (add-ai-side-panel, design D6), as they send the page to a provider the
+// user chose rather than through the gateway.
+Availability AvailabilityForPageWithoutGateway(
+    content::WebContents& web_contents);
+
 }  // namespace vietbrowser::ai_summary
 
 #endif  // VIETBROWSER_BROWSER_AI_SUMMARY_AVAILABILITY_H_

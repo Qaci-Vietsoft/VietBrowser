@@ -43,6 +43,20 @@ Silicon**, and add `--platform linux/amd64` to `docker pull` and `docker run`.
 Expect it to be slower than on an Intel Mac. It has not been tested on Apple
 Silicon yet.
 
+### Claude Code (development builds)
+
+Claude Code on your own machine can control the browser in the container.
+Turn on **Settings > AI in VietBrowser > Let Claude control the browser** in
+the container's browser, then, with `--name vietbrowser` added to `docker run`:
+
+```sh
+claude mcp add vietbrowser -- docker exec -i vietbrowser /opt/vietbrowser/vietbrowser-agent-mcp
+```
+
+The browser asks you, in the desktop, to allow the connection and each site.
+The channel between the connector and the browser stays in the container. See
+[the help page](../../docs/help/ai-agent.en.md).
+
 ## What it is not
 
 - Not a macOS build: the browser is the Linux build, drawn in a Linux desktop.

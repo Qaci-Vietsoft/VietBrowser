@@ -28,6 +28,15 @@ Availability AvailabilityForPage(content::WebContents& web_contents) {
   if (for_profile != Availability::kAvailable) {
     return for_profile;
   }
+  return AvailabilityForPageWithoutGateway(web_contents);
+}
+
+Availability AvailabilityForPageWithoutGateway(
+    content::WebContents& web_contents) {
+  if (!Profile::FromBrowserContext(web_contents.GetBrowserContext())
+           ->IsRegularProfile()) {
+    return Availability::kNotRegularProfile;
+  }
   if (!web_contents.GetLastCommittedURL().SchemeIsHTTPOrHTTPS()) {
     return Availability::kNotWebPage;
   }

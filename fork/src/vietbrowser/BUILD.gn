@@ -9,6 +9,12 @@ group("vietbrowser") {
   if (is_linux) {
     deps += [ ":initial_preferences" ]
   }
+
+  # The connector Claude Code starts, next to the browser (add-ai-agent,
+  # design D3 and D11).
+  if (!is_android && !is_ios) {
+    data_deps = [ "//vietbrowser/browser/ai_agent/connector:vietbrowser_agent_mcp" ]
+  }
 }
 
 # VietBrowser's own resource packs, as one pack that joins resources.pak

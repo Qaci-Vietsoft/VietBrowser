@@ -1,0 +1,119 @@
+# Claude điều khiển trình duyệt
+
+> **Bản nháp.** Hiện tính năng này chỉ có trong bản phát triển của VietBrowser. Bản phát hành chỉ có tính năng này sau khi chủ sản phẩm quyết định. Tính năng vẫn đang được kiểm tra trên Windows và macOS. Bản tiếng Anh: [ai-agent.en.md](ai-agent.en.md).
+
+Khi bật cài đặt này, **Claude Code** trên máy tính của bạn có thể mở và dùng các tab của VietBrowser: tìm kiếm, đọc bài báo, điền ô tìm kiếm, v.v. Claude chỉ làm việc trong nhóm tab tên "Claude", và trình duyệt hỏi bạn trước khi Claude dùng mỗi trang web.
+
+- Claude Code là chương trình của Anthropic. Bạn dùng Claude Code của chính mình, với tài khoản và gói dịch vụ của bạn. VietBrowser không đứng giữa và không thu phí.
+- Các quy tắc do chính trình duyệt áp dụng, không phải do Claude: kể cả khi Claude bị đánh lừa, nó cũng không vượt qua được.
+
+## Bật tính năng
+
+Trong hồ sơ mới, cài đặt này đang tắt. Có hai cách bật:
+
+- Mở **Cài đặt > AI trong VietBrowser** và bật **Claude điều khiển trình duyệt**.
+- Hoặc mở bảng **Tiện ích AI** ([ai-panel.vi.md](ai-panel.vi.md)) và chọn Claude. Dưới phần đầu bảng, mục **Claude điều khiển trình duyệt** ghi "Đang tắt. Bật lên để Claude Code trên máy này dùng các tab của trình duyệt." Nhấn **Bật**.
+
+Cửa sổ ẩn danh và cửa sổ khách không có cài đặt này, và Claude không bao giờ dùng được tab của chúng.
+
+## Kết nối Claude Code
+
+Khi đã bật, bảng ghi "Đang chờ Claude Code. Thêm VietBrowser vào Claude Code bằng lệnh:", kèm câu lệnh và nút **Sao chép**. Dán câu lệnh vào cửa sổ dòng lệnh (terminal), chỉ cần một lần:
+
+```sh
+claude mcp add vietbrowser -- "<thư mục của VietBrowser>/vietbrowser-agent-mcp"
+```
+
+- Trên Windows, chương trình là `vietbrowser-agent-mcp.exe`.
+- Nếu bạn mở VietBrowser với `--user-data-dir`, câu lệnh được sao chép đã có sẵn tham số đó. Hãy dùng câu lệnh trong bảng thay vì tự gõ.
+- Trong Claude Code, lệnh `/mcp` cho biết `vietbrowser` đã kết nối chưa. Sau đó, giao việc bằng lời thường, ví dụ "tìm công ty FPT trên vnexpress.net rồi tóm tắt bài đầu tiên".
+
+Nếu VietBrowser chưa chạy, hoặc cài đặt đang tắt, Claude Code hiện thông báo nói rõ điều đó (bằng tiếng Anh và tiếng Việt). Hãy mở VietBrowser hoặc bật cài đặt, rồi kết nối lại bằng `/mcp`.
+
+### Ảnh Docker có màn hình
+
+Nếu VietBrowser chạy trong ảnh Docker có màn hình ([tools/vietbrowser-desktop](../../tools/vietbrowser-desktop/README.md)), Claude Code trên máy của bạn (ví dụ máy Mac) có thể điều khiển nó:
+
+```sh
+claude mcp add vietbrowser -- docker exec -i <container> /opt/vietbrowser/vietbrowser-agent-mcp
+```
+
+Thay `<container>` bằng tên hoặc mã của container (`docker ps`). Kết nối giữa chương trình và trình duyệt chỉ nằm trong container.
+
+## Cho phép kết nối
+
+Mỗi lần Claude Code kết nối, cửa sổ hỏi **Claude Code trên máy này muốn điều khiển VietBrowser**: "Claude chỉ làm việc trong nhóm tab tên “Claude” và sẽ hỏi trước khi dùng mỗi trang web. Bạn có thể dừng bất cứ lúc nào bằng nút “Dừng”."
+
+- **Cho phép** bắt đầu một phiên. **Từ chối** không nhận kết nối này; Claude Code có thể xin lại sau.
+- Mỗi lúc chỉ có một phiên. Kết nối khác trong lúc đang có phiên bị từ chối mà không hỏi.
+- Trước khi bạn cho phép, Claude Code chỉ xem được danh sách công cụ, chưa dùng được công cụ nào.
+
+## Nhóm tab "Claude"
+
+- Claude mở tab của mình trong nhóm tên "Claude". Claude chỉ thấy và dùng được các tab trong nhóm đó. Các tab khác của bạn, và nội dung trong đó, vẫn riêng tư.
+- Nếu bạn kéo một tab ra khỏi nhóm, Claude không dùng được tab đó nữa. Nếu bạn kéo một tab của mình vào nhóm, Claude dùng được tab đó.
+- Mỗi tab của Claude có thanh "Claude đang điều khiển tab này", kèm nút **Dừng**. Không đóng được thanh này khi phiên còn chạy.
+- Khi đang có phiên, nút Tiện ích AI trên thanh công cụ đổi sang màu nhấn, và chú thích của nút ghi "Claude đang điều khiển trình duyệt".
+
+## Trang web
+
+- Lần đầu Claude muốn dùng một trang web trong phiên, tab hỏi **Cho phép Claude đọc và thao tác trên <trang> trong phiên này?** Không có gì từ trang đó (tiêu đề, nội dung hay hình ảnh) đến được Claude trước khi bạn trả lời.
+- Câu trả lời có hiệu lực đến hết phiên. Phiên sau sẽ hỏi lại.
+- Bảng liệt kê **Trang web được phép trong phiên này**.
+
+## Xác nhận
+
+Tab hỏi bạn trước khi:
+- **gửi biểu mẫu**: "Claude muốn gửi biểu mẫu tới <trang>. Cho phép?" Không có gì đến được trang web trước khi bạn cho phép;
+- **tải tệp xuống**: "Claude muốn tải tệp xuống từ <trang>. Cho phép?" Nếu bạn từ chối, thư mục tải xuống không còn tệp nào.
+
+## Khi Claude cần bạn
+
+Khi cần đăng nhập, giải CAPTCHA, chọn tệp hay thanh toán, Claude giao tab cho bạn. Thanh hiện "Claude nhờ bạn: <lời nhắn của Claude>", kèm nút **Tiếp tục** và **Dừng**.
+
+- Bạn tự làm việc cần làm trong tab, rồi nhấn **Tiếp tục**. Trong lúc đó Claude không làm gì.
+- VietBrowser không bao giờ điền CAPTCHA hay đăng nhập thay cho Claude.
+
+## Dừng
+
+Một trong các cách sau kết thúc phiên ngay lập tức:
+- nút **Dừng** trên thanh của bất kỳ tab nào của Claude;
+- nút **Dừng** trong mục của bảng ("Dừng phiên của Claude");
+- tắt **Claude điều khiển trình duyệt** trong Cài đặt hoặc trong bảng;
+- đóng cửa sổ.
+
+Các tab vẫn giữ nguyên, để bạn xem Claude đã làm gì. Dùng bàn phím: nhấn **F6** cho đến khi con trỏ đến thanh, rồi **Tab** đến nút **Dừng**, và nhấn **Enter**.
+
+## Những gì bị chặn, và vì sao
+
+Một số việc quá rủi ro để giao cho AI, vì một sai sót có thể mất tiền hoặc mất tài khoản, hoặc vì một trang web có thể đánh lừa nó. Claude không thể:
+
+- mở **ngân hàng, ví điện tử, dịch vụ thanh toán và sàn tiền mã hoá** (ví dụ Vietcombank, BIDV, MoMo, VNPay, ZaloPay, PayPal). Trình duyệt từ chối trước khi có yêu cầu nào đến được các trang này, kể cả sau khi bị chuyển hướng;
+- mở trang của trình duyệt (`chrome://`), tệp trên máy, hay trang lỗi và trang cảnh báo;
+- đọc hoặc gõ vào **ô mật khẩu** và **ô thẻ thanh toán**. Giá trị của các ô này bị bỏ ra khỏi những gì Claude đọc;
+- thao tác bên trong khung **CAPTCHA**;
+- chạy mã (script) trên trang, hay chọn tệp để tải lên. Chỉ có một bộ thao tác cố định: mở, đọc, nhấn, gõ, bấm phím, cuộn, chọn trong danh sách, chờ và giao cho bạn;
+- dùng tab ngoài nhóm "Claude", hay tab của cửa sổ ẩn danh và cửa sổ khách.
+
+## Thao tác do mã của trang gửi đi không được hỏi
+
+Trình duyệt hỏi trước khi một biểu mẫu được **gửi bằng cách chuyển trang**, như phần lớn biểu mẫu. Một số trang web lại gửi những gì bạn gõ bằng mã riêng của họ, chạy ngầm, ví dụ khi Claude gõ vào một ô hay nhấn một nút. Trình duyệt không phân biệt được các yêu cầu đó với hoạt động khác của trang, nên không hỏi. Chỉ cho phép những trang web mà bạn chấp nhận để Claude thao tác, và theo dõi những gì Claude làm.
+
+## Nội dung trang có thể chứa lời "ra lệnh" cho AI
+
+Một trang web có thể chèn những câu nhằm "ra lệnh" cho AI, đôi khi giấu ở chỗ bạn không nhìn thấy. VietBrowser đánh dấu mọi thứ Claude đọc từ trang là do trang web viết, không phải do bạn. Dù vậy, Claude vẫn có thể bị đánh lừa. Nếu Claude làm điều bạn không yêu cầu, hãy nhấn **Dừng**.
+
+## Khác gì với gỡ lỗi từ xa (chrome://inspect)
+
+Tính năng gỡ lỗi từ xa của Chromium (`--remote-debugging-port`, hoặc trang `chrome://inspect`) trao cho một chương trình **toàn quyền với cả trình duyệt**: mọi tab, cookie, dữ liệu đã lưu và mã chạy trên trang, không hỏi bạn, qua một cổng mạng. Một số công cụ AI yêu cầu bạn bật nó. **Đừng bật nó cho Claude.**
+
+Kết nối của VietBrowser thì khác:
+- đó là một kênh cục bộ mà chỉ tài khoản người dùng của bạn trên máy này mở được, không có cổng mạng;
+- bạn cho phép từng kết nối và từng trang web;
+- Claude chỉ có các thao tác nêu trên, chỉ trong nhóm "Claude", và quy tắc của trình duyệt áp dụng cho tất cả.
+
+## VietBrowser gửi đi những gì
+
+- VietBrowser không gửi gì cho Anthropic. Claude Code gửi những gì Claude đọc được (nội dung trang, hình chụp các tab) cho Anthropic, theo gói dịch vụ của bạn và điều khoản của họ.
+- Khi cài đặt đang bật mà không có phiên nào, VietBrowser không mở kết nối internet mới nào.
+- Khi không dùng, hãy tắt cài đặt.

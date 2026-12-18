@@ -1,0 +1,144 @@
+# Tiện ích AI, the AI panel (add-ai-side-panel):
+# - :features, its feature switch (design D9);
+# - :ai_panel, the parts with no user interface, for unit tests:
+#   - provider_list, the providers built into the browser from
+#     providers.json (D4);
+#   - prompt, the prompt a quick action sends (D6);
+#   - prefs, the chosen provider and the remembered consents (D7, D8);
+#   - navigation_rules, where the panel's page may go (D3);
+# - :panel, the toolbar action, the side panel and its native views, the
+#   provider page's delegate and navigation throttle, and the quick actions
+#   (D2 to D9), which Chromium calls through
+#   fork/patches/0043-ai-panel-entry-point.patch; with Claude chosen, the
+#   agent's section (add-ai-agent, design D9), whose service the window's
+#   action starts.
+
+source_set("features") {
+  sources = [
+    "features.cc",
+    "features.h",
+  ]
+  public_deps = [ "//base" ]
+}
+
+action("providers_data") {
+  script = "embed_providers.py"
+  sources = [ "providers.json" ]
+  outputs = [ "$target_gen_dir/providers_data.cc" ]
+  args = [
+    rebase_path("providers.json", root_build_dir),
+    rebase_path(outputs[0], root_build_dir),
+  ]
+}
+
+source_set("ai_panel") {
+  sources = [
+    "navigation_rules.cc",
+    "navigation_rules.h",
+    "prefs.cc",
+    "prefs.h",
+    "prompt.cc",
+    "prompt.h",
+    "provider_list.cc",
+    "provider_list.h",
+  ]
+  sources += get_target_outputs(":providers_data")
+  public_deps = [
+    "//base",
+    "//ui/base",
+    "//url",
+  ]
+  deps = [
+    ":providers_data",
+    "//components/prefs",
+    "//vietbrowser/browser/ai_agent:prefs",
+  ]
+}
+
+source_set("panel") {
+  sources = [
+    "ai_panel.cc",
+    "ai_panel.h",
+    "ai_panel_controller.cc",
+    "ai_panel_controller.h",
+    "ai_panel_view.cc",
+    "ai_panel_view.h",
+  ]
+  public_deps = [
+    ":ai_panel",
+    ":features",
+    "//base",
+    "//content/public/browser",
+    "//ui/views",
+    "//ui/views/controls/webview",
+    "//vietbrowser/browser/ai_agent:agent",
+  ]
+  deps = [
+    "//chrome/browser:browser_process",
+    "//chrome/browser:file_select_helper",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui:browser_actions",
+    "//chrome/browser/ui:browser_window_header",
+    "//chrome/browser/ui/actions:actions_headers",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/navigator",
+    "//chrome/browser/ui/side_panel",
+    "//chrome/browser/ui/side_panel:side_panel_views_dependent",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//components/input",
+    "//components/javascript_dialogs",
+    "//components/prefs",
+    "//components/tabs:public",
+    "//third_party/blink/public/common",
+    "//third_party/blink/public/mojom:mojom_platform",
+    "//ui/accessibility:ax_base",
+    "//ui/actions",
+    "//ui/base",
+    "//ui/base/clipboard",
+    "//ui/color",
+    "//ui/gfx",
+    "//url",
+    "//vietbrowser/app:vietbrowser_ui_strings",
+    "//vietbrowser/browser/ai_summary",
+    "//vietbrowser/browser/ai_summary:panel",
+    "//vietbrowser/browser/frame:vector_icons",
+  ]
+}
+
+# The AI extension's part of the AI page of settings (task 3.5, design D7).
+source_set("settings") {
+  sources = [
+    "ai_panel_settings.cc",
+    "ai_panel_settings.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [
+    ":ai_panel",
+    ":features",
+    "//chrome/browser/profiles:profile",
+    "//components/prefs",
+    "//content/public/browser",
+    "//ui/base",
+    "//vietbrowser/app:vietbrowser_ui_strings",
+    "//vietbrowser/browser/ai_agent:settings",
+  ]
+}
+
+source_set("unit_tests") {
+  testonly = true
+  sources = [
+    "navigation_rules_unittest.cc",
+    "prefs_unittest.cc",
+    "prompt_unittest.cc",
+    "provider_list_unittest.cc",
+  ]
+  deps = [
+    ":ai_panel",
+    "//base",
+    "//base/test:test_support",
+    "//components/prefs:test_support",
+    "//testing/gtest",
+    "//ui/base",
+    "//url",
+  ]
+}

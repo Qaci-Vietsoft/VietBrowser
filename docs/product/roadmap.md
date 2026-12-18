@@ -1,6 +1,6 @@
 # VietBrowser roadmap and change decomposition
 
-Status: draft for owner review. Written on 2026-12-09 for the Chromium fork (change `establish-chromium-fork`, task 6.3). Updated on 2026-12-11 with the results of task 6.2.
+Status: draft for owner review. Written on 2026-12-09 for the Chromium fork (change `establish-chromium-fork`, task 6.3). Updated on 2026-12-11 with the results of task 6.2, and on 2026-12-18 with row 34, `add-ai-side-panel`, and the early start of row 27, `add-ai-agent`.
 The previous roadmap, for the paused Tauri + WebView2 architecture, is in `../wb_old/docs/product/roadmap.md`.
 
 - **No dates or durations.** Team size and dates are unknown (capability-map Q7, decision 0.4(h)).
@@ -55,7 +55,7 @@ flowchart LR
 | 12 | Decisions 0.4(d) and 0.4(i), Google's key-free services | MVP | Configure the security-data source (task 3.6 of change 0); keep, replace or turn off network time and dictionary downloads (`pending` hosts of task 3.8) | 0.4(d), 0.4(i); legal advice | `verify.py` fails without a security-data source and passes with one; the traffic test shows no `pending` host | Medium (terms) |
 | 13 | `add-widevine` [P] | V1 [P] | DRM video with the Widevine CDM | 0.4(f) and a granted licence | A Widevine test stream plays on all four combinations | High (licence may be refused or delayed) |
 | 14 | `add-model-gateway` | V1 | Provider-independent model access; cost metering. [`add-ai-page-summary`](../../openspec/changes/add-ai-page-summary/proposal.md) (2026-12-15) built a development gateway with one provider, Claude: it holds the key, limits requests and logs no page text. A second provider, users, billing and production hosting stay here | 0; Q3 | Two providers behind one interface | Medium |
-| 15 | `add-ai-safety-policy` | V1 | Policy engine outside the model; approvals; denylist | 0 | Sensitive actions need approval; policy tests pass | High |
+| 15 | `add-ai-safety-policy` | V1 | Policy engine outside the model; approvals; denylist. [`add-ai-agent`](../../openspec/changes/add-ai-agent/proposal.md) (2026-12-18) built the part its agent needs, for agent tabs only: the browser's own rules, outside the model; approval of each connection, site, form and download; a denylist of banks, e-wallets, payment services and crypto exchanges; password and payment-card fields and CAPTCHA frames kept from the agent. A policy for the other AI features stays here | 0 | Sensitive actions need approval; policy tests pass | High |
 | 16 | `add-ai-page-assistant` | V1 | Summaries and Q&A with citations. [`add-ai-page-summary`](../../openspec/changes/add-ai-page-summary/proposal.md) built the summary of the current page on Linux and Windows 11 (2026-12-15): at most 5 points in Vietnamese, each with sources that jump to the passage, and consent per site. Release builds have no gateway address until Q3 is answered. Q&A and chat stay here | 14, 15 | Answers cite the page; nothing is sent without per-site consent | Medium |
 | 17 | `add-content-blocking` | V1 | Ad and tracker blocking | 0; Q10 | EasyList benchmark; page-load overhead within budget; list host on the connection list | High (performance; licences) |
 | 18 | `add-translation` | V1 [P] | A translation provider behind Chromium's translate UI | 0; Q9 | A Vietnamese page translates to English and back; disclosure in both languages | Medium (cost) |
@@ -67,13 +67,14 @@ flowchart LR
 | 24 | `add-vertical-tabs` (revised) | V1 | Spec restated against Chromium's vertical tabs; hover expansion and reorder keys | 2, 6 | The restated scenarios pass on our build | Low |
 | 25 | `add-extension-policy` [P] | V1 | Store wording, optional store-connection setting, extension hosts on the connection list | Legal advice; Q11 | With the setting off, the traffic test shows no store traffic | Low |
 | 26 | `add-sync` | Future | End-to-end protected sync on our own server | Q4 | Bookmarks, history and tabs sync; the server cannot read them | High |
-| 27 | `add-ai-agent` | Future | Plan, act, verify, recover, approve | 15, 16 | Evaluation pass rate; red-team prompt-injection suite 100% blocked for sensitive actions | Very high |
+| 27 | [`add-ai-agent`](../../openspec/changes/add-ai-agent/proposal.md) (started early at the developer's request; built on Linux 2026-12-18) | Future | Plan, act, verify, recover, approve. First step, in development builds only: Claude Code on the user's computer, under the user's own plan, controls tabs of a "Claude" tab group through the connector `vietbrowser-agent-mcp` (MCP over a local channel, no network port). The setting "Claude điều khiển trình duyệt" is off by default; the user allows each connection and site and can stop at any time; the browser enforces the rules of row 15's part. Built on Linux as patch 0044 and `//vietbrowser/browser/ai_agent`, with its section in row 34's panel; user page in [docs/help](../help/ai-agent.vi.md). Release builds stay off until Q1 (task 0.1). The owner's list review (task 0.2), the developer's run with Claude Code (task 6.4), Windows 11 (task 6.5) and macOS are pending; planning, evaluation and the red-team suite stay here | 15, 16; the first step: 34 and part of 15 | Evaluation pass rate; red-team prompt-injection suite 100% blocked for sensitive actions. First step: every rule of its spec tested with a scripted MCP agent; no new connection with the setting on and no session | Very high |
 | 28 | `add-store-auth` | Future | Store sign-in, SSO, origin allowlist | Q1, Q5 | Tokens never reach page scripts | High (external) |
 | 29 | `add-store-app-windows` | Future | Store app windows with isolated sessions | 28 | One isolated session per app | Medium |
 | 30 | `add-store-payments` | Future | F-Coin payments with native confirmation | 28, 29; Q5 | Native confirmation; idempotent payment intents | High (financial) |
 | 31 | `spike-mobile-apps` (revised) | Future | Android and iOS feasibility for the Chromium product | Owner decision on a mobile track | Decision record per platform | High |
 | 32 | [`add-history-site-deletion`](../../openspec/changes/add-history-site-deletion/proposal.md) (from task 6.2; built on Linux 2026-12-12) | MVP [P] | A "Delete all from this site" action on the history page. Chromium's page deletes only the entries it has loaded, at most 150 at a time. Built on Linux as patch 0031 and `//vietbrowser/browser/history`. Its browser tests passed on Windows 11 on 2026-12-13; the manual Windows check on the installed package and macOS wait (task 4.2) | 0 | With 200 visits to a site, the action leaves none, and the site's pages are no longer suggested or found | Low |
 | 33 | [`add-health-center`](../../openspec/changes/add-health-center/proposal.md) (built on Linux 2026-12-16) | V1 [P] | A Health button, panel and page: resource use of the computer, the browser, tabs and extensions, in plain Vietnamese; put tabs to sleep, close duplicate tabs with undo, clear cached files, the Memory Saver and Energy Saver switches. Measures only while open, keeps and sends nothing. Built on Linux as patches 0039-0042 and `//vietbrowser/browser/health`; user page in [docs/help](../help/health.vi.md). Tested on Windows 11 on 2026-12-17 (tasks 6.2 and 6.3): every test passed, no new connection, and the cost budgets met except the panel's memory at opening (54.8 MB for 50 MB). The owner's answers on the icon, pinning, disk thresholds and budgets (task 0.1), the owner's review (task 6.4) and macOS (task 6.5) are pending | 0 | Every value of the spec shown on Windows and macOS, or hidden where the system cannot give it; no network request from the panel or page; the cost budgets of design D4 met | Low |
+| 34 | [`add-ai-side-panel`](../../openspec/changes/add-ai-side-panel/proposal.md) (built on Linux 2026-12-18) | V1 [P] | The AI extension ("Tiện ích AI"): a toolbar button and side panel that show the website of the AI provider the user chooses (Claude, ChatGPT, Gemini, Perplexity), signed in with the user's own account. Quick actions "Tóm tắt trang này" and "Hỏi Tiện ích AI" send the page or the selected text only after consent per provider, which settings can clear. No request before the user opens the panel and chooses; no cost to VietSoft. Built on Linux as patch 0043 and `//vietbrowser/browser/ai_panel`; user page in [docs/help](../help/ai-panel.vi.md). The owner's answers on providers, name and icon (task 0.1), the run on Windows 11 (tasks 1.1, 6.2), the sign-in run with real accounts (task 6.3) and macOS are pending | 0 | Each listed provider works in the panel on Windows and macOS, signed in with the user's account; no provider contacted before the user asks; nothing sent without consent | Medium |
 
 ## Dependency graph
 
@@ -119,9 +120,10 @@ flowchart TD
     VT[24 vertical tabs]
     EXT[25 extension policy]
     HC[33 health center]
+    AIP[34 AI side panel]
   end
   Df{{"0.4(f) Widevine"}} --> WV
-  F --> MG & ASP & CB & TR & CR & IMP & PT & EXT & HC
+  F --> MG & ASP & CB & TR & CR & IMP & PT & EXT & HC & AIP
   MG --> APA
   ASP --> APA
   DEF --> NTP
@@ -138,6 +140,7 @@ flowchart TD
   F --> SY & SA
   APA --> AG
   ASP --> AG
+  AIP -. first step .-> AG
   SA --> SAW --> PAY
   SA --> PAY
 ```
@@ -185,6 +188,8 @@ flowchart TD
   - from the carry-over: `add-security-hardening`, `add-baseline-specs`, `add-phishing-protection`, `add-performance-baseline`, `add-vietnamese-text-matching`, `add-accessibility-checks`, `add-vietbrowser-defaults`;
   - from the task 6.2 checks: `add-history-site-deletion`;
   - from the Health Center exploration: `add-health-center`;
+  - from the AI extension exploration: `add-ai-side-panel`, which also moves the development summary of `add-ai-page-summary` into its panel;
+  - started early at the developer's request: `add-ai-agent`, whose first step lets Claude Code on the user's computer control a tab group, with part of `add-ai-safety-policy`;
   - `add-windows-macos-dev-packages` (planned);
   - for owner decisions 0.4(f) and 0.4(g), and Q11: `add-widevine` [P], `add-proprietary-codecs` [P], `add-extension-policy` [P].
 - **Same intent, updated for the fork:**

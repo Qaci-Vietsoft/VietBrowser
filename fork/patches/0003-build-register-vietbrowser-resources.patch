@@ -68,28 +68,28 @@ index 8749c14d44..60056b91a7 100644
  
 +  # VietBrowser's own user-interface strings.
 +  "vietbrowser/app/vietbrowser_ui_strings.grd": {
-+    "META": {"sizes": {"messages": [200]}},
++    "META": {"sizes": {"messages": [400]}},
 +    "messages": [10240],
 +  },
 +
 +  # VietBrowser's new-tab page (//vietbrowser/browser/new_tab:resources).
 +  "<(SHARED_INTERMEDIATE_DIR)/vietbrowser/browser/new_tab/resources.grd": {
 +    "META": {"sizes": {"includes": [50]}},
-+    "includes": [10440],
++    "includes": [10640],
 +  },
 +
 +  # VietBrowser's page summary panel
 +  # (//vietbrowser/browser/ai_summary:resources).
 +  "<(SHARED_INTERMEDIATE_DIR)/vietbrowser/browser/ai_summary/resources.grd": {
 +    "META": {"sizes": {"includes": [30]}},
-+    "includes": [10490],
++    "includes": [10690],
 +  },
 +
 +  # VietBrowser's Health panel and page
 +  # (//vietbrowser/browser/health:resources).
 +  "<(SHARED_INTERMEDIATE_DIR)/vietbrowser/browser/health/resources.grd": {
 +    "META": {"sizes": {"includes": [30]}},
-+    "includes": [10520],
++    "includes": [10720],
 +  },
 +
    "<(SHARED_INTERMEDIATE_DIR)/THIS_IS_A_PLACEHOLDER.grd": {

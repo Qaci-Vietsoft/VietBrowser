@@ -463,14 +463,17 @@ def runtime_files(out_dir: Path, deps: list[str]) -> list[tuple[Path, str]]:
         entry = entry.strip()
         if not entry:
             continue
-        path = (out_dir / entry).resolve()
-        if src.resolve() not in path.parents:
+        # Lexically, not through symbolic links: src/vietbrowser is a link to
+        # the overlay (fork/src/vietbrowser), and its files keep their place
+        # under src/ in the guest.
+        path = Path(os.path.normpath(out_dir / entry))
+        if Path(os.path.normpath(src)) not in path.parents:
             raise VmError(f"runtime file outside the checkout: {entry}")
         found = [f for f in path.rglob("*") if f.is_file()] if path.is_dir() else [path]
         for f in found:
             if not f.is_file():
                 raise VmError(f"runtime file missing (build first?): {entry}")
-            files["src/" + f.relative_to(src.resolve()).as_posix()] = f
+            files["src/" + f.relative_to(os.path.normpath(src)).as_posix()] = f
     return sorted(((path, name) for name, path in files.items()), key=lambda item: item[1])
 
 

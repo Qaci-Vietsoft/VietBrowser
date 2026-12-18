@@ -483,15 +483,16 @@ class FrameIconSourcesTest(unittest.TestCase):
         self.entries = brand.frame_icon_manifest(REPO)
 
     def test_every_manifest_entry_has_every_field(self):
-        self.assertEqual(len(self.entries), 13)
+        self.assertEqual(len(self.entries), 14)
         for entry in self.entries:
             with self.subTest(entry.get("name")):
                 self.assertEqual(set(entry), set(brand.FRAME_FIELDS))
                 for name in ("name", "source", "origin", "licence"):
                     self.assertTrue(entry[name].strip(), name)
-                # Only the Health button's icon is VietBrowser's own
-                # (add-health-center, design D11).
-                if entry["name"] == "health":
+                # Only the icons of VietBrowser's own buttons replace
+                # nothing: Health (add-health-center, design D11) and the
+                # Tiện ích AI (add-ai-side-panel, design D10).
+                if entry["name"] in ("health", "ai_panel"):
                     self.assertIsNone(entry["replaces"])
                 else:
                     self.assertTrue(entry["replaces"].strip())
@@ -501,7 +502,7 @@ class FrameIconSourcesTest(unittest.TestCase):
 
     def test_pack_sources_resolve_to_the_pack_icons(self):
         pack = [e for e in self.entries if not e["source"].startswith(brand.FRAME_ICONS + "/")]
-        self.assertEqual({Path(e["source"]).stem for e in pack}, {"arrow", "menu", "download", "search"})
+        self.assertEqual({Path(e["source"]).stem for e in pack}, {"arrow", "menu", "download", "search", "bot"})
         for entry in pack:
             with self.subTest(entry["name"]):
                 self.assertEqual(str(Path(entry["source"]).parent), "design/vietsoft/assets/Icons")
@@ -850,8 +851,9 @@ class RepositoryTest(unittest.TestCase):
     def test_frame_icons_are_the_converted_sources(self):
         ctx = brand.Context(REPO)
         outputs = brand.frame_icon_outputs()
-        # 12 replaced icons, twice each, and the Health icon in the overlay.
-        self.assertEqual(len(outputs), 25)
+        # 12 replaced icons, twice each, and the Health and Tiện ích AI icons
+        # in the overlay.
+        self.assertEqual(len(outputs), 26)
         for output in outputs:
             with self.subTest(output.path):
                 self.assertEqual((REPO / output.path).read_bytes(), output.make(ctx))

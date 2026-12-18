@@ -1,0 +1,8 @@
+# Version negotiation (MCP lifecycle): a version the server supports is used
+# as the client gave it; any other gets the server's newest.
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"old","version":"1"}}}
+< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05","capabilities":"<any>","serverInfo":"<any>","instructions":"<any>"}}
+> {"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"2099-01-01","capabilities":{},"clientInfo":{"name":"future","version":"9"}}}
+< {"jsonrpc":"2.0","id":2,"result":{"protocolVersion":"2025-11-25","capabilities":"<any>","serverInfo":"<any>","instructions":"<any>"}}
+> {"jsonrpc":"2.0","id":3,"method":"initialize","params":{"capabilities":{}}}
+< {"jsonrpc":"2.0","id":3,"error":{"code":-32602,"message":"<any>"}}

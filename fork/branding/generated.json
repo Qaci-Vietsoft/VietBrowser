@@ -16,6 +16,7 @@
     "design/vietsoft/assets/Apps/VietNotion.svg": "09d44c72e4860f528c5571d75602363442c94ba48bb4f678053cab744feea989",
     "design/vietsoft/assets/Apps/VietWord.svg": "b5b8562fea6cea7d0a34417a37c14b39feb6f6b91aa61b80ea41bab7c658dc82",
     "design/vietsoft/assets/Icons/arrow.svg": "2fc4e67f46a5ebf298c357023f490971e58874fecd872ada2242ce68919ee8fc",
+    "design/vietsoft/assets/Icons/bot.svg": "440a3ec6ae39cf4f76c4092ce9b9bc3b83e4a3e4c03eb7241e49003d6a203a05",
     "design/vietsoft/assets/Icons/download.svg": "b03993531e261f09b86eff710a9b43b34ab9748ce12bace5a8969e85207bf27d",
     "design/vietsoft/assets/Icons/menu.svg": "cb003e02259303d11c2349fd52249fedea7ad9a746ec687ae6cb26e25987d0e8",
     "design/vietsoft/assets/Icons/search.svg": "b36637c6f5143cb6ba01378026e96debbf93ed0f8f50c6882d6d22054e1a7afe",
@@ -35,7 +36,7 @@
     "design/vietsoft/tokens.json": "eed7a82f3301d506cf745565b76cd8fbd06e2e38bd7c39df963938462f54e8dd",
     "fork/branding/icons/activity.svg": "050fbcda05e13c2051cf857683645e19c6b180861ef4d0cc28a6f09ba1ea1666",
     "fork/branding/icons/close.svg": "638719434698b986fa0e76d30a446a7bec61b16c09d6789bb51ff3ecd6fd3475",
-    "fork/branding/icons/manifest.json": "07ac0b26f6c2af6427dd47af5d4a1ad8567a4c736b700fc493840d1d41e0f8a9",
+    "fork/branding/icons/manifest.json": "4cbc5a4be7253ec6be4bc3a116ddc4f1d3e3632abb4872ff7bcaa02da8f1fdea",
     "fork/branding/icons/plus.svg": "2e58412991e9f91188b38f3dd2bc188f2e764398cbe44159a881bf648197fa9e",
     "fork/branding/icons/reload.svg": "95857362c809e8546598d61cbd78de04fcc151d3d0b64833d623feb34792f9f5",
     "fork/branding/icons/ribbon.svg": "c393d9e57692ac5930c363e44125febfff6ab7877ced6c822b137088fcc8ed4b",
@@ -442,6 +443,14 @@
       "sha256": "b3bf837f9c21fa50cdd705011d30e8c88ef0c1dad5842ba4e81b24dfce402c14",
       "sources": [
         "design/vietsoft/tokens.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/src/vietbrowser/browser/frame/icons/vietbrowser_frame_ai_panel.icon": {
+      "sha256": "f7b2c9b53ed218474f8c10b4552a63d44356395893ce39ec1fbde18460d67bf2",
+      "sources": [
+        "design/vietsoft/assets/Icons/bot.svg",
+        "fork/branding/icons/manifest.json",
         "fork/scripts/brand.py"
       ]
     },

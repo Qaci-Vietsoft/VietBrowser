@@ -1,0 +1,36 @@
+# The connector vietbrowser-agent-mcp (add-ai-agent, design D3): the program
+# Claude Code starts. It depends on //base only, and is a data dependency of
+# group("vietbrowser"), which Chrome depends on, so it is built with the
+# browser and lands next to it.
+
+source_set("connector") {
+  sources = [
+    "connector.cc",
+    "connector.h",
+  ]
+  deps = [
+    "//base",
+    "//vietbrowser/browser/ai_agent:channel_name",
+  ]
+}
+
+executable("vietbrowser_agent_mcp") {
+  output_name = "vietbrowser-agent-mcp"
+  sources = [ "connector_main.cc" ]
+  deps = [
+    ":connector",
+    "//base",
+  ]
+}
+
+source_set("unit_tests") {
+  testonly = true
+  sources = [ "connector_unittest.cc" ]
+  deps = [
+    ":connector",
+    "//base",
+    "//base/test:test_support",
+    "//testing/gtest",
+    "//vietbrowser/browser/ai_agent:channel_name",
+  ]
+}

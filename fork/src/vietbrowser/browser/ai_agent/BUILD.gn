@@ -1,0 +1,235 @@
+# The AI agent (add-ai-agent): Claude Code, or another MCP client on the
+# user's computer, controlling the browser on request, under rules the
+# browser enforces.
+#
+# Parts with no user interface, for unit tests:
+# - :features, the feature switch (design D10);
+# - :prefs, the setting (D9), registered with the AI panel's preferences;
+# - :channel_name, where the local channel is, shared with the connector
+#   (//base only, D3);
+# - :channel, the local channel (D3);
+# - :mcp, the Model Context Protocol and the tools' definitions (D4, D6);
+# - :policy, the rules, the built-in blocked sites and the marking of page
+#   content (D7);
+# - :tool_text, the text of read_page and find, and the presses of key (D6).
+# The parts with a user interface are in :agent (the service, the session,
+# the tools and their CDP client, the bar, the dialogs, the navigation
+# throttle and the downloads) and :settings. The AI panel (ai_panel:panel)
+# depends on :agent, never the other way. The connector is in connector/.
+
+import("//build/config/features.gni")
+
+source_set("features") {
+  sources = [
+    "features.cc",
+    "features.h",
+  ]
+  public_deps = [
+    "//base",
+    "//vietbrowser/common:buildflags",
+  ]
+}
+
+source_set("prefs") {
+  sources = [
+    "prefs.cc",
+    "prefs.h",
+  ]
+  deps = [ "//components/prefs" ]
+}
+
+source_set("offered") {
+  sources = [
+    "offered.cc",
+    "offered.h",
+  ]
+  deps = [
+    ":features",
+    "//chrome/browser/profiles:profile",
+  ]
+}
+
+source_set("channel_name") {
+  sources = [
+    "channel_name.cc",
+    "channel_name.h",
+  ]
+  public_deps = [ "//base" ]
+}
+
+source_set("channel") {
+  sources = [
+    "local_channel.cc",
+    "local_channel.h",
+  ]
+  if (is_win) {
+    sources += [ "local_channel_win.cc" ]
+  } else if (is_posix) {
+    sources += [ "local_channel_posix.cc" ]
+  }
+  public_deps = [ "//base" ]
+  deps = [
+    ":channel_name",
+    ":mcp",
+  ]
+}
+
+source_set("mcp") {
+  sources = [
+    "mcp/mcp_server.cc",
+    "mcp/mcp_server.h",
+    "mcp/tool_definitions.cc",
+    "mcp/tool_definitions.h",
+  ]
+  public_deps = [ "//base" ]
+}
+
+action("blocked_sites_data") {
+  script = "embed_json.py"
+  sources = [ "blocked_sites.json" ]
+  outputs = [ "$target_gen_dir/blocked_sites_data.cc" ]
+  args = [
+    rebase_path("blocked_sites.json", root_build_dir),
+    rebase_path(outputs[0], root_build_dir),
+    "vietbrowser/browser/ai_agent/agent_policy.h",
+    "kBuiltInBlockedSitesJson",
+  ]
+}
+
+source_set("policy") {
+  sources = [
+    "agent_policy.cc",
+    "agent_policy.h",
+    "page_content.cc",
+    "page_content.h",
+  ]
+  sources += get_target_outputs(":blocked_sites_data")
+  public_deps = [
+    "//base",
+    "//url",
+  ]
+  deps = [
+    ":blocked_sites_data",
+    "//net",
+  ]
+}
+
+source_set("tool_text") {
+  sources = [
+    "ax_text.cc",
+    "ax_text.h",
+    "key_presses.cc",
+    "key_presses.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [ "//base:i18n" ]
+}
+
+source_set("agent") {
+  sources = [
+    "agent_bar.cc",
+    "agent_bar.h",
+    "agent_dialogs.cc",
+    "agent_dialogs.h",
+    "agent_downloads.cc",
+    "agent_downloads.h",
+    "agent_navigation_throttle.cc",
+    "agent_navigation_throttle.h",
+    "agent_service.cc",
+    "agent_service.h",
+    "agent_session.cc",
+    "agent_session.h",
+    "agent_tools.cc",
+    "agent_tools.h",
+    "cdp_client.cc",
+    "cdp_client.h",
+  ]
+  public_deps = [
+    ":channel",
+    ":mcp",
+    ":policy",
+    ":tool_text",
+    "//base",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//components/prefs",
+    "//components/tab_groups",
+    "//components/tabs:public",
+    "//content/public/browser",
+    "//ui/gfx/geometry",
+  ]
+  deps = [
+    ":channel_name",
+    ":features",
+    ":offered",
+    ":prefs",
+    "//base/version_info",
+    "//chrome/browser/infobars",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/navigator",
+    "//chrome/browser/ui/tabs:tab_group",
+    "//components/constrained_window",
+    "//components/download/public/common:public",
+    "//components/infobars/content",
+    "//components/infobars/core",
+    "//components/url_formatter",
+    "//net",
+    "//skia",
+    "//ui/base",
+    "//ui/base/ime",
+    "//ui/gfx",
+    "//ui/gfx/codec",
+    "//ui/views",
+    "//url",
+    "//vietbrowser/app:vietbrowser_ui_strings",
+    "//vietbrowser/browser/ai_summary",
+    "//vietbrowser/browser/frame:vector_icons",
+  ]
+}
+
+# The setting's part of the AI page of settings (design D9).
+source_set("settings") {
+  sources = [
+    "agent_settings.cc",
+    "agent_settings.h",
+  ]
+  deps = [
+    ":offered",
+    ":prefs",
+    "//base",
+    "//chrome/browser/profiles:profile",
+    "//components/prefs",
+    "//content/public/browser",
+    "//ui/base",
+    "//vietbrowser/app:vietbrowser_ui_strings",
+  ]
+}
+
+source_set("unit_tests") {
+  testonly = true
+  sources = [
+    "agent_policy_unittest.cc",
+    "ax_text_unittest.cc",
+    "channel_name_unittest.cc",
+    "features_unittest.cc",
+    "key_presses_unittest.cc",
+    "local_channel_unittest.cc",
+    "mcp/mcp_server_unittest.cc",
+    "page_content_unittest.cc",
+  ]
+  deps = [
+    ":channel",
+    ":channel_name",
+    ":features",
+    ":mcp",
+    ":policy",
+    ":tool_text",
+    "//base",
+    "//base/test:test_support",
+    "//testing/gtest",
+    "//url",
+    "//vietbrowser/browser/ai_agent/connector:unit_tests",
+    "//vietbrowser/common:buildflags",
+  ]
+  data = [ "mcp/testdata/" ]
+}

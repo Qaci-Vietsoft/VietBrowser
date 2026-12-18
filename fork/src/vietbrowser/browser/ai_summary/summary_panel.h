@@ -27,8 +27,15 @@ std::u16string SummarizePageLabel();
 // for `contents`: a tab of a regular profile, with a gateway address, showing
 // a web page that is not an error or warning page and has no password field
 // the password manager has seen. The panel checks the page again, with all
-// of its frames, before anything is sent.
+// of its frames, before anything is sent. Never while the Tiện ích AI panel
+// is on (add-ai-side-panel, design D9): the summary is then reached from that
+// panel's provider list.
 bool IsOfferedFor(content::WebContents* contents);
+
+// Whether the tab's password manager has seen a password field, in the page
+// or in one of its frames, before the page is read. The Tiện ích AI panel's
+// selection menu item uses it too (add-ai-side-panel, design D6).
+bool HasKnownPasswordField(content::WebContents& contents);
 
 // The user chose "Summarize page" for the tab `contents`: opens the tab's
 // summary panel and starts the summary.

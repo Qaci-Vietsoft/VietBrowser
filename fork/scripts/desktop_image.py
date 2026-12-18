@@ -47,11 +47,14 @@ IMAGE_NAME = "vietbrowser-desktop"
 # installer (chrome/installer/linux/common/installer.py), without the setuid
 # sandbox helper (the namespace sandbox is used) and the Qt shims (GTK is),
 # plus VietBrowser's initial_preferences (//vietbrowser:initial_preferences),
-# without which the first start stops at a blank terms-of-service dialog.
+# without which the first start stops at a blank terms-of-service dialog. The
+# AI agent's connector (add-ai-agent, design D3) is run inside the container
+# with `docker exec -i`.
 FILES = [
     ("chrome", True),
     ("initial_preferences", True),
     ("chrome_crashpad_handler", True),
+    ("vietbrowser-agent-mcp", True),
     ("resources.pak", True),
     ("chrome_100_percent.pak", True),
     ("chrome_200_percent.pak", True),
@@ -68,8 +71,8 @@ FILES = [
     ("product_logo_48.png", False),
 ]
 PROFILE_PREFERENCES = "/home/vietbrowser/.config/vietbrowser-dev/Default/Preferences"
-STRIP = {"chrome", "chrome_crashpad_handler", "libEGL.so", "libGLESv2.so",
-         "libvk_swiftshader.so", "libvulkan.so.1"}
+STRIP = {"chrome", "chrome_crashpad_handler", "vietbrowser-agent-mcp",
+         "libEGL.so", "libGLESv2.so", "libvk_swiftshader.so", "libvulkan.so.1"}
 
 
 class ImageError(Exception):

@@ -1,0 +1,58 @@
+{
+  "_comment": "The AI providers of the Tiện ích AI panel (change add-ai-side-panel, design D4). Built into the browser by embed_providers.py; never downloaded. The owner approves which providers are listed (task 0.1). Each value marked as proposed in design D4 is checked on Windows 11 by task 1.1, which records its date there. hosts: the provider's own sites, which stay in the panel; sign_in_hosts: the sign-in pages of other companies the provider uses, which also stay in the panel or open as a pop-up. Hosts are exact names; an entry \"*.example.com\" also matches every name under example.com. prompt_url: the provider's address that opens a new conversation with a prompt, {prompt} standing for the prompt, percent-encoded; empty when the provider has none, and the prompt then goes to the clipboard. max_prompt_url_bytes: the longest prompt address sent.",
+  "providers": [
+    {
+      "id": "claude",
+      "name": "Claude",
+      "company": "Anthropic",
+      "line_vi": "Trợ lý AI của Anthropic",
+      "line_en": "Anthropic's AI assistant",
+      "home": "https://claude.ai/new",
+      "hosts": ["claude.ai"],
+      "sign_in_hosts": ["accounts.google.com"],
+      "prompt_url": "https://claude.ai/new?q={prompt}",
+      "max_prompt_url_bytes": 8000
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "company": "OpenAI",
+      "line_vi": "Trợ lý AI của OpenAI",
+      "line_en": "OpenAI's AI assistant",
+      "home": "https://chatgpt.com/",
+      "hosts": ["chatgpt.com", "auth.openai.com"],
+      "sign_in_hosts": [
+        "accounts.google.com",
+        "appleid.apple.com",
+        "login.microsoftonline.com",
+        "login.live.com"
+      ],
+      "prompt_url": "https://chatgpt.com/?q={prompt}",
+      "max_prompt_url_bytes": 8000
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "company": "Google",
+      "line_vi": "Trợ lý AI của Google",
+      "line_en": "Google's AI assistant",
+      "home": "https://gemini.google.com/app",
+      "hosts": ["gemini.google.com"],
+      "sign_in_hosts": ["accounts.google.com"],
+      "prompt_url": "",
+      "max_prompt_url_bytes": 8000
+    },
+    {
+      "id": "perplexity",
+      "name": "Perplexity",
+      "company": "Perplexity AI",
+      "line_vi": "Tìm kiếm có trả lời và nguồn",
+      "line_en": "Answers with sources, from the web",
+      "home": "https://www.perplexity.ai/",
+      "hosts": ["www.perplexity.ai", "perplexity.ai"],
+      "sign_in_hosts": ["accounts.google.com", "appleid.apple.com"],
+      "prompt_url": "https://www.perplexity.ai/search?q={prompt}",
+      "max_prompt_url_bytes": 8000
+    }
+  ]
+}

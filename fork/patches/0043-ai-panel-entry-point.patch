@@ -1,0 +1,345 @@
+VietBrowser patch 0043: ai_panel: the AI extension button, its side panel and the selection item
+
+Purpose:    the spec ai-side-panel gives the toolbar an AI button ("Tiện
+            ích AI"), pinned by default and pinnable like Chromium's own
+            actions, and the same item in the app menu under Print. Either
+            opens the AI panel, a side panel that shows the chosen
+            provider's own website (Claude, ChatGPT, Gemini, Perplexity)
+            with the user's own account. Selected text gets "Hỏi tiện ích
+            AI" in its context menu, where the panel may read the page.
+            Everything the feature does is in //vietbrowser/browser/ai_panel,
+            which also pins the button by default
+            (vietbrowser/browser/frame/frame_defaults.cc) and registers the
+            panel's entry in the window's side panel registry when the
+            panel first opens. Chromium gets two commands,
+            IDC_VIETBROWSER_AI_PANEL and IDC_VIETBROWSER_AI_ASK_SELECTION
+            (numbered beside the other VietBrowser commands, far from
+            Chromium's own); one action, kActionShowVietBrowserAiPanel,
+            added to normal windows of regular profiles only while the
+            feature kVietBrowserAiPanel is on; one side panel entry id,
+            kVietBrowserAiPanel; the navigation throttle that keeps the
+            panel on its provider's website and sends other addresses to a
+            tab; and the panel's two profile preferences. The selection
+            item records no UMA value, as patch 0036's item does not.
+Files:      chrome/app/chrome_command_ids.h (two commands),
+            chrome/browser/ui/actions/chrome_action_id.h (one action),
+            chrome/browser/ui/side_panel/side_panel_entry_id.h (one entry),
+            chrome/browser/ui/browser_actions.cc (adds the action),
+            chrome/browser/ui/browser_command_controller.cc (enables and runs
+            the command), chrome/browser/ui/toolbar/app_menu_model.cc (the
+            app menu item),
+            chrome/browser/renderer_context_menu/render_view_context_menu.cc
+            (the selection item),
+            chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+            (the throttle), chrome/browser/prefs/browser_prefs.cc (the
+            preferences), five BUILD.gn files. The throttles file includes
+            the panel's header without a GN dependency, which would make a
+            cycle; the panel links in through the UI targets. No line that
+            patch 0010, 0028, 0036 or 0039 changes in the same files is
+            touched, nor any line next to one, so that each patch still
+            checks on its own (apply.py --check).
+Capability: ai-side-panel (add-ai-side-panel, tasks 1.2 and 3.3, design D3, D9)
+
+diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
+--- a/chrome/app/chrome_command_ids.h
++++ b/chrome/app/chrome_command_ids.h
+@@ -326,6 +326,13 @@
+ // The range of command ids reserved for context menus added by extensions.
+ #define IDC_EXTENSIONS_CONTEXT_CUSTOM_FIRST 49000
+ 
++// VietBrowser: the AI panel, from the app menu, and "Ask the AI extension"
++// in the context menu of selected text
++// (fork/patches/0043-ai-panel-entry-point.patch). Beside the other
++// VietBrowser commands (40900, 40901), far from Chromium's own numbers.
++#define IDC_VIETBROWSER_AI_PANEL 40902
++#define IDC_VIETBROWSER_AI_ASK_SELECTION 40903
++
+ // Context menu items in the render view.
+ // Link items.
+ #define IDC_CONTENT_CONTEXT_OPENLINKNEWTAB 50100
+diff --git a/chrome/browser/chrome_content_browser_client_navigation_throttles.cc b/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+--- a/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
++++ b/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+@@ -104,6 +104,8 @@
+ #include "chrome/browser/ui/search/chrome_search_navigation_throttle.h"
+ #include "chrome/browser/ui/search/new_tab_page_navigation_throttle.h"
+ #include "chrome/browser/ui/web_applications/tabbed_web_app_navigation_throttle.h"
++// VietBrowser (fork/patches/0043-ai-panel-entry-point.patch).
++#include "vietbrowser/browser/ai_panel/ai_panel.h"
+ #include "chrome/browser/ui/web_applications/webui_web_app_navigation_throttle.h"
+ #include "chrome/browser/ui/webui/image/image_navigation_throttle.h"
+ #include "chrome/browser/ui/webui/ntp_microsoft_auth/ntp_microsoft_auth_response_capture_navigation_throttle.h"
+@@ -569,6 +571,10 @@
+     }
+   }
+ 
++  // VietBrowser: keeps the AI panel on its provider's website
++  // (fork/patches/0043-ai-panel-entry-point.patch).
++  vietbrowser::ai_panel::MaybeCreateAndAddNavigationThrottle(registry);
++
+   NtpMicrosoftAuthResponseCaptureNavigationThrottle::MaybeCreateAndAdd(
+       registry);
+ #endif
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -110,6 +110,8 @@
+ #include "chrome/common/buildflags.h"
+ #include "chrome/common/pref_names.h"
+ #include "chrome/common/secure_origin_allowlist.h"
++// VietBrowser (fork/patches/0043-ai-panel-entry-point.patch).
++#include "vietbrowser/browser/ai_panel/prefs.h"
+ #include "components/autofill/core/common/autofill_prefs.h"
+ #include "components/blocked_content/safe_browsing_triggered_popup_blocker.h"
+ #include "components/breadcrumbs/core/breadcrumbs_status.h"
+@@ -2390,6 +2392,10 @@
+ #endif  // BUILDFLAG(IS_ANDROID)
+ 
+   registry->RegisterBooleanPref(prefs::kStaticStorageQuotaEnabled, false);
++
++  // VietBrowser: the AI panel's provider and the sites it may send pages to
++  // (fork/patches/0043-ai-panel-entry-point.patch).
++  vietbrowser::ai_panel::RegisterProfilePrefs(*registry);
+ }
+ 
+ void RegisterUserProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+diff --git a/chrome/browser/prefs/BUILD.gn b/chrome/browser/prefs/BUILD.gn
+--- a/chrome/browser/prefs/BUILD.gn
++++ b/chrome/browser/prefs/BUILD.gn
+@@ -79,6 +79,7 @@
+     "//chrome/browser/external_protocol",
+     "//chrome/browser/first_run",
+     "//chrome/browser/gcm",
++    "//vietbrowser/browser/ai_panel",  # VietBrowser (patch 0043)
+     "//chrome/browser/glic",
+     "//chrome/browser/glic/suggestions",
+     "//chrome/browser/gpu",
+diff --git a/chrome/browser/renderer_context_menu/BUILD.gn b/chrome/browser/renderer_context_menu/BUILD.gn
+--- a/chrome/browser/renderer_context_menu/BUILD.gn
++++ b/chrome/browser/renderer_context_menu/BUILD.gn
+@@ -125,6 +125,9 @@
+       "//chrome/browser/apps/platform_apps",
+       "//chrome/browser/autocomplete",
+       "//chrome/browser/compose",
++
++      # VietBrowser (fork/patches/0043-ai-panel-entry-point.patch).
++      "//vietbrowser/browser/ai_panel:panel",
+       "//chrome/browser/context_hub",
+       "//chrome/browser/custom_handlers",
+       "//chrome/browser/devtools",
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -141,6 +141,8 @@
+ #include "chrome/browser/ui/tabs/split_tab_metrics.h"
+ #include "chrome/browser/ui/tabs/split_view_layout_menu_model.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
++// VietBrowser (fork/patches/0043-ai-panel-entry-point.patch).
++#include "vietbrowser/browser/ai_panel/ai_panel.h"
+ #include "chrome/browser/ui/translate/partial_translate_bubble_model.h"
+ #include "chrome/browser/ui/translate/translate_controller.h"
+ #include "chrome/browser/ui/ui_features.h"
+@@ -1441,6 +1443,15 @@
+     AppendSaveToMemoryBanksItem();
+   }
+ 
++  // VietBrowser: "Ask the AI extension" about the selected text, where the
++  // AI panel may read the page (fork/patches/0043-ai-panel-entry-point.patch).
++  if (!params_.selection_text.empty() &&
++      vietbrowser::ai_panel::IsAskAboutSelectionOfferedFor(
++          source_web_contents_)) {
++    menu_model_.AddItem(IDC_VIETBROWSER_AI_ASK_SELECTION,
++                        vietbrowser::ai_panel::AskAboutSelectionLabel());
++  }
++
+   if (!use_simplified_menu_for_text_selection && !media_image &&
+       !(features::IsMenuSimplificationEnabled() && editable) &&
+       content_type_->SupportsGroup(ContextMenuContentType::ITEM_GROUP_PRINT)) {
+@@ -1682,6 +1693,11 @@
+ 
+   int enum_id =
+       FindUMAEnumValueForCommand(id, UmaEnumIdLookupType::GeneralEnumId);
++  // VietBrowser: "Ask the AI extension" has no value in Chromium's UMA
++  // enum either (fork/patches/0043-ai-panel-entry-point.patch).
++  if (id == IDC_VIETBROWSER_AI_ASK_SELECTION) {
++    return;
++  }
+   if (enum_id == -1) {
+     NOTREACHED() << "Update UmaEnumForCommand(). Unhandled IDC: " << id;
+   }
+@@ -3674,6 +3690,10 @@
+       return navigation_allowed &&
+              IsOpenLinkAllowedByDlp(selection_navigation_url_);
+ 
++    // VietBrowser (fork/patches/0043-ai-panel-entry-point.patch).
++    case IDC_VIETBROWSER_AI_ASK_SELECTION:
++      return true;
++
+     case IDC_CONTENT_CONTEXT_LANGUAGE_SETTINGS:
+     case IDC_SEND_TAB_TO_SELF:
+       return true;
+@@ -4251,6 +4271,13 @@
+       source_web_contents_->Delete();
+       break;
+ 
++    // VietBrowser: "Ask the AI extension" about the selected text
++    // (fork/patches/0043-ai-panel-entry-point.patch).
++    case IDC_VIETBROWSER_AI_ASK_SELECTION:
++      vietbrowser::ai_panel::AskAboutSelection(source_web_contents_,
++                                               params_.selection_text);
++      break;
++
+     case IDC_CONTENT_CONTEXT_SELECTALL:
+       source_web_contents_->SelectAll();
+       break;
+diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/actions/chrome_action_id.h
+--- a/chrome/browser/ui/actions/chrome_action_id.h
++++ b/chrome/browser/ui/actions/chrome_action_id.h
+@@ -516,6 +516,8 @@
+   E(kActionShowReadingModeSidePanel, IDC_SHOW_READING_MODE_SIDE_PANEL) \
+   E(kActionShowReadingModeKeyboard, IDC_SHOW_READING_MODE_KEYBOARD) \
+   E(kActionSidePanelShowReadingList, IDC_READING_LIST_MENU_SHOW_UI) \
++  /* VietBrowser's AI panel (fork/patches/0043) */ \
++  E(kActionShowVietBrowserAiPanel, IDC_VIETBROWSER_AI_PANEL) \
+   E(kActionSidePanelShowSearchCompanion) \
+   E(kActionSidePanelShowShoppingInsights) \
+   E(kActionSidePanelShowSideSearch) \
+diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
+--- a/chrome/browser/ui/browser_actions.cc
++++ b/chrome/browser/ui/browser_actions.cc
+@@ -240,6 +240,8 @@
+ #include "components/user_prefs/user_prefs.h"
+ #include "components/vector_icons/vector_icons.h"
+ #include "printing/buildflags/buildflags.h"
++// VietBrowser (fork/patches/0043-ai-panel-entry-point.patch).
++#include "vietbrowser/browser/ai_panel/ai_panel.h"
+ #include "ui/accessibility/accessibility_features.h"
+ #include "ui/actions/actions.h"
+ #include "ui/base/l10n/l10n_util.h"
+@@ -418,6 +420,13 @@
+   Profile* const profile = base::to_address(profile_);
+   BrowserWindowInterface* const bwi = base::to_address(bwi_);
+ 
++  // VietBrowser's AI panel button, in normal windows while the feature is on
++  // (fork/patches/0043-ai-panel-entry-point.patch).
++  if (std::unique_ptr<actions::ActionItem> ai_panel =
++          vietbrowser::ai_panel::CreateAiPanelAction(bwi)) {
++    root_action_item_->AddChild(std::move(ai_panel));
++  }
++
+   root_action_item_->AddChild(
+       SidePanelAction(SidePanelEntryId::kBookmarks, IDS_BOOKMARK_MANAGER_TITLE,
+                       IDS_BOOKMARK_MANAGER_TITLE,
+diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
+--- a/chrome/browser/ui/browser_command_controller.cc
++++ b/chrome/browser/ui/browser_command_controller.cc
+@@ -141,6 +141,8 @@
+ #include "content/public/browser/web_contents_observer.h"
+ #include "content/public/common/profiling.h"
+ #include "content/public/common/url_constants.h"
++// VietBrowser (fork/patches/0043-ai-panel-entry-point.patch).
++#include "vietbrowser/browser/ai_panel/ai_panel.h"
+ #include "extensions/browser/extension_registrar.h"
+ #include "extensions/browser/extension_registry.h"
+ #include "extensions/buildflags/buildflags.h"
+@@ -1265,6 +1267,11 @@
+       SidePanelUI::From(browser_)->Show(SidePanelEntryId::kBookmarks,
+                                         SidePanelOpenTrigger::kAppMenu);
+       break;
++    // VietBrowser: the AI panel, from the app menu
++    // (fork/patches/0043-ai-panel-entry-point.patch).
++    case IDC_VIETBROWSER_AI_PANEL:
++      vietbrowser::ai_panel::ToggleAiPanel(browser_);
++      break;
+     case IDC_SHOW_APP_MENU:
+       base::RecordAction(base::UserMetricsAction("Accel_Show_App_Menu"));
+       ShowAppMenu(browser_);
+@@ -2041,6 +2048,9 @@
+   }
+ 
+   command_updater_->UpdateCommandEnabled(IDC_SHOW_BOOKMARK_SIDE_PANEL, true);
++  // VietBrowser: the AI panel; a window without the panel's button does
++  // nothing with it (fork/patches/0043-ai-panel-entry-point.patch).
++  command_updater_->UpdateCommandEnabled(IDC_VIETBROWSER_AI_PANEL, true);
+ 
+   if (browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL) {
+     // Reading list commands.
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -286,6 +286,9 @@
+       "//chrome/browser/devtools",
+       "//chrome/browser/enterprise/isolated_mode",
+       "//chrome/browser/glic",
++
++      # VietBrowser (fork/patches/0043-ai-panel-entry-point.patch).
++      "//vietbrowser/browser/ai_panel:panel",
+       "//chrome/browser/glic:mojo_bindings",
+       "//chrome/browser/glic/browser_ui",
+       "//chrome/browser/indigo",
+@@ -686,6 +689,9 @@
+       "//chrome/browser/actor/ui:actor_overlay_web_view",
+       "//chrome/browser/apps/app_service",
+       "//chrome/browser/bookmarks",
++
++      # VietBrowser (fork/patches/0043-ai-panel-entry-point.patch).
++      "//vietbrowser/browser/ai_panel:panel",
+       "//chrome/browser/browsing_data",
+       "//chrome/browser/devtools",
+       "//chrome/browser/feedback",
+diff --git a/chrome/browser/ui/side_panel/side_panel_entry_id.h b/chrome/browser/ui/side_panel/side_panel_entry_id.h
+--- a/chrome/browser/ui/side_panel/side_panel_entry_id.h
++++ b/chrome/browser/ui/side_panel/side_panel_entry_id.h
+@@ -26,6 +26,9 @@
+   V(kFeed, kActionSidePanelShowFeed, "Feed")                                  \
+   V(kWebView, std::nullopt, "WebView")                                        \
+   V(kContextualTasks, kActionSidePanelShowContextualTasks, "ContextualTasks") \
++  /* VietBrowser's AI panel (fork/patches/0043) */                            \
++  V(kVietBrowserAiPanel, kActionShowVietBrowserAiPanel,                       \
++    "VietBrowserAiPanel")                                                     \
+   /* Contextual Entries */                                                    \
+   V(kSideSearch, kActionSidePanelShowSideSearch, "SideSearch")                \
+   V(kLens, kActionSidePanelShowLens, "Lens")                                  \
+diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
+--- a/chrome/browser/ui/toolbar/app_menu_model.cc
++++ b/chrome/browser/ui/toolbar/app_menu_model.cc
+@@ -160,6 +160,8 @@
+ #include "ui/base/resource/resource_bundle.h"
+ #include "ui/base/ui_base_features.h"
+ #include "ui/base/window_open_disposition.h"
++// VietBrowser (fork/patches/0043-ai-panel-entry-point.patch).
++#include "vietbrowser/browser/ai_panel/ai_panel.h"
+ #include "ui/color/color_id.h"
+ #include "ui/color/color_provider.h"
+ #include "ui/gfx/color_palette.h"
+@@ -2300,6 +2302,17 @@
+       this, IDC_PRINT, IDS_PRINT,
+       features::IsRoundedIconsEnabled() ? kPrintIcon : kPrintMenuOldIcon);
+ 
++  // VietBrowser: the AI panel, in the windows that have its button
++  // (fork/patches/0043-ai-panel-entry-point.patch).
++  if (vietbrowser::ai_panel::IsOfferedInWindow(browser_)) {
++    AddItemWithIcon(IDC_VIETBROWSER_AI_PANEL,
++                    vietbrowser::ai_panel::AiPanelTitle(),
++                    ui::ImageModel::FromVectorIcon(
++                        vietbrowser::ai_panel::AiPanelIcon(),
++                        ui::kColorMenuIcon,
++                        ui::SimpleMenuModel::kDefaultIconSize));
++  }
++
+   if (glic::GlicEnabling::IsEnabledForProfile(browser_->GetProfile())) {
+     AddItemWithStringIdAndVectorIcon(this, IDC_OPEN_GLIC,
+                                      IDS_GLIC_THREE_DOT_MENU_ITEM,
+diff --git a/chrome/browser/ui/toolbar/BUILD.gn b/chrome/browser/ui/toolbar/BUILD.gn
+--- a/chrome/browser/ui/toolbar/BUILD.gn
++++ b/chrome/browser/ui/toolbar/BUILD.gn
+@@ -140,6 +140,9 @@
+       "//chrome/browser/glic/resources:grit",
+       "//chrome/browser/glic/resources:grit_grit",
+       "//chrome/browser/lifetime",
++
++      # VietBrowser (fork/patches/0043-ai-panel-entry-point.patch).
++      "//vietbrowser/browser/ai_panel:panel",
+       "//chrome/browser/media/router:media_router_feature",
+       "//chrome/browser/prefs",
+       "//chrome/browser/profiles",

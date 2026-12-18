@@ -180,6 +180,15 @@ class StageTest(unittest.TestCase):
                 "src/out/win-dev/locales/vi.pak"])
             with self.assertRaises(winvm.VmError):
                 winvm.runtime_files(out, ["../../../outside.txt"])
+            # src/vietbrowser is a link to the overlay, outside the checkout:
+            # its files keep their names under src/.
+            overlay = Path(tmp) / "fork" / "vietbrowser"
+            (overlay / "testdata").mkdir(parents=True)
+            (overlay / "testdata" / "m.jsonl").write_text("{}")
+            (src / "vietbrowser").symlink_to(overlay)
+            files = winvm.runtime_files(out, ["../../vietbrowser/testdata/"])
+            self.assertEqual([name for _, name in files],
+                             ["src/vietbrowser/testdata/m.jsonl"])
             with self.assertRaises(winvm.VmError):
                 winvm.runtime_files(out, ["missing.dll"])
 

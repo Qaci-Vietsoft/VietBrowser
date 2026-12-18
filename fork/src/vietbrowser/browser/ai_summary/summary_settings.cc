@@ -20,6 +20,7 @@
 #include "url/gurl.h"
 #include "url/url_constants.h"
 #include "vietbrowser/app/grit/vietbrowser_ui_strings.h"
+#include "vietbrowser/browser/ai_panel/ai_panel_settings.h"
 #include "vietbrowser/browser/ai_summary/availability.h"
 #include "vietbrowser/browser/ai_summary/consent_store.h"
 
@@ -125,6 +126,9 @@ void AddSummarySettings(content::WebUI& web_ui,
 
   web_ui.AddMessageHandler(
       std::make_unique<SummarySettingsHandler>(*profile.GetPrefs()));
+
+  // The AI extension's part of the same section (add-ai-side-panel).
+  ai_panel::AddAiPanelSettings(web_ui, source, profile);
 }
 
 std::u16string SiteLabel(std::string_view site_key) {

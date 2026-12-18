@@ -347,6 +347,22 @@ class TrafficCheckTest(unittest.TestCase):
             "renderer-crash: update.example"])
         self.assertEqual(result.findings[1]["value"], "(decision 0.4(d))")
 
+    def test_ai_provider_contacted_fails_even_when_listed(self) -> None:
+        result = self.run_check({"ai-panel-idle": {
+            "hosts": [self.host("claude.ai", "listed")],
+            "details": {"chosen_provider": "claude"},
+            "provider_hosts_contacted": ["claude.ai"]}}, passed=False)
+        self.assertFalse(result.passed)
+        self.assertIn("1 AI provider (claude.ai)", result.summary)
+        self.assertEqual([f["where"] for f in result.findings], ["ai-panel-idle: claude.ai"])
+
+    def test_ai_panel_idle_without_a_chosen_provider_fails(self) -> None:
+        result = self.run_check({"ai-panel-idle": {
+            "hosts": [], "details": {"chosen_provider": None},
+            "provider_hosts_contacted": []}}, passed=False)
+        self.assertFalse(result.passed)
+        self.assertEqual([f["kind"] for f in result.findings], ["no chosen provider"])
+
     def test_a_run_without_a_report_is_an_error_not_a_pass(self) -> None:
         from unittest import mock
         run = mock.Mock(returncode=2, stdout="", stderr="docker: not found")
@@ -411,6 +427,74 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class AgentCheckTest(unittest.TestCase):
+    """verify.py agent (add-ai-agent task 1.1)."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = Path(self.tmp.name) / "out"
+        (self.out / "gen" / "vietbrowser" / "common").mkdir(parents=True)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def write_flags(self, release: int, in_release: int | None) -> None:
+        lines = ['#define BUILDFLAG_INTERNAL_VIETBROWSER_VERSION() ("0.1.0")',
+                 f"#define BUILDFLAG_INTERNAL_VIETBROWSER_RELEASE_BUILD() ({release})"]
+        if in_release is not None:
+            lines.append(f"#define BUILDFLAG_INTERNAL_VIETBROWSER_AI_AGENT_IN_RELEASE() ({in_release})")
+        (self.out / "gen" / "vietbrowser" / "common" / "buildflags.h").write_text("\n".join(lines) + "\n")
+
+    def test_development_build_has_it_on(self) -> None:
+        self.write_flags(0, 0)
+        result = verify.check_agent(self.out)
+        self.assertTrue(result.passed, result.findings)
+        self.assertEqual(result.summary, "development build, the AI agent feature is on by default")
+
+    def test_release_build_leaves_it_off(self) -> None:
+        # covers: ai-agent/development-builds-first#release-build
+        self.write_flags(1, 0)
+        result = verify.check_agent(self.out)
+        self.assertTrue(result.passed, result.findings)
+        self.assertEqual(result.summary, "release build, the AI agent feature is off by default")
+
+    def test_release_build_that_turns_it_on_fails(self) -> None:
+        # covers: ai-agent/development-builds-first#release-build
+        self.write_flags(1, 1)
+        result = verify.check_agent(self.out)
+        self.assertFalse(result.passed)
+        self.assertEqual(result.findings, [{
+            "kind": "on in a release build", "where": "vietbrowser_ai_agent_in_release",
+            "value": "waits for the owner's answer to Q1 (add-ai-agent design D10)"}])
+
+    def test_command_line_fails_on_the_test_configuration(self) -> None:
+        self.write_flags(1, 1)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = verify.main(["agent", "--out", str(self.out)])
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL  agent: release build, the AI agent feature is on by default",
+                      output.getvalue())
+
+    def test_flag_missing_fails(self) -> None:
+        self.write_flags(1, None)
+        result = verify.check_agent(self.out)
+        self.assertFalse(result.passed)
+        self.assertEqual(result.findings[0]["kind"], "flag missing")
+
+    def test_default_changed_in_the_source_fails(self) -> None:
+        self.write_flags(0, 0)
+        features_h = Path(self.tmp.name) / "features.h"
+        features_h.write_text("inline constexpr bool kAiAgentEnabledByDefault = true;\n")
+        result = verify.check_agent(self.out, features_h)
+        self.assertFalse(result.passed)
+        self.assertEqual(result.findings[0]["kind"], "default no longer from the build flags")
+
+    def test_no_build_flags(self) -> None:
+        with self.assertRaisesRegex(verify.VerifyError, "build //vietbrowser/common:buildflags"):
+            verify.check_agent(self.out)
+
+
 class BrandCheckTest(unittest.TestCase):
     """verify.py brand (add-vietsoft-visual-identity task 1.4), with a fake
     checkout and build output made from this repository's generated icons."""
@@ -436,7 +520,7 @@ class BrandCheckTest(unittest.TestCase):
     def test_matching_build(self) -> None:
         result = self.run_check()
         self.assertTrue(result.passed, result.findings)
-        self.assertEqual(result.summary, "101 brand files match the design source; "
+        self.assertEqual(result.summary, "102 brand files match the design source; "
                                          "55 copies in the checkout and the build output compared")
 
     def test_icon_different_in_the_checkout(self) -> None:

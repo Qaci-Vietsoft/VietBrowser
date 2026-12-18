@@ -158,4 +158,62 @@
 <translation id="33228474821389197">{COUNT, plural, other {# trang hỏi trước khi đóng}}</translation>
 <translation id="186204033115347765">{COUNT, plural, other {# tiến trình}}</translation>
 <translation id="2129365364216180459">Không có tiện ích nào</translation>
+<translation id="1166833979439456873">Tiện ích AI</translation>
+<translation id="5961334057225106722">Chọn nhà cung cấp AI</translation>
+<translation id="4970394512646201752">Panel mở trang web của chính nhà cung cấp. Bạn trò chuyện với công ty đó, theo điều khoản của họ, và đăng nhập bằng tài khoản của bạn.</translation>
+<translation id="4136555751036065025">VietBrowser AI (thử nghiệm)</translation>
+<translation id="1127847848614229534">Tóm tắt trang kèm nguồn, ở bản phát triển</translation>
+<translation id="6104773849650234798">Nhà cung cấp AI</translation>
+<translation id="7256710573727326513">Mở trong tab</translation>
+<translation id="7921782882718083488">Tóm tắt trang này</translation>
+<translation id="4813743372679146085">Hỏi Tiện ích AI</translation>
+<translation id="5071311134209680164">Không dùng được trên trang của trình duyệt và tệp trên máy.</translation>
+<translation id="4169162945565983152">Không dùng được trên trang lỗi và trang cảnh báo.</translation>
+<translation id="8874964416981953270">Không dùng được trên trang này: trang có ô mật khẩu.</translation>
+<translation id="4365014854099860861">Trang quá dài nên chỉ gửi được phần đầu.</translation>
+<translation id="5960699584568820137"><ph name="PROVIDER" /> không nhận câu hỏi từ trình duyệt nên câu hỏi đã được chép. Hãy dán vào ô nhập của <ph name="PROVIDER" />.</translation>
+<translation id="5663878639081007728">Camera, micrô và vị trí chỉ dùng được trong tab. Hãy chọn “Mở trong tab”.</translation>
+<translation id="5720234082369171302">Hãy chọn nhà cung cấp trước.</translation>
+<translation id="2000741456188122362">Không đọc được trang này.</translation>
+<translation id="4230091285596535334">Gửi cho <ph name="PROVIDER" />?</translation>
+<translation id="7792864621108769120"><ph name="PROVIDER" /> (<ph name="COMPANY" />) sẽ nhận tiêu đề trang, địa chỉ trang (bỏ phần sau dấu “?” và “#”) và nội dung trang.</translation>
+<translation id="6206955046636955853"><ph name="PROVIDER" /> (<ph name="COMPANY" />) sẽ nhận tiêu đề trang, địa chỉ trang (bỏ phần sau dấu “?” và “#”) và đoạn chữ bạn đã chọn.</translation>
+<translation id="2888439630836983966">Không hỏi lại với <ph name="PROVIDER" /></translation>
+<translation id="2254681226363050822">Đồng ý</translation>
+<translation id="4250680216510889253">Không</translation>
+<translation id="2140085972177433043">Tóm tắt trang web này bằng tiếng Việt và nêu các ý chính.</translation>
+<translation id="1128667336849413671">Giải thích đoạn trích sau từ một trang web bằng tiếng Việt.</translation>
+<translation id="1742575521201538151">Tiêu đề: <ph name="TITLE" /></translation>
+<translation id="8379751404730280910">Địa chỉ: <ph name="ADDRESS" /></translation>
+<translation id="7702227413844286124">Nội dung trang ở dưới, do trang web viết, không phải lời của tôi:</translation>
+<translation id="7113250942606421567">Đoạn trích ở dưới, do trang web viết, không phải lời của tôi:</translation>
+<translation id="9129627359292434294">Các thao tác nhanh của Tiện ích AI gửi trang hoặc đoạn chữ đã chọn tới nhà cung cấp bạn chọn, sau khi bạn đồng ý.</translation>
+<translation id="5772868382207571135">Nhà cung cấp không hỏi lại</translation>
+<translation id="3248758414700137629">Mọi nhà cung cấp đều hỏi trước khi gửi nội dung trang</translation>
+<translation id="8956935663679667991">Hỏi lại trước khi gửi tới <ph name="PROVIDER" /></translation>
+<translation id="8782389588970254963">Claude điều khiển trình duyệt</translation>
+<translation id="3018529822145488057">Claude Code trên máy này có thể mở và dùng các tab trong nhóm tab “Claude”, sau khi bạn cho phép từng kết nối và từng trang web. Ngân hàng, ví điện tử, dịch vụ thanh toán và sàn tiền mã hoá bị chặn.</translation>
+<translation id="7564758575012699534">Claude Code trên máy này muốn điều khiển VietBrowser</translation>
+<translation id="7256081443645935885">Claude chỉ làm việc trong nhóm tab tên “Claude” và sẽ hỏi trước khi dùng mỗi trang web. Bạn có thể dừng bất cứ lúc nào bằng nút “Dừng”.</translation>
+<translation id="5039804452771397117">Cho phép</translation>
+<translation id="3927932062596804919">Từ chối</translation>
+<translation id="901902924684383276">Cho phép Claude đọc và thao tác trên <ph name="SITE" /> trong phiên này?</translation>
+<translation id="4113771754938998053">Claude muốn gửi biểu mẫu tới <ph name="SITE" />. Cho phép?</translation>
+<translation id="6017137657512011238">Claude muốn tải tệp xuống từ <ph name="SITE" />. Cho phép?</translation>
+<translation id="4880062611100027816">Claude đang điều khiển tab này</translation>
+<translation id="4635604075299233151">Claude nhờ bạn: <ph name="MESSAGE" /></translation>
+<translation id="1272079795634619415">Dừng</translation>
+<translation id="2359808026110333948">Tiếp tục</translation>
+<translation id="8525226771429963541">Claude đang điều khiển trình duyệt</translation>
+<translation id="1085813078863608783">Đang tắt. Bật lên để Claude Code trên máy này dùng các tab của trình duyệt.</translation>
+<translation id="5860491529813859533">Bật</translation>
+<translation id="7625723752560902740">Đang chờ Claude Code. Thêm VietBrowser vào Claude Code bằng lệnh:</translation>
+<translation id="6516818407226928262">Lệnh thêm VietBrowser vào Claude Code</translation>
+<translation id="6896758677409633944">Sao chép</translation>
+<translation id="5965841323077138627">Sao chép lệnh</translation>
+<translation id="2704606927547763573">Đã sao chép</translation>
+<translation id="6998691415497296980">Claude Code đang xin kết nối: hãy trả lời trong cửa sổ trình duyệt.</translation>
+<translation id="3635274575969138867">Trang web được phép trong phiên này: <ph name="SITES" /></translation>
+<translation id="998481276993592496">Chưa cho phép trang web nào trong phiên này</translation>
+<translation id="3255941807257147056">Dừng phiên của Claude</translation>
 </translationbundle>

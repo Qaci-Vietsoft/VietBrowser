@@ -18,6 +18,20 @@ Scenarios (spec background-connections):
                        the local security server in test mode: a listed page,
                        a download from a listed address and a password
                        submission (add-scam-and-login-protection, task 4.5)
+  ai-panel-idle        a profile with Claude chosen in the Tiện ích AI panel,
+                       the panel never opened, 3 local tabs, idle for 5
+                       minutes. Also fails if any host of the panel's provider
+                       list was contacted (add-ai-side-panel, task 2.4,
+                       ai-side-panel/nothing-connects-before-the-user-asks
+                       #idle-browser)
+  ai-agent-idle        the setting "Claude điều khiển trình duyệt" on, no agent
+                       connected, 3 local tabs, idle for 5 minutes; and
+  ai-agent-idle-off    the same run with the setting off, run first whenever
+                       ai-agent-idle is chosen. Fails if the run with the
+                       setting on contacted a host that the run with it off
+                       did not, or if its local channel did not open
+                       (add-ai-agent, task 6.1, ai-agent/no-new-internet-
+                       connection#idle-with-the-setting-on)
 
 Usage (host):
   traffic_test.py --target linux-dev [--scenario NAME ...] [--idle-minutes 10]
@@ -39,6 +53,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 import zlib
 from pathlib import Path
 
@@ -47,7 +62,15 @@ REPO = HERE.parent.parent
 CONNECTION_LIST = REPO / "fork" / "connection-list.json"
 MOUNT = "/chromium"
 NETWORK = "vietbrowser-traffic"
-SCENARIOS = ("first-run-idle", "password-submission", "renderer-crash", "protection-on")
+SCENARIOS = ("first-run-idle", "password-submission", "renderer-crash", "protection-on",
+             "ai-panel-idle", "ai-agent-idle-off", "ai-agent-idle")
+# The Tiện ích AI panel's provider list, as built into the browser, and the
+# ai-panel-idle scenario's chosen provider and length (spec ai-side-panel).
+AI_PANEL_PROVIDERS = REPO / "fork" / "src" / "vietbrowser" / "browser" / "ai_panel" / "providers.json"
+AI_PANEL_PROVIDER = "claude"
+AI_PANEL_IDLE_SECONDS = 300
+# The ai-agent-idle scenarios' length (spec ai-agent).
+AI_AGENT_IDLE_SECONDS = 300
 # The security server's name in the protection-on scenario. The server runs in
 # the container on its own network address (not loopback), so that the capture
 # sees the connections, named by their HTTP Host header. The test pages stay on
@@ -98,8 +121,92 @@ class LoginHandler(http.server.BaseHTTPRequestHandler):
         pass
 
 
+class TabHandler(http.server.BaseHTTPRequestHandler):
+    """Local pages for the tabs of ai-panel-idle, on loopback, which the
+    capture leaves out."""
+
+    def do_GET(self) -> None:  # noqa: N802
+        body = (f"<!doctype html><meta charset=utf-8><title>Tab {self.path}</title>"
+                f"<p>Trang thử {self.path}</p>").encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args) -> None:
+        pass
+
+
 def load_list(path: Path) -> list[dict]:
     return json.loads(path.read_text())["entries"]
+
+
+def provider_hosts(path: Path = AI_PANEL_PROVIDERS) -> dict[str, str]:
+    """Every host of the AI panel's provider list, with the id of its
+    provider: the provider's own sites, the hosts of its home and prompt
+    addresses, and the sign-in hosts of other companies it uses."""
+    hosts: dict[str, str] = {}
+    for provider in json.loads(path.read_text())["providers"]:
+        names = [*provider["hosts"], *provider.get("sign_in_hosts", [])]
+        for key in ("home", "prompt_url"):
+            if provider.get(key):
+                names.append(urllib.parse.urlsplit(provider[key]).hostname or "")
+        for name in filter(None, names):
+            hosts.setdefault(name.lower(), provider["id"])
+    return hosts
+
+
+def provider_contacts(contacted: list[str], hosts: dict[str, str]) -> list[str]:
+    """The contacted hosts that are on the provider list. An entry
+    "*.example.com" matches example.com and every name under it, which is
+    stricter than the browser's own reading of the list."""
+    found = []
+    for host in contacted:
+        name = host.lower().rstrip(".")
+        for entry in hosts:
+            base = entry[2:] if entry.startswith("*.") else None
+            if name == entry or (base and (name == base or name.endswith("." + base))):
+                found.append(host)
+                break
+    return found
+
+
+def chosen_provider(profile: Path) -> str | None:
+    """The AI panel's chosen provider in the profile's saved preferences."""
+    try:
+        prefs = json.loads((profile / "Default" / "Preferences").read_text())
+    except (OSError, ValueError):
+        return None
+    return prefs.get("vietbrowser", {}).get("ai_panel", {}).get("provider")
+
+
+def agent_preferences(enabled: bool) -> dict:
+    """The saved preferences of the ai-agent-idle profiles: the setting
+    "Claude điều khiển trình duyệt" on or off."""
+    return {"vietbrowser": {"ai_agent": {"enabled": enabled}}}
+
+
+def hosts_only_in(run: list[str], baseline: list[str]) -> list[str]:
+    """The hosts of `run` that `baseline` did not contact, in `run`'s order:
+    the setting's own connections, of which the spec allows none."""
+    seen = {host.lower().rstrip(".") for host in baseline}
+    return [host for host in run if host.lower().rstrip(".") not in seen]
+
+
+def with_agent_baseline(scenarios: list[str]) -> list[str]:
+    """ai-agent-idle is compared with ai-agent-idle-off, which runs first."""
+    if "ai-agent-idle" not in scenarios:
+        return scenarios
+    rest = [name for name in scenarios if name not in ("ai-agent-idle", "ai-agent-idle-off")]
+    return rest + ["ai-agent-idle-off", "ai-agent-idle"]
+
+
+def watch_for_link(link: Path, seen: threading.Event, stop_watching: threading.Event) -> None:
+    while not stop_watching.is_set():
+        if link.is_symlink():
+            seen.set()
+            return
+        time.sleep(0.5)
 
 
 def classify(host: str, entries: list[dict]) -> tuple[str, dict | None]:
@@ -178,10 +285,11 @@ def crash_renderers() -> list[int]:
     return crashed
 
 
-def run_browser(chrome: Path, profile: Path, url: str | None, seconds: float,
+def run_browser(chrome: Path, profile: Path, url: str | list[str] | None, seconds: float,
                 extra: list[str], log: Path, screenshot: Path, netlog: Path,
                 action=None) -> dict:
-    """Runs the browser for `seconds`, then asks it to quit (SIGTERM).
+    """Runs the browser for `seconds`, then asks it to quit (SIGTERM). Each
+    address of `url` opens in its own tab.
 
     `action`, if any, runs 15 s after the start; a screenshot of the display
     is saved at 20 s.
@@ -197,7 +305,8 @@ def run_browser(chrome: Path, profile: Path, url: str | None, seconds: float,
     # The net log names the URL behind each connection; it is written
     # locally and changes nothing the browser sends.
     command = [str(chrome), f"--user-data-dir={profile}", "--enable-logging=stderr",
-               f"--log-net-log={netlog}", *extra] + ([url] if url else [])
+               f"--log-net-log={netlog}", *extra] + ([url] if isinstance(url, str) else
+                                                          list(url or []))
     started = time.monotonic()
     with log.open("w") as log_file:
         browser = subprocess.Popen(command, env=env, stdout=log_file, stderr=subprocess.STDOUT)
@@ -369,14 +478,52 @@ def scenario_run(name: str, chrome: Path, work: Path, idle_minutes: float,
     elif name == "protection-on":
         return protection_session(chrome, work, extra, log, work / f"{name}-screen.png",
                                   work / f"{name}-netlog.json")
+    elif name == "ai-panel-idle":
+        # The choice is saved as the panel saves it, in a profile that has
+        # run before ("First Run" exists): a first run applies the build's
+        # initial_preferences, which replaces the file. The panel is not
+        # opened.
+        (profile / "Default").mkdir(parents=True, exist_ok=True)
+        (profile / "Default" / "Preferences").write_text(json.dumps(
+            {"vietbrowser": {"ai_panel": {"provider": AI_PANEL_PROVIDER}}}))
+        (profile / "First Run").touch()
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), TabHandler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = [f"http://127.0.0.1:{server.server_port}/{tab}" for tab in (1, 2, 3)]
+        seconds = AI_PANEL_IDLE_SECONDS
+    elif name in ("ai-agent-idle", "ai-agent-idle-off"):
+        # As in ai-panel-idle: the setting saved in a profile that has run
+        # before. No agent connects.
+        (profile / "Default").mkdir(parents=True, exist_ok=True)
+        (profile / "Default" / "Preferences").write_text(
+            json.dumps(agent_preferences(name == "ai-agent-idle")))
+        (profile / "First Run").touch()
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), TabHandler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = [f"http://127.0.0.1:{server.server_port}/{tab}" for tab in (1, 2, 3)]
+        seconds = AI_AGENT_IDLE_SECONDS
     else:
         raise ValueError(name)
+    channel_seen, stop_watching = threading.Event(), threading.Event()
+    if name.startswith("ai-agent-idle"):
+        # The channel's link, while the browser runs: the setting took effect.
+        threading.Thread(target=watch_for_link,
+                         args=(profile / "AgentSocket", channel_seen, stop_watching),
+                         daemon=True).start()
     details.update(run_browser(chrome, profile, url, seconds, extra, log,
                                work / f"{name}-screen.png", work / f"{name}-netlog.json",
                                crash_renderers if name == "renderer-crash" else None))
-    if server:
+    if server and name == "password-submission":
         details["credentials_submitted"] = server.submitted  # type: ignore[attr-defined]
+    if server:
         server.shutdown()
+    stop_watching.set()
+    if name.startswith("ai-agent-idle"):
+        details["channel_opened"] = channel_seen.is_set()
+        details["channel_link_left"] = (profile / "AgentSocket").is_symlink()
+    if name == "ai-panel-idle":
+        # Still saved when the browser quit: the profile had the choice.
+        details["chosen_provider"] = chosen_provider(profile)
     if name == "renderer-crash":
         details["renderers_crashed"] = len(details.get("action_result") or [])
     return details
@@ -422,6 +569,17 @@ def inside(args: argparse.Namespace) -> int:
         report["scenarios"][name] = {"details": details, "hosts": hosts,
                                      "unlisted": [h["host"] for h in hosts if h["status"] == "unlisted"],
                                      "pending": [h["host"] for h in hosts if h["status"] == "pending"]}
+        if name == "ai-panel-idle":
+            contacted = provider_contacts([h["host"] for h in hosts], provider_hosts())
+            report["scenarios"][name]["provider_hosts_contacted"] = contacted
+            failed |= bool(contacted) or details.get("chosen_provider") != AI_PANEL_PROVIDER
+        if name == "ai-agent-idle-off":
+            failed |= details.get("channel_opened", True)
+        if name == "ai-agent-idle":
+            baseline = report["scenarios"].get("ai-agent-idle-off", {}).get("hosts", [])
+            extra = hosts_only_in([h["host"] for h in hosts], [h["host"] for h in baseline])
+            report["scenarios"][name]["hosts_not_in_setting_off_run"] = extra
+            failed |= bool(extra) or not details.get("channel_opened")
     report["passed"] = not failed
     (out / "report.json").write_text(json.dumps(report, indent=2))
     return 0 if not failed else 1
@@ -462,6 +620,13 @@ def host(args: argparse.Namespace) -> int:
     for name, result in report["scenarios"].items():
         print(f"== {name}: {len(result['hosts'])} hosts, {len(result['unlisted'])} unlisted, "
               f"{len(result['pending'])} pending")
+        if "hosts_not_in_setting_off_run" in result:
+            print(f"  channel opened: {result['details'].get('channel_opened')}; "
+                  f"hosts not in the setting-off run: "
+                  f"{result['hosts_not_in_setting_off_run'] or 'none'}")
+        if "provider_hosts_contacted" in result:
+            print(f"  chosen provider: {result['details'].get('chosen_provider')}; "
+                  f"provider-list hosts contacted: {result['provider_hosts_contacted'] or 'none'}")
         for item in result["hosts"]:
             note = f" (decision {item['decision']})" if item["decision"] else ""
             print(f"  {item['status']:8} {item['first_seen_s']:7.1f}s  {item['host']}"
@@ -484,7 +649,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--inside", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--out", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
-    args.scenario = args.scenario or list(SCENARIOS)
+    args.scenario = with_agent_baseline(args.scenario or list(SCENARIOS))
     try:
         return inside(args) if args.inside else host(args)
     except RuntimeError as error:

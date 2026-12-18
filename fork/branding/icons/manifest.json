@@ -117,6 +117,15 @@
       "flips_in_rtl": false,
       "origin": "Lucide's activity icon, unchanged: icons/activity.svg of github.com/lucide-icons/lucide, main branch, read on 2026-12-16 (latest release 1.93.0; contributors colebemis and jguddas). The Health button's icon (add-health-center, design D11), proposed until the design owner decides (task 0.1)",
       "licence": "ISC (Lucide), design/vietsoft/licenses/ISC-lucide.txt. activity is not among the icons that licence lists as derived from Feather"
+    },
+    {
+      "name": "ai_panel",
+      "source": "design/vietsoft/assets/Icons/bot.svg",
+      "transform": "none",
+      "replaces": null,
+      "flips_in_rtl": false,
+      "origin": "VietSoft design pack, design/vietsoft/assets/Icons/bot.svg, delivered by the owner on 2026-12-10 (design/vietsoft/SOURCE.md). The Tiện ích AI button's icon (add-ai-side-panel, design D10), proposed until the owner decides (task 0.1)",
+      "licence": "ISC (Lucide-style icons), design/vietsoft/licenses/ISC-lucide.txt"
     }
   ]
 }

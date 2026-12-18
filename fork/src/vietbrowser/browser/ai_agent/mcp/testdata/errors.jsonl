@@ -1,0 +1,29 @@
+# Errors: before initialize, a broken line, an unknown method, a batch, an
+# unknown tool, and messages that need no answer.
+> {"jsonrpc":"2.0","id":1,"method":"tools/list"}
+< {"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"<any>"}}
+> {"jsonrpc":"2.0","id":2,"method":"ping"}
+< {"jsonrpc":"2.0","id":2,"result":{}}
+> {"jsonrpc":"2.0","id":3,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}
+< {"jsonrpc":"2.0","id":3,"result":"<any>"}
+> {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"tabs_li
+< {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"<any>"}}
+> {"jsonrpc":"2.0","id":5,"method":"resources/list"}
+< {"jsonrpc":"2.0","id":5,"error":{"code":-32601,"message":"<any>"}}
+> [{"jsonrpc":"2.0","id":6,"method":"ping"}]
+< {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"<any>"}}
+> {"id":7,"method":"ping"}
+< {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"<any>"}}
+> {"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"evaluate_javascript","arguments":{"code":"1"}}}
+< {"jsonrpc":"2.0","id":8,"error":{"code":-32602,"message":"<any>"}}
+> {"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"click","arguments":"x"}}
+< {"jsonrpc":"2.0","id":9,"error":{"code":-32602,"message":"<any>"}}
+> {"jsonrpc":"2.0","id":10,"method":"ping","params":[1]}
+< {"jsonrpc":"2.0","id":10,"error":{"code":-32602,"message":"<any>"}}
+> {"jsonrpc":"2.0","id":null,"method":"ping"}
+< {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"<any>"}}
+> {"jsonrpc":"2.0","method":"notifications/roots/list_changed"}
+> {"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":999}}
+> {"jsonrpc":"2.0","id":11,"result":{}}
+> {"jsonrpc":"2.0","id":12,"method":"ping"}
+< {"jsonrpc":"2.0","id":12,"result":{}}

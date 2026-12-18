@@ -138,5 +138,90 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(len(entries), len({entry["host"] for entry in entries}))
 
 
+class AiPanelIdleTest(unittest.TestCase):
+    """The ai-panel-idle scenario's reading of the provider list (add-ai-side-panel, task 2.4)."""
+
+    def test_provider_hosts_of_the_built_in_list(self):
+        hosts = traffic_test.provider_hosts()
+        self.assertEqual(hosts["claude.ai"], "claude")
+        self.assertIn("chatgpt.com", hosts)
+        self.assertIn("www.perplexity.ai", hosts)
+        # Sign-in hosts of other companies are on the list too.
+        self.assertIn("accounts.google.com", hosts)
+
+    def test_hosts_from_addresses_and_wildcards(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "providers.json"
+            path.write_text(json.dumps({"providers": [
+                {"id": "fake", "hosts": ["*.fake.test"], "sign_in_hosts": ["Login.Other.Test"],
+                 "home": "https://home.fake-home.test/start",
+                 "prompt_url": "https://ask.fake-prompt.test/new?q={prompt}"},
+                {"id": "none", "hosts": ["none.test"], "prompt_url": ""}]}))
+            hosts = traffic_test.provider_hosts(path)
+        self.assertEqual(hosts, {"*.fake.test": "fake", "login.other.test": "fake",
+                                 "home.fake-home.test": "fake",
+                                 "ask.fake-prompt.test": "fake", "none.test": "none"})
+        contacted = ["fake.test", "chat.fake.test", "notfake.test", "LOGIN.other.test.",
+                     "ask.fake-prompt.test", "fake-prompt.test", "update.example"]
+        self.assertEqual(traffic_test.provider_contacts(contacted, hosts),
+                         ["fake.test", "chat.fake.test", "LOGIN.other.test.",
+                          "ask.fake-prompt.test"])
+
+    def test_chosen_provider_read_from_the_profile(self):
+        with tempfile.TemporaryDirectory() as folder:
+            profile = Path(folder)
+            self.assertIsNone(traffic_test.chosen_provider(profile))
+            (profile / "Default").mkdir()
+            (profile / "Default" / "Preferences").write_text(json.dumps(
+                {"vietbrowser": {"ai_panel": {"provider": "claude"}}, "other": 1}))
+            self.assertEqual(traffic_test.chosen_provider(profile), "claude")
+
+    def test_scenario_is_listed(self):
+        self.assertIn("ai-panel-idle", traffic_test.SCENARIOS)
+        self.assertEqual(traffic_test.AI_PANEL_IDLE_SECONDS, 300)
+
+
+class AiAgentIdleTest(unittest.TestCase):
+    """The ai-agent-idle scenarios (add-ai-agent, task 6.1)."""
+
+    def test_scenarios_are_listed(self):
+        self.assertIn("ai-agent-idle", traffic_test.SCENARIOS)
+        self.assertIn("ai-agent-idle-off", traffic_test.SCENARIOS)
+        self.assertEqual(traffic_test.AI_AGENT_IDLE_SECONDS, 300)
+
+    def test_preferences_turn_the_setting_on_or_off(self):
+        self.assertEqual(traffic_test.agent_preferences(True),
+                         {"vietbrowser": {"ai_agent": {"enabled": True}}})
+        self.assertEqual(traffic_test.agent_preferences(False),
+                         {"vietbrowser": {"ai_agent": {"enabled": False}}})
+
+    def test_baseline_runs_first(self):
+        self.assertEqual(traffic_test.with_agent_baseline(["ai-agent-idle"]),
+                         ["ai-agent-idle-off", "ai-agent-idle"])
+        self.assertEqual(
+            traffic_test.with_agent_baseline(["ai-agent-idle", "first-run-idle",
+                                              "ai-agent-idle-off"]),
+            ["first-run-idle", "ai-agent-idle-off", "ai-agent-idle"])
+        self.assertEqual(traffic_test.with_agent_baseline(["first-run-idle"]),
+                         ["first-run-idle"])
+        self.assertEqual(traffic_test.with_agent_baseline(list(traffic_test.SCENARIOS))[-2:],
+                         ["ai-agent-idle-off", "ai-agent-idle"])
+
+    def test_hosts_only_in_the_run_with_the_setting_on(self):
+        # covers: ai-agent/no-new-internet-connection#idle-with-the-setting-on
+        self.assertEqual(traffic_test.hosts_only_in(
+            ["dns.test", "Update.Example.", "agent.example"],
+            ["update.example", "dns.test"]), ["agent.example"])
+        self.assertEqual(traffic_test.hosts_only_in([], ["a.test"]), [])
+
+    def test_link_watcher_sees_the_channel(self):
+        with tempfile.TemporaryDirectory() as folder:
+            link = Path(folder) / "AgentSocket"
+            seen, stop = traffic_test.threading.Event(), traffic_test.threading.Event()
+            link.symlink_to(Path(folder) / "socket")
+            traffic_test.watch_for_link(link, seen, stop)
+            self.assertTrue(seen.is_set())
+
+
 if __name__ == "__main__":
     unittest.main()

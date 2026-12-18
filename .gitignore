@@ -26,3 +26,7 @@ Thumbs.db
 *~
 .idea/
 .vscode/
+
+# Outside projects cloned for reference (add-ai-agent, design D2). Never
+# committed; credits are in docs/architecture/third-party-ideas.md.
+/external/

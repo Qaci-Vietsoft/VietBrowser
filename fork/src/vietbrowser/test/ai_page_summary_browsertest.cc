@@ -1,5 +1,7 @@
-// Page summaries in the browser (add-ai-page-summary, design D12): both
-// menus, the panel, settings, and a fake gateway on an EmbeddedTestServer
+// Page summaries in the browser (add-ai-page-summary, design D12): the way
+// in from the AI panel's provider list (add-ai-side-panel, task 4.1, design
+// D9), both menus while the AI panel is off, the summary's panel, settings,
+// and a fake gateway on an EmbeddedTestServer
 // that records every request it receives. Pages are synthetic, under made-up
 // .test sites. The interface is in Vietnamese, the language of the panel's
 // messages in the spec. Each test names the spec scenario it covers.
@@ -28,6 +30,7 @@
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
+#include "base/test/scoped_feature_list.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/synchronization/lock.h"
 #include "base/task/sequenced_task_runner.h"
@@ -50,6 +53,7 @@
 #include "chrome/browser/ui/side_panel/side_panel_ui.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/toolbar/app_menu_model.h"
+#include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/test/base/in_process_browser_test.h"
 #include "chrome/test/base/ui_test_utils.h"
 #include "components/prefs/pref_service.h"
@@ -76,7 +80,19 @@
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/gfx/geometry/rect.h"
 #include "url/gurl.h"
+#include "ui/events/event.h"
+#include "ui/events/event_constants.h"
+#include "ui/events/event_utils.h"
+#include "ui/views/controls/button/md_text_button.h"
+#include "ui/views/controls/combobox/combobox.h"
+#include "ui/views/test/button_test_api.h"
+#include "ui/views/test/combobox_test_api.h"
+#include "ui/views/view_utils.h"
 #include "vietbrowser/app/grit/vietbrowser_ui_strings.h"
+#include "vietbrowser/browser/ai_panel/ai_panel_controller.h"
+#include "vietbrowser/browser/ai_panel/ai_panel_view.h"
+#include "vietbrowser/browser/ai_panel/features.h"
+#include "vietbrowser/browser/ai_panel/prefs.h"
 #include "vietbrowser/browser/ai_summary/config.h"
 #include "vietbrowser/browser/ai_summary/consent_store.h"
 #include "vietbrowser/browser/ai_summary/summary_controller.h"
@@ -652,6 +668,43 @@ class AiPageSummaryTest : public InProcessBrowserTest {
         SidePanelEntryKey(SidePanelEntryId::kVietBrowserSummary));
   }
 
+  // The AI panel of the window, opened with its command, as the toolbar
+  // button and the app menu open it (add-ai-side-panel).
+  ai_panel::AiPanelView* OpenAiPanel() {
+    EXPECT_TRUE(chrome::ExecuteCommand(browser(), IDC_VIETBROWSER_AI_PANEL));
+    ai_panel::AiPanelView* view = nullptr;
+    EXPECT_TRUE(base::test::RunUntil([&] {
+      view = FindAiPanelView(
+          BrowserView::GetBrowserViewForBrowser(browser()));
+      return view && view->GetVisible();
+    })) << "the AI panel did not open";
+    return view;
+  }
+
+  static ai_panel::AiPanelView* FindAiPanelView(views::View* root) {
+    if (auto* view = views::AsViewClass<ai_panel::AiPanelView>(root)) {
+      return view;
+    }
+    for (views::View* child : root->children()) {
+      if (ai_panel::AiPanelView* found = FindAiPanelView(child)) {
+        return found;
+      }
+    }
+    return nullptr;
+  }
+
+  // The development summary's row in the AI panel's provider list, or null.
+  static views::MdTextButton* DevelopmentSummaryRow(
+      ai_panel::AiPanelView* view) {
+    for (const raw_ptr<views::MdTextButton>& button : view->chooser_buttons()) {
+      if (base::UTF16ToUTF8(button->GetText()) ==
+          Vietnamese(IDS_VIETBROWSER_AI_PANEL_DEV_SUMMARY)) {
+        return button.get();
+      }
+    }
+    return nullptr;
+  }
+
   // Sources.
 
   // The text the page highlights for its text fragments, once there is
@@ -870,17 +923,100 @@ class AiPageSummaryTest : public InProcessBrowserTest {
 
 // Summary on request.
 
-// covers: ai-page-summary/summary-on-request#summary-from-the-app-menu
-IN_PROC_BROWSER_TEST_F(AiPageSummaryTest, SummaryFromTheAppMenu) {
+// covers: ai-page-summary/summary-on-request#summary-from-the-ai-panel
+// covers: ai-side-panel/the-development-summary-in-the-panel#development-build-with-a-gateway
+IN_PROC_BROWSER_TEST_F(AiPageSummaryTest, SummaryFromTheAiPanel) {
   Remember(NewsUrl("tin-tuc.test", 1));
   ASSERT_TRUE(
       ui_test_utils::NavigateToURL(browser(), NewsUrl("tin-tuc.test", 1)));
   SetSummaryAnswer({{"Chiều nay Hà Nội mưa lớn.", {kRainSentence}}});
   StepRecorder steps(tab());
 
+  // Neither menu offers "Tóm tắt trang" while the AI panel is on.
+  EXPECT_FALSE(AppMenuOffers(browser()));
+  EXPECT_FALSE(
+      PageContextMenu(tab())->IsItemPresent(IDC_VIETBROWSER_SUMMARIZE_PAGE));
+
+  // The AI panel's provider list ends with the development summary.
+  ai_panel::AiPanelView* view = OpenAiPanel();
+  ASSERT_TRUE(view);
+  views::MdTextButton* row = DevelopmentSummaryRow(view);
+  ASSERT_TRUE(row) << "no development summary in the provider list";
+  EXPECT_EQ(row, view->chooser_buttons().back().get());
+  content::WebContents* panel = RunAndGetPanel(base::BindOnce(
+      [](views::MdTextButton* row) {
+        views::test::ButtonTestApi(row).NotifyClick(ui::MouseEvent(
+            ui::EventType::kMousePressed, gfx::Point(), gfx::Point(),
+            ui::EventTimeForNow(), ui::EF_LEFT_MOUSE_BUTTON,
+            ui::EF_LEFT_MOUSE_BUTTON));
+      },
+      base::Unretained(row)));
+
+  ASSERT_TRUE(WaitForStep(panel, "done"));
+  EXPECT_TRUE(base::test::RunUntil([&] { return SidePanelShowsSummary(); }));
+  EXPECT_EQ(std::vector<std::string>{"Chiều nay Hà Nội mưa lớn."},
+            PointTexts(panel));
+  EXPECT_FALSE(steps.Saw(Step::kConsent));
+  EXPECT_EQ(1u, RequestsTo("/v1/summary"));
+  // It is not a provider: the choice is unchanged.
+  EXPECT_FALSE(ai_panel::AiPanelController::From(browser())->GetProvider());
+}
+
+// The development summary in the provider menu at the top of the AI panel,
+// once a provider is chosen.
+// covers: ai-side-panel/the-development-summary-in-the-panel#development-build-with-a-gateway
+IN_PROC_BROWSER_TEST_F(AiPageSummaryTest, SummaryFromTheProviderMenu) {
+  Remember(NewsUrl("tin-tuc.test", 1));
+  ASSERT_TRUE(
+      ui_test_utils::NavigateToURL(browser(), NewsUrl("tin-tuc.test", 1)));
+  SetSummaryAnswer({{"Chiều nay Hà Nội mưa lớn.", {kRainSentence}}});
+  // A provider is chosen; its page is not loaded until the panel shows it,
+  // and the test's host resolver sends it nowhere.
+  ai_panel::SetChosenProvider(*browser()->GetProfile()->GetPrefs(), "claude");
+  ai_panel::AiPanelView* view = OpenAiPanel();
+  ASSERT_TRUE(view);
+  views::Combobox* menu = view->provider_menu();
+  ASSERT_TRUE(menu->GetVisible());
+  const size_t last = menu->GetModel()->GetItemCount() - 1;
+  EXPECT_EQ(base::UTF16ToUTF8(menu->GetModel()->GetItemAt(last)),
+            Vietnamese(IDS_VIETBROWSER_AI_PANEL_DEV_SUMMARY));
+  content::WebContents* panel = RunAndGetPanel(base::BindOnce(
+      [](views::Combobox* menu, size_t index) {
+        views::test::ComboboxTestApi(menu).PerformActionAt(index);
+      },
+      base::Unretained(menu), last));
+  ASSERT_TRUE(WaitForStep(panel, "done"));
+  EXPECT_EQ(1u, RequestsTo("/v1/summary"));
+  // Claude stays chosen.
+  EXPECT_EQ(ai_panel::GetChosenProvider(*browser()->GetProfile()->GetPrefs()),
+            "claude");
+}
+
+// With the AI panel off, both menus offer "Tóm tắt trang" again, as before
+// add-ai-side-panel (task 4.1).
+class AiPageSummaryMenusTest : public AiPageSummaryTest {
+ protected:
+  AiPageSummaryMenusTest() {
+    features_.InitAndDisableFeature(ai_panel::kVietBrowserAiPanel);
+  }
+
+  base::test::ScopedFeatureList features_;
+};
+
+// covers: ai-page-summary/summary-on-request#summary-from-the-ai-panel
+// (the app menu, with the AI panel off)
+IN_PROC_BROWSER_TEST_F(AiPageSummaryMenusTest, SummaryFromTheAppMenu) {
+  Remember(NewsUrl("tin-tuc.test", 1));
+  ASSERT_TRUE(
+      ui_test_utils::NavigateToURL(browser(), NewsUrl("tin-tuc.test", 1)));
+  SetSummaryAnswer({{"Chiều nay Hà Nội mưa lớn.", {kRainSentence}}});
+  StepRecorder steps(tab());
+  EXPECT_FALSE(ai_panel::AiPanelController::From(browser()));
+
   NoAccelerators accelerators;
   AppMenuModel model(&accelerators, browser());
   model.Init();
+  EXPECT_FALSE(model.GetIndexOfCommandId(IDC_VIETBROWSER_AI_PANEL));
   const std::optional<size_t> item =
       model.GetIndexOfCommandId(IDC_VIETBROWSER_SUMMARIZE_PAGE);
   ASSERT_TRUE(item.has_value());
@@ -898,11 +1034,12 @@ IN_PROC_BROWSER_TEST_F(AiPageSummaryTest, SummaryFromTheAppMenu) {
   EXPECT_EQ(1u, RequestsTo("/v1/summary"));
 }
 
-// The other menu the requirement names: the page's context menu, through
+// The other menu: the page's context menu, through
 // RenderViewContextMenu::ExecuteCommand, which stopped the browser before
 // task 3.1 fixed it.
-// covers (context menu part): ai-page-summary/summary-on-request#summary-from-the-app-menu
-IN_PROC_BROWSER_TEST_F(AiPageSummaryTest, SummaryFromTheContextMenu) {
+// covers: ai-page-summary/summary-on-request#summary-from-the-ai-panel
+// (the context menu, with the AI panel off)
+IN_PROC_BROWSER_TEST_F(AiPageSummaryMenusTest, SummaryFromTheContextMenu) {
   Remember(NewsUrl("tin-tuc.test", 1));
   ASSERT_TRUE(
       ui_test_utils::NavigateToURL(browser(), NewsUrl("tin-tuc.test", 1)));
@@ -947,12 +1084,19 @@ class AiPageSummaryWithoutGatewayTest : public AiPageSummaryTest {
 };
 
 // covers: ai-page-summary/shown-as-unavailable-without-a-gateway#build-without-a-gateway-address
+// covers: ai-side-panel/the-development-summary-in-the-panel#release-build
 IN_PROC_BROWSER_TEST_F(AiPageSummaryWithoutGatewayTest, NoGatewayAddress) {
   ASSERT_TRUE(
       ui_test_utils::NavigateToURL(browser(), NewsUrl("tin-tuc.test", 1)));
   EXPECT_FALSE(AppMenuOffers(browser()));
   EXPECT_FALSE(
       PageContextMenu(tab())->IsItemPresent(IDC_VIETBROWSER_SUMMARIZE_PAGE));
+  // The AI panel's provider list has the providers only.
+  ai_panel::AiPanelView* view = OpenAiPanel();
+  ASSERT_TRUE(view);
+  EXPECT_FALSE(DevelopmentSummaryRow(view));
+  EXPECT_EQ(view->chooser_buttons().size(), 4u);
+  EXPECT_FALSE(ai_panel::AiPanelController::OffersDevelopmentSummary());
 
   ASSERT_TRUE(
       ui_test_utils::NavigateToURL(browser(), GURL("chrome://settings/ai")));
@@ -1163,10 +1307,11 @@ IN_PROC_BROWSER_TEST_F(AiPageSummaryTest, SignInPage) {
   Remember(PageUrl("ngan-hang.test", kSignInPath));
   ASSERT_TRUE(ui_test_utils::NavigateToURL(
       browser(), PageUrl("ngan-hang.test", kSignInPath)));
-  // The menus know once the password manager has seen the field.
+  // The panel knows once the password manager has seen the field.
   ASSERT_TRUE(base::test::RunUntil([&] {
-    return !ai_summary::IsOfferedFor(tab());
-  })) << "still offered on a sign-in page";
+    return ai_summary::HasKnownPasswordField(*tab());
+  })) << "the password manager did not see the field";
+  EXPECT_FALSE(ai_summary::IsOfferedFor(tab()));
   EXPECT_FALSE(AppMenuOffers(browser()));
   EXPECT_FALSE(
       PageContextMenu(tab())->IsItemPresent(IDC_VIETBROWSER_SUMMARIZE_PAGE));

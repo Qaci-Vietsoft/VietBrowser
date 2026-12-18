@@ -9,6 +9,7 @@
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_store.h"
 #include "ui/actions/actions.h"
+#include "vietbrowser/browser/ai_panel/features.h"
 #include "vietbrowser/browser/health/features.h"
 
 namespace vietbrowser {
@@ -26,6 +27,12 @@ void OverrideFramePrefDefaults(user_prefs::PrefRegistrySyncable* registry) {
   // design D1).
   if (health::IsHealthCenterEnabled()) {
     ids.push_back(kActionShowVietBrowserHealth);
+  }
+  // The Tiện ích AI button, after the Health button (add-ai-side-panel,
+  // design D9). Incognito and guest windows have no such action, and the
+  // toolbar shows no button for a pinned action a window lacks.
+  if (ai_panel::IsAiPanelEnabled()) {
+    ids.push_back(kActionShowVietBrowserAiPanel);
   }
   for (actions::ActionId id : ids) {
     // The names Chromium stores in the pref. The map is filled before

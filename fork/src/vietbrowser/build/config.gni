@@ -28,6 +28,13 @@ declare_args() {
   # gateway (docs/development/ai-gateway.md).
   vietbrowser_ai_gateway_url = ""
 
+  # The AI agent in release builds (add-ai-agent, design D10). The feature
+  # kVietBrowserAiAgent is on by default in development builds and off in
+  # release builds. Only the owner's answer to question Q1 may turn it on in
+  # release builds; until then `verify.py agent` fails a release build that
+  # sets this.
+  vietbrowser_ai_agent_in_release = false
+
   # Test builds only (add-scam-and-login-protection, task 2.3): turn off one
   # feature that the security feature list marks as on, so that release
   # verification (verify.py features) can be seen to fail and name it.

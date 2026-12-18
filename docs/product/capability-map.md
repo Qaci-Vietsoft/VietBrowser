@@ -137,9 +137,10 @@ A Chromium-based browser for Vietnamese users on Windows and macOS. It combines 
 | Capability | Class | Release | Delivered by | Notes |
 |---|---|---|---|---|
 | Model gateway (provider-independent) | External service | V1 | `add-model-gateway` | Q3. A development version with one provider (Claude) came with [`add-ai-page-summary`](../../openspec/changes/add-ai-page-summary/proposal.md) (2026-12-15). A second provider, users, billing and production hosting stay in `add-model-gateway` |
-| Page understanding: summarize, Q&A with citations | External service | V1 | `add-ai-page-assistant`; `add-ai-page-summary` | Consent per site; Q3. The summary is built [L] on Linux and Windows 11 (2026-12-15), in development builds only: at most 5 points in Vietnamese, each with sources that jump to the passage. Release builds keep the gateway address empty until Q3. Q&A and chat stay in `add-ai-page-assistant` |
+| Page understanding: summarize, Q&A with citations | External service | V1 | `add-ai-page-assistant`; `add-ai-page-summary` | Consent per site; Q3. The summary is built [L] on Linux and Windows 11 (2026-12-15), in development builds only: at most 5 points in Vietnamese, each with sources that jump to the passage. Release builds keep the gateway address empty until Q3. Since `add-ai-side-panel` (2026-12-18), development builds reach the summary from the AI extension's panel, as "VietBrowser AI (thử nghiệm)". Q&A and chat stay in `add-ai-page-assistant` |
+| AI extension ("Tiện ích AI"): a provider's own website in a side panel, with quick actions | New development | V1 | [`add-ai-side-panel`](../../openspec/changes/add-ai-side-panel/proposal.md) | Built [L] on Linux (2026-12-18): a toolbar button opens the website of Claude, ChatGPT, Gemini or Perplexity in a side panel, where users sign in with their own accounts. "Tóm tắt trang này" and "Hỏi Tiện ích AI" send the page or the selection only after consent per provider. Nothing is loaded before the user opens the panel and chooses. Costs VietSoft nothing. The owner's answers (task 0.1), Windows 11 (task 6.2) and the sign-in run with real accounts (task 6.3) are pending |
 | AI safety policy | New development | V1 | `add-ai-safety-policy` | Prerequisite for the agent |
-| Agentic interaction | Deferred | Future | `add-ai-agent` | High risk; behind a feature flag |
+| Agentic interaction | New development | Future | [`add-ai-agent`](../../openspec/changes/add-ai-agent/proposal.md) | High risk; behind a feature flag. Started early: built [L] on Linux (2026-12-18), in development builds only. Claude Code on the user's computer, under the user's own plan, controls the tabs of a "Claude" tab group through the connector `vietbrowser-agent-mcp` and a local channel. The setting "Claude điều khiển trình duyệt" is off by default; the browser asks for each connection, site, form and download, blocks banks, e-wallets, payment services and crypto exchanges, and keeps password and payment-card fields and CAPTCHAs from the agent. [User page](../help/ai-agent.en.md) ([Vietnamese](../help/ai-agent.vi.md)). Release builds stay off until Q1. Planning by VietBrowser itself, Windows 11 and macOS are pending |
 | Agent evaluation suite | Deferred | Future | `add-ai-agent` | Public benchmarks plus Vietnamese tasks |
 
 Chromium's own AI features (`chrome/browser/glic/`) depend on Google's services and are not used [K]. Google's AI Mode entry points are turned off (task 3.8).
@@ -173,9 +174,9 @@ Chromium's own AI features (`chrome/browser/glic/`) depend on Google's services 
 | Windows and macOS release; Linux development | Customize | MVP | `establish-chromium-fork` (tasks 7.1-7.5, 8.2); `add-windows-macos-dev-packages` | 0.4(a), 0.4(b) |
 | Android and iOS apps | Deferred | Future | `spike-mobile-apps` (needs revision) | iOS requires WebKit |
 
-**Count per release [P]:** 78 rows: MVP 56, V1 13, Future 9.
+**Count per release [P]:** 79 rows: MVP 56, V1 14, Future 9.
 
-**Count per class:** Inherited 28, Customize 23, New development 6, External service 12, Deferred 9. These differ from [feature-classification.md](feature-classification.md) because some rows here are new, merged or split.
+**Count per class:** Inherited 28, Customize 23, New development 8, External service 12, Deferred 8. These differ from [feature-classification.md](feature-classification.md) because some rows here are new, merged or split.
 
 ## 5. Non-functional requirements (proposed; none verified)
 

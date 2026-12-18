@@ -1,0 +1,80 @@
+{
+  "comment": "Sites the AI agent may never open, read or act on (add-ai-agent, design D7). Built into the browser by embed_json.py; never downloaded. Each domain is a registrable domain: it also blocks its subdomains. The first list, of 2026-12-18, waits for the owner's review (task 0.2).",
+  "version": 1,
+  "categories": [
+    {
+      "id": "bank",
+      "domains": [
+        "vietcombank.com.vn",
+        "vietinbank.vn",
+        "bidv.com.vn",
+        "agribank.com.vn",
+        "techcombank.com",
+        "techcombank.com.vn",
+        "mbbank.com.vn",
+        "acb.com.vn",
+        "vpbank.com.vn",
+        "tpb.vn",
+        "sacombank.com.vn",
+        "hdbank.com.vn",
+        "vib.com.vn",
+        "shb.com.vn",
+        "ocb.com.vn",
+        "seabank.com.vn",
+        "msb.com.vn",
+        "eximbank.com.vn",
+        "lpbank.com.vn",
+        "namabank.com.vn",
+        "scb.com.vn",
+        "pvcombank.com.vn",
+        "cake.vn",
+        "timo.vn"
+      ]
+    },
+    {
+      "id": "e-wallet",
+      "domains": [
+        "momo.vn",
+        "vnpay.vn",
+        "zalopay.vn",
+        "shopeepay.vn",
+        "viettelmoney.vn",
+        "vnptmoney.vn",
+        "moca.vn",
+        "payoo.vn",
+        "nganluong.vn",
+        "baokim.vn"
+      ]
+    },
+    {
+      "id": "payment",
+      "domains": [
+        "paypal.com",
+        "stripe.com",
+        "wise.com",
+        "payoneer.com",
+        "skrill.com",
+        "onepay.vn",
+        "alipay.com"
+      ]
+    },
+    {
+      "id": "crypto",
+      "domains": [
+        "binance.com",
+        "coinbase.com",
+        "okx.com",
+        "bybit.com",
+        "kraken.com",
+        "kucoin.com",
+        "bitget.com",
+        "gate.io",
+        "htx.com",
+        "mexc.com",
+        "crypto.com",
+        "bitfinex.com",
+        "remitano.com"
+      ]
+    }
+  ]
+}

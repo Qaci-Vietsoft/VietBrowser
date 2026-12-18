@@ -32,6 +32,7 @@
 #include "ui/views/controls/webview/webview.h"
 #include "url/gurl.h"
 #include "vietbrowser/app/grit/vietbrowser_ui_strings.h"
+#include "vietbrowser/browser/ai_panel/features.h"
 #include "vietbrowser/browser/ai_summary/availability.h"
 #include "vietbrowser/browser/ai_summary/summary_controller.h"
 #include "vietbrowser/browser/ai_summary/summary_ui.h"
@@ -44,10 +45,11 @@ SidePanelEntry::Key PanelKey() {
   return SidePanelEntry::Key(SidePanelEntry::Id::kVietBrowserSummary);
 }
 
-// Whether the tab's password manager has seen a password field, in the page
-// or in one of its frames. The menus must know before the page is read; the
-// panel's own check reads the page (PageText::has_password_field).
-bool PasswordManagerSawPasswordField(content::WebContents& contents) {
+}  // namespace
+
+// The menus must know before the page is read; the panel's own check reads
+// the page (PageText::has_password_field).
+bool HasKnownPasswordField(content::WebContents& contents) {
   password_manager::ContentPasswordManagerDriver* driver =
       password_manager::ContentPasswordManagerDriver::GetForRenderFrameHost(
           contents.GetPrimaryMainFrame());
@@ -76,6 +78,8 @@ bool PasswordManagerSawPasswordField(content::WebContents& contents) {
   return false;
 }
 
+namespace {
+
 // The panel's content: the summary page, tied to the tab it summarizes.
 SidePanelNativeView CreatePanelView(SidePanelEntryScope& scope) {
   content::WebContents* tab = scope.GetTabInterface().GetContents();
@@ -92,13 +96,16 @@ std::u16string SummarizePageLabel() {
 }
 
 bool IsOfferedFor(content::WebContents* contents) {
+  if (ai_panel::IsAiPanelEnabled()) {
+    return false;
+  }
   if (!contents || !tabs::TabInterface::MaybeGetFromContents(contents)) {
     return false;
   }
   if (AvailabilityForPage(*contents) != Availability::kAvailable) {
     return false;
   }
-  return !PasswordManagerSawPasswordField(*contents);
+  return !HasKnownPasswordField(*contents);
 }
 
 void SummarizePage(content::WebContents* contents) {

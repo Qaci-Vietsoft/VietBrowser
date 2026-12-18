@@ -62,6 +62,14 @@ far:
             be in the build or in its list of features this platform does not
             have. Reports the number of features checked.
 
+  agent     The AI agent off in release builds (add-ai-agent task 1.1, design
+            D10, ai-agent/development-builds-first#release-build). Reads the
+            build's flags (out/<target>/gen/vietbrowser/common/buildflags.h):
+            a release build must not set vietbrowser_ai_agent_in_release,
+            which waits for the owner's answer to question Q1. Also checks
+            that the feature's default (vietbrowser/browser/ai_agent/
+            features.h) still comes from these two flags only.
+
   brand     Brand files (add-vietsoft-visual-identity task 1.4,
             visual-identity/application-icon-from-the-design-source and
             design-source-in-the-repository). Runs fork/scripts/brand.py
@@ -75,7 +83,8 @@ far:
 Later tasks add: security-data source and signing.
 
 Usage:
-  verify.py [all | strings | keys | currency | catalogs | traffic | features | brand]
+  verify.py [all | strings | keys | currency | catalogs | traffic | features | agent
+             | brand]
             [--target linux-dev | --out DIR] [--browser FILE]
             [--json] [--limit N] [--releases FILE] [--today YYYY-MM-DD]
             [--idle-minutes N]
@@ -427,8 +436,16 @@ def check_traffic(target: str, idle_minutes: float) -> CheckResult:
                 findings.append({"kind": host["status"], "where": f"{name}: {host['host']}",
                                  "value": f"(decision {host['decision']})" if host["decision"]
                                  else ""})
+        # ai-panel-idle (add-ai-side-panel): no host of the AI panel's
+        # provider list, listed or not, and the profile had Claude chosen.
+        for host in result.get("provider_hosts_contacted", []):
+            findings.append({"kind": "AI provider", "where": f"{name}: {host}",
+                             "value": "on the AI panel's provider list"})
+        if "provider_hosts_contacted" in result and not result["details"].get("chosen_provider"):
+            findings.append({"kind": "no chosen provider", "where": f"{name}: the profile",
+                             "value": "the scenario's profile had no AI provider chosen"})
     groups = {kind: sorted({f["where"].split(": ", 1)[1] for f in findings if f["kind"] == kind})
-              for kind in ("unlisted", "pending")}
+              for kind in ("unlisted", "pending", "AI provider", "no chosen provider")}
     parts = [f"{len(hosts)} {kind} ({', '.join(hosts)})" for kind, hosts in groups.items() if hosts]
     summary = (f"every host is listed ({match.group(1)})" if traffic["passed"] else
                f"hosts not on the list as allowed: {'; '.join(parts)} ({match.group(1)})")
@@ -496,6 +513,41 @@ def check_features(browser: Path, list_path: Path = security_features.LIST) -> C
     return CheckResult("features", result["passed"], summary, findings)
 
 
+AGENT_FEATURES_H = REPO / "fork" / "src" / "vietbrowser" / "browser" / "ai_agent" / "features.h"
+AGENT_DEFAULT = ("inline constexpr bool kAiAgentEnabledByDefault = "
+                 "!BUILDFLAG(VIETBROWSER_RELEASE_BUILD) || "
+                 "BUILDFLAG(VIETBROWSER_AI_AGENT_IN_RELEASE);")
+
+
+def read_buildflags(out: Path) -> dict[str, str]:
+    """The values of VietBrowser's build flags in a build output folder."""
+    header = out / "gen" / "vietbrowser" / "common" / "buildflags.h"
+    if not header.is_file():
+        raise VerifyError(f"no {header}: build //vietbrowser/common:buildflags first")
+    return dict(re.findall(r"#define BUILDFLAG_INTERNAL_(\w+)\(\) \((.*)\)", header.read_text()))
+
+
+def check_agent(out: Path, features_h: Path = AGENT_FEATURES_H) -> CheckResult:
+    """Release builds leave the AI agent off (add-ai-agent task 1.1)."""
+    flags = read_buildflags(out)
+    release = flags.get("VIETBROWSER_RELEASE_BUILD") == "1"
+    in_release = flags.get("VIETBROWSER_AI_AGENT_IN_RELEASE") == "1"
+    findings = []
+    if "VIETBROWSER_AI_AGENT_IN_RELEASE" not in flags:
+        findings.append({"kind": "flag missing", "where": "buildflags.h",
+                         "value": "VIETBROWSER_AI_AGENT_IN_RELEASE"})
+    if AGENT_DEFAULT not in " ".join(features_h.read_text().split()):
+        findings.append({"kind": "default no longer from the build flags", "where": str(features_h),
+                         "value": "kAiAgentEnabledByDefault"})
+    if release and in_release:
+        findings.append({"kind": "on in a release build", "where": "vietbrowser_ai_agent_in_release",
+                         "value": "waits for the owner's answer to Q1 (add-ai-agent design D10)"})
+    on = not release or in_release
+    summary = (f"{'release' if release else 'development'} build, the AI agent feature is "
+               f"{'on' if on else 'off'} by default")
+    return CheckResult("agent", not findings, summary, findings)
+
+
 # The build copies this one icon into its output folder (chrome/BUILD.gn,
 # "linux_cros_extra_data"); the Linux installer reads the others from the
 # checkout's theme folder.
@@ -553,7 +605,7 @@ def main(argv: list[str]) -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mode", nargs="?",
                         choices=["all", "strings", "keys", "currency", "catalogs", "traffic",
-                                 "features", "brand"], default="all")
+                                 "features", "agent", "brand"], default="all")
     parser.add_argument("--target", default="linux-dev")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--pak", action="append", default=[], metavar="LANG=FILE")
@@ -591,6 +643,8 @@ def main(argv: list[str]) -> int:
             results.append(check_traffic(out.name, args.idle_minutes))
         if args.mode in ("all", "features"):
             results.append(check_features(args.browser or out / "chrome"))
+        if args.mode in ("all", "agent"):
+            results.append(check_agent(out))
         if args.mode in ("all", "brand"):
             results.append(check_brand(out, root / "src"))
     except (VerifyError, currency.CurrencyError, catalogs.CatalogError,

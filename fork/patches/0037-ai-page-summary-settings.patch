@@ -11,7 +11,17 @@ Purpose:    the spec ai-page-summary asks settings to say that page
             and message handler come from //vietbrowser/browser/ai_summary
             (summary_settings.cc), the strings from
             //vietbrowser/app:vietbrowser_ui_strings (English and
-            Vietnamese).
+            Vietnamese). Since add-ai-side-panel (task 3.5, design D7), the
+            section's first part, while the AI extension is on, lists the
+            AI providers for which the user chose not to be asked again,
+            each with a button that forgets the answer; its data and
+            handler come from //vietbrowser/browser/ai_panel
+            (ai_panel_settings.cc), through summary_settings.cc. Since
+            add-ai-agent (task 1.1, design D9), a section below the
+            providers, while the agent feature is on, holds the toggle
+            "Claude điều khiển trình duyệt"; its data and handler come from
+            //vietbrowser/browser/ai_agent (agent_settings.cc), through
+            ai_panel_settings.cc.
 Files:      chrome/browser/ui/webui/settings/settings_ui.cc (one call, after
             Chromium sets "showAiPage"), the AI page index (.html.ts, .ts:
             the section takes the card's place as the first view), three new
@@ -19,7 +29,9 @@ Files:      chrome/browser/ui/webui/settings/settings_ui.cc (one call, after
             .css), two BUILD.gn files. No line that patch 0011 or 0029
             changes in the same files is touched, nor any line next to one,
             so that each patch still checks on its own (apply.py --check).
-Capability: ai-page-summary (add-ai-page-summary, task 3.2, design D8)
+Capability: ai-page-summary (add-ai-page-summary, task 3.2, design D8);
+            ai-side-panel (add-ai-side-panel, task 3.5, design D7);
+            ai-agent (add-ai-agent, task 1.1, design D9)
 
 diff --git a/chrome/browser/resources/settings/BUILD.gn b/chrome/browser/resources/settings/BUILD.gn
 index 1795e894fc..bb4d601396 100644
@@ -133,7 +145,7 @@ diff --git a/chrome/browser/resources/settings/ai_page/vietbrowser_summary_secti
 new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/resources/settings/ai_page/vietbrowser_summary_section.html.ts
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,103 @@
 +// VietBrowser (fork/patches/0037-ai-page-summary-settings.patch).
 +
 +import {html} from 'chrome://resources/lit/v3_0/lit.rollup.js';
@@ -143,6 +155,57 @@ new file mode 100644
 +export function getHtml(this: SettingsVietbrowserSummarySectionElement) {
 +  // clang-format off
 +  return html`<!--_html_template_start_-->
++${this.aiPanelEnabled_ ? html`
++  <settings-section id="aiPanel" page-title="$i18n{vietbrowserAiPanelTitle}">
++    <div class="cr-row first">
++      <div id="aiPanelDescription" class="flex cr-padded-text">
++        $i18n{vietbrowserAiPanelDescription}
++      </div>
++    </div>
++    <div class="cr-row continuation">
++      <h2 id="providersHeading">$i18n{vietbrowserAiPanelProviders}</h2>
++    </div>
++    <div class="list-frame">
++      ${this.providers_.length ? html`
++        <div id="providers" role="list" aria-labelledby="providersHeading">
++          ${this.providers_.map((provider, index) => html`
++            <div class="list-item" role="listitem">
++              <div id="provider${index}" class="site text-elide">
++                ${provider.label}
++              </div>
++              <cr-button data-id="${provider.id}"
++                  aria-label="${this.getForgetLabel_(provider)}"
++                  @click="${this.onForgetClick_}">
++                $i18n{vietbrowserAiPanelRemove}
++              </cr-button>
++            </div>
++          `)}
++        </div>
++      ` : html`
++        <div id="noProviders" class="list-item secondary">
++          $i18n{vietbrowserAiPanelNoProviders}
++        </div>
++      `}
++    </div>
++  </settings-section>
++` : ''}
++${this.aiAgentShown_ ? html`
++  <settings-section id="aiAgent" page-title="$i18n{vietbrowserAiAgentSetting}">
++    <div class="cr-row first">
++      <div class="flex cr-padded-text">
++        <div id="aiAgentLabel">$i18n{vietbrowserAiAgentSetting}</div>
++        <div id="aiAgentDescription" class="secondary">
++          $i18n{vietbrowserAiAgentSettingDescription}
++        </div>
++      </div>
++      <cr-toggle id="aiAgentToggle" ?checked="${this.aiAgentEnabled_}"
++          aria-labelledby="aiAgentLabel"
++          aria-describedby="aiAgentDescription"
++          @change="${this.onAiAgentChange_}">
++      </cr-toggle>
++    </div>
++  </settings-section>
++` : ''}
 +<settings-section page-title="$i18n{vietbrowserSummaryTitle}">
 +  ${this.available_ ? html`
 +    <div class="cr-row first">
@@ -190,18 +253,26 @@ diff --git a/chrome/browser/resources/settings/ai_page/vietbrowser_summary_secti
 new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/resources/settings/ai_page/vietbrowser_summary_section.ts
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,193 @@
 +// VietBrowser (fork/patches/0037-ai-page-summary-settings.patch).
 +
 +/**
 + * @fileoverview
-+ * 'settings-vietbrowser-summary-section' is VietBrowser's page summaries
-+ * section of the AI page (add-ai-page-summary, task 3.2, design D8). It says
-+ * that summaries are unavailable, with the reason, or lists the sites where
-+ * the user chose "Don't ask again", each with a button that removes it. The
-+ * browser's side is //vietbrowser/browser/ai_summary/summary_settings.cc.
++ * 'settings-vietbrowser-summary-section' is VietBrowser's section of the AI
++ * page. Its first part, while the AI extension is on, lists the AI providers
++ * for which the user chose not to be asked again, each with a button that
++ * forgets the answer (add-ai-side-panel, task 3.5, design D7; the browser's
++ * side is //vietbrowser/browser/ai_panel/ai_panel_settings.cc). Its second
++ * part is about page summaries (add-ai-page-summary, task 3.2, design D8): it
++ * says that summaries are unavailable, with the reason, or lists the sites
++ * where the user chose "Don't ask again", each with a button that removes it.
++ * The browser's side is //vietbrowser/browser/ai_summary/summary_settings.cc.
++ * Between them, while the agent feature is on, the toggle "Claude điều khiển
++ * trình duyệt" (add-ai-agent, design D9; the browser's side is
++ * //vietbrowser/browser/ai_agent/agent_settings.cc).
 + */
 +import 'chrome://resources/cr_elements/cr_button/cr_button.js';
++import 'chrome://resources/cr_elements/cr_toggle/cr_toggle.js';
 +import '../settings_page/settings_section.js';
 +
 +import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
@@ -220,9 +291,19 @@ new file mode 100644
 +  label: string;
 +}
 +
++/** An AI provider that does not ask again: its id, and how it is shown. */
++export interface VietbrowserAiPanelProvider {
++  id: string;
++  label: string;
++}
++
 +export interface VietbrowserSummaryBrowserProxy {
 +  getSites(): Promise<VietbrowserSummarySite[]>;
 +  removeSite(key: string): void;
++  getAiPanelProviders(): Promise<VietbrowserAiPanelProvider[]>;
++  forgetAiPanelProvider(id: string): void;
++  getAiAgentEnabled(): Promise<boolean>;
++  setAiAgentEnabled(enabled: boolean): void;
 +}
 +
 +export class VietbrowserSummaryBrowserProxyImpl implements
@@ -233,6 +314,22 @@ new file mode 100644
 +
 +  removeSite(key: string) {
 +    chrome.send('vietbrowserSummaryRemoveSite', [key]);
++  }
++
++  getAiPanelProviders(): Promise<VietbrowserAiPanelProvider[]> {
++    return sendWithPromise('vietbrowserAiPanelGetProviders');
++  }
++
++  forgetAiPanelProvider(id: string) {
++    chrome.send('vietbrowserAiPanelForgetProvider', [id]);
++  }
++
++  getAiAgentEnabled(): Promise<boolean> {
++    return sendWithPromise('vietbrowserAiAgentGetEnabled');
++  }
++
++  setAiAgentEnabled(enabled: boolean) {
++    chrome.send('vietbrowserAiAgentSetEnabled', [enabled]);
 +  }
 +
 +  static getInstance(): VietbrowserSummaryBrowserProxy {
@@ -265,11 +362,21 @@ new file mode 100644
 +
 +  static override get properties() {
 +    return {
++      aiPanelEnabled_: {type: Boolean},
++      providers_: {type: Array},
++      aiAgentShown_: {type: Boolean},
++      aiAgentEnabled_: {type: Boolean},
 +      available_: {type: Boolean},
 +      sites_: {type: Array},
 +    };
 +  }
 +
++  protected accessor aiPanelEnabled_: boolean =
++      loadTimeData.getBoolean('vietbrowserAiPanelEnabled');
++  protected accessor providers_: VietbrowserAiPanelProvider[] = [];
++  protected accessor aiAgentShown_: boolean =
++      loadTimeData.getBoolean('vietbrowserAiAgentShown');
++  protected accessor aiAgentEnabled_: boolean = false;
 +  protected accessor available_: boolean =
 +      loadTimeData.getBoolean('vietbrowserSummaryAvailable');
 +  protected accessor sites_: VietbrowserSummarySite[] = [];
@@ -278,6 +385,21 @@ new file mode 100644
 +
 +  override connectedCallback() {
 +    super.connectedCallback();
++    if (this.aiPanelEnabled_) {
++      this.addWebUiListener(
++          'vietbrowser-ai-panel-providers-changed',
++          (providers: VietbrowserAiPanelProvider[]) =>
++              this.providers_ = providers);
++      this.browserProxy_.getAiPanelProviders().then(
++          providers => this.providers_ = providers);
++    }
++    if (this.aiAgentShown_) {
++      this.addWebUiListener(
++          'vietbrowser-ai-agent-enabled-changed',
++          (enabled: boolean) => this.aiAgentEnabled_ = enabled);
++      this.browserProxy_.getAiAgentEnabled().then(
++          enabled => this.aiAgentEnabled_ = enabled);
++    }
 +    if (!this.available_) {
 +      return;
 +    }
@@ -289,6 +411,22 @@ new file mode 100644
 +
 +  protected getRemoveLabel_(site: VietbrowserSummarySite): string {
 +    return this.i18n('vietbrowserSummaryRemoveSite', site.label);
++  }
++
++  protected getForgetLabel_(provider: VietbrowserAiPanelProvider): string {
++    return this.i18n('vietbrowserAiPanelForgetProvider', provider.label);
++  }
++
++  protected onForgetClick_(e: Event) {
++    const id = (e.currentTarget as HTMLElement).dataset['id'];
++    if (id) {
++      this.browserProxy_.forgetAiPanelProvider(id);
++    }
++  }
++
++  protected onAiAgentChange_(e: CustomEvent<boolean>) {
++    this.aiAgentEnabled_ = e.detail;
++    this.browserProxy_.setAiAgentEnabled(e.detail);
 +  }
 +
 +  protected onRemoveClick_(e: Event) {

@@ -1,0 +1,14 @@
+# The start of a session, as Claude Code sends it (add-ai-agent, design D4).
+# "> " is a line from the client, "< " a line the server answers with, in
+# order. "<any>" matches any value.
+> {"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{"roots":{}},"clientInfo":{"name":"claude-code","version":"2.1.0"}}}
+< {"jsonrpc":"2.0","id":0,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"vietbrowser","title":"VietBrowser","version":"<any>"},"instructions":"<any>"}}
+> {"jsonrpc":"2.0","method":"notifications/initialized"}
+> {"jsonrpc":"2.0","id":"ping-1","method":"ping"}
+< {"jsonrpc":"2.0","id":"ping-1","result":{}}
+> {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}
+< {"jsonrpc":"2.0","id":1,"result":{"tools":"<any>"}}
+> {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"tabs_list","arguments":{}}}
+< {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"called tabs_list {}"}],"isError":false}}
+> {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"navigate","arguments":{"tab":1,"url":"https://vnexpress.net/"}}}
+< {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"called navigate {\"tab\":1,\"url\":\"https://vnexpress.net/\"}"}],"isError":false}}

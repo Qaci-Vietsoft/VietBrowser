@@ -161,6 +161,7 @@ source_set("panel") {
     "//ui/views/controls/webview",
     "//url",
     "//vietbrowser/app:vietbrowser_ui_strings",
+    "//vietbrowser/browser/ai_panel:features",
   ]
 }
 
@@ -181,6 +182,7 @@ source_set("settings") {
     "//ui/base",
     "//url",
     "//vietbrowser/app:vietbrowser_ui_strings",
+    "//vietbrowser/browser/ai_panel:settings",
   ]
 }
 

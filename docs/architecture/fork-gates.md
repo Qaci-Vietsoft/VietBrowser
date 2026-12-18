@@ -20,6 +20,54 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-18: the AI extension on Linux: every test, the idle traffic, and the user page (add-ai-side-panel, tasks 1.2 to 6.1)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. Times are UTC.
+- **Kinds of verification:** Linux headless runs, one traffic run under Xvfb, and pictures of the drawn panel. Windows (tasks 1.1, 6.2), the sign-in run with real accounts (task 6.3) and macOS (task 6.4) are not run yet. No real provider website was opened in any test: the tests use local pages under the providers' names.
+- **What was built:**
+  - The overlay `//vietbrowser/browser/ai_panel`: the provider list (`providers.json`: Claude, ChatGPT, Gemini, Perplexity), the side panel and its native chooser, the navigation rules that keep the panel on its provider's site, the prompt builder, the consent per provider and the settings section. With its tests, 4,956 lines.
+  - Patch 0043, `ai-panel-entry-point`: 13 files, +96 lines. It adds two commands, one action, one side panel entry, the navigation throttle, the two preferences and the selection item. The series is 41 patches.
+  - Patch 0037 grew by the settings section's first part (task 3.5). It is now 8 files, +275 −2.
+- **Deviations from the design, all recorded in `tasks.md`:**
+  - There is no WebUI page. The chooser and the panel's header are native views (D2, D9), so task 1.2 was done without a `chrome://` page.
+  - The colour checks of task 5.1 measure the drawn pixels (`AiPanelColourTest`: text at 4.5:1 or more, light and dark) in place of a token check in `test_brand.py`.
+  - A pop-up from the provider's page (a sign-in window) opens through `NavigateParams`. `chrome::AddWebContents` would have made `//vietbrowser/browser/ai_panel` depend on `//chrome/browser/ui:ui`, a cycle that `gn check` refused.
+- **Checks of the sources:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `apply.py --check` | 41 patches apply in order | 16 s |
+  | `gn check out/linux-dev "//vietbrowser/*"` | passed, after the two fixes above | 2.6 s |
+  | `verify.py strings`, `keys`, `brand` | passed: 29,152 strings; the keys; 102 brand files and 55 copies | 0.8 s, 3.2 s, 0.4 s |
+  | `test_brand.py` | 65 of 65 | 0.6 s |
+  | Script tests (`fork/scripts/tests`) | 300 run, 297 passed, 3 skipped (CairoSVG and Pillow are not installed) | 10.8 s |
+  | `openspec validate --strict`, `add-ai-side-panel` and `add-ai-page-summary` | valid | 0.9 s each |
+
+- **Build:** the first build with the panel took 3.6 min, 452 steps. The last, `-1797572723`, started 05:45 UTC, `chrome` and both test targets: 0 steps ("no work to do"), exit 0, 0.1 min, peak memory 3.7 GB.
+- **Tests (task 6.1):**
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `vietbrowser_unittests` | 177 of 177 passed | under 1 s |
+  | `vietbrowser_browser_tests`, all, headless, 6 jobs, no retries | 332 results: 323 passed and 9 `PRE_` steps; none failed, none skipped, none disabled | 122 s (124 s with the unit tests) |
+
+  - 21 of the unit tests are the panel's: the provider list 6, the prompt builder 9, the navigation rules 4, the preferences 2.
+  - 38 of the browser tests are the panel's, 48.4 s in all. 41 are the page summary's, which now runs from the panel.
+  - The last full run before task 5.1 had 318 tests and the same 9 `PRE_` steps. The 5 new ones all ran and passed: `AiPanelTest.KeyboardOnly`, `AiPanelTest.ControlsNamed`, `AiPanelEnglishTest.ControlsNamed`, `AiPanelColourTest.TextContrast/Light` and `/Dark`.
+  - `AiPanelTest.KeyboardOnly` reaches the button, opens the panel, chooses Claude, runs "Tóm tắt trang này" and agrees, with keys only (Tab, Shift+Tab, F6, Enter). `ControlsNamed` checks that every focusable control in the chooser, the header and the consent has a name, in Vietnamese and in English.
+  - The slowest test is still `HealthTrafficTest.TrafficWhileOpen`, 60.8 s.
+- **Idle traffic (task 2.4, scenario `ai-panel-idle` of `traffic_test.py`):**
+  - The profile has Claude chosen, the panel is never opened, and 3 local tabs stay open for 300 s.
+  - Run 1 (`~/vb-chromium/logs/traffic-20261218-132839`) found the choice gone. A browser started in a window for the first time applies the build's `initial_preferences` and replaces the profile's preferences. The scenario now marks the profile as past its first run.
+  - Run 2 (`~/vb-chromium/logs/traffic-20261218-133821`), 304 s: the choice was still Claude at the end, and none of the 10 hosts of the provider list was contacted. `ai-side-panel/nothing-connects-before-the-user-asks#idle-browser` is verified on Linux.
+  - Both runs saw 5 hosts, none unlisted. The 5 are Google's update hosts (`clients2.google.com`, `update.googleapis.com` and three `gvt1.com` hosts), pending on decisions 0.4(d) and 0.4(i). The script exits 1 for them, as it does in every first-run idle scenario; they are not the panel's.
+- **Pictures:** 10 PNGs in `openspec/changes/add-ai-side-panel/review/`: the toolbar, the button, the window with the chooser, the header and the consent, each light and dark, taken by `AiPanelCaptureTest` and `AiPanelColourTest`. They show `about:blank` and test pages only, with no address or account.
+- **Documents (task 5.2):**
+  - A user page in Vietnamese and English, `docs/help/ai-panel.vi.md` and `ai-panel.en.md`: choosing a provider and signing in with one's own account, what a quick action sends and the consent, where the feature is off, that a page's text may hold instructions to the AI, and "Mở trong tab". Its names follow the interface's strings, which a script checked.
+  - The capability map has a row in area E. Its counts are now 79 rows (MVP 56, V1 14, Future 9) and New development 7. The roadmap has row 34 and node `AIP`.
+  - Every relative link in the four files resolves (checked by a script).
+- **Not done here:** the owner's answers (0.1); the decision on the panel's permission prompts (task 2.3, design D5); Windows (1.1, 6.2); the sign-in run (6.3); macOS (6.4).
+
 ### 2026-12-17: the Health panel's own cost on Windows 11, 20 runs each (add-health-center, task 6.3)
 
 - **Host:**
