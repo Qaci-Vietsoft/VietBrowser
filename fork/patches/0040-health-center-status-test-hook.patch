@@ -1,0 +1,54 @@
+VietBrowser patch 0040: health: a test hook for the heavy-tab status
+
+Purpose:    the spec health-center shows an alert mark on the Health button
+            when the browser's heavy-tab check reports a resource as
+            unhealthy. That status comes from PerformanceDetectionManager,
+            whose only way to change it is the CPU measured over a minute,
+            and Chromium gives tests a hook for the list of heavy tabs but
+            not for the status. This patch adds that hook,
+            NotifyStatusObserversForTesting, beside the existing
+            NotifyActionableTabObserversForTesting. It only forwards to the
+            private NotifyStatusObservers, so the browser behaves the same;
+            only //vietbrowser/test calls it.
+Files:      chrome/browser/performance_manager/public/user_tuning/
+            performance_detection_manager.h (one declaration),
+            chrome/browser/performance_manager/user_tuning/
+            performance_detection_manager.cc (one definition). No other
+            patch touches these files.
+Capability: health-center/alert-on-the-button (add-health-center, task 1.2,
+            design D6)
+
+diff --git a/chrome/browser/performance_manager/public/user_tuning/performance_detection_manager.h b/chrome/browser/performance_manager/public/user_tuning/performance_detection_manager.h
+--- a/chrome/browser/performance_manager/public/user_tuning/performance_detection_manager.h
++++ b/chrome/browser/performance_manager/public/user_tuning/performance_detection_manager.h
+@@ -78,6 +78,12 @@
+   void NotifyActionableTabObserversForTesting(ResourceType resource_type,
+                                               const ActionableTabsResult& tabs);
+ 
++  // VietBrowser: a status change in tests, as the one above is for the tab
++  // list (fork/patches/0040-health-center-status-test-hook.patch).
++  void NotifyStatusObserversForTesting(ResourceType resource_type,
++                                       HealthLevel new_level,
++                                       bool is_actionable);
++
+   // Returns whether a PerformanceDetectionManager was created and installed.
+   // Should only return false in unit tests.
+   static bool HasInstance();
+diff --git a/chrome/browser/performance_manager/user_tuning/performance_detection_manager.cc b/chrome/browser/performance_manager/user_tuning/performance_detection_manager.cc
+--- a/chrome/browser/performance_manager/user_tuning/performance_detection_manager.cc
++++ b/chrome/browser/performance_manager/user_tuning/performance_detection_manager.cc
+@@ -152,6 +152,14 @@
+   NotifyActionableTabObservers(resource_type, tabs);
+ }
+ 
++// VietBrowser (fork/patches/0040-health-center-status-test-hook.patch).
++void PerformanceDetectionManager::NotifyStatusObserversForTesting(
++    ResourceType resource_type,
++    HealthLevel new_level,
++    bool is_actionable) {
++  NotifyStatusObservers(resource_type, new_level, is_actionable);
++}
++
+ // static
+ bool PerformanceDetectionManager::HasInstance() {
+   return g_performance_detection_manager;

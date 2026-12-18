@@ -62,4 +62,100 @@
 <translation id="7656721520530864426">Chưa có trang web nào</translation>
 <translation id="1181037720776840403">Xoá</translation>
 <translation id="150411034776756821">Xoá <ph name="SITE" /></translation>
+<translation id="8329820859063169951">Sức khỏe trình duyệt</translation>
+<translation id="6040143037577758943">Đóng</translation>
+<translation id="1028781062521375153">Xem chi tiết</translation>
+<translation id="5469342165908761916">Đang kiểm tra…</translation>
+<translation id="2358005349582862158">Ổn định</translation>
+<translation id="5484588167865647510">Hơi chậm</translation>
+<translation id="7958147874460738972">Đang quá tải</translation>
+<translation id="5686100353664499538">Một tab đang dùng nhiều CPU</translation>
+<translation id="2918947814997013399">Máy tính đang dùng nhiều CPU</translation>
+<translation id="6990106423583362159">Các tab đang dùng nhiều bộ nhớ</translation>
+<translation id="2480681792410084190">Các tab đang dùng nhiều băng thông mạng</translation>
+<translation id="3066448371807420821">Máy đang thiếu bộ nhớ</translation>
+<translation id="5865620384320325462">Ổ đĩa sắp đầy</translation>
+<translation id="7927689107144121556">Pin sắp hết</translation>
+<translation id="6244484750499730359">Đang ngủ</translation>
+<translation id="7948579849190819732">Tab đang xem</translation>
+<translation id="6251046978189636310">Đang phát âm thanh</translation>
+<translation id="7379184435583761452">Vừa phát âm thanh</translation>
+<translation id="2096149661474927172">Đang dùng camera hoặc micrô</translation>
+<translation id="2709439433006713400">Đang chia sẻ màn hình</translation>
+<translation id="5397505322095673221">Đang phát hình trong hình</translation>
+<translation id="3883135370702445308">Có nội dung chưa lưu</translation>
+<translation id="7870601964162079188">Đang mở PDF</translation>
+<translation id="3599545179137591256">Đang kết nối thiết bị</translation>
+<translation id="252938023494380434">Tab đã ghim</translation>
+<translation id="3243303879968362413">Có thể gửi thông báo</translation>
+<translation id="4301321269705861551">Đang cập nhật ngầm</translation>
+<translation id="3769501660818215957">Đang mở công cụ cho nhà phát triển</translation>
+<translation id="7466622088817530825">Luôn giữ hoạt động</translation>
+<translation id="4449292868018736674">Không thể cho ngủ</translation>
+<translation id="8378714024927312812">Do tổ chức của bạn quản lý</translation>
+<translation id="3012441534059125928">Sức khỏe trình duyệt: <ph name="CAUSE" /></translation>
+<translation id="2260386484458492461">VietBrowser dùng <ph name="MEMORY" />, <ph name="PERCENT" /> bộ nhớ</translation>
+<translation id="3122464029669770682">CPU</translation>
+<translation id="5154917547274118687">Bộ nhớ</translation>
+<translation id="4039091757234555415">Ổ đĩa</translation>
+<translation id="6232017090690406397">Pin</translation>
+<translation id="3477126799416966307">Bộ nhớ đồ họa</translation>
+<translation id="7982789257301363584">Mạng</translation>
+<translation id="1736420071277903564">Máy tính</translation>
+<translation id="8004582292198964060">Trình duyệt</translation>
+<translation id="6322316724724460534"><ph name="USED" /> / <ph name="TOTAL" /></translation>
+<translation id="2576736412249258586">Còn trống <ph name="SIZE" /></translation>
+<translation id="6320045364366127516">Đang sạc</translation>
+<translation id="6291221004442998378">Không sạc</translation>
+<translation id="1677472565718498478">Còn <ph name="TIME" /></translation>
+<translation id="4368794692818714709"><ph name="HOURS" /> giờ <ph name="MINUTES" /> phút</translation>
+<translation id="3445288400492335833"><ph name="MINUTES" /> phút</translation>
+<translation id="7514365320538308">Tải xuống</translation>
+<translation id="1243314992276662751">Tải lên</translation>
+<translation id="2103476134679139321">Tab và tiện ích dùng nhiều nhất</translation>
+<translation id="3735740477244556633">Sắp xếp theo</translation>
+<translation id="8376961512434771289">Tiện ích: <ph name="NAME" /></translation>
+<translation id="2610157865375787051">Cho ngủ</translation>
+<translation id="6424541196199794744">Cho ngủ <ph name="TITLE" /></translation>
+<translation id="7203926845366343124">Hồ sơ khác: <ph name="NAME" /></translation>
+<translation id="1012592437968187871">khoảng <ph name="SIZE" /></translation>
+<translation id="8799976315849937893">Đã giải phóng khoảng <ph name="SIZE" /></translation>
+<translation id="2296483728941501420">Hiện không có tab nào có thể cho ngủ</translation>
+<translation id="6421008837144487014">Không có tab trùng</translation>
+<translation id="2079545284768500474">Hoàn tác</translation>
+<translation id="104818524013188757">Xóa tệp lưu tạm</translation>
+<translation id="4949236006092955268">Xóa ảnh và tệp đã lưu tạm? Thông tin đăng nhập, lịch sử, mật khẩu và dữ liệu trang web vẫn được giữ lại.</translation>
+<translation id="6643016212128521049">Xóa</translation>
+<translation id="7658239707568436148">Hủy</translation>
+<translation id="5392348106130524218">Đã xóa tệp lưu tạm</translation>
+<translation id="4711305613550303594">Không xóa được hết tệp lưu tạm</translation>
+<translation id="8145170459658034418">Tiết kiệm bộ nhớ</translation>
+<translation id="6979041727349121225">Tiết kiệm pin</translation>
+<translation id="8076492880354921740">Các tab</translation>
+<translation id="6786747875388722282">Tiện ích</translation>
+<translation id="266949360723270188">Các phần khác của trình duyệt</translation>
+<translation id="495170559598752135">Thao tác</translation>
+<translation id="5327248766486351172">Tên</translation>
+<translation id="5230516054153933099">Cửa sổ</translation>
+<translation id="5089810972385038852">Trạng thái</translation>
+<translation id="8640852652057661204">Tiến trình</translation>
+<translation id="7570561213420514897">Cửa sổ <ph name="NUMBER" /></translation>
+<translation id="5565735124758917034">Đang hoạt động</translation>
+<translation id="5916664084637901428">Bật</translation>
+<translation id="1409909355079896343">Tiến trình chính của trình duyệt</translation>
+<translation id="5050089219635423165">Đồ họa (GPU)</translation>
+<translation id="1689802631840118227">Dịch vụ mạng và tiến trình hỗ trợ</translation>
+<translation id="406916156222022490">Khác: worker và tiến trình dự phòng</translation>
+<translation id="2885378588091291677">Trình quản lý tác vụ</translation>
+<translation id="5475764440979659404">Cài đặt hiệu suất</translation>
+<translation id="961856697154696964">Xóa dữ liệu duyệt web</translation>
+<translation id="370759177655452695">{COUNT, plural, other {# tab ẩn danh}}</translation>
+<translation id="42421893970417940">{COUNT, plural, other {Cho # tab không dùng ngủ}}</translation>
+<translation id="1645781515985419660">{COUNT, plural, other {Đóng # tab trùng}}</translation>
+<translation id="2823873316734882456">{COUNT, plural, other {Đã đóng # tab.}}</translation>
+<translation id="2281645083383426967">{COUNT, plural, other {Đã mở lại # tab}}</translation>
+<translation id="1913043751451033055">{COUNT, plural, other {# tab đang dùng vẫn được giữ}}</translation>
+<translation id="33228474821389197">{COUNT, plural, other {# trang hỏi trước khi đóng}}</translation>
+<translation id="186204033115347765">{COUNT, plural, other {# tiến trình}}</translation>
+<translation id="2129365364216180459">Không có tiện ích nào</translation>
 </translationbundle>

@@ -33,14 +33,15 @@
     "design/vietsoft/licenses/ISC-lucide.txt": "d1a88b5f77bb0bbe66533f1fa521d4856726c987b0d87e3c2b11d617ee65bd01",
     "design/vietsoft/licenses/OFL-be-vietnam-pro.txt": "a328e8cc7f0716a8d82a6e53b5d390df7384d7b6eb855db97a3a1e32134dec55",
     "design/vietsoft/tokens.json": "eed7a82f3301d506cf745565b76cd8fbd06e2e38bd7c39df963938462f54e8dd",
+    "fork/branding/icons/activity.svg": "050fbcda05e13c2051cf857683645e19c6b180861ef4d0cc28a6f09ba1ea1666",
     "fork/branding/icons/close.svg": "638719434698b986fa0e76d30a446a7bec61b16c09d6789bb51ff3ecd6fd3475",
-    "fork/branding/icons/manifest.json": "3a48373d85424e8d4868103a9eb9b29bb56653a9002c15bb1372da95a1fbe07d",
+    "fork/branding/icons/manifest.json": "07ac0b26f6c2af6427dd47af5d4a1ad8567a4c736b700fc493840d1d41e0f8a9",
     "fork/branding/icons/plus.svg": "2e58412991e9f91188b38f3dd2bc188f2e764398cbe44159a881bf648197fa9e",
     "fork/branding/icons/reload.svg": "95857362c809e8546598d61cbd78de04fcc151d3d0b64833d623feb34792f9f5",
     "fork/branding/icons/ribbon.svg": "c393d9e57692ac5930c363e44125febfff6ab7877ced6c822b137088fcc8ed4b",
     "fork/branding/icons/star-filled.svg": "465b7c280174a1ee8e31f5a46bca92db3e6b46426ee2f8215718b16483eba586",
     "fork/branding/icons/star.svg": "b4aefd21c745664c54421d527b6d3e0df394a715cc57417840a81c69d1629413",
-    "fork/scripts/brand.py": "299ff0cd2af0f01b8bcdcf7e722ae66d80d5271a5678208ce9c7d5733afe8c3c"
+    "fork/scripts/brand.py": "f5a2aa4f2c58084b1ba012e702832f286216a1381244efac1ce725f8f51baad8"
   },
   "outputs": {
     "fork/branding/frame-icons/chrome/app/vector_icons/bookmarks_side_panel_refresh_old.icon": {
@@ -438,7 +439,7 @@
       ]
     },
     "fork/src/vietbrowser/browser/appearance/vietsoft_colors.h": {
-      "sha256": "c1101d1f2030db1d1cac68ede22b35ec11d8bb6071356d6ede4ba3f1d507222c",
+      "sha256": "b3bf837f9c21fa50cdd705011d30e8c88ef0c1dad5842ba4e81b24dfce402c14",
       "sources": [
         "design/vietsoft/tokens.json",
         "fork/scripts/brand.py"
@@ -472,6 +473,14 @@
       "sha256": "a3079c4fe91fab40463b4f9992783d6f21e4490f807d67073086b7c11d08355a",
       "sources": [
         "design/vietsoft/assets/Icons/arrow.svg",
+        "fork/branding/icons/manifest.json",
+        "fork/scripts/brand.py"
+      ]
+    },
+    "fork/src/vietbrowser/browser/frame/icons/vietbrowser_frame_health.icon": {
+      "sha256": "fdc8899165129d9f61b061b14b2b310c232697a07dae53973c2f3d5bd468b9e5",
+      "sources": [
+        "fork/branding/icons/activity.svg",
         "fork/branding/icons/manifest.json",
         "fork/scripts/brand.py"
       ]

@@ -53,7 +53,7 @@ A Chromium-based browser for Vietnamese users on Windows and macOS. It combines 
     - a Widevine decision (0.4(f));
     - a decision on Google's other key-free services, network time and spell-check dictionaries (0.4(i));
     - legal advice on the terms-review items marked "before public release".
-- **V1: differentiators.** Features that set VietBrowser apart, or that replace a Google service with ours: the AI page assistant, content blocking, translation, import from other browsers, a VietBrowser new-tab page, productivity tools, crash reporting, and DRM video once licensed.
+- **V1: differentiators.** Features that set VietBrowser apart, or that replace a Google service with ours: the AI page assistant, content blocking, translation, import from other browsers, a VietBrowser new-tab page, productivity tools, a Health panel, crash reporting, and DRM video once licensed.
 - **Future: ecosystem and spikes.** Store / F-Coin, sync, the AI agent and mobile apps. Every Deferred row is Future.
 
 ## 4. Feature map by area: proposed releases [P], for owner review
@@ -130,6 +130,7 @@ A Chromium-based browser for Vietnamese users on Windows and macOS. It combines 
 | Screenshots (region, full page) | New development | V1 | `add-page-tools` | Chromium's region flow is behind a flag that is off |
 | PWA install and app windows | Inherited [K] | MVP | `establish-chromium-fork` | |
 | App shortcuts and lifecycle | Inherited [K] | MVP | `establish-chromium-fork` | |
+| Browser health: resource use of the computer, the browser, tabs and extensions; sleeping tabs, closing duplicate tabs, clearing the cache | New development | V1 [P] | [`add-health-center`](../../openspec/changes/add-health-center/proposal.md) | Built on Linux (2026-12-16): a toolbar button and panel, a full page, an alert dot that replaces Chromium's performance alert, and a [user page](../help/health.en.md) ([Vietnamese](../help/health.vi.md)). Measures only while open; keeps and sends nothing. Tested on Windows 11 (2026-12-17, tasks 6.2 and 6.3): every test passed, no new connection, and the cost budgets met except the panel's memory at opening (54.8 MB for 50 MB). The owner's answers and review (tasks 0.1, 6.4) and macOS (task 6.5) are pending. GPU use and network speed of the whole computer are Future |
 
 ### E. AI assistant
 
@@ -172,9 +173,9 @@ Chromium's own AI features (`chrome/browser/glic/`) depend on Google's services 
 | Windows and macOS release; Linux development | Customize | MVP | `establish-chromium-fork` (tasks 7.1-7.5, 8.2); `add-windows-macos-dev-packages` | 0.4(a), 0.4(b) |
 | Android and iOS apps | Deferred | Future | `spike-mobile-apps` (needs revision) | iOS requires WebKit |
 
-**Count per release [P]:** 77 rows: MVP 56, V1 12, Future 9.
+**Count per release [P]:** 78 rows: MVP 56, V1 13, Future 9.
 
-**Count per class:** Inherited 28, Customize 23, New development 5, External service 12, Deferred 9. These differ from [feature-classification.md](feature-classification.md) because some rows here are new, merged or split.
+**Count per class:** Inherited 28, Customize 23, New development 6, External service 12, Deferred 9. These differ from [feature-classification.md](feature-classification.md) because some rows here are new, merged or split.
 
 ## 5. Non-functional requirements (proposed; none verified)
 

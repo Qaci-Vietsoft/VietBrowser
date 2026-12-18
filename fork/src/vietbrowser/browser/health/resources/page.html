@@ -1,0 +1,100 @@
+<!doctype html>
+<!-- The Health page, chrome://vietbrowser-health/ (change
+     add-health-center, design D2, D5). Strings come from
+     //vietbrowser/app:vietbrowser_ui_strings through i18n placeholders,
+     which the WebUI data source fills in and HTML-escapes; the scripts show
+     everything else with textContent. -->
+<html dir="$i18n{textdirection}" lang="$i18n{language}">
+<head>
+  <meta charset="utf-8">
+  <title>$i18n{title}</title>
+  <link rel="stylesheet" href="generated/vietsoft_tokens.css">
+  <link rel="stylesheet" href="health.css">
+  <script type="module" src="page.js"></script>
+</head>
+<body class="page">
+  <main id="content">
+    <header class="page-head">
+      <h1 id="title">$i18n{title}</h1>
+      <p id="status" class="muted">
+        <strong id="status-label">$i18n{checking}</strong>
+        <span id="status-cause"></span>
+      </p>
+      <p id="summary" class="muted"></p>
+    </header>
+    <div id="live" class="visually-hidden" role="status" aria-live="polite">
+    </div>
+    <dl id="values" class="values"></dl>
+
+    <section aria-labelledby="tabs-title">
+      <h2 id="tabs-title">$i18n{tabs}</h2>
+      <table id="tabs-table" aria-labelledby="tabs-title" class="sortable">
+        <thead>
+          <tr>
+            <th scope="col">$i18n{name}</th>
+            <th scope="col">$i18n{window}</th>
+            <th scope="col" data-sort="memory"><button type="button"
+                >$i18n{memory}</button></th>
+            <th scope="col" data-sort="cpu"><button type="button"
+                >$i18n{cpu}</button></th>
+            <th scope="col" data-sort="network"><button type="button"
+                >$i18n{network}</button></th>
+            <th scope="col">$i18n{state}</th>
+            <th scope="col">$i18n{actions}</th>
+          </tr>
+        </thead>
+        <tbody id="tabs"></tbody>
+        <tbody id="tab-groups" class="groups"></tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="extensions-title">
+      <h2 id="extensions-title">$i18n{extensions}</h2>
+      <table id="extensions-table" aria-labelledby="extensions-title" class="sortable">
+        <thead>
+          <tr>
+            <th scope="col">$i18n{name}</th>
+            <th scope="col" data-sort="memory"><button type="button"
+                >$i18n{memory}</button></th>
+            <th scope="col" data-sort="cpu"><button type="button"
+                >$i18n{cpu}</button></th>
+            <th scope="col" data-sort="network"><button type="button"
+                >$i18n{network}</button></th>
+            <th scope="col">$i18n{state}</th>
+          </tr>
+        </thead>
+        <tbody id="extensions"></tbody>
+      </table>
+      <p id="no-extensions" class="muted" hidden>$i18n{noExtensions}</p>
+    </section>
+
+    <section aria-labelledby="parts-title">
+      <h2 id="parts-title">$i18n{parts}</h2>
+      <table id="parts-table" aria-labelledby="parts-title">
+        <thead>
+          <tr>
+            <th scope="col">$i18n{name}</th>
+            <th scope="col">$i18n{processesColumn}</th>
+            <th scope="col">$i18n{memory}</th>
+            <th scope="col">$i18n{cpu}</th>
+          </tr>
+        </thead>
+        <tbody id="parts"></tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="actions-title">
+      <h2 id="actions-title">$i18n{actions}</h2>
+      <div id="actions" class="actions"></div>
+      <ul class="links">
+        <li><button id="task-manager" class="link"
+            type="button">$i18n{taskManager}</button></li>
+        <li><button id="performance-settings" class="link"
+            type="button">$i18n{performanceSettings}</button></li>
+        <li><button id="delete-data" class="link"
+            type="button">$i18n{deleteBrowsingData}</button></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

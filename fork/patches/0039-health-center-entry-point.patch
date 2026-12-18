@@ -1,0 +1,226 @@
+VietBrowser patch 0039: health: the Health button, its panel and page
+
+Purpose:    the spec health-center gives the toolbar a Health button
+            ("Sức khỏe trình duyệt"), pinned by default and pinnable like
+            Chromium's own actions, and the same item under "Công cụ khác"
+            ("More tools") in the app menu, above Performance. Either opens
+            the Health panel, a WebUI bubble under the button, which opens
+            the full Health page in a tab. Everything the feature does is
+            in //vietbrowser/browser/health, which also pins the button by
+            default (vietbrowser/browser/frame/frame_defaults.cc). Chromium
+            gets one command, IDC_VIETBROWSER_HEALTH (numbered beside
+            IDC_VIETBROWSER_SUMMARIZE_PAGE, far from Chromium's own
+            commands); one action, kActionShowVietBrowserHealth, mapped to
+            the command, added to normal windows only while the feature
+            kVietBrowserHealthCenter is on; and the WebUI configs of
+            chrome://vietbrowser-health.top-chrome/ (the panel) and
+            chrome://vietbrowser-health/ (the page). The panel's WebUI name,
+            "VietBrowserHealth", is not added to histograms.xml: the
+            overlay gives the panel its own WebUIContentsWrapperT. The
+            pages' resources join resources.pak through patches 0001 and
+            0003.
+Files:      chrome/app/chrome_command_ids.h (one command),
+            chrome/browser/ui/actions/chrome_action_id.h (one action),
+            chrome/browser/ui/browser_actions.cc (adds the action),
+            chrome/browser/ui/browser_command_controller.cc (enables and runs
+            the command), chrome/browser/ui/toolbar/app_menu_model.cc (the
+            app menu item), chrome/browser/ui/webui/chrome_web_ui_configs.cc
+            (the two WebUI configs), three BUILD.gn files. No line that
+            patch 0022 or 0036 changes in the same files is touched, nor any
+            line next to one, so that each patch still checks on its own
+            (apply.py --check).
+Capability: health-center (add-health-center, task 1.1, design D1, D2)
+
+diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
+--- a/chrome/app/chrome_command_ids.h
++++ b/chrome/app/chrome_command_ids.h
+@@ -311,6 +311,11 @@
+ #define IDC_WRITING_DIRECTION_LTR        41122
+ #define IDC_WRITING_DIRECTION_RTL        41123
+ 
++// VietBrowser: the Health panel, from the toolbar and the app menu
++// (fork/patches/0039-health-center-entry-point.patch). Beside "Summarize
++// page" (40900), far from Chromium's own numbers.
++#define IDC_VIETBROWSER_HEALTH 40901
++
+ // Identifiers for platform-specific items.
+ // Placed in a common file to help insure they never collide.
+ #define IDC_HIDE_APP                    44003     // OSX only
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -269,6 +269,9 @@
+       ":browser_commands",
+       ":browser_select_file_dialog_controller",
+       ":browser_window_header",
++
++      # VietBrowser (fork/patches/0039-health-center-entry-point.patch).
++      "//vietbrowser/browser/health:entry",
+       ":bubble_anchor_util",
+       ":chrome_pages",
+       ":intent_picker_tab_helper",
+@@ -668,6 +671,9 @@
+       ":browser_select_file_dialog_controller",
+       ":browser_window_header",
+       ":browser_window_state",
++
++      # VietBrowser (fork/patches/0039-health-center-entry-point.patch).
++      "//vietbrowser/browser/health:entry",
+       ":bubble_anchor_util",
+       ":chrome_pages",
+       ":managed_ui",
+diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/actions/chrome_action_id.h
+--- a/chrome/browser/ui/actions/chrome_action_id.h
++++ b/chrome/browser/ui/actions/chrome_action_id.h
+@@ -546,6 +546,8 @@
+   E(kActionTaskManagerMainMenu, IDC_TASK_MANAGER_MAIN_MENU) \
+   E(kActionDevTools, IDC_DEV_TOOLS) \
+   E(kActionShowChromeLabs, IDC_SHOW_CHROME_LABS) \
++  /* VietBrowser's Health button (fork/patches/0039). */ \
++  E(kActionShowVietBrowserHealth, IDC_VIETBROWSER_HEALTH) \
+   E(kActionSaveCreditCardForPage, IDC_SAVE_CREDIT_CARD_FOR_PAGE) \
+   E(kActionSaveIbanForPage, IDC_SAVE_IBAN_FOR_PAGE) \
+   E(kActionShowPaymentsBubbleOrPage) \
+diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
+--- a/chrome/browser/ui/browser_actions.cc
++++ b/chrome/browser/ui/browser_actions.cc
+@@ -261,6 +261,9 @@
+ #include "components/prefs/pref_service.h"
+ #endif
+ 
++// VietBrowser (fork/patches/0039-health-center-entry-point.patch).
++#include "vietbrowser/browser/health/health_panel_controller.h"
++
+ namespace {
+ 
+ ui::Accelerator GetAcceleratorForCommandId(int command_id) {
+@@ -396,6 +399,13 @@
+   InitializeNavigationActions();
+   InitializeSubmenuActions();
+ 
++  // VietBrowser's Health button, in normal windows while the feature is on
++  // (fork/patches/0039-health-center-entry-point.patch).
++  if (std::unique_ptr<actions::ActionItem> health =
++          vietbrowser::health::CreateHealthAction(base::to_address(bwi_))) {
++    RegisterAction(std::move(health));
++  }
++
+   AddListeners();
+ }
+ 
+diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
+--- a/chrome/browser/ui/browser_command_controller.cc
++++ b/chrome/browser/ui/browser_command_controller.cc
+@@ -167,6 +167,9 @@
+ #include "chrome/browser/ui/browser_commands_mac.h"
+ #endif
+ 
++// VietBrowser (fork/patches/0039-health-center-entry-point.patch).
++#include "vietbrowser/browser/health/health_panel_controller.h"
++
+ #if BUILDFLAG(IS_WIN)
+ #include <windows.h>
+ 
+@@ -1304,6 +1307,11 @@
+     case IDC_FIND_EXTENSIONS:
+       ShowWebStore(browser_, extension_urls::kAppMenuUtmSource);
+       break;
++    // VietBrowser: the Health panel, from the app menu
++    // (fork/patches/0039-health-center-entry-point.patch).
++    case IDC_VIETBROWSER_HEALTH:
++      vietbrowser::health::ToggleHealthPanel(browser_);
++      break;
+     case IDC_PERFORMANCE:
+       ShowSettingsSubPage(webui::GetBrowserForOpeningWebUi(browser_),
+                           chrome::kPerformanceSubPage);
+@@ -1884,6 +1892,8 @@
+                                          true);
+   command_updater_->UpdateCommandEnabled(IDC_SHOW_CUSTOMIZE_CHROME_TOOLBAR,
+                                          true);
++  // VietBrowser (fork/patches/0039-health-center-entry-point.patch).
++  command_updater_->UpdateCommandEnabled(IDC_VIETBROWSER_HEALTH, true);
+   command_updater_->UpdateCommandEnabled(IDC_SEND_TAB_TO_SELF, false);
+   command_updater_->UpdateCommandEnabled(IDC_QRCODE_GENERATOR, false);
+   command_updater_->UpdateCommandEnabled(IDC_PASSWORDS_AND_AUTOFILL_MENU,
+diff --git a/chrome/browser/ui/toolbar/BUILD.gn b/chrome/browser/ui/toolbar/BUILD.gn
+--- a/chrome/browser/ui/toolbar/BUILD.gn
++++ b/chrome/browser/ui/toolbar/BUILD.gn
+@@ -126,6 +126,9 @@
+       "//chrome/app:generated_resources",
+       "//chrome/app/theme:theme_resources",
+       "//chrome/app/vector_icons",
++
++      # VietBrowser (fork/patches/0039-health-center-entry-point.patch).
++      "//vietbrowser/browser/health:entry",
+       "//chrome/browser:browser_process",
+       "//chrome/browser:defaults",
+       "//chrome/browser:global_features",
+diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
+--- a/chrome/browser/ui/toolbar/app_menu_model.cc
++++ b/chrome/browser/ui/toolbar/app_menu_model.cc
+@@ -192,6 +192,10 @@
+ #include "content/public/browser/gpu_data_manager.h"
+ #endif
+ 
++// VietBrowser (fork/patches/0039-health-center-entry-point.patch).
++#include "vietbrowser/browser/health/features.h"
++#include "vietbrowser/browser/health/health_panel_controller.h"
++
+ using base::UserMetricsAction;
+ using content::WebContents;
+ 
+@@ -1120,6 +1124,15 @@
+ 
+   AddSeparator(ui::NORMAL_SEPARATOR);
+ 
++  // VietBrowser: the Health panel, above Chromium's Performance settings
++  // (fork/patches/0039-health-center-entry-point.patch).
++  if (vietbrowser::health::IsHealthCenterEnabled()) {
++    AddItemWithIcon(IDC_VIETBROWSER_HEALTH, vietbrowser::health::HealthTitle(),
++                    ui::ImageModel::FromVectorIcon(
++                        vietbrowser::health::HealthIcon(), ui::kColorMenuIcon,
++                        ui::SimpleMenuModel::kDefaultIconSize));
++  }
++
+   AddItemWithStringIdAndVectorIcon(
+       this, IDC_PERFORMANCE, IDS_SHOW_PERFORMANCE,
+       features::IsRoundedIconsEnabled() ? kSpeedIcon : kPerformanceOldIcon);
+diff --git a/chrome/browser/ui/webui/BUILD.gn b/chrome/browser/ui/webui/BUILD.gn
+--- a/chrome/browser/ui/webui/BUILD.gn
++++ b/chrome/browser/ui/webui/BUILD.gn
+@@ -132,6 +132,10 @@
+       "//chrome/browser/ui/webui/page_action_internals",
+       "//chrome/browser/ui/webui/profile_internals",
+       "//chrome/browser/ui/webui/tab_search",
++
++      # VietBrowser's Health panel and page
++      # (fork/patches/0039-health-center-entry-point.patch).
++      "//vietbrowser/browser/health:ui",
+       "//chrome/browser/ui/webui/web_app_internals",
+       "//chrome/browser/ui/webui/webui_js_error",
+       "//chrome/browser/ui/webui/webui_toolbar",
+diff --git a/chrome/browser/ui/webui/chrome_web_ui_configs.cc b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+--- a/chrome/browser/ui/webui/chrome_web_ui_configs.cc
++++ b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+@@ -139,6 +139,8 @@
+ #include "chrome/browser/ui/webui/support_tool/support_tool_ui.h"
+ #include "chrome/browser/ui/webui/system/system_info_ui.h"
+ #include "chrome/browser/ui/webui/tab_search/tab_search_ui.h"
++// VietBrowser (fork/patches/0039-health-center-entry-point.patch).
++#include "vietbrowser/browser/health/health_ui.h"
+ #include "chrome/browser/ui/webui/user_education_internals/user_education_internals_ui.h"
+ #include "chrome/browser/ui/webui/web_app_internals/web_app_internals_ui.h"
+ #include "chrome/browser/ui/webui/webnn_internals/webnn_internals_ui.h"
+@@ -415,6 +417,12 @@
+   map.AddWebUIConfig(std::make_unique<SystemInfoUIConfig>());
+   map.AddWebUIConfig(std::make_unique<tabs::TabGroupHomeUIConfig>());
+   map.AddWebUIConfig(std::make_unique<TabSearchUIConfig>());
++  // VietBrowser's Health panel and page
++  // (fork/patches/0039-health-center-entry-point.patch).
++  map.AddWebUIConfig(
++      std::make_unique<vietbrowser::health::HealthPanelUIConfig>());
++  map.AddWebUIConfig(
++      std::make_unique<vietbrowser::health::HealthPageUIConfig>());
+   map.AddWebUIConfig(std::make_unique<TabsFromOtherDevicesUIConfig>());
+   map.AddWebUIConfig(std::make_unique<TermsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<UserEducationInternalsUIConfig>());

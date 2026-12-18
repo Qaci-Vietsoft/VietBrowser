@@ -26,6 +26,10 @@ repack("resources") {
     # The page summary panel (add-ai-page-summary, design D9).
     sources += [ "$root_gen_dir/vietbrowser/browser/ai_summary/vietbrowser_ai_summary_resources.pak" ]
     deps += [ "//vietbrowser/browser/ai_summary:resources" ]
+
+    # The Health panel and page (add-health-center, design D2).
+    sources += [ "$root_gen_dir/vietbrowser/browser/health/vietbrowser_health_resources.pak" ]
+    deps += [ "//vietbrowser/browser/health:resources" ]
   }
 }
 

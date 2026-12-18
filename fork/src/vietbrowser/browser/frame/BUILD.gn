@@ -6,7 +6,9 @@
 # SVG sources in fork/branding/icons/; the same files replace Chromium's
 # toolbar and tab-strip icons (branding.json, "copy"). Chromium's buttons use
 # its own names; these exist so the browser tests can compare each button's
-# image with the icon it is expected to show.
+# image with the icon it is expected to show. The Health button's icon
+# (add-health-center, design D11) replaces no Chromium icon: the button uses
+# kVietbrowserFrameHealthIcon itself.
 
 import("//components/vector_icons/vector_icons.gni")
 
@@ -25,6 +27,7 @@ aggregate_vector_icons("frame_vector_icons") {
     "icons/vietbrowser_frame_search.icon",
     "icons/vietbrowser_frame_new_tab.icon",
     "icons/vietbrowser_frame_tab_close.icon",
+    "icons/vietbrowser_frame_health.icon",
   ]
 }
 
@@ -53,5 +56,6 @@ source_set("frame_defaults") {
     "//components/pref_registry",
     "//components/prefs",
     "//ui/actions",
+    "//vietbrowser/browser/health:features",
   ]
 }

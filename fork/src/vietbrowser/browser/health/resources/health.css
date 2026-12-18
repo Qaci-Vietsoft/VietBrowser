@@ -1,0 +1,460 @@
+/* The Health panel and page (change add-health-center, design D5), in the
+   style of the VietSoft design system (design/vietsoft), at the pack's
+   compact density. Colours, radii, spacing, durations and fonts come only
+   from generated/vietsoft_tokens.css; the type sizes are the pack's
+   styles. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--vs-bg);
+  color: var(--vs-fg);
+  font: 400 15.2px/1.55 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Keyboard focus, as everywhere in the pack: 3px, 3px away. */
+:focus-visible { outline: 3px solid var(--vs-ring); outline-offset: 3px; }
+
+h1 {
+  margin: 0;
+  color: var(--vs-heading);
+  font: 700 18.4px/1.25 var(--font-heading);
+  letter-spacing: -0.02em;
+}
+
+p { margin: 0; }
+
+.muted { color: var(--vs-muted-fg); }
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The panel: 380 dip wide (design D5). Its bubble takes the page's
+   height. */
+body.panel {
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  background: var(--vs-card);
+}
+
+/* Under a height the browser sets (panel.js), the middle scrolls. */
+.panel header,
+.panel footer { flex: none; }
+
+.panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-compact);
+  padding: 16px var(--pad-compact) 8px;
+}
+
+.panel main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  gap: 14px;
+  padding: 8px var(--pad-compact) 16px;
+}
+
+.panel .values { grid-template-columns: 1fr 1fr; }
+
+.page section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-compact);
+}
+
+.page h2 { font-size: 18.4px; }
+.page-head { display: flex; flex-direction: column; gap: 4px; }
+
+/* The status line (design D6): its words, then the cause on its own line.
+   The words carry the meaning; the colour only repeats it. */
+#status-cause { display: block; color: var(--vs-muted-fg); }
+#status-cause:empty { display: none; }
+#status[data-level='unhealthy'] #status-label { color: var(--vs-danger-fg); }
+
+.panel footer {
+  padding: 8px var(--pad-compact) 16px;
+  border-top: 1px solid var(--vs-border);
+}
+
+/* The close button: a 32px round target with the cross. */
+button.icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-pill);
+  color: var(--vs-muted-fg);
+  font-size: 22px;
+  line-height: 1;
+}
+
+button.icon:hover { background: var(--vs-muted); color: var(--vs-heading); }
+
+/* "Xem chi tiết": the pack's link style, as a button. */
+button.link {
+  min-height: var(--tap-target);
+  padding: 0;
+  color: var(--vs-primary-strong);
+  font: 700 15.2px/1.2 var(--font-body);
+}
+
+button.link:hover { text-decoration: underline; }
+
+/* The page. */
+body.page main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  max-width: var(--main-wide);
+  margin: 0 auto;
+  padding: var(--pad);
+}
+
+body.page h1 { font-size: 28px; }
+
+h2 {
+  margin: 0;
+  color: var(--vs-heading);
+  font: 700 15.2px/1.3 var(--font-heading);
+}
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[hidden] { display: none !important; }
+
+#summary:empty { display: none; }
+
+/* The value cards (design D5): the pack's stat, compact. Each value has its
+   label in text; colour carries no meaning. */
+.values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--gap-compact);
+  margin: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--vs-border);
+  border-radius: var(--r);
+  background: var(--vs-card);
+}
+
+.card dt, .card dd { margin: 0; }
+.card-label { color: var(--vs-muted-fg); font-size: 13px; font-weight: 700; }
+
+.card-value {
+  color: var(--vs-heading);
+  font: 700 18.4px/1.2 var(--font-heading);
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+
+.card-lines {
+  display: flex;
+  flex-direction: column;
+  color: var(--vs-muted-fg);
+  font-size: 13px;
+}
+
+/* A trend line: decorative, the values are in text above it. */
+svg.trend {
+  width: 100%;
+  height: 32px;
+  margin-top: 6px;
+}
+
+svg.trend polyline {
+  fill: none;
+  stroke: var(--vs-primary-strong);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The heaviest tabs and extensions. */
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--vs-border);
+  border-radius: var(--r-pill);
+}
+
+.segmented button {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  color: var(--vs-muted-fg);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--vs-muted);
+  color: var(--vs-heading);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The name keeps room to be read; a long reason wraps in its column. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) auto auto minmax(0, 128px);
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  border-top: 1px solid var(--vs-muted);
+}
+
+.rows:first-of-type .row:first-child { border-top: 0; }
+
+.row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-value {
+  color: var(--vs-muted-fg);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.row-action { text-align: end; }
+
+.reason {
+  display: block;
+  color: var(--vs-muted-fg);
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+/* A row's "Sleep", and the actions' buttons: the pack's secondary button,
+   compact. */
+.row-button, .action-button {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  border: 2px solid transparent;
+  border-radius: var(--r-sm);
+  background: var(--vs-muted);
+  color: var(--vs-primary-strong);
+  font-weight: 700;
+  transition: background-color var(--dur) var(--ease),
+      color var(--dur) var(--ease);
+}
+
+.row-button {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.action-button {
+  width: 100%;
+  min-height: var(--tap-target);
+  padding: 6px 16px;
+}
+
+.row-button:hover:not(:disabled),
+.action-button:hover:not(:disabled) {
+  background: var(--vs-primary-strong);
+  color: #fff;
+}
+
+.action-button.primary {
+  background: var(--vs-primary-strong);
+  color: var(--vs-on-primary);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.estimate { font-weight: 400; }
+
+/* The quick actions. */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-compact);
+}
+
+.action {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.result {
+  color: var(--vs-ok-fg);
+  font-size: 13px;
+}
+
+.result:empty { display: none; }
+.result .link { min-height: 32px; margin-inline-start: 8px; }
+
+/* The confirmation before clearing cached files: the pack's info message. */
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-inline-start: 6px solid var(--vs-primary);
+  border-radius: var(--r-sm);
+  background: var(--vs-info-bg);
+  color: var(--vs-info-fg);
+}
+
+.confirm .buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* A switch, as Settings > Performance has; the pack has none. On and off
+   differ by the knob's place as well as by colour. */
+.switch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: var(--tap-target);
+}
+
+.switch {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border: 2px solid var(--vs-muted-fg);
+  border-radius: var(--r-pill);
+  background: var(--vs-card);
+}
+
+.switch .knob {
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--vs-muted-fg);
+  transition: inset-inline-start var(--dur) var(--ease);
+}
+
+.switch[aria-checked='true'] {
+  border-color: var(--vs-primary-strong);
+  background: var(--vs-primary-strong);
+}
+
+.switch[aria-checked='true'] .knob {
+  inset-inline-start: 21px;
+  background: var(--vs-on-primary);
+}
+
+.switch[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.managed {
+  grid-column: 1 / -1;
+  color: var(--vs-muted-fg);
+  font-size: 13px;
+}
+
+/* The page's tables: the pack's table. */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--vs-border);
+  border-radius: var(--r-lg);
+  background: var(--vs-card);
+  overflow: hidden;
+}
+
+th {
+  padding: 10px 14px;
+  background: var(--vs-bg);
+  color: var(--vs-muted-fg);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: start;
+  white-space: nowrap;
+}
+
+th button {
+  min-height: 32px;
+  font-weight: 700;
+}
+
+th[aria-sort='descending'] button { color: var(--vs-heading); }
+/* The arrow is drawn, not read: aria-sort says the order. */
+th[aria-sort='descending'] button::after { content: ' \2193' / ''; }
+
+td {
+  padding: 10px 14px;
+  border-top: 1px solid var(--vs-muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+tbody.groups td { color: var(--vs-muted-fg); }
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* In dark mode vs-primary-strong is only 3.36:1 on a card, so links and
+   button text take vs-secondary, as the token file says. */
+@media (prefers-color-scheme: dark) {
+  button.link,
+  .row-button,
+  .action-button { color: var(--vs-secondary); }
+  svg.trend polyline { stroke: var(--vs-secondary); }
+}

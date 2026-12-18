@@ -1,0 +1,29 @@
+VietBrowser patch 0042: health: a memory pressure listener tag
+
+Purpose:    the spec health-center makes the operating system's memory
+            pressure one of the four inputs of the status line. Chromium
+            tells a listener about it only through a registration that
+            names the listener with a MemoryPressureListenerTag, an enum
+            with one value per listener. This patch adds the Health
+            Center's value. Its number is far from Chromium's own, so that
+            a tag Chromium adds later does not take it. The tag only names
+            the listener; it changes nothing for the others.
+Files:      base/memory/memory_pressure_listener.h (one enum value). No
+            other patch touches this file.
+Capability: health-center/status-line-in-plain-words (add-health-center,
+            task 2.3, design D6)
+
+diff --git a/base/memory/memory_pressure_listener.h b/base/memory/memory_pressure_listener.h
+--- a/base/memory/memory_pressure_listener.h
++++ b/base/memory/memory_pressure_listener.h
+@@ -102,6 +102,10 @@
+   kGrShaderCache = 68,
+   kMemoryPressureListenerPolicy = 69,
+   kLongScreenshotsTabService = 70,
++  // VietBrowser: the Health Center's status line. Far from Chromium's own
++  // numbers, so that a new Chromium tag does not take the same one
++  // (fork/patches/0042-health-center-memory-pressure-tag.patch).
++  kVietBrowserHealthStatus = 1000,
+ };
+ 
+ // base::MemoryPressureListener is deprecated. Use base::MemoryConsumer instead.

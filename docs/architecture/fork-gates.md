@@ -20,6 +20,830 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-17: the Health panel's own cost on Windows 11, 20 runs each (add-health-center, task 6.3)
+
+- **Host:**
+  - Builds: Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` and the cross-compiled `win-dev`.
+  - Measures: the Windows 11 VM of the record below (QEMU with KVM, 8 processors, 16 GB, no battery, a 1920-wide screen), in its desktop session. Times are UTC.
+  - The numbers are indicative. A VM is not a reference machine; those come with `add-performance-baseline`.
+- **Kind of verification:**
+  - Two manual browser tests, `HealthBudgetTest.MANUAL_OpeningAndFirstValues` and `HealthBudgetTest.MANUAL_CpuWhileOpen`.
+  - `tools/windows-vm/guest/health-budgets.ps1` runs each with `--run-manual --gtest_repeat=20 --test-launcher-jobs=1`, one after the other, and collects the `health budget: {...}` lines each run prints.
+- **How each measure is taken:**
+  - **Panel visible:** from the click on the Health button to the bubble's widget being shown. Three cases:
+    - "first": the first opening after the browser starts;
+    - "warm", the budget's case: a new panel page, after the closed one is dropped (`HealthPanelController::DropClosedPanelPageForTesting`);
+    - "kept page": reopened within 30 s, while the bubble still keeps the closed panel's page.
+  - **First values and all values:** from the same click to the first update the panel's page receives, and to the update in which every value has arrived.
+  - **CPU:** the CPU time of the browser process, every renderer and every child process (GPU, network, utilities), read once a second, as a percent of one core.
+    - 10 s to settle, then 60 s closed, 60 s open, 60 s closed.
+    - Added = open minus the mean of the two closed minutes.
+  - **Memory:** the private footprint of the panel's renderer, from Chromium's memory instrumentation, at first values and after 60 s open.
+- **Results, 20 runs each:**
+
+  | Measure | Median | Range | Budget (design D4) | Result |
+  |---|---|---|---|---|
+  | Panel visible, warm | 62 ms | 43–143 ms | ≤ 500 ms, median of 20 | met |
+  | Panel visible, first / kept page | 101 / 19 ms | 57–130 / 12–22 ms | — | recorded |
+  | First values, warm | 65 ms | 49–144 ms | ≤ 2.5 s | met |
+  | First values, first / kept page | 114 / 9 ms | 72–141 / 5–10 ms | — | recorded |
+  | All values, warm | 2.07 s | 2.04–2.14 s | ≤ 2.5 s | met |
+  | All values, first / kept page | 2.06 / 2.01 s | 2.04–2.13 / 2.01–2.02 s | — | recorded |
+  | Added CPU while open, 60 s | 0.58% of one core | 0.43–0.75% | ≤ 1% | met |
+  | Panel's renderer, at first values | 54.8 MB | 53.3–57.7 MB | ≤ 50 MB | **missed**, by 4.8 MB |
+  | Panel's renderer, after 60 s open | 41.8 MB | 40.9–46.7 MB | ≤ 50 MB | met |
+
+- **CPU, in detail:**
+  - Closed before: 0.78% (0.67–1.22). Open: 1.17% (1.06–1.29). Closed after: 0.34% (0.31–0.52).
+  - The first closed minute is higher than the last: the browser was still settling after its start.
+  - Against the closed minute after alone, the added CPU is 0.80% median and 0.97% at most, still within 1%.
+  - `resource-monitoring/measured-cost-within-budget#cpu-cost-while-open` is verified on this machine.
+- **CPU while closed:** "none measurable" is checked by `HealthMetricsTest.PanelClosed`. Sampling stops within 2 s of the panel closing, and no value is produced after that. It passed on Windows in the record below.
+- **The memory miss:**
+  - The panel's own files are about 40 KB (`panel.html`, `panel.js`, `shared.js`, `format.js`, `health.css`), with Chromium's small `cr.js` helpers and no framework. Most of the 54.8 MB is the cost of a renderer process itself.
+  - Not measured: an empty renderer's footprint on the same machine, for comparison.
+  - The footprint falls by about 13 MB within the panel's first minute. Why was not looked into.
+  - Nothing was changed for the miss. Whether the budget should apply after a settling time, or the panel's renderer should be made smaller, is open.
+- **A trial on the Linux host first** (one run of each, 206 s, not a budget measure): opening about 45 ms, all values about 2.0 s, added CPU 0.11%, the panel's renderer 51.8 MB, then 40.8 MB.
+- **Builds:**
+
+  | Build | Start | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `linux-dev-1797527011` | 17:03 | exit 1: `ChildProcessData` has no `GetProcess` | 0.3 min | 9.0 GB |
+  | `linux-dev-1797527059` | 17:04 | 4 steps, exit 0 | 0.6 min | 8.0 GB |
+  | `win-dev-1797527326` | 17:08 | 12 steps, exit 0 | 0.8 min | 8.7 GB |
+
+- **Into the VM, after a restart of the VM:** staging 19 s; unpacking 80 s, of which the download took 14 s and the extraction 42 s.
+- **Runs:**
+  - `MANUAL_OpeningAndFirstValues`: 20 of 20 passed, 15.6–16.6 s each, 329 s in all, from 17:23.
+  - `MANUAL_CpuWhileOpen`: 20 of 20 passed, 191.6–192.0 s each, 3834 s in all, until 18:32.
+
+### 2026-12-17: the Health work on Windows 11: every test, its traffic and real memory pressure (add-health-center, task 6.2)
+
+- **Host:**
+  - Builds: Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` and the cross-compiled `win-dev`.
+  - Tests: the Windows 11 VM (QEMU with KVM, 8 processors, 16 GB, no battery, a 1920-wide screen), in its desktop session. Times are UTC.
+- **Kinds of verification:**
+  - The test binaries in the VM.
+  - For real memory pressure, the built `chrome.exe` driven by ChromeDriver, because browser tests run without Chromium's memory pressure monitor.
+  - For traffic, a watch from outside the browser on its connections, beside the test's own request log.
+- **Not verified:**
+  - The battery scenario `#laptop-on-battery`: the VM has no battery. It waits for a Mac laptop (task 6.5).
+  - A real screen reader: NVDA is not installed in the VM.
+  - Windows' "Text size" setting and its contrast themes.
+  - The D4 budgets (task 6.3).
+- **First Windows run, 15:47, 654 s of tests:** 279 results: 271 passed, 5 failed, 3 crashed. Each cause, and what changed:
+  - **A crash in the product, 3 tests** (`HealthCenterTest.OpeningFromTheToolbar`, `.ClosingWithTheKeyboard`, `.UnpinnedButton`).
+    - Closing the panel before the pages' first CPU reading came back stopped Chromium's CPU tracker before its first reading. That fails a CHECK in `CPUProportionTracker::Stop`.
+    - The fix, in `metrics_source.cc`: the tracker is stopped only when it is tracking.
+    - New test `HealthMetricsTest.ViewerLeavesBeforeTheFirstReading`. Without the fix it crashes on Linux at the same CHECK (0.9 s); with the fix it passes.
+  - **The toolbar captures, 2 tests** (`HealthCaptureTest.ToolbarWithAndWithoutTheMark/Light`, `/Dark`).
+    - On Windows, `ui::GrabViewSnapshot` copies the window with `PrintWindow`. Here that gave the toolbar's background without its buttons: a white picture in light mode.
+    - The test now takes the compositor's copy (`ui::GrabWindowSnapshotAura`), as on Linux.
+  - **`HealthRowsTest.ACpuHeavyPage`.** The busy tab was already first before any tab had a CPU value, and the test stopped waiting there. It now waits for the value too.
+  - **`HealthActionsStayInsideTest.NoActionOnOtherApplications`.**
+    - Only the time of the other application's `Default` folder differed: 22.273 s before, 22.274 s after. Its files were unchanged.
+    - The cause: Windows' folder listing gives a folder's time from a copy that NTFS updates later.
+    - The test now reads each entry's own record. On Windows the other application's process is `PING.EXE`; before, that part ran on Linux only.
+  - **`HealthAccessibilityTest.ColoursInLightAndDarkMode`, dark mode.**
+    - Seven button texts measured 2.56:1. The bubble keeps the panel's page for 30 s, so the switch to dark mode reached that page as a change, and the check measured the buttons' 220 ms colour transition half-way.
+    - "Xem chi tiết", which has no transition, passed.
+    - The check now waits for running transitions.
+    - A user who switches to dark mode and reopens the panel within 30 s sees the button colours fade for 220 ms.
+  - **Made for Windows before that run:**
+    - `HealthMetricsTest.BatteryAsThisComputerReportsIt` follows what the system reports, in place of a Linux-only check.
+    - The display-scale test uses `--force-device-scale-factor` off Ozone.
+    - `HealthSaversTest.SwitchAndSettingsAgree` asks whether the device has a battery.
+    - One sign-compare error in `health_values_unittest.cc` was fixed.
+- **Builds:**
+
+  | Build | Start | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `linux-dev-1797495682` | 08:21 | exit 1: a test helper missing | 0.3 min | 5.3 GB |
+  | `linux-dev-1797495720` | 08:22 | exit 1: unreachable code on Linux | 0.3 min | 5.0 GB |
+  | `linux-dev-1797495751` | 08:22 | 2 steps, exit 0 | 0.5 min | 5.4 GB |
+  | `win-dev-1797495811` | 08:23 | exit 1: sign-compare | 0.2 min | 4.7 GB |
+  | `win-dev-1797521223` | 15:27 | 2362 steps, exit 0 | 16.5 min | 31.5 GB |
+  | `linux-dev-1797523167` | 15:59 | 2238 steps, exit 0, with the fix taken out to prove the new test | 14.3 min | 32.9 GB |
+  | `linux-dev-1797524065` | 16:14 | 3 steps, exit 0, the fix back | 0.3 min | 8.8 GB |
+  | `win-dev-1797524129` | 16:15 | exit 1: target names given as labels | 0.1 min | 3.3 GB |
+  | `win-dev-1797524191` | 16:16 | 9 steps, exit 0 | 1.1 min | 11.1 GB |
+
+- **Into the VM:**
+  - Staging took 21.4 s, then 19 s: 5235 files, 3.16 GB.
+  - Unpacking took 126 s.
+  - During the second unpack, at 16:19, QEMU stopped with exit code 139. It was not out of memory, and the host had 31 GB free; the cause was not found. Restarting took 145 s and unpacking again 98 s.
+- **Tests after the fixes:**
+
+  | Run | Result | Time |
+  |---|---|---|
+  | Windows `vietbrowser_unittests` | 155 of 155 passed. The 156th, `VietBrowserStoredKeyNamesTest.LinuxSecretStoreNames`, is Linux-only. | 33 s |
+  | Windows `vietbrowser_browser_tests`, all, 1 job, no retries | 280 passed, and 8 `PRE_` steps; none failed, skipped or disabled | 659 s |
+  | Linux, the 6 changed tests, 3 times | 18 of 18 passed | 10.8 s |
+  | Linux `vietbrowser_unittests` | 156 of 156 passed | 0.5 s |
+  | Linux `vietbrowser_browser_tests`, all, headless, 4 jobs | 284 passed, and 8 `PRE_` steps; none failed, skipped or disabled | 160.5 s |
+
+  - Windows runs the Linux tests except four that are Linux-only: `AboutPageTest.LinuxBuildSaysItIsNotForGeneralUse`, `BrowserFrameTest.GtkThemeOnLinux`, `IdentityTest.LinuxIdentifiersAreVietBrowsers` and `VietnameseInputTest.CompositionTools`.
+  - 59 of the tests are Health tests, in 28 fixtures, on both systems.
+- **No battery (`#desktop-without-a-battery`):** on Windows, `HealthMetricsTest.BatteryAsThisComputerReportsIt` logged "the system reports 0 batteries, external power on" and "battery value absent". The Energy Saver switch is not shown.
+- **Traffic, panel and page open for 60 s:**
+  - `HealthTrafficTest.TrafficWhileOpen` passed on Windows in 61.6 s. The browser's own request log shows no request.
+  - Watch from outside (`tools/windows-vm/guest/health-traffic.ps1`): 99 looks in 61.7 s, over 9 processes.
+    - No TCP connection of any kind.
+    - One UDP endpoint, bound to all addresses on port 5353 (mDNS). The browser process opened it 1.2 s after it started, before the panel opened.
+  - The same watch over 21 tests that do not use Health (20.9 s, 34 looks, 109 processes) also saw that endpoint.
+  - So Health opens no new connection. The mDNS endpoint belongs to the browser itself: probably Chromium's local discovery or WebRTC's mDNS responder, to be identified under `add-privacy-center`.
+- **Real memory pressure** (`tools/windows-vm/guest/health_memory_pressure.py`, the built `chrome.exe` in a new profile, `--lang=vi`; 16,344 MB of memory, 13,508 MB free before; job 63 s):
+
+  | Phase | Free memory | Status read | After |
+  |---|---|---|---|
+  | Before | 13,508 MB | "Ổn định" | |
+  | Moderate (Windows: 1000 MB or less) | 809 to 848 MB | "Hơi chậm", "Máy đang thiếu bộ nhớ" | 3.2 s |
+  | Critical (Windows: 400 MB or less) | 300 to 1070 MB, moved by Windows' paging | "Đang quá tải", "Máy đang thiếu bộ nhớ" | 20.2 s |
+  | Given back | 14,964 MB | "Ổn định" | 3.1 s |
+
+  - The first run of this check stopped its critical phase at the first reading, still "Hơi chậm". Each phase now waits for its own status.
+
+### 2026-12-17: every test of the Linux build after the Health work, and the Health user page (add-health-center, tasks 5.1 and 6.1)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. No code or patch changed since the task 4.2 record; task 5.1 changed documents only.
+- **Kinds of verification:** Linux headless runs. Windows (tasks 6.2, 6.3) and macOS (task 6.5) are not run yet.
+- **Task 5.1, documents:**
+  - roadmap row 33, `add-health-center`, V1 [P], and node `HC` in the dependency graph;
+  - a capability-map row in area D, "Browser health", New development, V1 [P]. The counts are now 78 rows (MVP 56, V1 13, Future 9) and New development 6;
+  - a user page in English and Vietnamese, `docs/help/health.en.md` and `health.vi.md`: how to open the panel, what it shows and leaves out, the actions, and that it measures only while open and keeps and sends nothing. Its wording follows the panel's own strings.
+  - Every relative link in the four files resolves (checked by a script). `openspec validate add-health-center --strict`: valid, 0.9 s.
+- **Build:** `-1797495245`, started 08:14 UTC, both test targets, 0 steps ("no work to do"), exit 0, 0.2 min, peak memory 3.4 GB.
+- **Tests:**
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `vietbrowser_unittests` | 156 of 156 passed | 0.9 s |
+  | `vietbrowser_browser_tests`, all, headless, 4 jobs, no retries | 291 results: 283 passed and 8 `PRE_` steps; none failed, none skipped, none disabled | 160.7 s |
+
+  - 58 of the 283 are Health tests, in 28 fixtures. The slowest test is `HealthTrafficTest.TrafficWhileOpen`, 61.1 s, which keeps the panel and the page open for 60 s.
+  - None is newly skipped. The last full run before the Health work (the page summary record of 2026-12-16 below) had 12 tests skipped for want of a window system; no run since task 1.1 has skipped any.
+
+### 2026-12-16: the Health panel and page with a keyboard and a screen reader, on Linux (add-health-center, task 4.2)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. No patch changed.
+- **Kinds of verification:**
+  - Linux headless runs only, with Chromium's accessibility in its complete mode, which is what a screen reader is given.
+  - No screen reader was run. The trees below are what NVDA, VoiceOver or Orca would read from.
+  - Contrast is computed from the drawn colours, by WCAG 2.2's formula.
+- **Not verified yet:**
+  - A real screen reader: NVDA on Windows (task 6.2) and VoiceOver on macOS (task 6.5).
+  - The 200% display scale on a real screen. Here it is a headless screen of 2560 x 1720 pixels at scale 2 (`--screen-info`).
+  - Windows' "Text size" setting, and Windows' contrast themes.
+  - Settings' font size, which Chromium does not apply to chrome:// pages (design D5).
+  - The owner's review of the wording (task 6.4).
+- **What the check found, and what changed** (design D5, "[V, task 4.2]"):
+  - **The panel ran off the screen.** At 200% display scale, on a screen of 1280 x 860 dip, it ran 86 dip past the bottom, and "Xem chi tiết" was out of sight. The same happens at 100% on a 1366 x 768 screen.
+    - The browser now gives the panel the room under its button: new `getMaxHeight`, in `health_ui.cc`.
+    - The panel's middle scrolls between its header and its footer, which stay in view.
+  - **The page's sort buttons read their arrow:** "Bộ nhớ ↓". The arrow is now drawn only; `aria-sort` gives the order.
+  - **The close button was read twice,** as its name and again as its description. It now has a title only.
+  - **Smaller fixes:** the page's three tables are named by their headings. A card's empty second line, and an empty list of incognito and other-profile rows, are hidden.
+  - **A timer can fire early.** Two announcements came 9999.1 to 9999.8 ms apart. The status line now waits out the rest of the 10 s.
+  - **Settings' font size does not reach either surface:** Chromium keeps chrome:// pages at their default font size.
+    - The page grows with page zoom, and was checked at 200%.
+    - The panel, like the toolbar, grows with the display scale, and was checked at 200%.
+- **Builds:**
+
+  | Build | Start (UTC) | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `-1797440024` | 16:53 | exit 1: `profile()` is `GetProfile()` on a window; a criteria struct copied | 0.3 min | 5.1 GB |
+  | `-1797440058` | 16:54 | `vietbrowser_browser_tests`, 2 steps, exit 0 | 0.5 min | 6.2 GB |
+  | `-1797440237` | 16:57 | `chrome` and the tests, 15 steps, exit 0 | 0.5 min | 5.6 GB |
+  | `-1797440438` | 17:00 | the same, 15 steps, exit 0 | 0.5 min | 5.6 GB |
+  | `-1797440660` | 17:04 | `chrome` and both test targets, with `getMaxHeight`, 17 steps, exit 0 | 0.5 min | 6.6 GB |
+  | `-1797440847` | 17:07 | the tests, 2 steps, exit 0 (a diagnostic, since removed) | 0.5 min | 5.9 GB |
+  | `-1797440914` | 17:08 | the tests, 2 steps, exit 0 | 0.5 min | 5.7 GB |
+  | `-1797441225` | 17:13 | `chrome` and the tests, with the 10 s guard, 15 steps, exit 0 | 0.5 min | 5.6 GB |
+  | `-1797441492` | 17:18 | the tests, 2 steps, exit 0 | 0.5 min | 5.8 GB |
+
+- **Checks:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `gn gen` and `gn check //vietbrowser/*` | passed. The tests depend on `//ui/accessibility`, `//ui/accessibility:ax_base` and `//ui/display`; `//ui/accessibility/platform` is not visible to them, and comes through `//ui/accessibility`. | 3.6 s |
+  | `apply.py --check` | every patch already applied; 40 patches, 524 Chromium files touched | 15.9 s |
+  | `xtb_ids.py` | 157 messages, all translated; no string added | 0.1 s |
+  | `fork/scripts` tests | 294 run, OK, 3 skipped (CairoSVG and Pillow not installed, as before) | 9.3 s |
+  | `openspec validate add-health-center --strict` | valid | 0.9 s |
+
+- **Tests** (headless, 4 jobs, no retries):
+
+  | Run | Result | Time |
+  |---|---|---|
+  | The new tests, first run | 3 of 5. Failed: the text did not double at Settings' font size of 32 px (Chromium keeps chrome:// pages at 16 px); the page's tree had a control without a name (below), and the test took an action's result region for a second status region | 22.3 s |
+  | The 6 new tests, 3 times, before the 10 s guard | 18 of 18 | 30.7 s |
+  | Health tests, 3 times, with the guard and a 10 000 ms bound | 173 of 174: `AtMostOnceEveryTenSeconds` measured 9999.8 ms once (below) | 201.9 s |
+  | Health tests, 3 times (58 tests) | 174 of 174 | 201.7 s |
+  | `vietbrowser_browser_tests`, all | 283 passed (and 8 `PRE_` steps), none skipped, none disabled, none failed | 159.9 s |
+  | `vietbrowser_unittests` | 156 of 156 | 0.5 s |
+
+  - **The unnamed control** was a snapshot taken before the renderer had sent its last updates. Taken again after the next update, it had every name ("Cho 3 tab không dùng ngủ khoảng 174 MB"). The test now takes the tree once it has settled, up to 5 times.
+  - **The 9999.8 ms:** the test's observer notes each change a fraction of a millisecond after it. The bound is now 9999 ms, 1 ms of tolerance. With the guard, the status line counts at least 10 000 ms by its own clock.
+- **What the tests check** (Vietnamese interface; the times are over the 3 runs):
+  - `KeyboardOnly` (covers `language-and-accessibility#keyboard-only`), 1.6 s.
+    - The panel is opened with the keyboard: the toolbar, then Enter on the Health button. Tab then goes through every control once, in document and reading order, each with its focus ring and in view, until the focus comes back.
+    - No control is left unreached. Each stop is announced with its name and its state:
+
+      ```
+      button "Đóng"
+      toggleButton "Bộ nhớ" pressed
+      toggleButton "CPU" not-pressed
+      button "Cho ngủ Heavy"
+      button "Cho ngủ Same"
+      button "Cho 2 tab không dùng ngủ khoảng 149 MB"
+      button "Đóng 1 tab trùng"
+      button "Xóa tệp lưu tạm khoảng 2 KB" collapsed
+      switch "Tiết kiệm bộ nhớ" not-checked
+      button "Xem chi tiết"
+      ```
+
+    - Enter on "Cho ngủ Heavy" puts the tab to sleep. Space on the switch turns Memory Saver on, and the screen reader is told it is checked. Enter on "Xem chi tiết" opens the page.
+    - On the page, Tab goes through its 12 controls the same way: the three sort buttons ("Bộ nhớ", "CPU", "Mạng"), the row and action buttons, the switch, "Trình quản lý tác vụ", "Cài đặt hiệu suất" and "Xóa dữ liệu duyệt web".
+  - `WhatAScreenReaderIsGiven`, 3.1 s: every control in the panel and the page has a name. No picture is met: the trend lines are hidden from screen readers, with their values in text. Each surface has one polite live region for its status (`#live`), and the page's tables have column headers. The panel's tree, without the nodes that only group others:
+
+    ```
+    rootWebArea "Sức khỏe trình duyệt"
+      header
+        heading "Sức khỏe trình duyệt" level 1
+        button "Đóng"
+      main
+        strong "Ổn định"
+        "VietBrowser dùng 348 MB, 0,5% bộ nhớ"
+        status #live live:polite
+        descriptionList
+          term "CPU"; definition "17%"; definition "Máy tính", "Trình duyệt 0,2%"
+          term "Bộ nhớ"; definition "24,3 GB / 62,7 GB"; definition "Máy tính", "Trình duyệt 348 MB"
+          term "Ổ đĩa"; definition "Còn trống 327,9 GB"
+        region "Tab và tiện ích dùng nhiều nhất"
+          heading "Tab và tiện ích dùng nhiều nhất" level 2
+          group "Sắp xếp theo"
+            toggleButton "Bộ nhớ" pressed
+            toggleButton "CPU" not-pressed
+          list
+            "Heavy", "Bộ nhớ" "125 MB", "CPU" "0%", button "Cho ngủ Heavy"
+            "Same", "Bộ nhớ" "25 MB", "CPU" "0%", "Tab đang xem"
+            "Same", "Bộ nhớ" "24 MB", "CPU" "0%", button "Cho ngủ Same"
+        button "Cho 2 tab không dùng ngủ khoảng 149 MB"
+        button "Đóng 1 tab trùng"
+        status #duplicates-result live:polite
+        button "Xóa tệp lưu tạm khoảng 2 KB" collapsed
+        "Tiết kiệm bộ nhớ"
+        switch "Tiết kiệm bộ nhớ" not-checked
+      footer
+        button "Xem chi tiết"
+    ```
+
+    The lines joined with ";" and "," are on separate lines in the dump. "Bộ nhớ" and "CPU" before each row's values are the hidden labels a screen reader reads.
+  - `ColoursInLightAndDarkMode`, 1.3 to 2.1 s, with the system's colour scheme set to light, then to dark.
+    - Every text is at least 4.5:1 against what is behind it, or 3:1 when large. The focus ring and each switch are at least 3:1.
+    - 47 checks on the panel, 102 on the page.
+    - The lowest, light: 6.07:1 on the panel (the Memory Saver switch, off), and 5.57:1 on the page (the summary line).
+    - The lowest, dark: 6.61:1 on the panel (the close cross), and 6.14:1 on the page ("Cho ngủ").
+  - `AtMostOnceEveryTenSeconds`, 20.7 to 21.0 s.
+    - Two status changes within 2 s give one announcement, "Hơi chậm. Máy đang thiếu bộ nhớ", inside the polite live region. It comes 9 994 to 10 006 ms after the panel's first status. That is a lower bound, as the first status is drawn before the panel is shown.
+    - A change just after it, back to "Ổn định", is announced 10 000.0 to 10 003.8 ms later.
+  - `PageAtTwoHundredPercent`, 1.3 to 1.6 s: the page at 200% zoom, 632 CSS px across the 1280 dip window. There is no sideways scrolling and no text cut, every control is within the width, and Tab reaches all 12 in reading order, in view.
+  - `PanelAtTwiceTheDisplayScale`, 1.0 to 1.8 s: `devicePixelRatio` is 2.
+    - The bubble, 394 x 788 at 796,72, now fits the 1280 x 860 work area. Before the fix it was 394 x 874.
+    - The header and the footer are in view, and the middle scrolls.
+    - Nothing is cut, and Tab reaches all 10 controls, each scrolled into view.
+
+### 2026-12-16: the Health panel and page drawn, in Vietnamese and English, on Linux (add-health-center, task 4.1)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. No patch changed.
+- **Kinds of verification:** Linux build and local runs only. No paid call, no network use: the pages come from a local test server, and the traffic test refuses every other request. The panel and the page were also captured headless, light and dark, and looked at; the captures are not kept.
+- **Not verified yet:**
+  - Keyboard order, screen-reader names, dark mode and 200% text in the real bubble (task 4.2).
+  - The D5 mockup's "Close" on a tab row and "Off" on an extension row are not built: no scenario covers them, and the owner decides (design D5).
+  - "2,5 GB" is checked on the panel's formatter for 2.5 GiB. The browser in the test used about 190 MB, so the drawn values checked against the formatter read "VietBrowser dùng 193 MB, 0,3% bộ nhớ" and "Trình duyệt 193 MB".
+  - "khoảng 1,2 GB" reads "khoảng 1,3 GB" here: seven tabs of 160 MB.
+  - The traffic test records HTTP and HTTPS requests, through Chromium's URL loader interceptor. The panel's and the page's CSP (`connect-src 'none'`) also blocks other connections; they are not recorded.
+  - The restart test lists the profile folder's names, not the contents of Chromium's own files.
+  - Windows and macOS (task 6.2), and the owner's review of the wording (task 6.4).
+- **What was added:**
+  - The panel and the page as drawn: `format.js`, `shared.js`, `panel.html` and `panel.js`, `page.html` and `page.js`, `health.css` (design D2, D5).
+  - 64 strings in English and Vietnamese, 8 of them with a count; the Vietnamese catalog now has 157 translations, one for each message.
+  - The page receives each tab's window and the browser's other parts by kind, and answers `openTaskManager` and `openPerformanceSettings`.
+  - Undo reopens each tab at its place without selecting it, so the panel stays open and the tab in front stays in front (design D8). Found by `CloseDuplicatesThenUndo`; task 3.3's test now checks the tab in front too.
+  - `vietbrowser_browser_tests` has its own main, a copy of Chromium's with one change: 90 s a test unless `--test-launcher-timeout` says otherwise, for the 60-second traffic scenario.
+- **Builds:**
+
+  | Build | Start (UTC) | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `-1797436675` | 15:57 | `chrome` and both test targets, 43 steps, exit 0 | 0.6 min | 9.4 GB |
+  | `-1797437602` | 16:13 | exit 1: `GURL::host()` gives a `string_view`, not a `string` | 0.3 min | 4.8 GB |
+  | `-1797437632` | 16:13 | the three targets, exit 0 | 0.5 min | 6.0 GB |
+  | `-1797437777` | 16:16 | `vietbrowser_browser_tests`, exit 0 | 0.5 min | 5.8 GB |
+  | `-1797437918` | 16:18 | the three targets, with the Undo fix, exit 0 | 0.5 min | 6.6 GB |
+  | `-1797438202` | 16:23 | `vietbrowser_browser_tests`, exit 0 | 0.5 min | 5.6 GB |
+  | `-1797438615` | 16:30 | the three targets, 34 steps, exit 0 | 0.6 min | 9.4 GB |
+  | `-1797438801` | 16:33 | `chrome`, 13 steps, exit 0 | 0.1 min | 3.4 GB |
+  | `-1797438833` | 16:33 | the three targets, nothing left to build, exit 0 | 0.1 min | 3.2 GB |
+
+- **Checks:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `gn gen out/linux-dev` | passed | 3.6 s, with `gn check` |
+  | `gn check //vietbrowser/*` | passed | 1.0 s |
+  | `apply.py --check` | every patch already applied; nothing to write; 40 patches, 524 Chromium files touched | 16.2 s |
+  | `xtb_ids.py` against the Vietnamese catalog | 157 messages, 157 translations, none missing | 0.1 s |
+  | `fork/scripts` tests | 294 run, OK, 3 skipped (CairoSVG and Pillow not installed, as before) | 9.9 s |
+  | `openspec validate add-health-center --strict` | valid | 0.9 s |
+
+- **Tests** (headless, 4 jobs, no retries):
+
+  | Run | Result | Time |
+  |---|---|---|
+  | Health tests, before the new tests | 38 of 38 | 21.8 s |
+  | The 14 new tests, first run | 12 of 14. `CloseDuplicatesThenUndo` crashed: the panel had closed after Undo, a fault in Undo, now fixed. `SleepInactiveTabsPreviewAndResult` read the button before the next update; the test now waits for it. | 66.8 s |
+  | The drawn and duplicate tests, after the fixes | 10 of 10 | 17.9 s |
+  | Health tests, 3 times (`--gtest_repeat=3`) | 156 of 156 | 186.2 s |
+  | `vietbrowser_browser_tests`, all | 277 passed (and 8 `PRE_` steps), none skipped, none disabled, none failed | 147.8 s |
+  | `vietbrowser_unittests` | 156 of 156 | 0.5 s |
+
+- **What the tests check** (Vietnamese interface unless said; times over the 3 runs):
+  - `OpeningThePage` (covers `full-health-page#opening-the-page`), 3.1 s: "Xem chi tiết" opens the page in a new tab of the panel's window. It lists the four tabs of the profile, in two windows, each with "Cửa sổ 1" or "Cửa sổ 2", memory in MB, CPU in %, network per second and a state; a tab in the background reads "Đang hoạt động" with "Cho ngủ". With no extension the page reads "Không có tiện ích nào"; the main process reads "1 tiến trình".
+  - `VietnameseNumberFormat` (covers `language-and-accessibility#vietnamese-number-format`), 2.9 s: the panel's language is `vi`; its formatter gives "2,5 GB" for 2.5 GiB and "3,5%"; the summary and the browser's memory drawn from an update equal the formatter's text for that update's values.
+  - `ValuesAndTheCpuOrder` (tasks 2.1 and 2.2 on the panel), 2.9 to 3.2 s: CPU, memory and disk cards with values (in one run: CPU "16%", "Trình duyệt 4,5%"; memory "24,5 GB / 62,7 GB", "Trình duyệt 347 MB"; disk "Còn trống 327,9 GB"), and no battery card on this computer. The heavy tab leads by memory; "CPU" puts the busy tab first, with the toggle pressed.
+  - `IncognitoTabsRow` (covers `incognito-tabs-open`), 0.9 to 1.0 s: one row "2 tab ẩn danh" with its memory; no incognito title in the panel.
+  - `SleepButtonAndAReasonInItsPlace` (task 3.1 on the panel), 5.0 s: the heavy tab's row has "Cho ngủ", named "Cho ngủ Heavy" for screen readers; the tab playing sound reads "Đang phát âm thanh" with no button. "Cho ngủ" puts the tab to sleep, and its row then gives the asleep state; the sound plays on.
+  - `SleepInactiveTabsPreviewAndResult` (covers `preview-and-result`), 3.4 to 3.7 s: "Cho 7 tab không dùng ngủ", "khoảng 1,3 GB"; then "Đã giải phóng khoảng 1,3 GB", the seven tabs asleep, and the button reads that no tab can sleep.
+  - `CloseDuplicatesThenUndo` (covers `same-page-open-three-times` and `#undo`), 12.8 s: "Đóng 2 tab trùng", then "Đã đóng 2 tab. Hoàn tác"; "Hoàn tác" gives "Đã mở lại 2 tab", the tabs at their places, the tab in front still in front and the panel open. Closed again, "Hoàn tác" shows for 10.02 s, and the tabs stay closed.
+  - `ClearWithItsSizeAndAConfirmation` (task 3.4 on the panel), 0.9 to 1.3 s: "Xóa tệp lưu tạm" with "khoảng 4 MB"; the confirmation reads "Xóa ảnh và tệp đã lưu tạm? Thông tin đăng nhập, lịch sử, mật khẩu và dữ liệu trang web vẫn được giữ lại." with the focus on "Xóa"; then "Đã xóa tệp lưu tạm", "khoảng 0 B", and the site's sign-in cookie kept.
+  - `MemorySaverSwitch`, 0.8 to 0.9 s, and `EnergySaverSwitch`, 0.8 to 1.4 s (`switch-and-settings-agree`): "Tiết kiệm bộ nhớ" turns on and off with the setting; no Energy Saver without a battery; with the test battery, "Tiết kiệm pin" turns the other way with its setting.
+  - `ManagedSwitch` (covers `#managed-by-policy`), 1.8 to 2.1 s: "Do tổ chức của bạn quản lý" under the switch; the switch is described by it and marked unavailable, and a click changes nothing.
+  - `TrafficWhileOpen` (covers `traffic-while-open`), English interface, 60.8 s: the page in front and the panel over it for 60.0 s, 30 updates; no request at all. A request made afterwards is recorded, so the recorder works.
+  - `PRE_ReopeningAfterARestart` and `ReopeningAfterARestart` (covers `nothing-kept-nothing-sent#reopening-after-a-restart`), English interface, 11.3 to 11.6 s and 0.3 to 0.4 s: the page viewed until its CPU and memory trends hold 3 points or more (3 to 5 in the runs), then closed. No new file in the profile folder is named for Health; the six new ones are Chromium's (`Network Persistent State`, `Preferences`, `Secure Preferences`, `WebStorage`, its `QuotaManager` and journal). After the restart, at the first update, no trend holds more points than the page has had updates.
+  - `AWebPageCannotReachThem` (covers the requirement's "web pages cannot open, embed or script them"), English interface, 2.6 to 2.9 s: a web page fetches, embeds in a frame and opens in a window both `chrome://vietbrowser-health/` and the panel's address, then navigates to the page. Each fetch is refused, no frame in any window shows either, the web page stays where it was and has no `chrome.send`.
+
+### 2026-12-16: clearing cached files, and the Memory Saver and Energy Saver switches, on Linux (add-health-center, task 3.4)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. No patch changed.
+- **Kinds of verification:** Linux build and local runs only. No paid call, no network use: the pages come from a local test server.
+- **Not verified yet:**
+  - The panel draws no "Clear cached files" button, confirmation or switches yet. The tests send the requests they will send. Task 4.1 draws them and checks the scenarios again.
+  - The cache in the test held 4 MiB, not the scenario's 840 MB.
+  - "Settings > Performance shows Memory Saver on" is checked through the setting Settings reads, with its own `chrome.settingsPrivate`, not on its drawn switch.
+  - The policy for Energy Saver, `BatterySaverModeAvailability`, is not tested; the scenario's policy, for Memory Saver, is.
+  - "No action on other applications" is checked on two other applications' folders that the test creates, and on one process it starts. The whole disk is not listed.
+  - Windows and macOS (task 6.2).
+- **What was added:**
+  - `cache_files`: the size of the cached images and files, and clearing them through the call Delete browsing data makes for "Cached images and files" alone (design D9).
+  - `savers`: the two switches, read and written through Chromium's managers and the Local State settings of Settings > Performance (D10).
+  - The panel and the page answer `getCachedFiles`, `clearCachedFiles`, `openDeleteBrowsingData`, `getSavers`, `setMemorySaver` and `setEnergySaver`, and receive `savers-changed`.
+  - One string, "Managed by your organization" / "Do tổ chức của bạn quản lý" (93 Vietnamese translations).
+- **Builds:**
+
+  | Build | Start (UTC) | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `-1797435658` | 15:41 | `chrome` and both test targets, 31 steps, exit 0 | 0.5 min | 9.7 GB |
+  | `-1797435749` | 15:42 | `vietbrowser_browser_tests`, exit 0 | 0.5 min | 6.0 GB |
+
+- **Checks:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `gn gen out/linux-dev` | passed | 2.7 s |
+  | `gn check //vietbrowser/*` | passed | 1.0 s |
+  | `apply.py --check` | every patch already applied; nothing to write; 40 patches, 524 Chromium files touched | 16.0 s |
+  | `fork/scripts` tests | 294 run, OK, 3 skipped (CairoSVG and Pillow not installed, as before) | 9.6 s |
+  | `openspec validate add-health-center --strict` | valid | 0.9 s |
+
+- **Tests** (headless, 4 jobs, no retries):
+
+  | Run | Result | Time |
+  |---|---|---|
+  | The 6 new tests, first run | 5 of 6. `SwitchAndSettingsAgree` timed out after 30 s: the test's wait for `savers-changed` returned its own promise, which `ExecJs` waited for. It now returns nothing. | 31.3 s |
+  | The 6 new tests, after the fix | 6 of 6 | 3.1 s |
+  | Health tests, 3 times (`--gtest_repeat=3`) | 114 of 114 | 68.0 s |
+  | `vietbrowser_browser_tests`, all | 263 passed (and 7 `PRE_` steps), none skipped, none failed | 120.0 s |
+  | `vietbrowser_unittests` | 154 of 154 | 0.5 s |
+
+- **What the tests check** (times over the 3 runs):
+  - `ClearingKeepsTheUserSignedIn` (covers `#clearing-keeps-the-user-signed-in`), 0.8 to 1.3 s: signed in to a site with a cookie, with its own data in `localStorage`, in history, and a file of 4 MiB in the cache, fetched twice and asked of the server once. The size before is 4.0 MiB; "clear" answers "cleared" and 0 B. The file then comes from the server again, and the cookie, the history entry and the site's data are still there.
+  - `DeleteBrowsingDataForAnythingMore`, 0.8 s: the request opens `chrome://settings/clearBrowserData` in the window.
+  - `SwitchAndSettingsAgree` (covers `#switch-and-settings-agree`), 0.8 to 0.9 s: the panel turns Memory Saver on, and Settings reads it on, at the level it had. Settings turns it off, and the open panel hears it. With no battery, as on this computer, there is no Energy Saver switch, and a request does not change the setting.
+  - `EnergySaverAndSettingsAgree` (covers `#switch-and-settings-agree`), 0.8 to 0.9 s: on a laptop on battery, simulated with Chromium's test battery, the switch appears. Off, then on, are read by Settings as "off" and "on at 20%". "On whenever unplugged", chosen in Settings, reads on, and the panel's "on" keeps it.
+  - `ManagedByPolicy` (covers `#managed-by-policy`), 0.9 s: with the policy `HighEfficiencyModeEnabled` set to false, the switch is off and managed, Settings shows it enforced, the string reads "Managed by your organization", and a request to turn it on leaves it off.
+  - `NoActionOnOtherApplications` (covers `#no-action-on-other-applications`), 2.4 to 3.1 s: two other applications' folders, a profile with cookies, history and a cache, one next to the browser's folder and one elsewhere, and one other process. Every action is used: put a tab to sleep, put inactive tabs to sleep, close duplicates and undo, count and clear the cache from the panel and from the page, both switches, and Delete browsing data. Afterwards, every file and folder of the two other applications has the same size and time, none is added or gone, and the process still runs.
+
+### 2026-12-16: closing duplicate tabs, with Undo, on Linux (add-health-center, task 3.3)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. No patch changed.
+- **Kinds of verification:** Linux build and local runs only. No paid call, no network use: the pages come from a local test server.
+- **Not verified yet:**
+  - The panel and the page draw no "Close duplicate tabs" button or Undo notice yet. The tests send the requests their buttons will send. Task 4.1 draws them and checks the scenarios again, with the 10 seconds of Undo.
+  - Of the states that keep a duplicate open, the tests produce one: a page asking "leave site?". The others come from task 3.1's states.
+  - Windows (task 6.2).
+- **What was added:**
+  - `close_duplicates`: the duplicate finder over the profile's normal windows, with the window of the panel or the page as the window in use; closing through the tab strip's normal close path, which runs the page's own steps and records the tab in Recently closed; Undo through those tab-restore entries (design D8).
+  - The finder (task 3.2) now leaves tabs in use open and counts them.
+  - The panel and the page receive how many tabs would close and how many stay in use, and answer `closeDuplicateTabs` and `undoCloseDuplicateTabs`.
+- **Builds:**
+
+  | Build | Start (UTC) | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `-1797434560` | 15:22 | `chrome` and both test targets, exit 0 | 0.5 min | 6.5 GB |
+  | `-1797434658` | 15:24 | `vietbrowser_browser_tests`, with step logs in one test, exit 0 | 0.5 min | 5.6 GB |
+  | `-1797434751` | 15:25 | `vietbrowser_browser_tests`, exit 0 | 0.5 min | 6.0 GB |
+
+- **Checks:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `gn gen out/linux-dev` | passed | 2.6 s |
+  | `gn check //vietbrowser/*` | passed | 1.0 s |
+  | `apply.py --check` | every patch already applied; nothing to write; 40 patches, 524 Chromium files touched | 16.1 s |
+  | `fork/scripts` tests | 294 run, OK, 3 skipped (CairoSVG and Pillow not installed, as before) | 10.7 s |
+  | `openspec validate add-health-center --strict` | valid | 0.9 s |
+
+- **Tests** (headless, 4 jobs, no retries):
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `DuplicateTabsTest.*` | 6 of 6, of which 1 is new: a tab in use stays and is counted | under 1 ms each |
+  | `vietbrowser_unittests` | 154 of 154 | 0.5 s |
+  | `HealthDuplicatesTest.*`, first run | 2 of 3. `ALeaveSitePromptStopsItsClose` timed out after 30 s: the step logs showed that the close and the prompt worked, and that the test's end could not close the window, as the two pages asked again. The test now removes their prompt before it ends. | 32.3 s |
+  | `HealthDuplicatesTest.*`, after the fix | 3 of 3 | 3.4 s |
+  | Health tests, 3 times (`--gtest_repeat=3`) | 96 of 96 | 61.1 s |
+  | `vietbrowser_browser_tests`, all | 257 passed (and 7 `PRE_` steps), none skipped, none failed | 122.9 s |
+
+- **What the tests check:**
+  - `SamePageOpenThreeTimesThenUndo` (covers `#same-page-open-three-times` and `undo-closing-duplicates#undo`), 2.9 to 3.1 s: one page in three tabs across two windows. The panel of the window in use counts 2 to close and 0 in use; after "close", the active tab stays, the two others are gone, and Recently closed has 2 more tabs. After "undo", both are back in the second window at their places, the tab order is as before, and Recently closed is as before.
+  - `DifferentFragmentsAreNotDuplicates` (covers `#different-fragments-are-not-duplicates`), 2.9 to 3.1 s: `#inbox` and `#sent` count 0, and "close" closes nothing.
+  - `ALeaveSitePromptStopsItsClose`, 1.8 to 2.1 s: of two tabs of a page with a "leave site?" prompt, the one to close asks; the answer reads 0 closed, 1 waiting, nothing to undo; the user stays, and both tabs are still open.
+
+### 2026-12-16: the duplicate tab finder, on Linux (add-health-center, task 3.2)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. No patch changed.
+- **Kinds of verification:** unit tests only, on lists of tabs written in the tests. No browser runs: the finder is a pure function that nothing in the browser calls yet.
+- **Not verified yet:** reading the real tab strips into the finder, closing the tabs, the "leave site?" prompt and Undo are task 3.3.
+- **What was added:** `health/duplicate_tabs` (design D8): tabs whose addresses are identical, "#" part included, make a group; web pages and local files only; in each group the tab that stays is the active tab of the window in use, otherwise a pinned tab, otherwise the one used most recently; pinned tabs are never closed.
+- **Builds:**
+
+  | Build | Start (UTC) | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `-1797434217` | 15:17 | `vietbrowser_unittests`, exit 0 | 0.2 min | 4.7 GB |
+
+- **Checks:** `gn gen` and `gn check //vietbrowser/*` passed (2.6 s and 1.0 s); `openspec validate add-health-center --strict` valid (under 1 s).
+- **Tests:**
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `DuplicateTabsTest.*` | 5 of 5, all new | under 1 ms each |
+  | `vietbrowser_unittests` | 153 of 153 | 0.5 s |
+
+- **What the tests check:**
+  - `TheSamePageThreeTimesKeepsTheActiveTab` (covers `#same-page-open-three-times`): three tabs of one address across two windows; the active tab of the window in use stays, though not the most recent, and the two others are to close.
+  - `OnlyIdenticalAddressesIncludingTheFragment` (covers `#different-fragments-are-not-duplicates`): `#inbox` and `#sent`, two queries, and `http` and `https` are not duplicates; the same `#inbox` twice is, and so are `https://Example.vn` and `https://example.vn/`.
+  - `APinnedTabStaysAndIsNeverClosed`: a pinned tab stays when the active tab is not in the group, is kept when it is, and two pinned tabs leave nothing to close.
+  - `OtherwiseTheMostRecentlyUsedStays`.
+  - `TheBrowsersOwnPagesNeverCount`: `chrome://`, `about:blank`, extension pages, `data:` and empty addresses never count; `file://` does.
+
+### 2026-12-16: putting tabs to sleep, one or all inactive ones, on Linux (add-health-center, task 3.1)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. No patch changed.
+- **Kinds of verification:** Linux build and local runs only. No paid call, no network use: the pages come from a local test server.
+- **Not verified yet:**
+  - The panel and the page draw no buttons, reasons or results yet. The tests read the rows they receive and send the requests their buttons will send. Task 4.1 draws them and checks these scenarios again.
+  - Of the 16 states a tab can have besides "can sleep", the tests produce four: current tab, asleep, playing audio and unsaved input. The others (camera or microphone, screen sharing, PDF, pinned, notifications and so on) come from the same mapping of Chromium's reasons, untested one by one.
+  - Reloading when the tab is selected: Chromium reloads a tab selected in the window in use. The tests run several windows at once, so the test sets its window as that one with Chromium's own test hook.
+  - Windows (task 6.2).
+- **What was added:**
+  - `tab_sleep`: whether each tab can sleep, from Chromium's Memory Saver rules without their 10 minutes after a tab was last seen; Chromium's 30 reasons grouped into 16 states with words; "sleep this tab" and "sleep inactive tabs", through Chromium's discard, only for the viewer's own profile and never for incognito windows (design D7).
+  - Each tab row carries its state; the panel and the page receive the preview: how many tabs would sleep and the sum of their memory.
+  - The adapter adds each tab asleep, which Chromium no longer measures, with 0 memory and 0% CPU.
+  - Two requests the panel and the page answer, `sleepTab` and `sleepInactiveTabs`, each with the number of tabs and the memory freed.
+  - 16 state texts, with their Vietnamese translations.
+- **Builds:**
+
+  | Build | Start (UTC) | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `-1797433387` | 15:03 | stopped: a test used `profile()`, which `BrowserWindowInterface` does not have | 0.4 min | 9.7 GB |
+  | `-1797433438` | 15:04 | `chrome` and both test targets, exit 0 | 0.5 min | 6.5 GB |
+  | `-1797433587` | 15:06 | the same, after the fixes below, exit 0 | 0.5 min | 6.9 GB |
+  | `-1797433691` | 15:08 | `vietbrowser_browser_tests`, exit 0 | 0.4 min | 6.1 GB |
+  | `-1797433820` | 15:10 | `vietbrowser_browser_tests`, exit 0 | 0.5 min | 5.5 GB |
+
+- **Checks:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `gn gen out/linux-dev` | passed | 2.6 s |
+  | `gn check //vietbrowser/*` | passed; once refused an include of `resource_coordinator/utils.h`, then passed with the test's two new deps | 1.0 to 1.1 s |
+  | `apply.py --check` | every patch already applied; nothing to write; 40 patches, 524 Chromium files touched | 16.1 s |
+  | `fork/scripts` tests | 294 run, OK, 3 skipped (CairoSVG and Pillow not installed, as before) | 11.7 s |
+  | `openspec validate add-health-center --strict` | valid | 0.9 s |
+
+- **Tests** (headless, 4 jobs, no retries):
+
+  | Run | Result | Time |
+  |---|---|---|
+  | Health unit tests (`HealthValuesTest`, `MetricsHubTest`, `HealthLevelTest`) | 39 of 39, of which 4 are new | 0.2 s |
+  | `vietbrowser_unittests` | 148 of 148 | 0.8 s |
+  | `HealthSleepTest.*`, first run | 2 of 4. `SleepingAHeavyTab`: the tab asleep had no row, as Chromium measures nothing for it; the adapter now adds it. `SleepingAllInactiveTabsSkipsAForm`: the key press did not reach the field of a newly opened tab; the test now types in the first tab, as Chromium's own test does. | 31.3 s |
+  | `HealthSleepTest.*`, second run | 3 of 4. The tab did not reload when selected: the test's window was not the window in use (see above). | 5.3 s |
+  | `HealthSleepTest.*`, third run | 4 of 4 | 5.0 s |
+  | Health tests, 3 times (`--gtest_repeat=3`), first | 84 of 87: `ValuesWhileOpen` failed 3 times, as the panel's new key `sleepInactive` was not in its list of allowed keys. It is now. | 54.9 s |
+  | Health tests, 3 times, after the fix | 87 of 87 | 59.3 s |
+  | `vietbrowser_browser_tests`, all | 254 passed (and 7 `PRE_` steps), none skipped, none failed | 115.1 s |
+
+- **Measured in the tests:**
+  - `SleepingAHeavyTab` (covers `#sleeping-a-heavy-tab`), 4.9 to 5.2 s: a background tab holding 100 MB measured 125.0 to 125.1 MiB. After "Sleep" it stayed in the tab strip with its title, and its row read "asleep" with 0 MiB at the next update; Chromium's estimate of the memory freed was 125.0 MiB. Selected, it reloaded, with `document.wasDiscarded` true. The current tab's row read "current tab", and a request to put it to sleep did nothing.
+  - `TabPlayingAudio` (covers `#tab-playing-audio`), 5.0 to 5.2 s: a background tab playing a tone has the state "playing audio", whose English text is "Playing audio" (Vietnamese "Đang phát âm thanh"), is not counted in the preview, and a request to put it to sleep did nothing: it kept playing.
+  - `SleepingAllInactiveTabsSkipsAForm` (covers `#sleeping-all-inactive-tabs-skips-a-form`), 2.9 to 3.1 s: of five background tabs, the one with a typed, unsent field has the state "unsaved input"; the preview counts 4; "sleep inactive tabs" put the 4 to sleep, and the form kept its text.
+  - `PreviewAndResult` (covers `#preview-and-result`), 5.0 s: seven background tabs, a preview of 7 tabs and 168.5 to 168.6 MiB, equal to the sum of their rows; all 7 asleep after the action, with an estimate freed equal to the preview; then a preview of 0.
+
+### 2026-12-16: the status line from its four inputs, on Linux (add-health-center, task 2.3)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. One new patch: 0042.
+- **Kinds of verification:** Linux build and local runs only. No paid call, no network use. The memory pressure is simulated with `MemoryPressureListener::SimulatePressureNotification`, as Chromium's own tests do; the free disk space is set by the test; the battery comes from a test battery sampler.
+- **Not verified yet:**
+  - The real memory-pressure signal and the real battery: Linux has no memory-pressure evaluator in Chromium, and this computer has no battery. Both are checked on Windows in task 6.2; the macOS battery in task 6.5.
+  - The full page does not yet show the status line (it still reads "Đang kiểm tra…"); the panel does, and the tests read the words drawn in the panel. Task 4.1 draws the page.
+- **What was added:**
+  - `health_level`: the status from the four inputs of design D6. Memory pressure moderate gives "Hơi chậm" and critical "Đang quá tải"; the heavy-tab check as before; free disk space under 5 GiB gives "Hơi chậm" and under 1 GiB "Đang quá tải"; on battery power, 20% or less gives "Đang quá tải". The worst input is named; on a tie, the first in that order.
+  - `health_status`: one `SystemStatus` shared by the button and the panel. It listens to memory pressure and the battery only while something is subscribed, and reads the free disk space every 5 minutes and when the panel opens, on a background thread. It tells its subscribers only when the status or the cause changes.
+  - Patch 0042 (`base/memory/memory_pressure_listener.h`): a listener tag for the Health Center, numbered 1000 so that a new Chromium tag does not take the same number.
+  - Three cause texts, with their Vietnamese translations: "Máy đang thiếu bộ nhớ", "Ổ đĩa sắp đầy", "Pin sắp hết".
+- **Builds:**
+
+  | Build | Start (UTC) | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `-1797431712` | 14:35 | `base` rebuilt after patch 0042, 3,664 steps; stopped at the link: `gn gen` had not run after the new `:level` target | 9.7 min | 28.6 GB |
+  | `-1797432330` | 14:45 | stopped: `size_t` used without `<cstddef>` | 0.1 min | not recorded |
+  | `-1797432359` | 14:46 | `chrome` and both test targets, exit 0, 12 steps | 0.6 min | 8.7 GB |
+  | `-1797432437` | 14:47 | `vietbrowser_browser_tests` after the test fix, exit 0 | 0.5 min | 5.8 GB |
+
+- **Checks:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `gn gen out/linux-dev` | passed | 6.1 s |
+  | `gn check //vietbrowser/*` | passed | 1.0 s |
+  | `apply.py --check` | every patch already applied; nothing to write; 40 patches, 524 Chromium files touched | 16.5 s |
+  | `fork/scripts` tests | 294 run, OK, 3 skipped (CairoSVG and Pillow not installed, as before) | 10.3 s |
+  | `openspec validate add-health-center --strict` | valid | 1.0 s |
+
+- **Tests** (headless, 4 jobs, no retries):
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `HealthLevelTest.*`, `HealthValuesTest.*` and `MetricsHubTest.*` | all passed; `HealthLevelTest` is new, with 7 tests | 0.1 s |
+  | `vietbrowser_unittests` | 144 of 144 | 0.6 s |
+  | Health tests, first run | 22 passed, 3 crashed: the new tests set the heavy-tab check to healthy, and Chromium's test hook refuses to report a level the check already has. The tests no longer set it; it starts healthy. | 14.6 s |
+  | Health tests, after the fix | 25 of 25 | 14.7 s |
+  | Health tests, 3 times (`--gtest_repeat=3`) | 75 of 75 | 41.8 s |
+  | `vietbrowser_browser_tests`, all | 250 passed (and 7 `PRE_` steps), none skipped, none failed | 111.7 s |
+
+- **Measured in the tests:**
+  - `LowMemoryOnTheComputer` (covers `#low-memory-on-the-computer`), 0.8 to 1.0 s: critical pressure gives "Đang quá tải" with "Máy đang thiếu bộ nhớ"; moderate gives "Hơi chậm"; back to none gives "Ổn định" with no cause.
+  - `NothingWrong` (covers `#nothing-wrong`), 0.8 to 0.9 s: every input normal gives "Ổn định" and no cause.
+  - `DiskAlmostFull`, 0.8 to 0.9 s: 3 GiB free gives "Hơi chậm" with "Ổ đĩa sắp đầy".
+  - `BatteryLowOnBatteryPower`, 0.8 s (4 runs): 15% and not plugged in shows the alert mark on the button, with "Pin sắp hết" in its tooltip.
+
+### 2026-12-16: the heaviest tabs and extensions, and incognito kept private, on Linux (add-health-center, task 2.2)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. No patch changed.
+- **Kinds of verification:** Linux build and local runs only. No paid call, no network use: the pages come from a local test server, and the extension is written by the test.
+- **Not verified yet:**
+  - The panel and the page draw no rows yet. The tests read the rows they receive. Task 4.1 draws them, with the order toggle and the words "2 tab ẩn danh", and checks these scenarios again.
+  - Other profiles are checked by unit tests only; no browser test opens a second profile.
+  - Windows (task 6.2).
+- **What was added:**
+  - `health_values`: the rows of the viewer's profile (tabs with their titles, and extensions the user installed), incognito tabs as one row of counts and totals, other profiles as one row each, and the heaviest five by memory and by CPU (design D5, D12).
+  - `metrics_source`: each tab's profile and title; an incognito tab's title is never read. Each renderer process without a tab is matched to the extension it runs through `ProcessMap`; Chromium's own extensions count as the browser.
+  - The panel receives the heaviest rows in both orders, and the page every row. Each receives only its own profile's titles.
+- **Builds:**
+
+  | Build | Start (UTC) | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `-1797431184` | 14:26 | stopped: a test joined a `string_view` to a C string; every other file built | 0.3 min | 6.7 GB |
+  | `-1797431213` | 14:26 | `chrome` and both test targets, exit 0 | 0.4 min | 5.6 GB |
+  | `-1797431292` | 14:28 | `vietbrowser_browser_tests`, exit 0 | 0.4 min | 6.1 GB |
+
+- **Checks:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `gn gen out/linux-dev` | passed | 2.7 s |
+  | `gn check //vietbrowser/*` | passed | 1.0 s |
+  | `apply.py --check` | every patch already applied; nothing to write; 39 patches, 523 Chromium files touched | 17.9 s |
+  | `fork/scripts` tests | 294 run, OK, 3 skipped (CairoSVG and Pillow not installed, as before) | 11.6 s |
+  | `openspec validate add-health-center --strict` | valid | under 1 s |
+
+- **Tests** (headless, 4 jobs, no retries):
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `HealthValuesTest.*` and `MetricsHubTest.*` | 28 of 28, of which 7 are new and one was replaced | 0.1 s |
+  | `vietbrowser_unittests` | 137 of 137 | 1.1 s |
+  | Health tests, first run | 20 of 21. `ValuesWhileOpen` failed: it allowed only the 2.1 keys. It now allows the rows' keys and checks that no address is sent. | 15.0 s |
+  | Health tests, 3 times (`--gtest_repeat=3`) | 63 of 63 | 40.4 s |
+  | `vietbrowser_browser_tests`, all | 246 passed (and 7 `PRE_` steps), none skipped, none failed | 112 s |
+
+- **Measured in the tests:**
+  - `ACpuHeavyPage` (covers `#a-cpu-heavy-page`), 2.9 s: the busy tab, in the background, is first in CPU order, at 4.16 to 4.17% of the 24-core computer (3 runs), which is one core.
+  - `AnExtensionWithABackgroundWorker` (covers `#an-extension-with-a-background-page`), 2.6 to 3.1 s: an unpacked Manifest V3 extension with a service worker is the page's only extension row, with its name, memory and CPU.
+  - `IncognitoTabsOpen` (covers `#incognito-tabs-open`), 2.9 to 5.0 s: two incognito tabs are one row with `tabs` 2 and their memory. The panel's values contain neither tab's title, address, test server address or tab id; the normal window's tab title is there.
+
+### 2026-12-16: the measurements and patch 0041, on Linux (add-health-center, task 2.1)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. Patch 0041 is new.
+- **Kinds of verification:** Linux build and local runs only. No paid call, no network use: the download test uses a local test server. The battery tests install a test battery sampler; this machine has no battery.
+- **Not verified yet:**
+  - Windows: patch 0041's Windows socket lines and the time-left code, which is built on Windows and macOS only (task 6.2).
+  - A Mac laptop's battery (task 6.5).
+  - The panel and the page draw no values yet: the tests read the values the page receives. Drawing them is task 4.1.
+  - The cost budgets of D4 (task 6.3).
+- **What was added:**
+  - `health/health_values`: the values as plain structs, and the functions that build them (each process once, CPU as a share of the whole computer, the network speed from two readings, the battery level, the page's dictionary).
+  - `health/metrics_hub`: starts measuring for the first viewer, stops when the last one leaves, reads every 2 s, one reading at a time.
+  - `health/metrics_source`: the one adapter over Chromium's sources (Task Manager observer, resource attribution, `CpuProbe`, `SysInfo`, battery sampler, the network service's counters, the device's battery monitor).
+  - The panel and the page subscribe while they are visible, through the message `observeMetrics` and the event `metrics-changed`.
+  - Patch 0041 (10 files, +38 lines): the network service counts the bytes its sockets send, as it already counts the bytes received, and `NetworkService.GetNetworkActivity` returns both. A first patch that split the Task Manager's network use was dropped: the Task Manager counts a request's bytes only when it completes (design D3).
+  - A fix to task 1.1: a panel reopened within 30 s did not appear. The bubble reuses the closed panel's page, and the page asked to be shown only when it loaded. It now asks each time it becomes visible, as Tab Search does (design D3).
+- **Builds:**
+
+  | Build | Start (UTC) | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `-1797429182` | 13:53 | stopped: `base/containers/contains.h` no longer exists (now `std::ranges::contains`) | 0.1 min | 4.7 GB |
+  | `-1797429600` | 14:00 | stopped: a missing include for `base::DoNothing` in a unit test | 0.1 min | 4.5 GB |
+  | `-1797429752` | 14:02 | `vietbrowser_unittests`, 276 steps, exit 0 | 2.5 min | 27.3 GB |
+  | `-1797429932` | 14:05 | stopped: two test calls to older APIs (`JSONReader::Read`, `profile()`) | 1.1 min | 21.5 GB |
+  | `-1797430019` | 14:07 | `chrome` and both test targets, exit 0 | 0.7 min | 8.3 GB |
+  | `-1797430304` | 14:11 | the reopening fix, 13 steps, exit 0 | 0.1 min | 3.7 GB |
+  | `-1797430504` | 14:15 | `vietbrowser_browser_tests`, the timing taken at the hub, exit 0 | 0.4 min | 5.6 GB |
+
+- **Checks:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `gn gen out/linux-dev` | passed | 2.7 s |
+  | `gn check` on `//vietbrowser/browser/health/*`, `//services/network:network_service` and `//vietbrowser/*` | passed | about 1 s each |
+  | `apply.py --check` | every patch already applied; nothing to write; 39 patches, 523 Chromium files touched | 18.2 s |
+  | `fork/scripts` tests | 294 run, OK, 3 skipped (CairoSVG and Pillow not installed, as before) | 12.5 s |
+  | `openspec validate add-health-center --strict` | valid | under 1 s |
+
+- **Tests** (headless, 4 jobs, no retries):
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `vietbrowser_unittests` | 131 of 131, of which 22 are new: 13 for the values and 9 for the hub on a fake source | 1.9 s |
+  | Health tests, first run | 17 of 18. `PanelClosed` failed: the reopened panel did not appear (the bug fixed above) | 39.4 s |
+  | Health tests, after the fix | 18 of 18 | 11.1 s |
+  | `vietbrowser_browser_tests`, all | 243 passed (and 7 `PRE_` steps), none skipped, none failed | 116 s |
+  | Health tests, after the timing change | 18 of 18 | 12.5 s |
+  | The 10 Health metric and panel tests, 3 times (`--gtest_repeat=3`) | 30 of 30 | 26.8 s |
+
+- **Measured in the tests:**
+  - First values 0.34 s after the click (332 to 346 ms over 4 runs), all values 2.34 s after it (2,332 to 2,344 ms), with the Task Manager's first refresh.
+  - A download from the local test server, started in a background tab before the panel opened: 320 KB/s, then 525 KB/s at the next update (4 runs: 320 to 331, then 524 to 534 KB/s).
+  - After the panel closes, the measuring stops within 2 s, and no reading comes in the next 4 s.
+  - New tests: `ValuesWhileOpen` 2.9 s; `PanelClosed` 8.9 s (covers `#panel-closed`); `PageInABackgroundTab` 2.6 s; `DownloadInProgress` 5.2 s (covers `#download-in-progress`); `NoBatteryOnThisPlatform` 2.9 s; `BatteryValueIsAbsent` 2.9 s (covers `#a-value-the-platform-cannot-provide`); `BatteryLevelNotCharging` 2.9 s.
+
+### 2026-12-16: the Health icon and toolbar captures, on Linux (add-health-center, task 1.3)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. No patch changed.
+- **Kinds of verification:** Linux build and local runs only. No paid call. One network use: the Lucide icon and its metadata were read from GitHub (two public files and the latest-release record).
+- **Not verified yet:** Windows (task 6.2). The design owner has not chosen the icon (task 0.1): Lucide's `activity` is the proposed one.
+- **What was added:**
+  - The Health icon: Lucide's `activity.svg`, unchanged, in `fork/branding/icons/` with its origin and licence (ISC) in `manifest.json` (design D11). `brand.py` writes it as `vietbrowser_frame_health.icon`.
+  - `brand.py`: a manifest entry may have `"replaces": null`, for VietBrowser's own icon. It is then written to the overlay only, and the header of the file says so. Two new script tests cover the Lucide source and an icon written to the overlay only.
+  - The Health button and its app menu item use the icon. The alert mark of task 1.2 is unchanged.
+- **Checks:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `brand.py generate` | 1 output written (`vietbrowser_frame_health.icon`) and the manifest; 101 outputs | 0.7 s |
+  | `brand.py check` | passed, no findings | under 1 s |
+  | `apply.py --check` | every patch already applied; nothing to write; 38 patches, 513 Chromium files touched | 16.2 s |
+  | `gn check //vietbrowser/*` | passed | about 1 s |
+  | `fork/scripts` tests | 294 run, OK, 3 skipped (CairoSVG and Pillow not installed, as before). First run: `test_verify` expected 100 brand files; it now expects 101. | 10.7 s |
+  | `test_brand.py` with the brand tools (`~/.venvs/vietbrowser-brand`) | 65 run, OK, none skipped | 0.4 s |
+
+- **Build** `-1797427986` (13:33 UTC): `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests`, exit 0, 0.5 min, peak 8.1 GB.
+- **Tests** (headless, 4 jobs, no retries):
+
+  | Run | Result | Time |
+  |---|---|---|
+  | Health tests, with `--vb-capture-dir` | 11 of 11. `OpeningFromTheToolbar` and `UnpinnedButton` now also check the icon of the button and of the menu item. `HealthCaptureTest.ToolbarWithAndWithoutTheMark/Light` 1.1 s and `/Dark` 1.0 s check that the mark's centre pixel is vs-danger. | 5.3 s |
+  | `vietbrowser_unittests` | 109 of 109 | 0.4 s |
+  | `vietbrowser_browser_tests`, all | 236 passed (and 7 `PRE_` steps), none skipped, none failed | 103 s |
+
+- **Captures:**
+  - Location: `openspec/changes/add-health-center/review/`. There are 8 files: `health-toolbar-<mode>[-alert].png` (the whole toolbar) and `health-button-<mode>[-alert].png` (its right end), for light and dark.
+  - How they were made: the browser test above, headless, with pixel output at scale 2, a new profile and `--force-dark-mode` for dark.
+  - What they show: the pulse icon after the download button, and the red dot at its bottom right, ringed in the toolbar's colour, in both modes. The address bar shows `about:blank`; there is no IP address or personal data.
+
+### 2026-12-16: the Health button's alert mark and patch 0040, on Linux (add-health-center, task 1.2)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. Patch 0040 is new.
+- **Kinds of verification:** Linux build and local runs only. No network use, no paid call. The tests drive the browser's heavy-tab check through its test hooks; a real CPU load, which the check measures over a minute, was not used.
+- **Not verified yet:**
+  - Windows (task 6.2).
+  - The look of the mark in captures, light and dark, with the Health icon (task 1.3). The button still uses Chromium's Performance icon.
+  - The other three inputs of the status line (task 2.3).
+  - Several windows at once. Each window keeps its own mark, but no test opens a second window.
+- **What was added:**
+  - `health/health_status.{h,cc}` (target `:status`): it follows `PerformanceDetectionManager` for CPU, memory and network, the first input of design D6. It gives the level and the cause in words.
+  - The alert mark: a dot in the token vs-danger, ringed in the toolbar's colour, with the tooltip "Sức khỏe trình duyệt: <cause>". It is shown only for "Đang quá tải" ("Overloaded"). It goes when the status recovers or the user opens the panel. An unpinned button is shown while it has the mark.
+  - The panel's status line: "Ổn định", "Hơi chậm" or "Đang quá tải", and the cause. It is sent by the handler (`getStatus`, then `status-changed` while the panel is open).
+  - 8 strings in Vietnamese and English; `kVietSoftDanger` in `vietsoft_colors.h`, written by `brand.py`.
+  - Chromium's own alert is off by default while the feature is on. The overlay changes the Local State default with `PrefService::SetDefaultPrefValue` when a window's Health action is made, with no patch (design D6).
+  - Patch 0040 (2 files, +14 lines): `PerformanceDetectionManager::NotifyStatusObserversForTesting`, beside Chromium's hook for the heavy-tab list. Only the tests call it.
+- **Checks:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `brand.py generate` | 1 output written (`vietsoft_colors.h`) and the manifest | 0.9 s |
+  | `brand.py check` | passed, no findings | 0.1 s |
+  | `apply.py --check` | every patch already applied and checked on its own; nothing to write; 38 patches, 128 patched files, +1,363 −129 lines, 513 Chromium files touched | 16.3 s |
+  | `gn check` on `//vietbrowser/*`, `//chrome/browser/ui:browser_actions_impl`, `//chrome/browser/ui/toolbar:impl`, `//chrome/browser/ui/webui:configs`, both `user_tuning` targets of `//chrome/browser/performance_manager` | first run: the test target lacked `performance_controls` (fix 2); then all passed | about 1 s each |
+
+- **Builds** (`build.py linux-dev --detach`; start times in UTC, 2026-12-16):
+
+  | Build | Targets | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `-1797427109` (13:18) | `vietbrowser_browser_tests`, `vietbrowser_unittests` | exit 1: fix 1 below | 0.4 min | 13.7 GB |
+  | `-1797427164` (13:19) | the same | exit 0 | 0.6 min | 10.2 GB |
+  | `-1797427234` (13:20) | `vietbrowser_browser_tests` | exit 0, with the pin and unpin checks | 0.4 min | 5.5 GB |
+  | `-1797427375` (13:22) | both | exit 0, after fix 2 | 0.2 min | 5.6 GB |
+
+- **Found and fixed during this run:**
+  1. Test: `ui_test_utils::BringBrowserWindowToFront` does not exist in Chromium 156. The test waits with `WaitForBrowserSetLastActive` instead, because Chromium shows its alert only in the last active window.
+  2. The test includes Chromium's alert button header, so its target now depends on `//chrome/browser/ui/views/performance_controls`.
+- **Tests** (headless, 4 jobs, no retries):
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `HealthCenter*:HealthAlert*` | 9 of 9: `ABackgroundTabBecomesHeavy` 0.9 s, `TheUserLooks` 0.9 s, `UnpinnedButtonWithTheMark` 2.4 s, `ChromiumAlertIsOffByDefault` 0.9 s, `TheHeavyTabCheckStillRuns` 0.7 s, `ChromiumAlertKeepsItsDefault` 0.7 s, and the 3 tests of task 1.1 | 3.3 s |
+  | `UnpinnedButtonWithTheMark`, with pinning and unpinning while the mark shows | 1 of 1, the mark stays | 2.9 s |
+  | `vietbrowser_unittests` | 109 of 109 | 0.3 s |
+  | `vietbrowser_browser_tests`, all | 234 passed (and 7 `PRE_` steps), none skipped, none failed | 100 s |
+  | `fork/scripts` tests | 292 run, OK, 3 skipped (CairoSVG and Pillow not installed, as before) | 10.7 s |
+
+  Scenarios covered on Linux:
+  - `health-center/alert-on-the-button#a-background-tab-becomes-heavy`: the mark and the tooltip appear, "Hơi chậm" gives no mark, and Chromium's alert button stays hidden.
+  - `#the-user-looks`: opening the panel clears the mark, and the status line reads "Overloaded" with "A tab is using a lot of CPU". The line follows the check while the panel is open. The mark comes back only when the status becomes overloaded again.
+  - Chromium's own alert does not appear: tested with its demonstration mode, where only the setting decides. It is hidden by default, and it appears once the user turns the setting on. With the feature off, the default stays true.
+  - The heavy-tab check still reports with the setting off.
+
+### 2026-12-16: the Health button, its panel shell and patch 0039, on Linux (add-health-center, task 1.1)
+
+- **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev`. Patch 0039 is new; patch 0003 has one more resource ID range, and VietBrowser's string range grows from 100 to 200 IDs.
+- **Kinds of verification:** Linux build and local runs only. No network use, no paid call.
+- **Not verified yet:** Windows (task 6.2); the Health icon (task 1.3: the button uses Chromium's Performance icon until then); captures and wording (task 6.4). The panel shows only its title, a close button, "Đang kiểm tra…" ("Checking…") and "Xem chi tiết" ("See details"); its values come with tasks 2.1 to 4.1.
+- **What was added:**
+  - `//vietbrowser/browser/health`: the feature `kVietBrowserHealthCenter` (on), the action and its panel controller, the panel `chrome://vietbrowser-health.top-chrome/` in a WebUI bubble, the page `chrome://vietbrowser-health/`, their resources, and 4 strings in Vietnamese and English.
+  - The button is pinned by default after the download button (`frame/frame_defaults.cc`).
+  - Patch 0039 (9 files, +61 lines): the command `IDC_VIETBROWSER_HEALTH` (40901), the action `kActionShowVietBrowserHealth`, the item under "Công cụ khác" ("More tools") above Performance, the two WebUI configs and 3 `BUILD.gn` dependencies. No line of patches 0022 or 0036 is touched, nor any line next to one.
+  - The panel's WebUI name is not added to Chromium's histograms: the overlay has its own `WebUIContentsWrapperT` for the panel (design D2).
+- **Patch and dependency checks:**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `rebase.py refresh` of patch 0003 | 2 files rewritten from the checkout | under 1 s |
+  | `apply.py --check` | every patch already applied and checked on its own; nothing to write; 37 patches, 126 patched files, +1,349 −129 lines, 511 Chromium files touched | 16.5 s |
+  | `gn check` on `//vietbrowser/*`, `//chrome/browser/ui:browser_actions_impl`, `:browser_command_controller_impl`, `//chrome/browser/ui/toolbar:impl`, `//chrome/browser/ui/webui:configs` | first run: `toolbar:impl` lacked `health:features` (fix 4); then all passed | about 1 s each |
+
+- **Builds** (`build.py linux-dev --detach`; start times in UTC, 2026-12-16):
+
+  | Build | Targets | Result | Time | Peak memory |
+  |---|---|---|---|---|
+  | `-1797425186` (12:46) | `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests` | exit 1: fix 1 below | 2.4 min | 22.9 GB |
+  | `-1797425360` (12:49) | the same | exit 0 | 2.0 min | 23.4 GB |
+  | `-1797425567` (12:52) | `vietbrowser_browser_tests` | exit 0 (test with debug output) | 0.4 min | 5.7 GB |
+  | `-1797425705` (12:55) | the same | exit 0: fix 2 | 0.4 min | 5.6 GB |
+  | `-1797425839` (12:57) | the same | exit 0 (debug output) | 0.4 min | 5.5 GB |
+  | `-1797425911` (12:58) | the same | exit 0: fix 3 | 0.4 min | 5.8 GB |
+  | `-1797425962` (12:59) | the same | exit 0, includes sorted | 0.4 min | 5.6 GB |
+  | `-1797426136` (13:02) | `chrome`, `vietbrowser_browser_tests`, `vietbrowser_unittests` | exit 0, after fix 4 | 0.1 min | 3.4 GB |
+
+- **Found and fixed during this run:**
+  1. `GetBubbleWidget()` was `const` but returned the observed widget, which is not. It is no longer `const`.
+  2. Test: a toolbar button takes the keyboard focus only while the toolbar has it. The test now enters the toolbar with the button focused, as Alt+Shift+T and the arrow keys do.
+  3. Test: content's `SimulateKeyPress` did not reach the panel's page. The test sends Esc to the panel's page directly, as Chromium's own test of the bubble's contents does (`webui_contents_wrapper_unittest`).
+  4. `app_menu_model.cc` includes `health/features.h`: `:features` is now a public dependency of `health:entry`.
+- **Tests** (headless, 4 jobs, no retries):
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `HealthCenterTest.*`, first run | 2 passed; `ClosingWithTheKeyboard` failed at the start (fix 2) | 31 s |
+  | `HealthCenterTest.*` and `BrowserFrame*` | 32 of 32: `OpeningFromTheToolbar` 0.9 s, `UnpinnedButton` 2.1 s, `ClosingWithTheKeyboard` 0.8 s | 8 s |
+  | `vietbrowser_unittests` | 109 of 109 | under 1 s |
+  | `vietbrowser_browser_tests`, all | 228 passed (and 7 `PRE_` steps), none skipped, none failed | 106 s |
+  | `fork/scripts` tests | 292 run, OK, 3 skipped (CairoSVG and Pillow not installed, as before) | 10.9 s |
+
+  Scenarios covered on Linux: `health-center/health-button-in-the-toolbar#opening-from-the-toolbar`, `#unpinned-button` and `#closing-with-the-keyboard`. In the last one the focus was on the Health button once the panel closed. The headless platform has no window manager, so the return of the focus after a real window activation is checked on Windows (task 6.2).
+
 ### 2026-12-16: the page summary panel in the VietSoft pack's style (add-ai-page-summary task 3.5)
 
 - **Host:** Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` and `win-dev`, and the Windows 11 virtual machine of 2026-12-13. No patch changed.

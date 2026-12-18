@@ -12,6 +12,11 @@ namespace vietbrowser {
 // browser's default colour (add-vietsoft-visual-identity, design D4).
 inline constexpr SkColor kVietSoftIndigo = SkColorSetRGB(0x43, 0x38, 0xCA);
 
+// VietSoft red, the token vs-danger, the same in both themes: the dot on a
+// notification icon, here the Health button's alert mark
+// (add-health-center, design D6).
+inline constexpr SkColor kVietSoftDanger = SkColorSetRGB(0xDC, 0x26, 0x26);
+
 }  // namespace vietbrowser
 
 #endif  // VIETBROWSER_BROWSER_APPEARANCE_VIETSOFT_COLORS_H_

@@ -1,5 +1,5 @@
 {
-  "_comment": "Frame icons (change add-vietbrowser-frame, design D1). brand.py turns each source into Chromium's .icon format: into fork/branding/frame-icons/<replaces>, which apply.py copies over Chromium's file, and into fork/src/vietbrowser/browser/frame/icons/ under the icon's name. transform: none or mirror (left-right). flips_in_rtl adds FLIPS_IN_RTL; it is false for every toolbar icon because Chromium's toolbar buttons already mirror their canvas in right-to-left languages (ToolbarButton::SetFlipCanvasOnPaintForRTLUI), and Chromium's own files carry none. Every source records its origin and licence; nothing is taken from another browser.",
+  "_comment": "Frame icons (change add-vietbrowser-frame, design D1). brand.py turns each source into Chromium's .icon format: into fork/branding/frame-icons/<replaces>, which apply.py copies over Chromium's file, and into fork/src/vietbrowser/browser/frame/icons/ under the icon's name. transform: none or mirror (left-right). flips_in_rtl adds FLIPS_IN_RTL; it is false for every toolbar icon because Chromium's toolbar buttons already mirror their canvas in right-to-left languages (ToolbarButton::SetFlipCanvasOnPaintForRTLUI), and Chromium's own files carry none. Every source records its origin and licence; nothing is taken from another browser. An icon whose replaces is null is VietBrowser's own: it replaces no Chromium file and is written to the overlay only, such as the Health button's (add-health-center, design D11).",
   "icons": [
     {
       "name": "back",
@@ -108,6 +108,15 @@
       "flips_in_rtl": false,
       "origin": "Drawn for VietBrowser on 2026-12-10 in the pack's style: a geometric shape on the 24-unit grid, 2-unit stroke, round caps and joins",
       "licence": "None needed: VietBrowser's own drawing, with no third-party material"
+    },
+    {
+      "name": "health",
+      "source": "fork/branding/icons/activity.svg",
+      "transform": "none",
+      "replaces": null,
+      "flips_in_rtl": false,
+      "origin": "Lucide's activity icon, unchanged: icons/activity.svg of github.com/lucide-icons/lucide, main branch, read on 2026-12-16 (latest release 1.93.0; contributors colebemis and jguddas). The Health button's icon (add-health-center, design D11), proposed until the design owner decides (task 0.1)",
+      "licence": "ISC (Lucide), design/vietsoft/licenses/ISC-lucide.txt. activity is not among the icons that licence lists as derived from Feather"
     }
   ]
 }

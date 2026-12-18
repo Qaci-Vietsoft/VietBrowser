@@ -1,0 +1,360 @@
+# The Health Center (add-health-center):
+# - :features, its feature switch (design D1);
+# - :level and :status, the status line and the alert mark (D6):
+#   - :level, the status from its four inputs, a pure function;
+#   - :status, which follows the inputs and gives the words;
+# - :values, :hub and :metrics_source, the measurements (D3, D4):
+#   - :values, the values and the pure functions that build them;
+#   - :hub, when to measure: only while the panel or the page is visible;
+#   - :metrics_source, the one adapter over Chromium's measurements;
+# - :sleep, putting tabs to sleep through Chromium's discard (D7);
+# - :duplicates, which tabs show the same page and which stays (D8), a pure
+#   function, and :close_duplicates, which closes them and reopens them;
+# - :cache, the cached images and files, counted and cleared (D9);
+# - :savers, the Memory Saver and Energy Saver switches (D10);
+# - :ui, the panel's page chrome://vietbrowser-health.top-chrome/ and the
+#   full page chrome://vietbrowser-health/ (D2, D5);
+# - :entry, the toolbar action, the app menu's item and the panel's bubble
+#   (D1), which Chromium calls through
+#   fork/patches/0039-health-center-entry-point.patch.
+
+import("//chrome/common/features.gni")
+import("//tools/grit/grit_rule.gni")
+import("//ui/webui/resources/tools/generate_grd.gni")
+
+source_set("features") {
+  sources = [
+    "features.cc",
+    "features.h",
+  ]
+  public_deps = [ "//base" ]
+}
+
+# The pages use the new-tab page's design tokens and fonts (add-new-tab-page,
+# design D4), served from the pages' own addresses.
+_brand_dir = "new_tab/resources/generated"
+_brand_files = [
+  "vietsoft_tokens.css",
+  "fonts/OFL-be-vietnam-pro.txt",
+  "fonts/be-vietnam-pro-latin-400-normal.woff2",
+  "fonts/be-vietnam-pro-latin-500-normal.woff2",
+  "fonts/be-vietnam-pro-latin-700-normal.woff2",
+  "fonts/be-vietnam-pro-latin-ext-400-normal.woff2",
+  "fonts/be-vietnam-pro-latin-ext-500-normal.woff2",
+  "fonts/be-vietnam-pro-latin-ext-700-normal.woff2",
+  "fonts/be-vietnam-pro-vietnamese-400-normal.woff2",
+  "fonts/be-vietnam-pro-vietnamese-500-normal.woff2",
+  "fonts/be-vietnam-pro-vietnamese-700-normal.woff2",
+]
+_page_files = [
+  "format.js",
+  "health.css",
+  "page.html",
+  "page.js",
+  "panel.html",
+  "panel.js",
+  "shared.js",
+]
+
+# Paths relative to //vietbrowser/browser, and the paths they are served at.
+_resource_files = []
+_resource_rewrites = []
+foreach(file, _page_files) {
+  _resource_files += [ "health/resources/$file" ]
+  _resource_rewrites += [ "health/resources/$file|$file" ]
+}
+foreach(file, _brand_files) {
+  _resource_files += [ "$_brand_dir/$file" ]
+  _resource_rewrites += [ "$_brand_dir/$file|generated/$file" ]
+}
+
+generate_grd("build_grd") {
+  grd_prefix = "vietbrowser_health"
+  out_grd = "$target_gen_dir/resources.grd"
+  input_files = _resource_files
+  input_files_base_dir = rebase_path("..", "//")
+  resource_path_rewrites = _resource_rewrites
+}
+
+# The ID range is in tools/gritsettings/resource_ids.spec
+# (fork/patches/0003-build-register-vietbrowser-resources.patch).
+grit("resources") {
+  defines = chrome_grit_defines
+  enable_input_discovery_for_gn_analyze = false
+  source = "$target_gen_dir/resources.grd"
+  inputs = rebase_path(_resource_files, ".", "..")
+  deps = [ ":build_grd" ]
+  outputs = [
+    "grit/vietbrowser_health_resources.h",
+    "grit/vietbrowser_health_resources_map.cc",
+    "grit/vietbrowser_health_resources_map.h",
+    "vietbrowser_health_resources.pak",
+  ]
+}
+
+source_set("level") {
+  sources = [
+    "health_level.cc",
+    "health_level.h",
+  ]
+  public_deps = [ "//base" ]
+}
+
+source_set("status") {
+  sources = [
+    "health_status.cc",
+    "health_status.h",
+  ]
+  public_deps = [
+    ":level",
+    "//base",
+    "//chrome/browser/performance_manager/public/user_tuning",
+  ]
+  deps = [
+    ":values",
+    "//chrome/common:constants",
+    "//ui/base",
+    "//vietbrowser/app:vietbrowser_ui_strings",
+  ]
+}
+
+source_set("values") {
+  sources = [
+    "health_values.cc",
+    "health_values.h",
+  ]
+  public_deps = [
+    "//base",
+    "//components/sessions:session_id",
+  ]
+}
+
+source_set("hub") {
+  sources = [
+    "metrics_hub.cc",
+    "metrics_hub.h",
+  ]
+  public_deps = [
+    ":values",
+    "//base",
+  ]
+}
+
+source_set("duplicates") {
+  sources = [
+    "duplicate_tabs.cc",
+    "duplicate_tabs.h",
+  ]
+  public_deps = [
+    "//base",
+    "//components/sessions:session_id",
+    "//url",
+  ]
+}
+
+source_set("close_duplicates") {
+  sources = [
+    "close_duplicates.cc",
+    "close_duplicates.h",
+  ]
+  public_deps = [
+    ":duplicates",
+    ":values",
+    "//components/sessions:session_id",
+  ]
+  deps = [
+    ":sleep",
+    "//base",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/sessions",
+    "//chrome/browser/ui:browser_live_tab_context",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/tabs:tab_enums",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//components/sessions",
+    "//components/tabs:public",
+    "//content/public/browser",
+    "//ui/base",
+  ]
+}
+
+source_set("cache") {
+  sources = [
+    "cache_files.cc",
+    "cache_files.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [
+    "//chrome/browser/browsing_data",
+    "//chrome/browser/profiles:profile",
+    "//components/browsing_data/content",
+    "//components/browsing_data/core",
+    "//content/public/browser",
+  ]
+}
+
+source_set("savers") {
+  sources = [
+    "savers.cc",
+    "savers.h",
+  ]
+  public_deps = [
+    "//base",
+    "//chrome/browser/performance_manager/public/user_tuning",
+  ]
+  deps = [
+    "//chrome/browser:browser_process",
+    "//components/performance_manager",
+    "//components/prefs",
+  ]
+}
+
+source_set("sleep") {
+  sources = [
+    "tab_sleep.cc",
+    "tab_sleep.h",
+  ]
+  public_deps = [
+    ":values",
+    "//components/sessions:session_id",
+  ]
+  deps = [
+    "//base",
+    "//chrome/browser/performance_manager",
+    "//chrome/browser/performance_manager/public/user_tuning",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/resource_coordinator:mojo_bindings_shared",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//components/performance_manager",
+    "//components/sessions",
+    "//components/tabs:public",
+    "//content/public/browser",
+  ]
+}
+
+source_set("metrics_source") {
+  sources = [
+    "metrics_source.cc",
+    "metrics_source.h",
+  ]
+  public_deps = [ ":hub" ]
+  deps = [
+    ":sleep",
+    ":values",
+    "//base",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/task_manager",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//chrome/common:constants",
+    "//components/performance_manager",
+    "//components/sessions",
+    "//components/system_cpu",
+    "//content/public/browser",
+    "//content/public/common",
+    "//extensions/browser",
+    "//extensions/common",
+    "//mojo/public/cpp/bindings",
+    "//services/device/public/mojom",
+    "//services/network/public/mojom",
+  ]
+}
+
+source_set("unit_tests") {
+  testonly = true
+  sources = [
+    "duplicate_tabs_unittest.cc",
+    "health_level_unittest.cc",
+    "health_values_unittest.cc",
+    "metrics_hub_unittest.cc",
+  ]
+  deps = [
+    ":duplicates",
+    ":hub",
+    ":level",
+    ":values",
+    "//base",
+    "//base/test:test_support",
+    "//components/sessions:session_id",
+    "//testing/gtest",
+    "//url",
+  ]
+}
+
+source_set("ui") {
+  sources = [
+    "health_ui.cc",
+    "health_ui.h",
+  ]
+  public_deps = [
+    "//chrome/browser/ui/webui/top_chrome",
+    "//content/public/browser",
+  ]
+  deps = [
+    ":cache",
+    ":close_duplicates",
+    ":features",
+    ":metrics_source",
+    ":resources",
+    ":savers",
+    ":sleep",
+    ":status",
+    ":values",
+    "//base",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui:browser_commands",
+    "//chrome/browser/ui:chrome_pages",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/webui:plural_string_handler",
+    "//chrome/browser/ui/webui:webui_util",
+    "//chrome/common",
+    "//services/network/public/mojom",
+    "//ui/base",
+    "//ui/display",
+    "//ui/gfx",
+    "//ui/views",
+    "//url",
+    "//vietbrowser/app:vietbrowser_ui_strings",
+  ]
+}
+
+source_set("entry") {
+  sources = [
+    "health_panel_contents_wrapper.h",
+    "health_panel_controller.cc",
+    "health_panel_controller.h",
+  ]
+  # :features is public: the app menu asks whether the feature is on.
+  public_deps = [
+    ":features",
+    "//base",
+    "//ui/views",
+  ]
+  deps = [
+    ":status",
+    ":ui",
+    "//cc/paint",
+    "//chrome/browser:browser_process",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui:browser_actions",
+    "//chrome/browser/ui:browser_window_header",
+    "//chrome/browser/ui/actions:actions_headers",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/color:color_headers",
+    "//chrome/browser/ui/views/bubble",
+    "//chrome/browser/ui/views/toolbar",
+    "//chrome/browser/ui/webui/top_chrome",
+    "//components/performance_manager",
+    "//components/prefs",
+    "//content/public/browser",
+    "//ui/actions",
+    "//ui/base",
+    "//ui/color",
+    "//ui/gfx",
+    "//url",
+    "//vietbrowser/app:vietbrowser_ui_strings",
+    "//vietbrowser/browser/appearance:vietsoft_colors",
+    "//vietbrowser/browser/frame:vector_icons",
+  ]
+}

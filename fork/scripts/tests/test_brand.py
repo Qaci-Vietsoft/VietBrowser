@@ -483,12 +483,18 @@ class FrameIconSourcesTest(unittest.TestCase):
         self.entries = brand.frame_icon_manifest(REPO)
 
     def test_every_manifest_entry_has_every_field(self):
-        self.assertEqual(len(self.entries), 12)
+        self.assertEqual(len(self.entries), 13)
         for entry in self.entries:
             with self.subTest(entry.get("name")):
                 self.assertEqual(set(entry), set(brand.FRAME_FIELDS))
-                for name in ("name", "source", "replaces", "origin", "licence"):
+                for name in ("name", "source", "origin", "licence"):
                     self.assertTrue(entry[name].strip(), name)
+                # Only the Health button's icon is VietBrowser's own
+                # (add-health-center, design D11).
+                if entry["name"] == "health":
+                    self.assertIsNone(entry["replaces"])
+                else:
+                    self.assertTrue(entry["replaces"].strip())
                 self.assertIn(entry["transform"], ("none", "mirror"))
                 self.assertIsInstance(entry["flips_in_rtl"], bool)
         self.assertEqual(brand.frame_icon_findings(REPO), [])
@@ -502,8 +508,26 @@ class FrameIconSourcesTest(unittest.TestCase):
                 self.assertTrue((REPO / entry["source"]).is_file())
                 self.assertIn("ISC", entry["licence"])
 
+    def test_lucide_source_is_unchanged_and_recorded(self):
+        """The Health icon (add-health-center, task 1.3): Lucide's activity,
+        as served by the Lucide repository on 2026-12-16."""
+        entry = next(e for e in self.entries if e["name"] == "health")
+        self.assertEqual(entry["source"], f"{brand.FRAME_ICONS}/activity.svg")
+        self.assertIn("Lucide", entry["origin"])
+        self.assertIn("ISC", entry["licence"])
+        self.assertTrue((REPO / "design/vietsoft/licenses/ISC-lucide.txt").is_file())
+        root = brand.ET.fromstring((REPO / entry["source"]).read_text(encoding="utf-8"))
+        self.assertEqual(root.get("viewBox"), "0 0 24 24")
+        self.assertEqual(root.get("stroke-width"), "2")
+        self.assertEqual(root.get("stroke-linecap"), "round")
+        self.assertEqual(root.get("stroke-linejoin"), "round")
+        paths = [e.get("d") for e in root.iter() if brand._local(e.tag) == "path"]
+        self.assertEqual(paths, ["M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0"
+                                 "L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"])
+
     def test_drawn_sources_follow_the_pack_style(self):
-        drawn = sorted((REPO / brand.FRAME_ICONS).glob("*.svg"))
+        lucide = {"activity"}   # Lucide's own file, unchanged: see above
+        drawn = sorted(p for p in (REPO / brand.FRAME_ICONS).glob("*.svg") if p.stem not in lucide)
         self.assertEqual({p.stem for p in drawn},
                          {"reload", "close", "ribbon", "star", "star-filled", "plus"})
         used = {e["source"] for e in self.entries}
@@ -744,6 +768,28 @@ class FrameIconGenerateTest(unittest.TestCase):
         self.assertIn(f"{brand.FRAME_OVERLAY}/vietbrowser_frame_new_tab.icon: out of date "
                       "(regenerate with brand.py generate)", findings)
 
+    def test_own_icon_is_written_to_the_overlay_only(self):
+        """An icon that replaces nothing (add-health-center, design D11)."""
+        self.entries.append({"name": "health", "source": f"{brand.FRAME_ICONS}/plus.svg",
+                             "transform": "none", "replaces": None, "flips_in_rtl": False,
+                             "origin": "test pack", "licence": "ISC"})
+        self.write_manifest()
+        outputs = brand.frame_icon_outputs(self.root)
+        self.assertEqual([o.path for o in outputs if "health" in o.path],
+                         [f"{brand.FRAME_OVERLAY}/vietbrowser_frame_health.icon"])
+        self.assertEqual(len(outputs), 5)
+        brand.generate(self.root, outputs)
+        text = (self.root / brand.FRAME_OVERLAY / "vietbrowser_frame_health.icon").read_text()
+        self.assertIn("// (VietBrowser's own icon, in fork/branding/icons/manifest.json).", text)
+        self.assertEqual(brand.frame_icon_findings(self.root), [])
+        self.assertEqual(brand.frame_copy_findings(self.root), [])
+        self.assertTrue(self.check()["passed"], self.check()["findings"])
+        # The field itself stays required.
+        del self.entries[-1]["replaces"]
+        self.write_manifest()
+        self.assertIn(f"{brand.FRAME_ICONS}/plus.svg: no replaces in {brand.FRAME_MANIFEST} (icon 'health')",
+                      brand.frame_icon_findings(self.root))
+
     def test_bad_manifest_entries(self):
         cases = [
             ({"transform": "rotate"}, "transform 'rotate' is not none or mirror"),
@@ -804,7 +850,8 @@ class RepositoryTest(unittest.TestCase):
     def test_frame_icons_are_the_converted_sources(self):
         ctx = brand.Context(REPO)
         outputs = brand.frame_icon_outputs()
-        self.assertEqual(len(outputs), 24)
+        # 12 replaced icons, twice each, and the Health icon in the overlay.
+        self.assertEqual(len(outputs), 25)
         for output in outputs:
             with self.subTest(output.path):
                 self.assertEqual((REPO / output.path).read_bytes(), output.make(ctx))

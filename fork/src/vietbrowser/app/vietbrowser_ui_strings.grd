@@ -299,6 +299,294 @@
       <message name="IDS_VIETBROWSER_AI_SUMMARY_SETTINGS_REMOVE_SITE" desc="Settings, page summaries section: read out by screen readers for the button IDS_VIETBROWSER_AI_SUMMARY_SETTINGS_REMOVE. SITE is the site, such as tin-tuc.vn.">
         Remove <ph name="SITE">$1<ex>tin-tuc.vn</ex></ph>
       </message>
+      <message name="IDS_VIETBROWSER_HEALTH_TITLE" desc="Health Center: the name of the toolbar button and its tooltip, the item under 'More tools' in the app menu, and the title of the Health panel and page. The panel shows whether the browser is straining the computer (memory, processor, disk, battery).">
+        Browser health
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CLOSE" desc="Health panel: read out by screen readers, and shown as a tooltip, for the button with a cross that closes the panel.">
+        Close
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SEE_DETAILS" desc="Health panel: button at the bottom of the panel that opens the full Health page in a new tab.">
+        See details
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CHECKING" desc="Health panel and page: shown while the browser gathers the first values of memory, processor and disk use.">
+        Checking…
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_STATUS_HEALTHY" desc="Health panel and page: the status line when nothing is straining the computer.">
+        Running smoothly
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_STATUS_DEGRADED" desc="Health panel and page: the status line when the browser or the computer is somewhat strained, followed by the cause.">
+        A little slow
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_STATUS_UNHEALTHY" desc="Health panel and page: the status line when the browser or the computer is heavily strained, followed by the cause. The toolbar button then shows a red dot.">
+        Overloaded
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CAUSE_TAB_CPU" desc="Health panel and page, and the toolbar button's tooltip: the cause of a slow or overloaded status, when the browser finds that one or more open tabs use much of the processor.">
+        A tab is using a lot of CPU
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CAUSE_CPU" desc="Health panel and page, and the toolbar button's tooltip: the cause of a slow or overloaded status, when the processor is busy but no tab is to blame.">
+        Your computer is using a lot of CPU
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CAUSE_TAB_MEMORY" desc="Health panel and page, and the toolbar button's tooltip: the cause of a slow or overloaded status, when the browser finds that open tabs use much memory.">
+        Tabs are using a lot of memory
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CAUSE_TAB_NETWORK" desc="Health panel and page, and the toolbar button's tooltip: the cause of a slow or overloaded status, when the browser finds that open tabs use much of the network connection.">
+        Tabs are using a lot of network
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CAUSE_MEMORY_PRESSURE" desc="Health panel and page, and the toolbar button's tooltip: the cause of a slow or overloaded status, when the operating system reports that the computer is running out of memory.">
+        Your computer is low on memory
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CAUSE_DISK" desc="Health panel and page, and the toolbar button's tooltip: the cause of a slow or overloaded status, when little free space is left on the disk that holds the browser's profiles.">
+        Your disk is almost full
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CAUSE_BATTERY" desc="Health panel and page, and the toolbar button's tooltip: the cause of an overloaded status, when the computer runs on its battery and the battery is nearly empty.">
+        Your battery is low
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_ASLEEP" desc="Health panel and page, in a tab's row: the tab is asleep: its page's memory was released, and it reloads when the user selects it.">
+        Asleep
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_CURRENT_TAB" desc="Health panel and page, in a tab's row: the tab is the one shown in its window, so it is not offered to sleep.">
+        Current tab
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_PLAYING_AUDIO" desc="Health panel and page, in a tab's row: the tab is playing sound, so it is not put to sleep.">
+        Playing audio
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_PLAYED_AUDIO_RECENTLY" desc="Health panel and page, in a tab's row: the tab stopped playing sound less than a minute ago, so it is not put to sleep yet.">
+        Played audio recently
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_USING_CAMERA_OR_MICROPHONE" desc="Health panel and page, in a tab's row: the tab uses the camera or the microphone, as in a video call, so it is not put to sleep.">
+        Using the camera or microphone
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_SHARING_SCREEN" desc="Health panel and page, in a tab's row: the tab is sharing or recording the screen or a window, or is being cast, so it is not put to sleep.">
+        Sharing the screen
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_PICTURE_IN_PICTURE" desc="Health panel and page, in a tab's row: the tab shows a video in a small floating window, so it is not put to sleep.">
+        Playing picture-in-picture
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_UNSAVED_INPUT" desc="Health panel and page, in a tab's row: the user typed into the page, for example into a form, without sending it, so the tab is not put to sleep.">
+        Has unsaved input
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_PDF" desc="Health panel and page, in a tab's row: the tab shows a PDF document, so it is not put to sleep.">
+        Showing a PDF
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_CONNECTED_TO_DEVICE" desc="Health panel and page, in a tab's row: the tab is connected to a Bluetooth or USB device, so it is not put to sleep.">
+        Connected to a device
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_PINNED" desc="Health panel and page, in a tab's row: the user pinned the tab, so it is not put to sleep.">
+        Pinned tab
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_SENDS_NOTIFICATIONS" desc="Health panel and page, in a tab's row: the site may send notifications, so the tab is not put to sleep.">
+        Can send notifications
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_UPDATES_IN_BACKGROUND" desc="Health panel and page, in a tab's row: the page changed its title or icon while in the background, as with new messages, so the tab is not put to sleep.">
+        Updating in the background
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_DEVELOPER_TOOLS" desc="Health panel and page, in a tab's row: developer tools are open for the tab, so it is not put to sleep.">
+        Developer tools open
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_KEPT_ACTIVE" desc="Health panel and page, in a tab's row: a setting, a policy, an extension or an installed app keeps the tab active, so it is not put to sleep.">
+        Always kept active
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_STATE_CANNOT_SLEEP" desc="Health panel and page, in a tab's row: the tab cannot be put to sleep, for example because its page has not loaded.">
+        Can't sleep
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_MANAGED" desc="Shown under a Memory Saver or Energy Saver switch in the Health panel when an administrator's policy sets it, so the switch cannot be changed.">
+        Managed by your organization
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_BROWSER_SUMMARY" desc="Under the Health panel&#x27;s status line: how much memory VietBrowser uses, and its share of the computer&#x27;s memory.">
+        VietBrowser uses <ph name="MEMORY">$1<ex>2.1 GB</ex></ph>, <ph name="PERCENT">$2<ex>27%</ex></ph> of memory
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CPU" desc="Label of the CPU value in the Health panel and page.">
+        CPU
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_MEMORY" desc="Label of the memory value, and of the option to sort by memory, in the Health panel and page.">
+        Memory
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_DISK" desc="Label of the free disk space value in the Health panel and page.">
+        Disk
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_BATTERY" desc="Label of the battery value in the Health panel and page.">
+        Battery
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_GRAPHICS_MEMORY" desc="Label of the browser&#x27;s graphics memory value on the Health page.">
+        Graphics memory
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_NETWORK" desc="Label of the browser&#x27;s network speed on the Health page, and of the network column of its tables.">
+        Network
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_COMPUTER" desc="Before a value of the whole computer in the Health panel and page, such as its CPU use.">
+        Computer
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_BROWSER" desc="Before a value of VietBrowser itself in the Health panel and page, such as its CPU use.">
+        Browser
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_MEMORY_OF_TOTAL" desc="The computer&#x27;s memory in use out of its total, in the Health panel and page.">
+        <ph name="USED">$1<ex>6.2 GB</ex></ph> of <ph name="TOTAL">$2<ex>8 GB</ex></ph>
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_DISK_FREE" desc="The free space on the disk that holds the profile, in the Health panel and page.">
+        <ph name="SIZE">$1<ex>48 GB</ex></ph> free
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CHARGING" desc="Battery state in the Health panel and page: plugged in.">
+        Charging
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_NOT_CHARGING" desc="Battery state in the Health panel and page: on battery power.">
+        Not charging
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_TIME_LEFT" desc="The battery time the operating system estimates, in the Health panel and page.">
+        <ph name="TIME">$1<ex>2 h 15 min</ex></ph> left
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_HOURS_MINUTES" desc="A battery time of hours and minutes, in the Health panel and page.">
+        <ph name="HOURS">$1<ex>2</ex></ph> h <ph name="MINUTES">$2<ex>15</ex></ph> min
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_MINUTES" desc="A battery time of under an hour, in the Health panel and page.">
+        <ph name="MINUTES">$1<ex>45</ex></ph> min
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_DOWNLOAD" desc="Before the browser&#x27;s download speed on the Health page.">
+        Download
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_UPLOAD" desc="Before the browser&#x27;s upload speed on the Health page.">
+        Upload
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_HEAVIEST" desc="Heading of the Health panel&#x27;s list of the tabs and extensions that use the most.">
+        Heaviest tabs and extensions
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SORT_BY" desc="Accessible name of the Health panel&#x27;s choice between sorting by memory and by CPU.">
+        Sort by
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_EXTENSION_ROW" desc="A row of the Health panel&#x27;s list that is an extension, with its name.">
+        Extension: <ph name="NAME">$1<ex>Notes</ex></ph>
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP" desc="Button of a tab&#x27;s row in the Health panel and page: puts the tab to sleep to free its memory.">
+        Sleep
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_TAB" desc="Accessible name of a tab&#x27;s Sleep button in the Health panel and page, with the tab&#x27;s title.">
+        Sleep <ph name="TITLE">$1<ex>Report</ex></ph>
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_OTHER_PROFILE" desc="A row of the Health panel and page for another profile&#x27;s tabs and extensions, with the profile&#x27;s name.">
+        Other profile: <ph name="NAME">$1<ex>Work</ex></ph>
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_ABOUT" desc="An estimate of memory or size in the Health panel and page.">
+        about <ph name="SIZE">$1<ex>1.2 GB</ex></ph>
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_FREED" desc="After tabs were put to sleep in the Health panel and page: the memory freed, an estimate.">
+        Freed about <ph name="SIZE">$1<ex>1.1 GB</ex></ph>
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_NOTHING_TO_SLEEP" desc="Shown in place of the Sleep inactive tabs button when no tab can sleep.">
+        No tab can sleep now
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_NO_DUPLICATES" desc="Shown in place of the Close duplicate tabs button when there is none.">
+        No duplicate tabs
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_UNDO" desc="Button after duplicate tabs were closed in the Health panel and page: reopens them.">
+        Undo
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CLEAR_CACHE" desc="Button of the Health panel and page that clears the browser&#x27;s cached images and files.">
+        Clear cached files
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CLEAR_CACHE_CONFIRM" desc="Confirmation before clearing cached files in the Health panel and page: names what is kept.">
+        Clear cached images and files? Sign-ins, history, passwords and site data are kept.
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CLEAR" desc="Confirms clearing cached files in the Health panel and page.">
+        Clear
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CANCEL" desc="Cancels clearing cached files in the Health panel and page.">
+        Cancel
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CACHE_CLEARED" desc="After cached files were cleared in the Health panel and page.">
+        Cached files cleared
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CACHE_NOT_CLEARED" desc="When the browser could not clear every cached file.">
+        Some cached files could not be cleared
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_MEMORY_SAVER" desc="Name of the Memory Saver switch in the Health panel and page, as in Settings &gt; Performance.">
+        Memory Saver
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_ENERGY_SAVER" desc="Name of the Energy Saver switch in the Health panel and page, as in Settings &gt; Performance.">
+        Energy Saver
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_TABS" desc="Heading of the Health page&#x27;s table of tabs.">
+        Tabs
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_EXTENSIONS" desc="Heading of the Health page&#x27;s table of extensions.">
+        Extensions
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_NO_EXTENSIONS" desc="Shown on the Health page in place of the extensions table when the user has no extension.">
+        No extensions
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_PARTS" desc="Heading of the Health page&#x27;s table of the browser&#x27;s own processes, such as the graphics process.">
+        Other parts of the browser
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_ACTIONS" desc="Heading of the Health page&#x27;s actions, and of the action column of its tabs table.">
+        Actions
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_NAME" desc="Column of the Health page&#x27;s tables: the tab&#x27;s title or the extension&#x27;s name.">
+        Name
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_WINDOW" desc="Column of the Health page&#x27;s tabs table: the tab&#x27;s window.">
+        Window
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_STATE" desc="Column of the Health page&#x27;s tables: whether the tab is active, asleep or protected.">
+        State
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_PROCESSES" desc="Column of the Health page&#x27;s table of the browser&#x27;s own processes: how many.">
+        Processes
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_WINDOW_NUMBER" desc="A tab&#x27;s window on the Health page, by number.">
+        Window <ph name="NUMBER">$1<ex>2</ex></ph>
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_ACTIVE" desc="State of a tab on the Health page that runs and can be put to sleep.">
+        Active
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_EXTENSION_ON" desc="State of an extension on the Health page: turned on.">
+        On
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_PART_BROWSER" desc="Row of the Health page&#x27;s table of the browser&#x27;s own processes: the main process.">
+        Main browser process
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_PART_GPU" desc="Row of the Health page&#x27;s table of the browser&#x27;s own processes: the graphics process.">
+        Graphics (GPU)
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_PART_UTILITY" desc="Row of the Health page&#x27;s table of the browser&#x27;s own processes: the network service and other helper processes.">
+        Network service and helpers
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_PART_OTHER" desc="Row of the Health page&#x27;s table of the browser&#x27;s own processes: workers and spare processes.">
+        Other: workers and spare processes
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_TASK_MANAGER" desc="Link of the Health page to Chromium&#x27;s Task Manager.">
+        Task Manager
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_PERFORMANCE_SETTINGS" desc="Link of the Health page to Settings &gt; Performance.">
+        Performance settings
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_DELETE_BROWSING_DATA" desc="Link of the Health panel and page to the Delete browsing data dialog.">
+        Delete browsing data
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_INCOGNITO_TABS" desc="Row of the Health panel and page for the tabs of incognito windows: how many, never which.">
+        {COUNT, plural, =1 {1 incognito tab} other {# incognito tabs}}
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_SLEEP_INACTIVE" desc="Button of the Health panel and page: puts to sleep the tabs not in use that can sleep.">
+        {COUNT, plural, =1 {Sleep 1 inactive tab} other {Sleep # inactive tabs}}
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CLOSE_DUPLICATES" desc="Button of the Health panel and page: closes the tabs that show the same page as another.">
+        {COUNT, plural, =1 {Close 1 duplicate tab} other {Close # duplicate tabs}}
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_CLOSED_TABS" desc="After duplicate tabs were closed in the Health panel and page, before the Undo button.">
+        {COUNT, plural, =1 {Closed 1 tab.} other {Closed # tabs.}}
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_REOPENED_TABS" desc="After Undo in the Health panel and page reopened the closed tabs.">
+        {COUNT, plural, =1 {Reopened 1 tab} other {Reopened # tabs}}
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_TABS_IN_USE" desc="After closing duplicate tabs: tabs that show the same page but are in use, and stayed open.">
+        {COUNT, plural, =1 {1 tab in use stays open} other {# tabs in use stay open}}
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_PAGES_ASKING" desc="After closing duplicate tabs: pages that ask before they close, such as with unsaved changes.">
+        {COUNT, plural, =1 {1 page asks before closing} other {# pages ask before closing}}
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_PROCESS_COUNT" desc="The number of processes of a row of the Health page&#x27;s table of the browser&#x27;s own processes.">
+        {COUNT, plural, =1 {1 process} other {# processes}}
+      </message>
+      <message name="IDS_VIETBROWSER_HEALTH_ALERT_TOOLTIP" desc="Tooltip of the Health toolbar button while it shows a red dot: the button's name, then the cause of the overloaded status.">
+        Browser health: <ph name="CAUSE">$1<ex>A tab is using a lot of CPU</ex></ph>
+      </message>
     </messages>
   </release>
 </grit>

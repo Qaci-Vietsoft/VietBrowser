@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Trang tính toán nặng</title><link rel="stylesheet" href="style.css"></head>
+<body><header><h1>Trang tính toán nặng</h1><p>Một luồng nền tính liên tục: trang này dùng trọn một nhân CPU</p></header>
+<main><div class="card"><p class="big" id="count">0</p><p>số nguyên tố đã tìm</p></div></main>
+<script>
+const source = `let n = 2, found = 0, last = 0;
+for (;;) {
+  let prime = true;
+  for (let d = 2; d * d <= n; d++) { if (n % d === 0) { prime = false; break; } }
+  if (prime) found++;
+  n++;
+  const now = Date.now();
+  if (now - last > 500) { last = now; postMessage(found); }
+}`;
+const worker = new Worker(URL.createObjectURL(new Blob([source], {type: 'text/javascript'})));
+worker.onmessage = e => { document.getElementById('count').textContent = e.data.toLocaleString('vi-VN'); };
+</script></body></html>

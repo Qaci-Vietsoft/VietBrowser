@@ -1,0 +1,185 @@
+VietBrowser patch 0041: health: the network service's bytes received and sent
+
+Purpose:    the spec resource-monitoring shows the browser's current
+            network speed, download and upload, including a large download
+            in progress. The Task Manager cannot give it: the network
+            service reports a request's data use only when the request
+            completes, and only for requests created while the Task Manager
+            was open. The network service already counts every byte its
+            sockets receive (net::activity_monitor, read by the network
+            quality estimator). This patch counts the bytes sent the same
+            way, at the places that log SOCKET_BYTES_SENT and UDP_BYTES_SENT,
+            and adds NetworkService.GetNetworkActivity, which returns both
+            totals. The Health Center asks for them every 2 seconds while
+            the panel or the page is visible, and turns the differences into
+            speeds. Nothing else calls the method; one relaxed atomic add per
+            send is the only cost when nobody asks.
+Files:      net/base/network_activity_monitor.{h,cc} (the sent counter),
+            net/socket/tcp_socket_posix.cc, tcp_socket_win.cc,
+            tcp_socket_io_completion_port_win.cc, udp_socket_posix.cc and
+            udp_socket_win.cc (one line each where a send is logged),
+            services/network/public/mojom/network_service.mojom (one
+            method) and services/network/network_service.{h,cc} (its
+            implementation). No other patch touches these files.
+Capability: resource-monitoring/values-for-the-browser (add-health-center,
+            task 2.1, design D3)
+
+diff --git a/net/base/network_activity_monitor.h b/net/base/network_activity_monitor.h
+--- a/net/base/network_activity_monitor.h
++++ b/net/base/network_activity_monitor.h
+@@ -24,6 +24,11 @@
+ // associated with singleton initialization.
+ void NET_EXPORT_PRIVATE IncrementBytesReceived(uint64_t bytes_received);
+ uint64_t NET_EXPORT_PRIVATE GetBytesReceived();
++
++// VietBrowser: the same for the bytes sent
++// (fork/patches/0041-health-center-network-activity.patch).
++void NET_EXPORT_PRIVATE IncrementBytesSent(uint64_t bytes_sent);
++uint64_t NET_EXPORT_PRIVATE GetBytesSent();
+ void NET_EXPORT_PRIVATE ResetBytesReceivedForTesting();
+ 
+ }  // namespace net::activity_monitor
+diff --git a/net/base/network_activity_monitor.cc b/net/base/network_activity_monitor.cc
+--- a/net/base/network_activity_monitor.cc
++++ b/net/base/network_activity_monitor.cc
+@@ -13,6 +13,8 @@
+ namespace {
+ 
+ constinit std::atomic<uint64_t> g_bytes_received = 0;
++// VietBrowser (fork/patches/0041-health-center-network-activity.patch).
++constinit std::atomic<uint64_t> g_bytes_sent = 0;
+ 
+ }  // namespace
+ 
+@@ -27,6 +29,15 @@
+   return g_bytes_received.load(std::memory_order_relaxed);
+ }
+ 
++// VietBrowser (fork/patches/0041-health-center-network-activity.patch).
++void IncrementBytesSent(uint64_t bytes_sent) {
++  g_bytes_sent.fetch_add(bytes_sent, std::memory_order_relaxed);
++}
++
++uint64_t GetBytesSent() {
++  return g_bytes_sent.load(std::memory_order_relaxed);
++}
++
+ void ResetBytesReceivedForTesting() {
+   g_bytes_received = 0;
+ }
+diff --git a/net/socket/tcp_socket_posix.cc b/net/socket/tcp_socket_posix.cc
+--- a/net/socket/tcp_socket_posix.cc
++++ b/net/socket/tcp_socket_posix.cc
+@@ -775,6 +775,7 @@
+ 
+   net_log_.AddByteTransferEvent(NetLogEventType::SOCKET_BYTES_SENT, rv,
+                                 buf->data());
++  activity_monitor::IncrementBytesSent(rv);  // VietBrowser, patch 0041.
+   return rv;
+ }
+ 
+diff --git a/net/socket/tcp_socket_win.cc b/net/socket/tcp_socket_win.cc
+--- a/net/socket/tcp_socket_win.cc
++++ b/net/socket/tcp_socket_win.cc
+@@ -826,6 +826,7 @@
+       }
+       net_log_.AddByteTransferEvent(NetLogEventType::SOCKET_BYTES_SENT, rv,
+                                     buf->data());
++      activity_monitor::IncrementBytesSent(rv);  // VietBrowser, patch 0041.
+       return rv;
+     }
+   } else {
+@@ -1272,6 +1273,7 @@
+     } else {
+       net_log_.AddByteTransferEvent(NetLogEventType::SOCKET_BYTES_SENT,
+                                     num_bytes, core.write_iobuffer_->data());
++      activity_monitor::IncrementBytesSent(num_bytes);  // VietBrowser, 0041.
+     }
+   }
+ 
+diff --git a/net/socket/tcp_socket_io_completion_port_win.cc b/net/socket/tcp_socket_io_completion_port_win.cc
+--- a/net/socket/tcp_socket_io_completion_port_win.cc
++++ b/net/socket/tcp_socket_io_completion_port_win.cc
+@@ -446,6 +446,7 @@
+ 
+     net_log_.AddByteTransferEvent(NetLogEventType::SOCKET_BYTES_SENT, rv,
+                                   buffer->data());
++    activity_monitor::IncrementBytesSent(rv);  // VietBrowser, patch 0041.
+     return rv;
+   }
+ 
+diff --git a/net/socket/udp_socket_posix.cc b/net/socket/udp_socket_posix.cc
+--- a/net/socket/udp_socket_posix.cc
++++ b/net/socket/udp_socket_posix.cc
+@@ -1036,6 +1036,8 @@
+     NetLogUDPDataTransfer(net_log_, NetLogEventType::UDP_BYTES_SENT, result,
+                           bytes, address);
+   }
++
++  activity_monitor::IncrementBytesSent(result);  // VietBrowser, patch 0041.
+ }
+ 
+ // TODO(crbug.com/40285166): Because InternalRecvFromConnectedSocket() uses
+diff --git a/net/socket/udp_socket_win.cc b/net/socket/udp_socket_win.cc
+--- a/net/socket/udp_socket_win.cc
++++ b/net/socket/udp_socket_win.cc
+@@ -943,6 +943,8 @@
+     NetLogUDPDataTransfer(net_log_, NetLogEventType::UDP_BYTES_SENT, result,
+                           bytes, address);
+   }
++
++  activity_monitor::IncrementBytesSent(result);  // VietBrowser, patch 0041.
+ }
+ 
+ void UDPSocketWin::PopulateWSAMSG(WSAMSG& message,
+diff --git a/services/network/public/mojom/network_service.mojom b/services/network/public/mojom/network_service.mojom
+--- a/services/network/public/mojom/network_service.mojom
++++ b/services/network/public/mojom/network_service.mojom
+@@ -409,6 +409,11 @@
+   // enabled.
+   EnableDataUseUpdates(bool enable);
+ 
++  // VietBrowser: the bytes this service's sockets have received and sent
++  // since it started, for the browser's network speed in the Health Center
++  // (fork/patches/0041-health-center-network-activity.patch).
++  GetNetworkActivity() => (uint64 bytes_received, uint64 bytes_sent);
++
+   // Set IPv6 reachability override. When `reachability_override` is true, the
+   // DNS stack queries AAAA record even when the IPv6 reachability probe fails.
+   SetIPv6ReachabilityOverride(bool reachability_override);
+diff --git a/services/network/network_service.h b/services/network/network_service.h
+--- a/services/network/network_service.h
++++ b/services/network/network_service.h
+@@ -214,6 +214,8 @@
+                     const scoped_refptr<net::HttpResponseHeaders>& headers,
+                     ParseHeadersCallback callback) override;
+   void EnableDataUseUpdates(bool enable) override;
++  // VietBrowser (fork/patches/0041-health-center-network-activity.patch).
++  void GetNetworkActivity(GetNetworkActivityCallback callback) override;
+   void SetIPv6ReachabilityOverride(bool reachability_override) override;
+ #if BUILDFLAG(IS_CT_SUPPORTED)
+   void ClearSCTAuditingCache() override;
+diff --git a/services/network/network_service.cc b/services/network/network_service.cc
+--- a/services/network/network_service.cc
++++ b/services/network/network_service.cc
+@@ -55,6 +55,7 @@
+ #include "net/base/address_list.h"
+ #include "net/base/features.h"
+ #include "net/base/logging_network_change_observer.h"
++#include "net/base/network_activity_monitor.h"  // VietBrowser, patch 0041.
+ #include "net/base/network_change_notifier.h"
+ #include "net/base/network_change_notifier_passive.h"
+ #include "net/base/port_util.h"
+@@ -962,6 +963,12 @@
+   data_use_updates_enabled_ = enable;
+ }
+ 
++// VietBrowser (fork/patches/0041-health-center-network-activity.patch).
++void NetworkService::GetNetworkActivity(GetNetworkActivityCallback callback) {
++  std::move(callback).Run(net::activity_monitor::GetBytesReceived(),
++                          net::activity_monitor::GetBytesSent());
++}
++
+ void NetworkService::SetIPv6ReachabilityOverride(bool reachability_override) {
+   host_resolver_manager_->SetIPv6ReachabilityOverride(reachability_override);
+ }

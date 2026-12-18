@@ -73,6 +73,7 @@ flowchart LR
 | 30 | `add-store-payments` | Future | F-Coin payments with native confirmation | 28, 29; Q5 | Native confirmation; idempotent payment intents | High (financial) |
 | 31 | `spike-mobile-apps` (revised) | Future | Android and iOS feasibility for the Chromium product | Owner decision on a mobile track | Decision record per platform | High |
 | 32 | [`add-history-site-deletion`](../../openspec/changes/add-history-site-deletion/proposal.md) (from task 6.2; built on Linux 2026-12-12) | MVP [P] | A "Delete all from this site" action on the history page. Chromium's page deletes only the entries it has loaded, at most 150 at a time. Built on Linux as patch 0031 and `//vietbrowser/browser/history`. Its browser tests passed on Windows 11 on 2026-12-13; the manual Windows check on the installed package and macOS wait (task 4.2) | 0 | With 200 visits to a site, the action leaves none, and the site's pages are no longer suggested or found | Low |
+| 33 | [`add-health-center`](../../openspec/changes/add-health-center/proposal.md) (built on Linux 2026-12-16) | V1 [P] | A Health button, panel and page: resource use of the computer, the browser, tabs and extensions, in plain Vietnamese; put tabs to sleep, close duplicate tabs with undo, clear cached files, the Memory Saver and Energy Saver switches. Measures only while open, keeps and sends nothing. Built on Linux as patches 0039-0042 and `//vietbrowser/browser/health`; user page in [docs/help](../help/health.vi.md). Tested on Windows 11 on 2026-12-17 (tasks 6.2 and 6.3): every test passed, no new connection, and the cost budgets met except the panel's memory at opening (54.8 MB for 50 MB). The owner's answers on the icon, pinning, disk thresholds and budgets (task 0.1), the owner's review (task 6.4) and macOS (task 6.5) are pending | 0 | Every value of the spec shown on Windows and macOS, or hidden where the system cannot give it; no network request from the panel or page; the cost budgets of design D4 met | Low |
 
 ## Dependency graph
 
@@ -117,9 +118,10 @@ flowchart TD
     PT[23 page tools]
     VT[24 vertical tabs]
     EXT[25 extension policy]
+    HC[33 health center]
   end
   Df{{"0.4(f) Widevine"}} --> WV
-  F --> MG & ASP & CB & TR & CR & IMP & PT & EXT
+  F --> MG & ASP & CB & TR & CR & IMP & PT & EXT & HC
   MG --> APA
   ASP --> APA
   DEF --> NTP
@@ -182,6 +184,7 @@ flowchart TD
 - **New:**
   - from the carry-over: `add-security-hardening`, `add-baseline-specs`, `add-phishing-protection`, `add-performance-baseline`, `add-vietnamese-text-matching`, `add-accessibility-checks`, `add-vietbrowser-defaults`;
   - from the task 6.2 checks: `add-history-site-deletion`;
+  - from the Health Center exploration: `add-health-center`;
   - `add-windows-macos-dev-packages` (planned);
   - for owner decisions 0.4(f) and 0.4(g), and Q11: `add-widevine` [P], `add-proprietary-codecs` [P], `add-extension-policy` [P].
 - **Same intent, updated for the fork:**
