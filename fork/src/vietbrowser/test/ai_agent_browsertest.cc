@@ -67,11 +67,15 @@
 #include "base/time/time.h"
 #include "base/values.h"
 #include "chrome/browser/download/download_prefs.h"
+#include "chrome/browser/extensions/chrome_test_extension_loader.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/actions/chrome_action_id.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_actions.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+#include "chrome/browser/ui/side_panel/side_panel_entry_id.h"
+#include "chrome/browser/ui/side_panel/side_panel_entry_key.h"
+#include "chrome/browser/ui/side_panel/side_panel_ui.h"
 #include "components/tabs/public/tab_group.h"
 #include "chrome/browser/ui/tabs/tab_group_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
@@ -92,6 +96,12 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/test/browser_test.h"
 #include "content/public/test/browser_test_utils.h"
+#include "extensions/browser/disable_reason.h"
+#include "extensions/browser/extension_registrar.h"
+#include "extensions/browser/uninstall_reason.h"
+#include "extensions/common/extension.h"
+#include "extensions/test/extension_test_message_listener.h"
+#include "extensions/test/test_extension_dir.h"
 #include "net/dns/mock_host_resolver.h"
 #include "net/http/http_status_code.h"
 #include "net/test/embedded_test_server/embedded_test_server.h"
@@ -99,6 +109,8 @@
 #include "net/test/embedded_test_server/http_response.h"
 #include "testing/gtest/include/gtest/gtest.h"
 #include "third_party/skia/include/core/SkBitmap.h"
+#include "ui/accessibility/ax_enums.mojom.h"
+#include "ui/accessibility/ax_node_data.h"
 #include "ui/actions/actions.h"
 #include "ui/base/clipboard/clipboard.h"
 #include "ui/base/l10n/l10n_util.h"
@@ -125,6 +137,7 @@
 #include "vietbrowser/browser/ai_panel/ai_panel.h"
 #include "vietbrowser/browser/ai_panel/ai_panel_controller.h"
 #include "vietbrowser/browser/ai_panel/ai_panel_view.h"
+#include "vietbrowser/browser/ai_panel/claude_in_chrome.h"
 #include "vietbrowser/browser/ai_panel/prefs.h"
 #include "vietbrowser/browser/ai_panel/provider_list.h"
 #include "vietbrowser/test/system_ui_languages.h"
@@ -1869,6 +1882,22 @@ class AiAgentPanelTest : public AiAgentTest {
     return view;
   }
 
+  static void Press(views::Button* button) {
+    views::test::ButtonTestApi(button).NotifyClick(
+        ui::MouseEvent(ui::EventType::kMousePressed, gfx::Point(), gfx::Point(),
+                       base::TimeTicks::Now(), 0, 0));
+  }
+
+  // Whether the developers' line says it is open (expanded) or closed.
+  static bool DevelopersExpanded(ai_panel::AiPanelView* view) {
+    ui::AXNodeData data;
+    view->agent_developers()->GetViewAccessibility().GetAccessibleNodeData(
+        &data);
+    EXPECT_NE(data.HasState(ax::mojom::State::kExpanded),
+              data.HasState(ax::mojom::State::kCollapsed));
+    return data.HasState(ax::mojom::State::kExpanded);
+  }
+
   static ai_panel::AiPanelView* FindPanelView(views::View* root) {
     if (auto* view = views::AsViewClass<ai_panel::AiPanelView>(root)) {
       return view;
@@ -1882,10 +1911,24 @@ class AiAgentPanelTest : public AiAgentTest {
   }
 };
 
+// The developers' line is closed while the setting is off; opening it shows
+// "Bật" (task 5.4).
+// covers: ai-agent/the-agent-in-the-ai-panel#off
 IN_PROC_BROWSER_TEST_F(AiAgentPanelTest, Off) {
   ai_panel::AiPanelView* view = OpenPanelWithClaude();
   ASSERT_TRUE(view);
   EXPECT_TRUE(view->agent()->GetVisible());
+  EXPECT_TRUE(view->agent_developers()->GetVisible());
+  EXPECT_EQ(view->agent_developers()->GetText(),
+            l10n_util::GetStringUTF16(
+                IDS_VIETBROWSER_AI_AGENT_PANEL_DEVELOPERS));
+  EXPECT_FALSE(DevelopersExpanded(view));
+  EXPECT_FALSE(view->agent_developers_body()->GetVisible());
+  EXPECT_FALSE(view->agent_turn_on()->IsDrawn());
+
+  Press(view->agent_developers());
+  EXPECT_TRUE(DevelopersExpanded(view));
+  ASSERT_TRUE(view->agent_developers_body()->GetVisible());
   EXPECT_EQ(view->agent_status()->GetText(),
             l10n_util::GetStringUTF16(IDS_VIETBROWSER_AI_AGENT_PANEL_OFF));
   ASSERT_TRUE(view->agent_turn_on()->GetVisible());
@@ -1894,6 +1937,23 @@ IN_PROC_BROWSER_TEST_F(AiAgentPanelTest, Off) {
                                   gfx::Point(), base::TimeTicks::Now(), 0, 0));
   EXPECT_TRUE(base::test::RunUntil([&] { return service()->channel_open(); }));
   EXPECT_TRUE(profile()->GetPrefs()->GetBoolean(kAiAgentEnabledPref));
+  // On: the line stays open, with the command.
+  EXPECT_TRUE(base::test::RunUntil(
+      [&] { return view->agent_command()->GetVisible(); }));
+  EXPECT_TRUE(DevelopersExpanded(view));
+
+  // Closed by the user while on, it stays closed; off and on again, it
+  // opens by itself.
+  Press(view->agent_developers());
+  EXPECT_FALSE(view->agent_developers_body()->GetVisible());
+  profile()->GetPrefs()->SetBoolean(kAiAgentEnabledPref, false);
+  ASSERT_TRUE(base::test::RunUntil([&] {
+    return service()->state() == AgentService::State::kOff;
+  }));
+  EXPECT_FALSE(view->agent_developers_body()->GetVisible());
+  TurnOn();
+  EXPECT_TRUE(base::test::RunUntil(
+      [&] { return view->agent_command()->IsDrawn(); }));
 }
 
 // covers: ai-agent/the-agent-in-the-ai-panel#waiting
@@ -1901,6 +1961,9 @@ IN_PROC_BROWSER_TEST_F(AiAgentPanelTest, Waiting) {
   TurnOn();
   ai_panel::AiPanelView* view = OpenPanelWithClaude();
   ASSERT_TRUE(view);
+  // On: the developers' line is open by itself.
+  EXPECT_TRUE(DevelopersExpanded(view));
+  EXPECT_TRUE(view->agent_developers_body()->GetVisible());
   EXPECT_EQ(view->agent_status()->GetText(),
             l10n_util::GetStringUTF16(IDS_VIETBROWSER_AI_AGENT_PANEL_WAITING));
   ASSERT_TRUE(view->agent_command()->GetVisible());
@@ -1963,6 +2026,240 @@ IN_PROC_BROWSER_TEST_F(AiAgentPanelTest, OtherProvider) {
   EXPECT_FALSE(view->agent()->GetVisible());
 }
 
+// 5.3: Claude in Chrome in the panel (design D13). A local extension stands
+// in for it, its ID put in the place of Claude in Chrome's.
+
+// Writes a stand-in extension into `folder`: with `side_panel`, one with a
+// side panel for all tabs, as an extension's manifest declares it.
+void WriteStandIn(extensions::TestExtensionDir& folder, bool side_panel) {
+  folder.WriteManifest(side_panel ? R"({
+      "name": "Side panel stand-in",
+      "version": "1",
+      "manifest_version": 3,
+      "permissions": ["sidePanel"],
+      "side_panel": {"default_path": "panel.html"}
+  })"
+                                  : R"({
+      "name": "Stand-in without a side panel",
+      "version": "1",
+      "manifest_version": 3
+  })");
+  folder.WriteFile(FILE_PATH_LITERAL("panel.html"),
+                   "<!doctype html><title>Stand-in</title><p>Stand-in");
+}
+
+// Writes a stand-in that, like Claude in Chrome, has no side panel until its
+// toolbar button is clicked: then it sets one for the tab and opens it. Its
+// worker says "ready" once it listens.
+void WriteStandInOpenedFromItsButton(extensions::TestExtensionDir& folder) {
+  folder.WriteManifest(R"({
+      "name": "Stand-in opened from its button",
+      "version": "1",
+      "manifest_version": 3,
+      "permissions": ["sidePanel"],
+      "action": {},
+      "background": {"service_worker": "worker.js"}
+  })");
+  folder.WriteFile(FILE_PATH_LITERAL("worker.js"), R"(
+      chrome.action.onClicked.addListener((tab) => {
+        chrome.sidePanel.setOptions(
+            {tabId: tab.id, path: 'panel.html', enabled: true});
+        chrome.sidePanel.open({tabId: tab.id});
+      });
+      chrome.test.sendMessage('ready');
+  )");
+  folder.WriteFile(FILE_PATH_LITERAL("panel.html"),
+                   "<!doctype html><title>Stand-in</title><p>Stand-in");
+}
+
+class AiAgentClaudeInChromeTest : public AiAgentPanelTest {
+ protected:
+  explicit AiAgentClaudeInChromeTest(std::string_view language = "vi")
+      : AiAgentPanelTest(language) {}
+
+  scoped_refptr<const extensions::Extension> Load(
+      extensions::TestExtensionDir& folder) {
+    extensions::ChromeTestExtensionLoader loader(profile());
+    return loader.LoadExtension(folder.UnpackedPath());
+  }
+
+  extensions::ExtensionRegistrar& registrar() {
+    return *extensions::ExtensionRegistrar::Get(profile());
+  }
+
+  // The section offers to install, and not to open, or the reverse.
+  static bool OffersInstall(ai_panel::AiPanelView* view) {
+    return view->claude_in_chrome_install()->GetVisible() &&
+           !view->claude_in_chrome_open()->GetVisible() &&
+           !view->claude_in_chrome_without_panel()->GetVisible();
+  }
+  static bool OffersOpen(ai_panel::AiPanelView* view) {
+    return view->claude_in_chrome_open()->GetVisible() &&
+           !view->claude_in_chrome_install()->GetVisible() &&
+           !view->claude_in_chrome_without_panel()->GetVisible();
+  }
+};
+
+// covers: ai-agent/claude-in-chrome-in-the-ai-panel#not-installed
+IN_PROC_BROWSER_TEST_F(AiAgentClaudeInChromeTest, NotInstalled) {
+  ai_panel::AiPanelView* view = OpenPanelWithClaude();
+  ASSERT_TRUE(view);
+  ASSERT_TRUE(view->claude_in_chrome()->GetVisible());
+  EXPECT_TRUE(OffersInstall(view));
+  // Before VietBrowser's own agent, whose part is for developers.
+  EXPECT_LT(view->agent()->GetIndexOf(view->claude_in_chrome()),
+            view->agent()->GetIndexOf(view->agent_developers()));
+  EXPECT_EQ(view->agent_developers()->GetText(),
+            u"Dành cho nhà phát triển: Claude Code");
+  // The note names it: no heading (task 5.4).
+  ASSERT_TRUE(view->claude_in_chrome_note()->GetVisible());
+  EXPECT_EQ(view->claude_in_chrome_note()->GetText(),
+            u"Claude in Chrome: Claude làm việc ngay trên các tab của bạn. "
+            u"Cần gói Claude trả phí; Anthropic chỉ hỗ trợ chính thức Google "
+            u"Chrome.");
+  EXPECT_EQ(view->claude_in_chrome_install()->GetText(),
+            u"Cài Claude in Chrome");
+  EXPECT_EQ(
+      view->claude_in_chrome_install()->GetViewAccessibility().GetCachedName(),
+      u"Cài Claude in Chrome từ Cửa hàng Chrome trực tuyến, trong thẻ mới");
+
+  // The store's page in a new foreground tab. Every host name of the test
+  // goes to this computer, so nothing is loaded from the store.
+  const int tabs = browser()->tab_strip_model()->count();
+  Press(view->claude_in_chrome_install());
+  ASSERT_EQ(browser()->tab_strip_model()->count(), tabs + 1);
+  content::WebContents* store_tab =
+      browser()->tab_strip_model()->GetActiveWebContents();
+  EXPECT_EQ(store_tab->GetVisibleURL(),
+            GURL("https://chromewebstore.google.com/detail/claude/"
+                 "fcoeoabgfenejglbffodgkkbkcdhcgfn"));
+  EXPECT_EQ(store_tab->GetVisibleURL(), ai_panel::ClaudeInChromeStoreUrl());
+  store_tab->Stop();
+  // Nothing installed by itself.
+  EXPECT_FALSE(ai_panel::IsClaudeInChromeEnabled(profile()));
+}
+
+// covers: ai-agent/claude-in-chrome-in-the-ai-panel#installed
+IN_PROC_BROWSER_TEST_F(AiAgentClaudeInChromeTest, Installed) {
+  extensions::TestExtensionDir folder;
+  WriteStandIn(folder, /*side_panel=*/true);
+  scoped_refptr<const extensions::Extension> extension = Load(folder);
+  ASSERT_TRUE(extension);
+  ai_panel::ScopedClaudeInChromeIdForTesting stand_in(extension->id());
+  ai_panel::AiPanelView* view = OpenPanelWithClaude();
+  ASSERT_TRUE(view);
+  ASSERT_TRUE(OffersOpen(view));
+  // Once it is on, the button stands alone.
+  EXPECT_FALSE(view->claude_in_chrome_note()->GetVisible());
+  EXPECT_EQ(view->claude_in_chrome_open()->GetText(), u"Mở Claude in Chrome");
+  EXPECT_EQ(
+      view->claude_in_chrome_open()->GetViewAccessibility().GetCachedName(),
+      u"Mở Claude in Chrome");
+
+  // The extension's panel takes the side panel's place. The AI panel's view
+  // may go with it.
+  Press(view->claude_in_chrome_open());
+  view = nullptr;
+  const SidePanelEntryKey key(SidePanelEntryId::kExtension, extension->id());
+  SidePanelUI* const side_panel = SidePanelUI::From(browser());
+  ASSERT_TRUE(side_panel);
+  EXPECT_TRUE(base::test::RunUntil(
+      [&] { return side_panel->IsSidePanelEntryShowing(key); }));
+  EXPECT_FALSE(ai_panel::AiPanelController::From(browser())->IsShowing());
+}
+
+// The section follows the extension: turned off, on again, removed and
+// installed again.
+IN_PROC_BROWSER_TEST_F(AiAgentClaudeInChromeTest, FollowsTheExtension) {
+  extensions::TestExtensionDir folder;
+  WriteStandIn(folder, /*side_panel=*/true);
+  scoped_refptr<const extensions::Extension> extension = Load(folder);
+  ASSERT_TRUE(extension);
+  const std::string id = extension->id();
+  ai_panel::ScopedClaudeInChromeIdForTesting stand_in(id);
+  ai_panel::AiPanelView* view = OpenPanelWithClaude();
+  ASSERT_TRUE(view);
+  EXPECT_TRUE(OffersOpen(view));
+
+  registrar().DisableExtension(
+      id, {extensions::disable_reason::DISABLE_USER_ACTION});
+  EXPECT_TRUE(base::test::RunUntil([&] { return OffersInstall(view); }));
+
+  registrar().EnableExtension(id);
+  EXPECT_TRUE(base::test::RunUntil([&] { return OffersOpen(view); }));
+
+  ASSERT_TRUE(registrar().UninstallExtension(
+      id, extensions::UNINSTALL_REASON_FOR_TESTING, /*error=*/nullptr));
+  EXPECT_TRUE(base::test::RunUntil([&] { return OffersInstall(view); }));
+
+  extension = Load(folder);
+  ASSERT_TRUE(extension);
+  ASSERT_EQ(extension->id(), id);
+  EXPECT_TRUE(base::test::RunUntil([&] { return OffersOpen(view); }));
+}
+
+// An extension with no side panel entry until its toolbar button is
+// clicked, as Claude in Chrome: the panel's button does what that click does.
+// covers: ai-agent/claude-in-chrome-in-the-ai-panel#installed
+IN_PROC_BROWSER_TEST_F(AiAgentClaudeInChromeTest, OpensFromItsButton) {
+  extensions::TestExtensionDir folder;
+  WriteStandInOpenedFromItsButton(folder);
+  ExtensionTestMessageListener ready("ready");
+  scoped_refptr<const extensions::Extension> extension = Load(folder);
+  ASSERT_TRUE(extension);
+  ASSERT_TRUE(ready.WaitUntilSatisfied()) << "the worker did not start";
+  ai_panel::ScopedClaudeInChromeIdForTesting stand_in(extension->id());
+  ai_panel::AiPanelView* view = OpenPanelWithClaude();
+  ASSERT_TRUE(view);
+  ASSERT_TRUE(OffersOpen(view));
+
+  Press(view->claude_in_chrome_open());
+  view = nullptr;
+  const SidePanelEntryKey key(SidePanelEntryId::kExtension, extension->id());
+  SidePanelUI* const side_panel = SidePanelUI::From(browser());
+  ASSERT_TRUE(side_panel);
+  EXPECT_TRUE(base::test::RunUntil(
+      [&] { return side_panel->IsSidePanelEntryShowing(key); }));
+  // Later, nothing says to open it from the toolbar.
+  RunFor(base::Seconds(4));
+  ai_panel::AiPanelController* controller =
+      ai_panel::AiPanelController::From(browser());
+  EXPECT_FALSE(controller->claude_in_chrome_without_panel());
+  EXPECT_TRUE(side_panel->IsSidePanelEntryShowing(key));
+}
+
+// An extension with no side panel, even after its toolbar button's action:
+// the button gives way to where to open it from, until the extension
+// changes.
+IN_PROC_BROWSER_TEST_F(AiAgentClaudeInChromeTest, WithoutSidePanel) {
+  extensions::TestExtensionDir folder;
+  WriteStandIn(folder, /*side_panel=*/false);
+  scoped_refptr<const extensions::Extension> extension = Load(folder);
+  ASSERT_TRUE(extension);
+  const std::string id = extension->id();
+  ai_panel::ScopedClaudeInChromeIdForTesting stand_in(id);
+  ai_panel::AiPanelView* view = OpenPanelWithClaude();
+  ASSERT_TRUE(view);
+  ASSERT_TRUE(OffersOpen(view));
+
+  Press(view->claude_in_chrome_open());
+  EXPECT_TRUE(base::test::RunUntil([&] {
+    return view->claude_in_chrome_without_panel()->GetVisible();
+  }));
+  EXPECT_FALSE(view->claude_in_chrome_open()->GetVisible());
+  EXPECT_FALSE(view->claude_in_chrome_install()->GetVisible());
+  EXPECT_EQ(view->claude_in_chrome_without_panel()->GetText(),
+            u"Mở Claude từ nút Tiện ích trên thanh công cụ");
+  // The AI panel stays.
+  EXPECT_TRUE(ai_panel::AiPanelController::From(browser())->IsShowing());
+
+  registrar().DisableExtension(
+      id, {extensions::disable_reason::DISABLE_USER_ACTION});
+  EXPECT_TRUE(base::test::RunUntil([&] { return OffersInstall(view); }));
+  registrar().EnableExtension(id);
+  EXPECT_TRUE(base::test::RunUntil([&] { return OffersOpen(view); }));
+}
+
 // The English interface: the names of the panel's and the bar's controls.
 class AiAgentEnglishTest : public AiAgentPanelTest {
  protected:
@@ -1974,6 +2271,20 @@ IN_PROC_BROWSER_TEST_F(AiAgentEnglishTest, ControlsNamed) {
   TurnOn();
   ai_panel::AiPanelView* view = OpenPanelWithClaude();
   ASSERT_TRUE(view);
+  // Claude in Chrome (design D13).
+  EXPECT_EQ(view->claude_in_chrome_note()->GetText(),
+            u"Claude in Chrome: Claude works right in your tabs. Needs a paid "
+            u"Claude plan; Anthropic officially supports Google Chrome only.");
+  EXPECT_EQ(view->claude_in_chrome_install()->GetText(),
+            u"Install Claude in Chrome");
+  EXPECT_EQ(
+      view->claude_in_chrome_install()->GetViewAccessibility().GetCachedName(),
+      u"Install Claude in Chrome from the Chrome Web Store, in a new tab");
+  EXPECT_EQ(view->claude_in_chrome_open()->GetViewAccessibility().GetCachedName(),
+            u"Open Claude in Chrome");
+  EXPECT_EQ(view->claude_in_chrome_without_panel()->GetText(),
+            u"Open Claude from the Extensions button on the toolbar");
+  EXPECT_EQ(view->agent_developers()->GetText(), u"For developers: Claude Code");
   EXPECT_EQ(view->agent_command()->GetViewAccessibility().GetCachedName(),
             u"Command to add VietBrowser to Claude Code");
   EXPECT_EQ(view->agent_copy()->GetViewAccessibility().GetCachedName(),
@@ -1993,13 +2304,16 @@ IN_PROC_BROWSER_TEST_F(AiAgentEnglishTest, ControlsNamed) {
 }
 
 // The agent's section of the panel as drawn, light and dark, at twice the
-// pixel density (task 5.1). With --vb-capture-dir=<folder> it saves, for
-// review: ai-agent-panel-off-<mode>.png, ai-agent-panel-waiting-<mode>.png and
-// ai-agent-panel-active-<mode>.png (the section), and
-// ai-agent-window-<mode>.png (the window during a session: the group, the
-// bar, the toolbar button and the panel). The connector's folder is shown as
-// /opt/vietbrowser, so that no home folder appears; the pages are the test
-// server's.
+// pixel density (tasks 5.1 and 5.3), with its text at a contrast of 4.5:1 or
+// more. With --vb-capture-dir=<folder> it saves, for review:
+// ai-agent-panel-off-<mode>.png, ai-agent-panel-waiting-<mode>.png and
+// ai-agent-panel-active-<mode>.png (the section, with Claude in Chrome not
+// installed), ai-agent-panel-claude-in-chrome-<mode>.png and
+// ai-agent-panel-claude-in-chrome-no-panel-<mode>.png (installed: a local
+// stand-in), and ai-agent-window-<mode>.png (the window during a session:
+// the group, the bar, the toolbar button and the panel). The connector's
+// folder is shown as /opt/vietbrowser, so that no home folder appears; the
+// pages are the test server's.
 class AiAgentCaptureTest : public AiAgentPanelTest,
                            public testing::WithParamInterface<bool> {
  protected:
@@ -2022,8 +2336,11 @@ class AiAgentCaptureTest : public AiAgentPanelTest,
   }
 
   // Waits until `view` has stopped moving (the panel slides in), then
-  // captures it, checks that something is drawn, and saves it.
-  void CaptureAndSave(views::View* view, std::string_view name) {
+  // captures it, checks that something is drawn and, with `check_text`, that
+  // its text meets 4.5:1, and saves it.
+  void CaptureAndSave(views::View* view,
+                      std::string_view name,
+                      bool check_text = true) {
     gfx::Rect last;
     for (int still = 0, attempt = 0; still < 3 && attempt < 100; ++attempt) {
       RunFor(base::Milliseconds(50));
@@ -2033,12 +2350,27 @@ class AiAgentCaptureTest : public AiAgentPanelTest,
       last = now;
     }
     ASSERT_FALSE(last.IsEmpty()) << name;
-    // The first frames after the panel opens may come late.
+    // The first frames after the panel opens may come late, and a button's
+    // text may still be fading in: up to 3 seconds for the text.
     SkBitmap pixels;
-    for (int attempt = 0; attempt < 4 && pixels.drawsNothing(); ++attempt) {
+    std::vector<std::string> low;
+    for (int attempt = 0; attempt < 30; ++attempt) {
       pixels = vietbrowser::test::CaptureView(*browser_view(), *view);
+      if (pixels.drawsNothing()) {
+        continue;
+      }
+      if (!check_text) {
+        break;
+      }
+      low = vietbrowser::test::LowContrastText(pixels, *view, *view, kScale,
+                                               4.5);
+      if (low.empty()) {
+        break;
+      }
+      RunFor(base::Milliseconds(100));
     }
     ASSERT_FALSE(pixels.drawsNothing()) << name << ": no pixels";
+    EXPECT_EQ(low, std::vector<std::string>()) << name << ", " << mode();
     vietbrowser::test::SaveCapture(pixels, base::StrCat({name, "-", mode()}));
   }
 
@@ -2095,15 +2427,40 @@ IN_PROC_BROWSER_TEST_P(AiAgentCaptureTest, PanelAndWindow) {
                std::u16string::npos;
   }));
   CaptureAndSave(view->agent(), "ai-agent-panel-active");
-  CaptureAndSave(browser_view(), "ai-agent-window");
+  // The window's own text is Chromium's, not checked here.
+  CaptureAndSave(browser_view(), "ai-agent-window", /*check_text=*/false);
 
-  // Off: after the panel has been drawn, the setting turned off.
+  // Off: after the panel has been drawn, the setting turned off. The
+  // developers' line closes (task 5.4).
   profile()->GetPrefs()->SetBoolean(kAiAgentEnabledPref, false);
   EXPECT_TRUE(agent->WaitForClose());
   ASSERT_TRUE(base::test::RunUntil([&] {
-    return view->agent_turn_on()->GetVisible();
+    return service()->state() == AgentService::State::kOff &&
+           !view->agent_developers_body()->GetVisible();
   }));
   CaptureAndSave(view->agent(), "ai-agent-panel-off");
+}
+
+// Claude in Chrome installed (a local stand-in without a side panel), then
+// after "Mở Claude in Chrome" found no side panel entry.
+IN_PROC_BROWSER_TEST_P(AiAgentCaptureTest, ClaudeInChrome) {
+  extensions::TestExtensionDir folder;
+  WriteStandIn(folder, /*side_panel=*/false);
+  extensions::ChromeTestExtensionLoader loader(profile());
+  scoped_refptr<const extensions::Extension> extension =
+      loader.LoadExtension(folder.UnpackedPath());
+  ASSERT_TRUE(extension);
+  ai_panel::ScopedClaudeInChromeIdForTesting stand_in(extension->id());
+  ai_panel::AiPanelView* view = OpenPanelWithClaude();
+  ASSERT_TRUE(view);
+  ASSERT_TRUE(view->claude_in_chrome_open()->GetVisible());
+  CaptureAndSave(view->agent(), "ai-agent-panel-claude-in-chrome");
+
+  Press(view->claude_in_chrome_open());
+  ASSERT_TRUE(base::test::RunUntil([&] {
+    return view->claude_in_chrome_without_panel()->GetVisible();
+  }));
+  CaptureAndSave(view->agent(), "ai-agent-panel-claude-in-chrome-no-panel");
 }
 
 // 1.1: the setting in chrome://settings/ai.

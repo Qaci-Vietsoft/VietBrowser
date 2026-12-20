@@ -84,6 +84,14 @@
   - `ai-side-panel/consent-before-page-content-goes-to-a-provider#first-quick-action-with-a-provider`;
   - `#declined`, where the fake provider received nothing;
   - `#cleared-in-settings`.
+- [x] 3.6 `READY` Remove "Tóm tắt trang này" and its "unavailable" line from the panel after the owner's review of 2026-12-21 (D6), with the panel's page-text path, its strings and its tests. Move the tests of the prompt, the long text, the clipboard path, consent and the keyboard to "Hỏi Tiện ích AI". Update the user pages and the captures. Verify with browser tests:
+  - `ai-side-panel/ask-about-the-selected-text#selection-sent`, `#long-selection`, and `#address-with-a-query`;
+  - `ai-side-panel/no-page-button-in-the-panel#any-provider`;
+  - `ai-side-panel/provider-without-a-prompt-address#copy-instead-of-send`;
+  - `ai-side-panel/consent-before-page-content-goes-to-a-provider#first-quick-action-with-a-provider`, `#declined` and `#cleared-in-settings`;
+  - `ai-side-panel/not-offered-where-pages-may-be-private#sign-in-page`, and the item absent on `chrome://`, `file://`, an error page and a warning page;
+  - `ai-side-panel/keyboard-and-screen-reader#keyboard-only`;
+  - the development summary's tests, unchanged.
 
 ## 4. The summary moves into the panel
 

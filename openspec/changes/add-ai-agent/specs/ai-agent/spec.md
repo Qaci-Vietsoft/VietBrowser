@@ -211,8 +211,26 @@ The system SHALL NOT offer the agent in incognito and guest profiles. The agent 
 - **WHEN** the agent asks to navigate to `chrome://settings` or `file:///`
 - **THEN** the call fails and the tab does not navigate
 
+### Requirement: Claude in Chrome in the AI panel
+With Claude chosen, the Tiện ích AI panel SHALL offer Claude in Chrome, Anthropic's extension, before VietBrowser's own agent: a button that opens its Chrome Web Store page when it is not installed or is turned off, or that opens its side panel when it is installed and on. While it is not installed or is turned off, a short note SHALL say that it needs a paid Claude plan and that Anthropic supports it officially only in Google Chrome. VietBrowser SHALL NOT install it by itself.
+
+#### Scenario: Not installed
+- **GIVEN** Claude in Chrome is not installed
+- **WHEN** the user opens the panel with Claude chosen and presses "Cài Claude in Chrome"
+- **THEN** a new tab opens the extension's page in the Chrome Web Store
+
+#### Scenario: Installed
+- **GIVEN** Claude in Chrome is installed and turned on
+- **WHEN** the user opens the panel with Claude chosen and presses "Mở Claude in Chrome"
+- **THEN** the extension's side panel opens, and the panel showed no note about plans and support beside the button
+
 ### Requirement: The agent in the AI panel
-When Claude is the chosen provider, the Tiện ích AI panel SHALL show the agent's state: off, with a way to turn it on; on and waiting, with the command to add the connector to Claude Code, ready to copy; or active, with the sites allowed in the session and "Dừng".
+When Claude is the chosen provider, the Tiện ích AI panel SHALL show, below Claude in Chrome, one line "Dành cho nhà phát triển: Claude Code" that opens VietBrowser's own agent state: off, with a way to turn it on; on and waiting, with the command to add the connector to Claude Code, ready to copy; or active, with the sites allowed in the session and "Dừng". The line SHALL be closed while the setting is off, and open while it is on.
+
+#### Scenario: Off
+- **GIVEN** the setting is off
+- **WHEN** the user opens the panel with Claude chosen
+- **THEN** the panel shows the line "Dành cho nhà phát triển: Claude Code", closed, and opening it shows the way to turn the agent on
 
 #### Scenario: Waiting
 - **GIVEN** the setting is on and no session is active

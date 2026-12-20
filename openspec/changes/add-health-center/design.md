@@ -152,50 +152,71 @@ Each column of the UI has one source, so two numbers that disagree are never sho
 
 ### D5. What the panel shows (UI)
 
-**Panel**, 380 dip wide. Labels are in English here; the Vietnamese strings are in the table below.
+**Panel**, 380 dip wide. Labels are in English here; the Vietnamese strings are in the table below. This is the layout after the owner's review of 2026-12-21 (task 4.3); what it replaced is in the note after the page.
 
 ```
 +----------------------------------------------+
 | Browser health                          [x]  |
-| (*) Running smoothly                         |
-|     VietBrowser uses 2.1 GB, 27% of memory   |
+| ((v) Running smoothly)                       |
+|     (the cause, only when not smooth)        |
 +----------------------------------------------+
-| CPU          Memory       Disk      Battery  |
-| 12% device   6.2 / 8 GB   48 GB     64%      |
-|  4% browser  2.1 GB       free      charging |
+| [ Close 2 duplicate tabs ]   only with some  |
+| +------------------------------------------+ |
+| | [ic] Memory                  6.2 / 8 GB  | |
+| |      Browser 2.1 GB                      | |
+| |      [ Sleep 7 inactive tabs  ~1.2 GB ]  | |
+| |      Memory Saver                  [on]  | |
+| +------------------------------------------+ |
+| | [ic] CPU                            12%  | |
+| |      Browser 4%                          | |
+| +------------------------------------------+ |
+| | [ic] Disk                    48 GB free  | |
+| |      [ Clear cached files  ~840 MB ]     | |
+| +------------------------------------------+ |
+| | [ic] Battery              64%, charging  | |
+| |      Energy Saver                 [off]  | |
+| +------------------------------------------+ |
 +----------------------------------------------+
-| Heaviest tabs                     [Memory v] |
-| [ic] Video - YouTube    820 MB  18%  [Sleep] |
-| [ic] Docs - Report      410 MB   2%  [Sleep] |
-| [ic] Facebook           390 MB   1%  playing |
-| [ex] Extension: Foo     120 MB   0%  [Off]   |
-|      + 2 incognito tabs  300 MB              |
-+----------------------------------------------+
-| [ Sleep 7 inactive tabs  (~1.2 GB) ]         |
-| [ Close 3 duplicate tabs ]                   |
-| [ Clear cached files  (~840 MB) ]            |
-| Memory Saver                         [ on ]  |
-| Energy Saver                         [off ]  |
+| Heaviest tabs and extensions                 |
+|                      Memory v   CPU          |
+| Video - YouTube        820 MB   18% [Sleep]  |
+| Facebook               390 MB    1% playing  |
+| Extension: Foo         120 MB    0%          |
+| 2 incognito tabs       300 MB                |
 +----------------------------------------------+
 | See details >                                |
 +----------------------------------------------+
 ```
 
 **Layout and behaviour:**
-- The heaviest list shows the top 5 tabs and extensions. A toggle sorts by memory (the default) or CPU.
-- A row whose tab cannot sleep shows the reason, such as "đang phát âm thanh" ("playing audio"), instead of a button.
-- The visible tab never offers "Sleep". "Close" is on hover and in the row's menu.
-- Each quick action shows its effect before it runs (the count and an estimate), and a short result after ("Đã giải phóng khoảng 1,1 GB", "Freed about 1.1 GB").
+- **One card per resource,** each with a drawn icon, its name, the computer's value, and VietBrowser's share on one line where the browser has one. The action or switch that helps sits on its card: sleeping inactive tabs and Memory Saver on memory, clearing cached files on disk, Energy Saver on battery. The battery card shows only on a computer with a battery.
+- **Each value once.** No sentence repeats a card's value, and "Computer" is not written on every card: the main value is the computer's, and the browser's line says "Browser".
+- **Only what can be done.** "Sleep N inactive tabs" shows only while a tab can sleep, and "Close N duplicate tabs" only while there are duplicates, above the cards. No disabled button stands in for a status. A result ("Freed about 1.1 GB", "Closed 2 tabs. Undo") stays in view after its button goes.
+- **The heaviest list** shows the top 5 tabs and extensions. Its column headings, "Memory" and "CPU", are the sort buttons: memory, the default, or CPU.
+- A row whose tab cannot sleep shows the reason, such as "đang phát âm thanh" ("playing audio"), instead of a button. The visible tab never offers "Sleep".
+- Each action shows its effect before it runs (the count and an estimate), and a short result after ("Đã giải phóng khoảng 1,1 GB", "Freed about 1.1 GB").
 
 **Page** (`chrome://vietbrowser-health`). Sections from top to bottom:
-1. the status line and the six value cards, each with a 5-minute trend line;
-2. the tabs table: name, window, memory, CPU, network, state (active, asleep, protected and why), action; sortable, all tabs of this profile;
-3. the extensions table: memory, CPU, network, on or off;
-4. "Các phần khác của trình duyệt" ("Other parts of the browser"): the GPU process, network service, utilities and spare renderers;
-5. the actions of the panel, plus links:
-   - "Trình quản lý tác vụ" (Task Manager);
+1. the status line;
+2. the panel's suggestion and cards, in one row, each card with its 5-minute trend line. The page adds a network card (download and upload, each once) and, on the memory card, the browser's graphics memory;
+3. one table, "Tab và tiện ích" ("Tabs and extensions"): name, memory, CPU, network, and "Sleep" or the reason the tab cannot sleep. It is sortable and lists every tab and extension of this profile. The window column shows only when the profile has more than one window. Incognito tabs, other profiles and "Các phần khác của trình duyệt" ("Other parts of the browser", every other process together) are one row each at the end;
+4. links:
+   - "Trình quản lý tác vụ" (Task Manager), which also breaks the other parts down by process;
    - "Cài đặt hiệu suất" (Settings > Performance);
    - "Xóa dữ liệu duyệt web" (Delete browsing data).
+
+**[V, task 4.3] The owner's review of 2026-12-21.** The owner found the panel and the page full of repeated content and asked for a design that is easy to understand and to use, pointing to a system cleaner's overview as an example: one card per resource, with its value and its action. Changed from the first build (task 4.1):
+- **The summary line** "VietBrowser uses 2.1 GB, 27% of memory" is gone: it repeated the memory card.
+- **"Computer" and "Browser" on every card:** now only the browser's line is labelled.
+- **Disabled buttons as status** ("No tab can sleep now", "No duplicate tabs"): gone. The action shows only when it can be done.
+- **The actions** moved from a list under the cards onto the card each one helps. "Close duplicates" sits above the cards when there are some.
+- **The sort toggle** above the list became the list's column headings, which also label the values.
+- **The page's state column** read "Active" next to a "Sleep" button. It is merged with the action column.
+- **The window column** ("Window 1") showed even with one window. It now shows only with more than one.
+- **The empty extensions section** ("No extensions") is gone: extensions are rows of the one table.
+- **The table of other parts by process** (main, GPU, network service, others) is one row. The Task Manager link gives the breakdown.
+- **The network card's main value** repeated its download line. It now shows download and upload, each once.
+- **The graphics memory card** became a line on the memory card.
 
 **Strings** (Vietnamese first; English in the English UI):
 
@@ -215,14 +236,15 @@ Each column of the UI has one source, so two numbers that disagree are never sho
 The wording is reviewed by the owner in task 6.4, with captures.
 
 **[V, task 4.1] As built:**
-- **Panel cards:** CPU, memory, disk, and battery when the computer has one. Graphics memory and network are on the page only.
-- **The page's tabs table** gives each tab's window by number ("Cửa sổ 2"), numbering the profile's windows in the order Chromium lists them. The state column reads "Đang hoạt động" ("Active") for a tab that can sleep, otherwise the reason.
-- **Other parts of the browser:** four rows by kind, each with its number of processes, memory and CPU: the main process, graphics (GPU), the network service and helpers (utility processes), and the rest (workers and spare processes).
-- **The extensions table** reads "Bật" ("On") for each extension; with none, the page says "Không có tiện ích nào" ("No extensions") in place of the table.
+- **Panel cards:** memory, CPU, disk, and battery when the computer has one, one under another in the 380 dip panel, each value beside its name. On the page they stand side by side. Graphics memory and network are on the page only.
+- **[V, task 4.3] Found in the desktop review** (2026-12-21): the status pill's mark was drawn in the pill's own colour and could not be seen. It is now a disc in the pill's text colour, and `HealthStatusInputsTest.NothingWrong` checks that it differs from the pill. On the page, "Đóng 1 tab trùng" stretched across the whole width; it is now as wide as its words.
+- **The page's table** gives each tab's window by number ("Cửa sổ 2"), numbering the profile's windows in the order Chromium lists them, when the profile has more than one window (task 4.3).
+- **Other parts of the browser:** the browser still measures four kinds (the main process, graphics (GPU), the network service and helpers, and the rest). Since task 4.3, the page adds them into one row with their number of processes, memory and CPU.
+- **Extensions:** since task 4.3, rows of the one table, named "Tiện ích: <name>", as in the panel.
 - **Trend lines** hold 150 points, 5 minutes at one point every 2 s, drawn from the right; memory is drawn as a share of the computer's memory.
 - **A long reason** ("Đang mở công cụ cho nhà phát triển") wraps in its column, and the row's name keeps at least 96 px.
 - **A tab that could not sleep** after "Cho ngủ", such as one that started playing sound, keeps its button.
-- **Not built:** "Close" on a tab row (on hover and in the row's menu) and "[Off]" on an extension row. No spec scenario or task covers them, and "Off" needs Chromium's extension-management checks; the owner decides whether they are added (question of 2026-12-17).
+- **Not built:** the first mockup's "Close" on a tab row (on hover and in the row's menu) and "[Off]" on an extension row. No spec scenario or task covers them, and "Off" needs Chromium's extension-management checks; the owner decides whether they are added (question of 2026-12-17).
 
 **Accessibility:**
 - every control is reachable by keyboard, in order, and Esc closes the panel;
@@ -240,7 +262,8 @@ The wording is reviewed by the owner in task 6.4, with captures.
   - The cause: Chromium's bubble holds itself to the whole work area, not to the room under the button.
   - The fix: the browser now gives the panel the room from its top to the bottom of the work area, 240 dip at least. The header and the footer stay in view, and the middle scrolls.
 - **Names read once.** The close button is named by its title only, so it is not read twice. The sort arrow on the page is drawn, not read; `aria-sort` gives the order. The page's tables are named by their headings.
-- **Nothing empty to land on.** A card's empty second line and an empty list of incognito and other-profile rows are hidden.
+- **Nothing empty to land on.** A card's empty line and an empty list of incognito and other-profile rows are hidden.
+- **Icons are decorative** (`aria-hidden`); each card is a term and its values in the list of values (`dt` and `dd`), so a screen reader reads its label ("Bộ nhớ", "CPU", ...) before its value. The column headings of the panel's list are toggle buttons with `aria-pressed`, in a group named "Sắp xếp theo" ("Sort by").
 - **A full 10 s between announcements.** A timer can fire a fraction of a millisecond early; the status line then waits the rest.
 
 ### D6. Status line and the alert dot

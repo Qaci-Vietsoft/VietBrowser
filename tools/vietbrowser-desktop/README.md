@@ -40,10 +40,28 @@ Open the page in a private window, or clear the browser's cache for
 The image is built for `linux/amd64`. Docker Desktop runs it under emulation:
 turn on **Settings > General > Use Rosetta for x86_64/amd64 emulation on Apple
 Silicon**, and add `--platform linux/amd64` to `docker pull` and `docker run`.
-Expect it to be slower than on an Intel Mac. It has not been tested on Apple
-Silicon yet.
+Expect it to be slower than on an Intel Mac. The developer ran it on an Apple
+Silicon Mac on 2026-12-18; it has not been measured there.
 
-### Claude Code (development builds)
+If the desktop stays black and the browser keeps restarting, a profile kept
+in a volume is still locked by an earlier container, whose host name was
+different. Add `--hostname vietbrowser` to `docker run`, so that every
+container has the same name, or remove the lock once:
+`docker exec <container> sh -c 'rm -f /home/vietbrowser/.config/vietbrowser-dev/Singleton*'`.
+
+### Claude in Chrome (the easiest way)
+
+Anthropic's extension works in the container's browser, with no commands to
+type. In the browser, open the **AI extension** panel (the toolbar's AI
+button), choose Claude, press **Install Claude in Chrome** and add it from the
+Chrome Web Store page that opens. Then **Open Claude in Chrome** opens it in
+the side panel; sign in to Claude there. It needs a paid Claude plan, and
+Anthropic supports it officially only in Google Chrome. It follows its own
+rules, not VietBrowser's. See
+[the help page](../../docs/help/ai-agent.en.md#claude-in-chrome). To keep it
+installed and signed in, keep the profile in a volume (above).
+
+### Claude Code (development builds, for developers)
 
 Claude Code on your own machine can control the browser in the container.
 Turn on **Settings > AI in VietBrowser > Let Claude control the browser** in

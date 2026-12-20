@@ -95,14 +95,12 @@ content::WebUIDataSource* CreateDataSource(content::WebUI* web_ui,
     const char* key;
     int id;
   } kStrings[] = {
-      {"browserSummary", IDS_VIETBROWSER_HEALTH_BROWSER_SUMMARY},
       {"cpu", IDS_VIETBROWSER_HEALTH_CPU},
       {"memory", IDS_VIETBROWSER_HEALTH_MEMORY},
       {"disk", IDS_VIETBROWSER_HEALTH_DISK},
       {"battery", IDS_VIETBROWSER_HEALTH_BATTERY},
       {"graphicsMemory", IDS_VIETBROWSER_HEALTH_GRAPHICS_MEMORY},
       {"network", IDS_VIETBROWSER_HEALTH_NETWORK},
-      {"computer", IDS_VIETBROWSER_HEALTH_COMPUTER},
       {"browser", IDS_VIETBROWSER_HEALTH_BROWSER},
       {"memoryOfTotal", IDS_VIETBROWSER_HEALTH_MEMORY_OF_TOTAL},
       {"diskFree", IDS_VIETBROWSER_HEALTH_DISK_FREE},
@@ -122,7 +120,6 @@ content::WebUIDataSource* CreateDataSource(content::WebUI* web_ui,
       {"about", IDS_VIETBROWSER_HEALTH_ABOUT},
       {"freed", IDS_VIETBROWSER_HEALTH_FREED},
       {"nothingToSleep", IDS_VIETBROWSER_HEALTH_NOTHING_TO_SLEEP},
-      {"noDuplicates", IDS_VIETBROWSER_HEALTH_NO_DUPLICATES},
       {"undo", IDS_VIETBROWSER_HEALTH_UNDO},
       {"clearCache", IDS_VIETBROWSER_HEALTH_CLEAR_CACHE},
       {"clearCacheConfirm", IDS_VIETBROWSER_HEALTH_CLEAR_CACHE_CONFIRM},
@@ -133,21 +130,11 @@ content::WebUIDataSource* CreateDataSource(content::WebUI* web_ui,
       {"memorySaver", IDS_VIETBROWSER_HEALTH_MEMORY_SAVER},
       {"energySaver", IDS_VIETBROWSER_HEALTH_ENERGY_SAVER},
       {"tabs", IDS_VIETBROWSER_HEALTH_TABS},
-      {"extensions", IDS_VIETBROWSER_HEALTH_EXTENSIONS},
-      {"noExtensions", IDS_VIETBROWSER_HEALTH_NO_EXTENSIONS},
       {"parts", IDS_VIETBROWSER_HEALTH_PARTS},
-      {"actions", IDS_VIETBROWSER_HEALTH_ACTIONS},
       {"name", IDS_VIETBROWSER_HEALTH_NAME},
       {"window", IDS_VIETBROWSER_HEALTH_WINDOW},
       {"state", IDS_VIETBROWSER_HEALTH_STATE},
-      {"processesColumn", IDS_VIETBROWSER_HEALTH_PROCESSES},
       {"windowNumber", IDS_VIETBROWSER_HEALTH_WINDOW_NUMBER},
-      {"active", IDS_VIETBROWSER_HEALTH_ACTIVE},
-      {"extensionOn", IDS_VIETBROWSER_HEALTH_EXTENSION_ON},
-      {"part_browser", IDS_VIETBROWSER_HEALTH_PART_BROWSER},
-      {"part_gpu", IDS_VIETBROWSER_HEALTH_PART_GPU},
-      {"part_utility", IDS_VIETBROWSER_HEALTH_PART_UTILITY},
-      {"part_other", IDS_VIETBROWSER_HEALTH_PART_OTHER},
       {"taskManager", IDS_VIETBROWSER_HEALTH_TASK_MANAGER},
       {"performanceSettings", IDS_VIETBROWSER_HEALTH_PERFORMANCE_SETTINGS},
       {"deleteBrowsingData", IDS_VIETBROWSER_HEALTH_DELETE_BROWSING_DATA},
@@ -210,7 +197,6 @@ std::unique_ptr<PluralStringHandler> PluralStrings() {
   handler->AddLocalizedString("reopenedTabs", IDS_VIETBROWSER_HEALTH_REOPENED_TABS);
   handler->AddLocalizedString("tabsInUse", IDS_VIETBROWSER_HEALTH_TABS_IN_USE);
   handler->AddLocalizedString("pagesAsking", IDS_VIETBROWSER_HEALTH_PAGES_ASKING);
-  handler->AddLocalizedString("processCount", IDS_VIETBROWSER_HEALTH_PROCESS_COUNT);
   return handler;
 }
 

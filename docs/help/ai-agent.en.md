@@ -2,6 +2,28 @@
 
 > **Draft.** This feature is only in development builds of VietBrowser for now. Release builds will have it only after the product owner decides. It has been tested on Linux and Windows 11; it has not been tested on macOS yet. A Vietnamese version is in [ai-agent.vi.md](ai-agent.vi.md).
 
+There are two ways to let Claude use the browser. Both are in the **AI extension** panel ([ai-panel.en.md](ai-panel.en.md)) once you choose Claude:
+
+- **Claude in Chrome**, Anthropic's browser extension: the easiest, with no commands to type. It works in the side panel, under Anthropic's rules.
+- **Claude Code**, for developers: Anthropic's command-line program, connected to VietBrowser's own agent, under the rules described on the rest of this page.
+
+## Claude in Chrome
+
+In the panel, with Claude chosen, before the extension is installed, a short note says "Claude in Chrome: Claude works right in your tabs. Needs a paid Claude plan; Anthropic officially supports Google Chrome only."
+
+- **Install Claude in Chrome** opens the extension's page in the Chrome Web Store, in a new tab. Install it there; the browser asks you to confirm. The store may suggest switching to Google Chrome; you can still add the extension. VietBrowser never installs it by itself.
+- Once it is installed and turned on, the note goes and the button becomes **Open Claude in Chrome**, which opens the extension in the side panel, in place of the AI extension panel, as the extension's own button on the toolbar does. Sign in to Claude there.
+- If the extension's panel does not open, the button gives way to "Open Claude from the Extensions button on the toolbar": use the extension's button there.
+- If you turn the extension off or remove it, the panel offers to install it again.
+
+Good to know:
+
+- It needs a **paid Claude plan**. The extension talks to Anthropic directly, under your plan and Anthropic's terms; VietBrowser sends nothing.
+- Anthropic supports Claude in Chrome officially only in Google Chrome. It worked in a development build of VietBrowser on 2026-12-18, but if an update of the extension stops it working here, use Claude Code instead.
+- **Its own rules apply, not VietBrowser's.** The extension asks for its own permissions and blocks its own categories of sites (for example banks and other financial sites). While it acts in a tab, the browser shows its bar saying that the extension is debugging the browser. The "Claude" tab group, the site questions, the confirmations and the blocked sites described below are VietBrowser's, and apply to Claude Code only.
+
+## For developers: Claude Code
+
 With this setting on, **Claude Code** on your computer can open and use tabs of VietBrowser: search, read articles, fill in a search box, and so on. It works only in a tab group named "Claude", and the browser asks you before it uses each site.
 
 - Claude Code is Anthropic's program. You use your own Claude Code, with your own account and plan. VietBrowser does not stand in between and charges nothing.
@@ -12,7 +34,7 @@ With this setting on, **Claude Code** on your computer can open and use tabs of 
 The setting is off in a new profile. There are two ways to turn it on:
 
 - Open **Settings > AI in VietBrowser** and turn on **Let Claude control the browser**.
-- Or open the **AI extension** panel ([ai-panel.en.md](ai-panel.en.md)) and choose Claude. Under the header, the **Let Claude control the browser** section shows "Off. Turn it on to let Claude Code on this computer use tabs of this browser." Press **Turn on**.
+- Or open the **AI extension** panel ([ai-panel.en.md](ai-panel.en.md)) and choose Claude. Below Claude in Chrome, press the line **For developers: Claude Code** to open it. It shows "Off. Turn it on to let Claude Code on this computer use tabs of this browser." Press **Turn on**. While the setting is on, the line stays open by itself, with the command and, during a session, the allowed sites and **Stop**.
 
 The setting does not exist in incognito and guest windows, and Claude can never use their tabs.
 
@@ -114,6 +136,6 @@ VietBrowser's connection is different:
 
 ## What VietBrowser sends
 
-- VietBrowser sends nothing to Anthropic. Claude Code sends what Claude reads (page text, pictures of the tabs) to Anthropic, under your plan and their terms.
+- VietBrowser sends nothing to Anthropic. Claude Code sends what Claude reads (page text, pictures of the tabs) to Anthropic, under your plan and their terms. Claude in Chrome does the same from inside the browser.
 - With the setting on and no session, VietBrowser opens no new internet connection.
 - When you do not use it, turn the setting off.

@@ -50,11 +50,36 @@ When the status becomes "Đang quá tải", the Health button SHALL show an aler
 - **THEN** the mark disappears and the panel's status line names the heavy tab's cause
 
 ### Requirement: Full Health page
-The system SHALL provide a full Health page, opened from the panel's "Xem chi tiết" ("See details"), that shows every tab of the current profile, every extension, the browser's other processes as one group, the panel's actions, and links to the Task Manager, Settings > Performance and Delete browsing data.
+The system SHALL provide a full Health page, opened from the panel's "Xem chi tiết" ("See details"), that shows the panel's cards and actions, then one table of every tab and every extension of the current profile, with the browser's other processes as one row, and links to the Task Manager, Settings > Performance and Delete browsing data. The table SHALL show a tab's window only when the profile has more than one window.
 
 #### Scenario: Opening the page
 - **WHEN** the user chooses "Xem chi tiết" in the panel
-- **THEN** the Health page opens in a new tab and lists every tab of the current profile with its memory, CPU, network use and state
+- **THEN** the Health page opens in a new tab and lists every tab of the current profile with its memory, CPU, network use, and "Cho ngủ" or the reason it cannot sleep
+
+#### Scenario: One window, no extension
+- **GIVEN** one window and no extension
+- **WHEN** the user opens the page
+- **THEN** the table has no window column, and no empty section about extensions is shown
+
+### Requirement: One card per resource
+The panel and the page SHALL show each resource of the computer as a card with an icon, its name, its main value, and VietBrowser's share where the browser has one. Each value and each label SHALL appear once; no sentence SHALL repeat a card's value.
+
+#### Scenario: Each value once
+- **WHEN** the user opens the panel
+- **THEN** VietBrowser's memory use appears once, on the memory card, and "Máy tính" is not repeated on every card
+
+### Requirement: Each action where it helps
+Each action and switch SHALL sit on the card of the resource it helps: putting inactive tabs to sleep and the Memory Saver switch on the memory card, clearing cached files on the disk card, and the Energy Saver switch on the battery card. An action that cannot be done at the moment SHALL NOT be shown, not even as a disabled button.
+
+#### Scenario: Actions on their cards
+- **GIVEN** background tabs that can sleep
+- **WHEN** the user opens the panel
+- **THEN** "Cho … tab không dùng ngủ" and the Memory Saver switch are on the memory card, and "Xóa tệp lưu tạm" is on the disk card
+
+#### Scenario: Nothing to do
+- **GIVEN** no background tab can sleep and no tab is a duplicate
+- **WHEN** the user opens the panel
+- **THEN** neither "Cho … tab không dùng ngủ" nor "Đóng … tab trùng" is shown, and no disabled button takes their place
 
 ### Requirement: Incognito and other profiles stay private
 The panel and the page SHALL show tabs of incognito windows only as one row with their count and total use, without titles, addresses or icons. Tabs of other profiles SHALL be shown only as one row per profile with its name and total use.

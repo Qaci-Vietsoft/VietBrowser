@@ -17,6 +17,8 @@
 #include "base/scoped_observation.h"
 #include "content/public/browser/web_contents_delegate.h"
 #include "content/public/browser/web_contents_observer.h"
+#include "extensions/browser/extension_registry.h"
+#include "extensions/browser/extension_registry_observer.h"
 #include "ui/views/controls/webview/unhandled_keyboard_event_handler.h"
 #include "vietbrowser/browser/ai_agent/agent_service.h"
 #include "vietbrowser/browser/ai_panel/prompt.h"
@@ -27,10 +29,6 @@ class PrefService;
 namespace actions {
 class ActionItem;
 }  // namespace actions
-
-namespace vietbrowser::ai_summary {
-struct PageText;
-}  // namespace vietbrowser::ai_summary
 
 namespace vietbrowser::ai_panel {
 
@@ -52,14 +50,18 @@ inline constexpr char kClaudeProviderId[] = "claude";
 //   (design D5);
 // - the quick actions, with the consent they need (design D6, D7).
 // - the agent's state (add-ai-agent, design D9): the button's tooltip and
-//   icon while Claude controls the browser, and the panel's agent section.
+//   icon while Claude controls the browser, and the panel's agent section;
+// - Claude in Chrome, Anthropic's extension, at the start of that section
+//   (add-ai-agent, design D13): whether it is installed and on, and the
+//   buttons that install it from the store or open its side panel.
 // The panel's view (ai_panel_view.h) shows it and follows its changes.
 class AiPanelController : public content::WebContentsDelegate,
                           public content::WebContentsObserver,
-                          public ai_agent::AgentService::Observer {
+                          public ai_agent::AgentService::Observer,
+                          public extensions::ExtensionRegistryObserver {
  public:
-  // Why the quick actions are unavailable for the current tab, or
-  // kAvailable. The panel says why under the disabled control.
+  // Why "Hỏi Tiện ích AI" is unavailable for the current tab, or
+  // kAvailable. The context menu then does not offer it.
   enum class QuickActions {
     kAvailable,
     kNotWebPage,
@@ -67,8 +69,8 @@ class AiPanelController : public content::WebContentsDelegate,
     kPasswordField,
   };
 
-  // A one-line message under the panel's controls, after a quick action or a
-  // request the panel refused.
+  // A one-line message under the panel's controls, after "Hỏi Tiện ích AI"
+  // or a request the panel refused.
   enum class Notice {
     kNone,
     // The page was too long: only its beginning was sent.
@@ -77,11 +79,8 @@ class AiPanelController : public content::WebContentsDelegate,
     kCopied,
     // The page asked for the camera, the microphone or another device.
     kDeviceRefused,
-    // A quick action before any provider was chosen.
+    // "Hỏi Tiện ích AI" before any provider was chosen.
     kChooseProviderFirst,
-    // The page could not be read, or a password field was found in it.
-    kPageUnreadable,
-    kPasswordField,
   };
 
   // A send that waits for the user's consent (design D7).
@@ -92,9 +91,6 @@ class AiPanelController : public content::WebContentsDelegate,
     ~PendingSend();
 
     std::string provider_id;
-    // True for "Hỏi Tiện ích AI" (the selection), false for "Tóm tắt trang
-    // này" (the page).
-    bool selection = false;
     BuiltPrompt prompt;
   };
 
@@ -146,9 +142,9 @@ class AiPanelController : public content::WebContentsDelegate,
   // "Mở trong tab": the provider page's address in a new tab.
   void OpenInTab();
 
-  // The quick actions (design D6). The panel is shown first.
+  // "Hỏi Tiện ích AI" (design D6). The panel is shown first. Since task
+  // 3.6 the panel has no button that sends the whole page.
   QuickActions GetQuickActions();
-  void SummarizeCurrentTab();
   void AskAboutSelection(content::WebContents& tab,
                          const std::u16string& selection);
 
@@ -170,6 +166,25 @@ class AiPanelController : public content::WebContentsDelegate,
   // changes.
   void CopyAgentCommand();
   bool agent_command_copied() const { return agent_command_copied_; }
+
+  // Claude in Chrome (design D13), in the agent's section.
+  // Whether it is installed and turned on in the window's profile.
+  bool ClaudeInChromeEnabled();
+  // "Cài Claude in Chrome": its page of the Chrome Web Store in a new
+  // foreground tab. The store and the browser's own install dialog do the
+  // rest.
+  void InstallClaudeInChrome();
+  // "Mở Claude in Chrome": its entry in the side panel, in place of this
+  // panel. Without an entry, what a click on its toolbar button does: Claude
+  // in Chrome sets its panel for the tab then, and opens it. If no panel of
+  // it is shown a moment later, or it has a popup instead,
+  // claude_in_chrome_without_panel() becomes true and the panel says to open
+  // it from the toolbar, until the extension is installed, turned on, off or
+  // removed again.
+  void OpenClaudeInChrome();
+  bool claude_in_chrome_without_panel() const {
+    return claude_in_chrome_without_panel_;
+  }
 
   void AddObserver(Observer* observer);
   void RemoveObserver(Observer* observer);
@@ -215,6 +230,15 @@ class AiPanelController : public content::WebContentsDelegate,
   // ai_agent::AgentService::Observer:
   void OnAgentStateChanged() override;
 
+  // extensions::ExtensionRegistryObserver: Claude in Chrome installed or
+  // turned on (loaded), turned off, blocked or removed (unloaded).
+  void OnExtensionLoaded(content::BrowserContext* browser_context,
+                         const extensions::Extension* extension) override;
+  void OnExtensionUnloaded(content::BrowserContext* browser_context,
+                           const extensions::Extension* extension,
+                           extensions::UnloadedExtensionReason reason) override;
+  void OnShutdown(extensions::ExtensionRegistry* registry) override;
+
  private:
   class ActiveTabObserver;
 
@@ -224,17 +248,25 @@ class AiPanelController : public content::WebContentsDelegate,
   void ResetProviderContents();
   void OnBrowserDidClose(BrowserWindowInterface* browser);
   void OnActiveTabChanged(BrowserWindowInterface* browser);
+  // Claude in Chrome was loaded or unloaded.
+  void OnClaudeInChromeChanged(const extensions::Extension& extension);
+  // Shows the extension's side panel entry, the active tab's or the
+  // window's; false when it has none.
+  bool ShowClaudeInChromeEntry();
+  // Runs the extension's action as its toolbar button does; false when that
+  // cannot open a side panel (no action, or a popup).
+  bool RunClaudeInChromeAction();
+  // A moment after its action ran: the text, if its panel is not shown.
+  void CheckClaudeInChromeShown();
+  void ShowClaudeInChromeWithoutPanel();
   // The button's tooltip and icon: "Claude đang điều khiển trình duyệt" and
   // the accent colour while a session is active (design D9).
   void UpdateActionForAgent();
 
-  // A quick action for `tab`: reads the page, then builds the prompt.
-  void OnPageText(base::WeakPtr<content::WebContents> tab,
-                  std::optional<ai_summary::PageText> page_text);
   // Asks for consent, or sends when the provider has it.
   void SendOrAsk(PendingSend send);
   void Send(const PendingSend& send);
-  PromptWords WordsFor(bool selection);
+  PromptWords SelectionWords();
 
   const raw_ptr<BrowserWindowInterface> browser_;
   // The action that owns this controller.
@@ -250,6 +282,7 @@ class AiPanelController : public content::WebContentsDelegate,
   std::optional<PendingSend> pending_send_;
   Notice notice_ = Notice::kNone;
   bool agent_command_copied_ = false;
+  bool claude_in_chrome_without_panel_ = false;
   std::optional<ai_agent::AgentService::State> agent_state_;
 
   std::unique_ptr<ActiveTabObserver> active_tab_observer_;
@@ -260,6 +293,9 @@ class AiPanelController : public content::WebContentsDelegate,
   base::ScopedObservation<ai_agent::AgentService,
                           ai_agent::AgentService::Observer>
       agent_observation_{this};
+  base::ScopedObservation<extensions::ExtensionRegistry,
+                          extensions::ExtensionRegistryObserver>
+      extension_registry_observation_{this};
   base::WeakPtrFactory<AiPanelController> weak_ptr_factory_{this};
 };
 

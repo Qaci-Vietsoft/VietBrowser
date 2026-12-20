@@ -1,6 +1,6 @@
 // What the Health panel and the Health page share (change add-health-center,
-// design D5, D6, D7, D8, D9, D10): the status line, the value cards, the
-// rows of tabs and extensions, and the quick actions.
+// design D5, D6, D7, D8, D9, D10): the status line, the cards, the rows of
+// tabs and extensions, and the actions, each on the card it helps (task 4.3).
 //
 // Everything is drawn with DOM calls and textContent: no markup is built
 // from strings. Values the browser does not send are shown as a dash, never
@@ -104,29 +104,50 @@ export class StatusLine {
   }
 }
 
-// "VietBrowser uses 2.1 GB, 27% of memory".
-export function browserSummary(metrics) {
-  const memory = metrics.browser && metrics.browser.memory;
-  const total = metrics.computer && metrics.computer.memoryTotal;
-  if (memory === undefined || !total) {
-    return '';
+// The cards' icons: 24 x 24 line drawings, decorative (the card's name is
+// in text beside them).
+const SVG = 'http://www.w3.org/2000/svg';
+const ICONS = {
+  memory: ['M3 7h18v9H3z', 'M7 16v3M11 16v3M15 16v3M19 16v3',
+           'M6 10h3v3H6zM11 10h3v3h-3zM16 10h2v3h-2z'],
+  cpu: ['M7 7h10v10H7z', 'M10 10h4v4h-4z',
+        'M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4'],
+  disk: ['M3 6h18v12H3z', 'M3 13h18', 'M16 15.5h2'],
+  battery: ['M2 8h17v8H2z', 'M21 11v2', 'M5 11h7v2H5z'],
+  network: ['M8 20V4M4 8l4-4 4 4', 'M16 4v16M12 16l4 4 4-4'],
+  duplicates: ['M8 8h12v12H8z', 'M4 16V4h12'],
+};
+
+export function icon(name) {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const d of ICONS[name]) {
+    const path = document.createElementNS(SVG, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
   }
-  return str(
-      'browserSummary', formatBytes(memory),
-      formatPercent(100 * memory / total));
+  return svg;
 }
 
-// A value card: its label, its main value, and lines under it.
+// A card (design D5): its icon and name, its main value, lines under it,
+// its trend on the page, and the actions that help with it.
 class Card {
-  constructor(parent, label, trend) {
-    this.root = el('div', {cls: 'card'});
+  constructor(parent, name, label, trend) {
+    this.root = el('div', {cls: 'card', attrs: {id: `card-${name}`}});
     this.value_ = el('dd', {cls: 'card-value'});
     this.lines_ = el('dd', {cls: 'card-lines'});
-    this.root.append(el('dt', {cls: 'card-label', text: label}), this.value_,
-                     this.lines_);
+    // Empty until the actions put something in; hidden while all of it is
+    // (health.css).
+    this.actions = el('dd', {cls: 'card-actions'});
+    this.root.append(
+        el('dt', {cls: 'card-label'}, icon(name), el('span', {text: label})),
+        this.value_, this.lines_);
     if (trend) {
       this.trend_ = new Trend(this.root);
     }
+    this.root.append(this.actions);
     parent.append(this.root);
   }
 
@@ -153,7 +174,6 @@ class Card {
 // is open (spec resource-monitoring, nothing-kept-nothing-sent). It is
 // decorative: the values are in text beside it.
 const TREND_POINTS = 150;
-const SVG = 'http://www.w3.org/2000/svg';
 class Trend {
   constructor(parent) {
     this.values_ = [];
@@ -188,25 +208,35 @@ class Trend {
   }
 }
 
-// The value cards: CPU, memory, disk and battery; on the page also graphics
-// memory and network, each with its trend.
+// The cards: memory, CPU, disk and battery; on the page also network, and
+// the browser's graphics memory on the memory card, each with its trend.
+// The main value is the computer's; "Browser" names VietBrowser's share,
+// once (spec health-center, one-card-per-resource).
 export class ValueCards {
   constructor(parent, {page}) {
-    this.cpu_ = new Card(parent, str('cpu'), page);
-    this.memory_ = new Card(parent, str('memory'), page);
-    if (page) {
-      this.graphics_ = new Card(parent, str('graphicsMemory'), page);
-      this.network_ = new Card(parent, str('network'), page);
-    }
-    this.disk_ = new Card(parent, str('disk'), page);
-    this.battery_ = new Card(parent, str('battery'), page);
+    this.page_ = page;
+    this.memory_ = new Card(parent, 'memory', str('memory'), page);
+    this.cpu_ = new Card(parent, 'cpu', str('cpu'), page);
+    this.disk_ = new Card(parent, 'disk', str('disk'), page);
+    this.battery_ = new Card(parent, 'battery', str('battery'), page);
     this.battery_.hide(true);
+    if (page) {
+      this.network_ = new Card(parent, 'network', str('network'), page);
+    }
+  }
+
+  // Where the actions go (design D5).
+  slots() {
+    return {
+      memory: this.memory_.actions,
+      disk: this.disk_.actions,
+      battery: this.battery_.actions,
+    };
   }
 
   // The number of points each trend holds, for the tests.
   trendLengths() {
-    return [this.cpu_, this.memory_, this.graphics_, this.network_,
-            this.disk_, this.battery_]
+    return [this.memory_, this.cpu_, this.disk_, this.battery_, this.network_]
         .filter(card => card && card.trend_)
         .map(card => card.trend_.length);
   }
@@ -214,13 +244,7 @@ export class ValueCards {
   update(metrics) {
     const computer = metrics.computer || {};
     const browser = metrics.browser || {};
-    const computerLabel = str('computer');
     const browserLabel = str('browser');
-
-    this.cpu_.set(
-        percentOrDash(computer.cpuPercent), computerLabel,
-        `${browserLabel} ${percentOrDash(browser.cpuPercent)}`);
-    this.cpu_.sample(computer.cpuPercent);
 
     const total = computer.memoryTotal;
     const used = total !== undefined && computer.memoryAvailable !== undefined ?
@@ -230,22 +254,17 @@ export class ValueCards {
         used === undefined ? bytesOrDash(total) :
                              str('memoryOfTotal', formatBytes(used),
                                  formatBytes(total)),
-        computerLabel, `${browserLabel} ${bytesOrDash(browser.memory)}`);
+        `${browserLabel} ${bytesOrDash(browser.memory)}`,
+        this.page_ ?
+            `${str('graphicsMemory')} ${bytesOrDash(browser.gpuMemory)}` :
+            '');
     this.memory_.sample(used !== undefined && total ? 100 * used / total :
                                                       undefined);
 
-    if (this.graphics_) {
-      this.graphics_.set(bytesOrDash(browser.gpuMemory), browserLabel);
-      this.graphics_.sample(browser.gpuMemory);
-      const network = metrics.network;
-      this.network_.set(
-          network ? formatSpeed(network.downloadPerSecond) : NO_VALUE,
-          `${str('download')} ${
-              network ? formatSpeed(network.downloadPerSecond) : NO_VALUE}`,
-          `${str('upload')} ${
-              network ? formatSpeed(network.uploadPerSecond) : NO_VALUE}`);
-      this.network_.sample(network && network.downloadPerSecond);
-    }
+    this.cpu_.set(
+        percentOrDash(computer.cpuPercent),
+        `${browserLabel} ${percentOrDash(browser.cpuPercent)}`);
+    this.cpu_.sample(computer.cpuPercent);
 
     this.disk_.set(
         computer.diskFree === undefined ?
@@ -264,6 +283,16 @@ export class ValueCards {
               '' :
               str('timeLeft', formatMinutes(battery.minutesLeft)));
       this.battery_.sample(battery.percent);
+    }
+
+    // Download and upload, each once.
+    if (this.network_) {
+      const network = metrics.network;
+      const speed = value => network ? formatSpeed(value) : NO_VALUE;
+      this.network_.set(
+          `${str('download')} ${speed(network && network.downloadPerSecond)}`,
+          `${str('upload')} ${speed(network && network.uploadPerSecond)}`);
+      this.network_.sample(network && network.downloadPerSecond);
     }
   }
 }
@@ -335,12 +364,13 @@ export function updateKeyed(parent, items, keyOf, make, refresh) {
   }
 }
 
-// The quick actions (design D5): sleep inactive tabs, close duplicate tabs
-// with Undo, clear cached files after a confirmation, and the Memory Saver
-// and Energy Saver switches. Each shows its effect before it runs and a
-// short result after.
+// The actions (design D5): sleep inactive tabs and Memory Saver on the
+// memory card, clear cached files after a confirmation on the disk card,
+// Energy Saver on the battery card, and close duplicate tabs with Undo
+// above the cards. Each shows its effect before it runs and a short result
+// after. An action that cannot be done is not shown; its result stays.
 export class QuickActions {
-  constructor(parent) {
+  constructor({suggestions, memory, disk, battery}) {
     // Sleep inactive tabs.
     this.sleepButton_ = el('button', {
       cls: 'action-button',
@@ -358,6 +388,8 @@ export class QuickActions {
       cls: 'action-button',
       attrs: {type: 'button', id: 'close-duplicates'},
     });
+    this.duplicatesLabel_ = el('span');
+    this.duplicatesButton_.append(icon('duplicates'), this.duplicatesLabel_);
     this.duplicatesButton_.addEventListener(
         'click', () => this.closeDuplicates_());
     this.duplicatesText_ = el('span');
@@ -424,13 +456,20 @@ export class QuickActions {
     this.energySaver_ = new Switch('energy-saver', str('energySaver'),
                                    on => sendWithPromise('setEnergySaver', on));
 
-    parent.append(
-        el('div', {cls: 'action'}, this.sleepButton_, this.sleepResult_),
-        el('div', {cls: 'action'}, this.duplicatesButton_,
-           this.duplicatesResult_),
-        el('div', {cls: 'action'}, this.cacheButton_, this.cacheConfirm_,
-           this.cacheResult_),
-        this.memorySaver_.root, this.energySaver_.root);
+    this.sleepAction_ =
+        el('div', {cls: 'action'}, this.sleepButton_, this.sleepResult_);
+    this.duplicatesAction_ = el(
+        'div', {cls: 'action'}, this.duplicatesButton_, this.duplicatesResult_);
+    this.suggestions_ = suggestions;
+    suggestions.append(this.duplicatesAction_);
+    memory.append(this.sleepAction_, this.memorySaver_.root);
+    disk.append(el('div', {cls: 'action'}, this.cacheButton_,
+                   this.cacheConfirm_, this.cacheResult_));
+    battery.append(this.energySaver_.root);
+    // Nothing to do yet: nothing shown until the first values come.
+    this.sleepButton_.hidden = true;
+    this.duplicatesButton_.hidden = true;
+    this.showWhatCanBeDone_();
 
     addWebUiListener('savers-changed', savers => this.showSavers_(savers));
     this.preview_ = {tabs: 0, duplicates: 0};
@@ -443,12 +482,23 @@ export class QuickActions {
     sendWithPromise('getSavers').then(savers => this.showSavers_(savers));
   }
 
+  // An action shows while it can be done or while its result is in view
+  // (spec health-center, each-action-where-it-helps#nothing-to-do).
+  showWhatCanBeDone_() {
+    this.sleepAction_.hidden =
+        this.sleepButton_.hidden && !this.sleepResult_.textContent;
+    this.duplicatesAction_.hidden = this.duplicatesButton_.hidden &&
+        !this.duplicatesText_.textContent && this.undoButton_.hidden;
+    this.suggestions_.hidden = this.duplicatesAction_.hidden;
+  }
+
   update(metrics) {
     const sleep = metrics.sleepInactive || {tabs: 0};
     this.preview_.tabs = sleep.tabs;
+    this.sleepButton_.hidden = sleep.tabs === 0;
     this.sleepButton_.disabled = sleep.tabs === 0;
     if (sleep.tabs === 0) {
-      this.sleepLabel_.textContent = str('nothingToSleep');
+      this.sleepLabel_.textContent = '';
       this.sleepEstimate_.textContent = '';
     } else {
       plural('sleepInactive', sleep.tabs).then(text => {
@@ -463,16 +513,16 @@ export class QuickActions {
 
     const duplicates = (metrics.duplicates && metrics.duplicates.tabs) || 0;
     this.preview_.duplicates = duplicates;
+    this.duplicatesButton_.hidden = duplicates === 0;
     this.duplicatesButton_.disabled = duplicates === 0;
-    if (duplicates === 0) {
-      this.duplicatesButton_.textContent = str('noDuplicates');
-    } else {
+    if (duplicates !== 0) {
       plural('closeDuplicates', duplicates).then(text => {
         if (this.preview_.duplicates === duplicates) {
-          this.duplicatesButton_.textContent = text;
+          this.duplicatesLabel_.textContent = text;
         }
       });
     }
+    this.showWhatCanBeDone_();
   }
 
   sleepInactive_() {
@@ -481,6 +531,7 @@ export class QuickActions {
       this.sleepResult_.textContent = result.tabs === 0 ?
           str('nothingToSleep') :
           str('freed', formatBytes(result.memory));
+      this.showWhatCanBeDone_();
     });
   }
 
@@ -496,11 +547,13 @@ export class QuickActions {
     }
     this.duplicatesText_.textContent = parts.join(' ');
     this.undoButton_.hidden = !result.canUndo;
+    this.showWhatCanBeDone_();
     clearTimeout(this.undoTimer_);
     if (result.canUndo) {
       this.undoTimer_ = setTimeout(() => {
         this.undoButton_.hidden = true;
         this.duplicatesText_.textContent = '';
+        this.showWhatCanBeDone_();
       }, 10000);
     }
   }
@@ -511,6 +564,7 @@ export class QuickActions {
     const result = await sendWithPromise('undoCloseDuplicateTabs');
     this.duplicatesText_.textContent =
         await plural('reopenedTabs', result.reopened);
+    this.showWhatCanBeDone_();
   }
 
   confirmCache_(open) {

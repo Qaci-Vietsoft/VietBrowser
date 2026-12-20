@@ -120,6 +120,21 @@
   - the difference from `chrome://inspect` remote debugging.
 
   Verify that every relative link resolves (by a script) and that the pages' names match the strings.
+- [x] 5.3 `READY` Add Claude in Chrome to the start of the panel's agent section (D13), with the Claude Code part under "Dành cho nhà phát triển: Claude Code". Verify:
+  - browser tests `claude-in-chrome-in-the-ai-panel#not-installed` and `#installed`, with a local test extension in place of Claude in Chrome: the store link's address in a new tab, without loading it, and the test extension's side panel shown;
+  - the section following an install, a turn-off and a removal of the extension, and the text shown when the extension has no side panel entry;
+  - the existing panel tests (`#waiting`, `#active`) still passing;
+  - names for the new controls, in Vietnamese and English, and their text contrast in light and dark;
+  - new pictures in light and dark in `openspec/changes/add-ai-agent/review/`, free of addresses and accounts;
+  - the help pages and the desktop image's README: Claude in Chrome first (paid plan, not supported by Anthropic outside Chrome, its own rules), Claude Code for developers; every relative link resolving and the names matching the strings;
+  - the developer's test of 2026-12-18 recorded in `fork-gates.md` in words (installed from the store, signed in, vnexpress.net opened from the side panel), without the screenshot, which showed account details;
+  - all of `vietbrowser_browser_tests` on Linux, and the `AiAgent*` tests on the Windows 11 VM, passing again.
+  - Done 2026-12-19, recorded in `fork-gates.md`. Two changes from D13's first wording, in `design.md` ("Implementation notes for D13"): with no side panel entry, "Mở Claude in Chrome" runs the extension's action as its toolbar button does, because the real extension registers its panel only then; and the notice and the consent request are above the agent section again, as the longer section pushed them out of a short window on Windows.
+- [x] 5.4 `READY` Shorten the agent section after the owner's review of 2026-12-21 (D13, D9 "The AI panel"): Claude in Chrome without a heading, its note only while the extension is not installed or is off; the Claude Code part under one closed line "Dành cho nhà phát triển: Claude Code" that opens by itself while the setting is on. Update the help pages, the desktop image's README and the pictures. Verify with browser tests:
+  - `claude-in-chrome-in-the-ai-panel#not-installed` and `#installed`, with the note shown and hidden;
+  - `the-agent-in-the-ai-panel#off`, `#waiting` and `#active`, with the line closed, then open;
+  - names of the line and its state (expanded or collapsed) in Vietnamese and English, and text contrast in light and dark;
+  - all of `vietbrowser_browser_tests` on Linux, and the `AiAgent*` and `AiPanel*` tests on the Windows 11 VM.
 
 ## 6. Integration
 

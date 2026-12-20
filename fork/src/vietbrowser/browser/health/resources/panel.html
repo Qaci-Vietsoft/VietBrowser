@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- The Health panel (change add-health-center, design D2, D5), shown in a
-     bubble under the Health button. Strings come from
+<!-- The Health panel (change add-health-center, design D2, D5, task 4.3),
+     shown in a bubble under the Health button. Strings come from
      //vietbrowser/app:vietbrowser_ui_strings through i18n placeholders,
      which the WebUI data source fills in and HTML-escapes; the scripts show
      everything else with textContent. -->
@@ -26,25 +26,29 @@
         <strong id="status-label">$i18n{checking}</strong>
         <span id="status-cause"></span>
       </p>
-      <p id="summary" class="muted"></p>
     </section>
     <div id="live" class="visually-hidden" role="status" aria-live="polite">
     </div>
+    <!-- Close duplicate tabs, only when there are some. -->
+    <section id="suggestions" class="suggestions" hidden></section>
+    <!-- One card per resource, with the actions that help it. -->
     <dl id="values" class="values"></dl>
     <section class="heaviest" aria-labelledby="heaviest-title">
-      <div class="section-head">
-        <h2 id="heaviest-title">$i18n{heaviest}</h2>
-        <div class="segmented" role="group" aria-label="$i18n{sortBy}">
+      <h2 id="heaviest-title">$i18n{heaviest}</h2>
+      <!-- The column headings are the sort buttons. -->
+      <div class="list">
+        <div class="list-head" role="group" aria-label="$i18n{sortBy}">
+          <span></span>
           <button id="order-memory" type="button" aria-pressed="true"
               data-order="memory">$i18n{memory}</button>
           <button id="order-cpu" type="button" aria-pressed="false"
               data-order="cpu">$i18n{cpu}</button>
+          <span></span>
         </div>
+        <ul id="heaviest" class="rows"></ul>
+        <ul id="groups" class="rows groups"></ul>
       </div>
-      <ul id="heaviest" class="rows"></ul>
-      <ul id="groups" class="rows groups"></ul>
     </section>
-    <section id="actions" class="actions"></section>
   </main>
   <footer>
     <button id="details" class="link" type="button">$i18n{seeDetails}</button>

@@ -9,12 +9,15 @@ import './strings.m.js';
 import {addWebUiListener, sendWithPromise} from 'chrome://resources/js/cr.js';
 
 import {formatBytes} from './format.js';
-import {browserSummary, bytesOrDash, el, percentOrDash, plural, QuickActions, rowAction, rowName, sleepTab, StatusLine, str, updateKeyed, ValueCards} from './shared.js';
+import {bytesOrDash, el, percentOrDash, plural, QuickActions, rowAction, rowName, sleepTab, StatusLine, str, updateKeyed, ValueCards} from './shared.js';
 
 const status = new StatusLine();
 const cards =
     new ValueCards(document.getElementById('values'), {page: false});
-const actions = new QuickActions(document.getElementById('actions'));
+const actions = new QuickActions({
+  suggestions: document.getElementById('suggestions'),
+  ...cards.slots(),
+});
 let order = 'memory';
 let lastMetrics = null;
 
@@ -23,11 +26,12 @@ document.getElementById('close').addEventListener(
 document.getElementById('details').addEventListener(
     'click', () => chrome.send('openDetails'));
 
-// The heaviest list's order: memory, the default, or CPU.
-for (const button of document.querySelectorAll('.segmented button')) {
+// The heaviest list's order: memory, the default, or CPU, chosen with the
+// list's column headings.
+for (const button of document.querySelectorAll('.list-head button')) {
   button.addEventListener('click', () => {
     order = button.dataset.order;
-    for (const other of document.querySelectorAll('.segmented button')) {
+    for (const other of document.querySelectorAll('.list-head button')) {
       other.setAttribute('aria-pressed', String(other === button));
     }
     if (lastMetrics) {
@@ -100,7 +104,6 @@ function drawRows(metrics) {
 
 function drawMetrics(metrics) {
   lastMetrics = metrics;
-  document.getElementById('summary').textContent = browserSummary(metrics);
   cards.update(metrics);
   drawRows(metrics);
   actions.update(metrics);

@@ -1,4 +1,5 @@
-/* The Health panel and page (change add-health-center, design D5), in the
+/* The Health panel and page (change add-health-center, design D5, task
+   4.3), in the
    style of the VietSoft design system (design/vietsoft), at the pack's
    compact density. Colours, radii, spacing, durations and fonts come only
    from generated/vietsoft_tokens.css; the type sizes are the pack's
@@ -66,7 +67,8 @@ body.panel {
   padding: 8px var(--pad-compact) 16px;
 }
 
-.panel .values { grid-template-columns: 1fr 1fr; }
+/* In the panel, one card a row: a card's actions need the width. */
+.panel .values { grid-template-columns: 1fr; }
 
 .page section {
   display: flex;
@@ -77,11 +79,64 @@ body.panel {
 .page h2 { font-size: 18.4px; }
 .page-head { display: flex; flex-direction: column; gap: 4px; }
 
-/* The status line (design D6): its words, then the cause on its own line.
-   The words carry the meaning; the colour only repeats it. */
-#status-cause { display: block; color: var(--vs-muted-fg); }
+/* The status line (design D6): its words in a pill with a mark, then the
+   cause on its own line. The words carry the meaning; the colour and the
+   mark only repeat it, and the mark is not read. */
+#status-cause { display: block; margin-top: 4px; color: var(--vs-muted-fg); }
 #status-cause:empty { display: none; }
-#status[data-level='unhealthy'] #status-label { color: var(--vs-danger-fg); }
+
+#status[data-level] #status-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px 2px 8px;
+  border-radius: var(--r-pill);
+}
+
+#status[data-level] #status-label::before {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 12px;
+  line-height: 1;
+}
+
+#status[data-level='healthy'] #status-label {
+  background: var(--vs-ok-bg);
+  color: var(--vs-ok-fg);
+}
+
+#status[data-level='healthy'] #status-label::before { content: '\2713' / ''; }
+
+#status[data-level='degraded'] #status-label {
+  background: var(--vs-wait-bg);
+  color: var(--vs-wait-fg);
+}
+
+#status[data-level='unhealthy'] #status-label {
+  background: var(--vs-bad-bg);
+  color: var(--vs-bad-fg);
+}
+
+#status[data-level='degraded'] #status-label::before,
+#status[data-level='unhealthy'] #status-label::before { content: '!' / ''; }
+
+/* The mark: a disc in the pill's text colour, its sign in the pill's
+   background colour. */
+#status[data-level='healthy'] #status-label::before {
+  background: var(--vs-ok-fg);
+  color: var(--vs-ok-bg);
+}
+#status[data-level='degraded'] #status-label::before {
+  background: var(--vs-wait-fg);
+  color: var(--vs-wait-bg);
+}
+#status[data-level='unhealthy'] #status-label::before {
+  background: var(--vs-bad-fg);
+  color: var(--vs-bad-bg);
+}
 
 .panel footer {
   padding: 8px var(--pad-compact) 16px;
@@ -142,13 +197,11 @@ h2 {
 
 [hidden] { display: none !important; }
 
-#summary:empty { display: none; }
-
-/* The value cards (design D5): the pack's stat, compact. Each value has its
-   label in text; colour carries no meaning. */
+/* The cards (design D5): the pack's stat, compact, each with its drawn
+   icon. Each value has its label in text; colour carries no meaning. */
 .values {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--gap-compact);
   margin: 0;
 }
@@ -165,7 +218,29 @@ h2 {
 }
 
 .card dt, .card dd { margin: 0; }
-.card-label { color: var(--vs-muted-fg); font-size: 13px; font-weight: 700; }
+
+.card-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--vs-heading);
+  font-weight: 700;
+}
+
+/* A drawn icon in a tinted square. */
+svg.icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 5px;
+  border-radius: var(--r-sm);
+  background: var(--vs-info-bg);
+  fill: none;
+  stroke: var(--vs-primary-strong);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 .card-value {
   color: var(--vs-heading);
@@ -181,6 +256,59 @@ h2 {
   font-size: 13px;
 }
 
+/* The actions sit at the bottom of their card; none, no space. */
+.card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.card-actions:not(:has(> :not([hidden]))) { display: none; }
+
+/* On the page: the icon and name, then the value under them. */
+.page .card-value { margin-top: 8px; }
+
+/* In the panel: the icon, the name and the value on one line; the rest
+   under the name. */
+.panel .card {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+}
+
+.panel .card-label { grid-column: 1 / 3; }
+
+.panel .card-value {
+  grid-column: 3;
+  font-size: 15.2px;
+  text-align: end;
+}
+
+.panel .card-lines,
+.panel .card-actions { grid-column: 2 / -1; }
+
+/* Close duplicate tabs: a suggestion above the cards. */
+.suggestions .action-button {
+  background: var(--vs-info-bg);
+  color: var(--vs-info-fg);
+}
+
+.suggestions svg.icon {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: none;
+  stroke: currentColor;
+}
+
+/* On the wide page a suggestion is as wide as its words. */
+.page .suggestions .action { align-items: flex-start; }
+.page .suggestions .action-button { width: auto; }
+
 /* A trend line: decorative, the values are in text above it. */
 svg.trend {
   width: 100%;
@@ -195,35 +323,38 @@ svg.trend polyline {
   vector-effect: non-scaling-stroke;
 }
 
-/* The heaviest tabs and extensions. */
-.section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+/* The heaviest tabs and extensions: the column headings, which are the
+   sort buttons, and the rows share the list's columns. The name keeps room
+   to be read; a long reason wraps in its column. */
+.heaviest { display: flex; flex-direction: column; gap: 4px; }
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) auto auto minmax(0, 128px);
+  column-gap: 8px;
 }
 
-.segmented {
-  display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--vs-border);
-  border-radius: var(--r-pill);
+.list-head,
+.list .rows,
+.list .row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
 }
 
-.segmented button {
+.list-head { align-items: center; }
+
+.list-head button {
+  justify-self: end;
   min-height: 32px;
-  padding: 0 12px;
-  border-radius: var(--r-pill);
   color: var(--vs-muted-fg);
   font-size: 13px;
   font-weight: 700;
 }
 
-.segmented button[aria-pressed='true'] {
-  background: var(--vs-muted);
-  color: var(--vs-heading);
-}
+.list-head button[aria-pressed='true'] { color: var(--vs-heading); }
+/* The arrow is drawn, not read: aria-pressed says the order. */
+.list-head button[aria-pressed='true']::after { content: ' \2193' / ''; }
 
 .rows {
   margin: 0;
@@ -231,12 +362,8 @@ svg.trend polyline {
   list-style: none;
 }
 
-/* The name keeps room to be read; a long reason wraps in its column. */
 .row {
-  display: grid;
-  grid-template-columns: minmax(96px, 1fr) auto auto minmax(0, 128px);
   align-items: center;
-  gap: 8px;
   min-height: 40px;
   border-top: 1px solid var(--vs-muted);
 }
@@ -441,6 +568,9 @@ td {
 
 tbody.groups td { color: var(--vs-muted-fg); }
 
+/* One window: no window column. */
+.one-window .window-column { display: none; }
+
 .links {
   display: flex;
   flex-wrap: wrap;
@@ -456,5 +586,8 @@ tbody.groups td { color: var(--vs-muted-fg); }
   button.link,
   .row-button,
   .action-button { color: var(--vs-secondary); }
+  .suggestions .action-button { color: var(--vs-info-fg); }
   svg.trend polyline { stroke: var(--vs-secondary); }
+  svg.icon { stroke: var(--vs-secondary); }
+  .suggestions svg.icon { stroke: currentColor; }
 }

@@ -18,23 +18,24 @@ The AI extension opens the website of an AI assistant next to the page you are r
 - If you are already signed in to the provider in a tab, the panel is signed in too. If you sign out in the panel, the provider's tabs are signed out too.
 - VietBrowser does not fill in saved passwords in the panel. If you need a saved password, sign in in a tab.
 
-## Quick actions
+## Asking about selected text
 
-- **Summarize this page** sends the page you are viewing to the provider, with a question in the interface's language. The answer appears in the panel.
-- **Ask the AI extension**: select some text on a page, right-click it, then choose this item to ask about it.
+Select some text on a page, right-click it, then choose **Ask the AI extension**. The panel opens and sends your question, in the interface's language, to the provider you chose. The answer appears in the panel.
 
-Each time, the provider receives:
+The provider receives:
 - the page's title;
 - its address without the part after "?" or "#" (that part often holds your own information);
-- the page's text, or the text you selected.
+- the text you selected.
 
-If the page is too long, only its beginning is sent, and the panel says so. Some providers (Gemini, for now) cannot receive a question from the browser. The question is then copied, and you paste it into their input box.
+If the selection is too long, only its beginning is sent, and the panel says so.
+
+With Claude, to have Claude read and work with whole pages, use **Claude in Chrome**: see [AI agent](ai-agent.en.md). The panel itself has no button that sends the whole page. Some providers (Gemini, for now) cannot receive a question from the browser. The question is then copied, and you paste it into their input box.
 
 ## Consent before sending
 
-The first time you use a quick action with a provider, the panel asks **Send to Claude?** (or the provider you chose). It names the company that will receive it and what it receives.
+The first time you ask a provider about selected text, the panel asks **Send to Claude?** (or the provider you chose). It names the company that will receive it and what it receives.
 
-- **Agree** sends the page. **No** sends nothing.
+- **Agree** sends it. **No** sends nothing.
 - If you tick **Don't ask again for ...**, VietBrowser remembers the answer for that provider.
 - To be asked again, open **Settings > AI in VietBrowser**, find **Providers that don't ask again**, and press **Remove** next to the provider.
 
@@ -45,7 +46,7 @@ A website can include sentences meant to "instruct" an AI assistant, sometimes h
 ## Where it is off
 
 - There is no button or panel in incognito and guest windows.
-- The quick actions are not available on browser pages and local files, on error and warning pages, or on pages with a password field. The panel says why.
+- **Ask the AI extension** is not offered on browser pages and local files, on error and warning pages, or on pages with a password field.
 - The panel does not ask for the camera, the microphone, your location or notifications. If you need them, use **Open in a tab**.
 
 ## Open in a tab, and links
@@ -58,4 +59,4 @@ A website can include sentences meant to "instruct" an AI assistant, sometimes h
 
 - Before you open the panel and choose a provider, VietBrowser **connects to no provider**.
 - After that, the panel is the provider's website, with its cookies and data, as in a tab. What you write in it is between you and that company.
-- A quick action sends the page or the selected text only when you press its button, and only after you agree.
+- **Ask the AI extension** sends the selected text only when you choose it, and only after you agree.

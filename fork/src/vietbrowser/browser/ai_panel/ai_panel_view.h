@@ -4,14 +4,21 @@
 //
 //   +--------------------------------------------+
 //   | [Claude v]  claude.ai        [Mở trong tab] |  header
-//   | [Tóm tắt trang này]  (why it is unavailable) |
-//   | the agent, with Claude chosen (add-ai-agent):|
-//   |   off [Bật] / the command [Sao chép] /       |
-//   |   asking / the allowed sites [Dừng]          |
 //   | notice / consent request                     |
+//   | the agent, with Claude chosen (add-ai-agent):|
+//   |   "Claude in Chrome: ..." and                |
+//   |   [Cài Claude in Chrome], or only            |
+//   |   [Mở Claude in Chrome] (design D13)         |
+//   |   > Dành cho nhà phát triển: Claude Code     |
+//   |     (open: off [Bật] / the command           |
+//   |     [Sao chép] / asking / the allowed sites  |
+//   |     [Dừng]; open by itself while on)         |
 //   |--------------------------------------------|
 //   | the provider's page (views::WebView)         |
 //   +--------------------------------------------+
+//
+// The panel has no "Tóm tắt trang này" button since the owner's review of
+// 2026-12-21 (add-ai-side-panel task 3.6, add-ai-agent task 5.4).
 //
 // Before a provider is chosen, the provider list takes the place of all of
 // it. Chromium's side panel header above it gives the title, the pin button
@@ -20,6 +27,7 @@
 #ifndef VIETBROWSER_BROWSER_AI_PANEL_AI_PANEL_VIEW_H_
 #define VIETBROWSER_BROWSER_AI_PANEL_AI_PANEL_VIEW_H_
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -34,6 +42,7 @@ namespace views {
 class Checkbox;
 class Combobox;
 class Label;
+class LabelButton;
 class MdTextButton;
 class Textfield;
 class WebView;
@@ -64,8 +73,6 @@ class AiPanelView : public views::View, public AiPanelController::Observer {
   views::Combobox* provider_menu() { return provider_menu_; }
   views::Label* host() { return host_; }
   views::MdTextButton* open_in_tab() { return open_in_tab_; }
-  views::MdTextButton* summarize() { return summarize_; }
-  views::Label* unavailable_reason() { return unavailable_reason_; }
   views::Label* notice() { return notice_; }
   views::View* consent() { return consent_; }
   views::Label* consent_title() { return consent_title_; }
@@ -75,6 +82,20 @@ class AiPanelView : public views::View, public AiPanelController::Observer {
   views::MdTextButton* consent_decline() { return consent_decline_; }
   views::WebView* web_view() { return web_view_; }
   views::View* agent() { return agent_; }
+  views::View* claude_in_chrome() { return claude_in_chrome_; }
+  views::Label* claude_in_chrome_note() { return claude_in_chrome_note_; }
+  views::MdTextButton* claude_in_chrome_install() {
+    return claude_in_chrome_install_;
+  }
+  views::MdTextButton* claude_in_chrome_open() {
+    return claude_in_chrome_open_;
+  }
+  views::Label* claude_in_chrome_without_panel() {
+    return claude_in_chrome_without_panel_;
+  }
+  // The developers' line, which opens what is under it.
+  views::LabelButton* agent_developers() { return agent_developers_; }
+  views::View* agent_developers_body() { return agent_developers_body_; }
   views::Label* agent_status() { return agent_status_; }
   views::MdTextButton* agent_turn_on() { return agent_turn_on_; }
   views::Textfield* agent_command() { return agent_command_; }
@@ -87,7 +108,11 @@ class AiPanelView : public views::View, public AiPanelController::Observer {
   void BuildHeader();
   void BuildConsent();
   void BuildAgent();
+  void BuildClaudeInChrome();
   void UpdateAgent();
+  bool DevelopersOpen() const {
+    return developers_open_.value_or(agent_was_on_);
+  }
   void Update();
   void OnProviderMenuChanged();
 
@@ -101,8 +126,6 @@ class AiPanelView : public views::View, public AiPanelController::Observer {
   raw_ptr<views::Combobox> provider_menu_ = nullptr;
   raw_ptr<views::Label> host_ = nullptr;
   raw_ptr<views::MdTextButton> open_in_tab_ = nullptr;
-  raw_ptr<views::MdTextButton> summarize_ = nullptr;
-  raw_ptr<views::Label> unavailable_reason_ = nullptr;
   raw_ptr<views::Label> notice_ = nullptr;
   raw_ptr<views::View> consent_ = nullptr;
   raw_ptr<views::Label> consent_title_ = nullptr;
@@ -112,6 +135,17 @@ class AiPanelView : public views::View, public AiPanelController::Observer {
   raw_ptr<views::MdTextButton> consent_decline_ = nullptr;
   raw_ptr<views::WebView> web_view_ = nullptr;
   raw_ptr<views::View> agent_ = nullptr;
+  raw_ptr<views::View> claude_in_chrome_ = nullptr;
+  raw_ptr<views::Label> claude_in_chrome_note_ = nullptr;
+  raw_ptr<views::MdTextButton> claude_in_chrome_install_ = nullptr;
+  raw_ptr<views::MdTextButton> claude_in_chrome_open_ = nullptr;
+  raw_ptr<views::Label> claude_in_chrome_without_panel_ = nullptr;
+  raw_ptr<views::LabelButton> agent_developers_ = nullptr;
+  raw_ptr<views::View> agent_developers_body_ = nullptr;
+  // The user's choice for the developers' line since the setting last went
+  // on or off; without one, the line is open while the setting is on.
+  std::optional<bool> developers_open_;
+  bool agent_was_on_ = false;
   raw_ptr<views::Label> agent_status_ = nullptr;
   raw_ptr<views::MdTextButton> agent_turn_on_ = nullptr;
   raw_ptr<views::View> agent_command_row_ = nullptr;

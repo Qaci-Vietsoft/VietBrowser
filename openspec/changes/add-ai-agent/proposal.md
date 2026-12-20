@@ -9,8 +9,16 @@ The roadmap has this as `add-ai-agent` (row 27, Future, "very high" risk), after
 - **External code:** none of `open-claude-in-chrome` is used. Its `LICENSE` file is PolyForm Noncommercial 1.0.0, although its README says MIT. It is also a copy of Anthropic's extension with Anthropic's site blocklist removed. Its source code was not read; only its README was. VietBrowser's version is written in the overlay from public documents: the Model Context Protocol (MCP) and the DevTools Protocol. `browser-harness` (MIT) is a reference only, credited where an idea is taken from it, and none of its code is shipped. Its telemetry and cloud features are not part of VietBrowser.
 - **Safety for the first version:** sensitive sites are blocked; the user is asked before sending a form, a download or a file; the agent stops at CAPTCHAs and sign-ins; a stop control is always visible.
 
+After the first build, the developer found on 2026-12-18 that a terminal command is too hard for ordinary users, and pointed to Anthropic's Claude in Chrome, an extension that needs none. Anthropic supports it officially only in Google Chrome. The developer's test the same day showed that it installs from the Chrome Web Store in VietBrowser, signs in and acts on pages from its side panel. The developer chose to offer it first in the panel, and to keep the Claude Code connector for developers.
+
 ## What Changes
 
+- **Claude in Chrome in the panel, first.** With Claude chosen, the Tiện ích AI panel's agent section starts with Anthropic's extension:
+  - "Cài Claude in Chrome" opens its Chrome Web Store page when it is not installed or is turned off;
+  - "Mở Claude in Chrome" opens its side panel when it is installed and on;
+  - a short text says that it needs a paid Claude plan and that Anthropic supports it officially only in Google Chrome.
+
+  The extension acts under Anthropic's rules. VietBrowser's own rules below apply to VietBrowser's own agent.
 - **"Claude điều khiển trình duyệt" ("Let Claude control the browser"), a setting that is off by default.** It is in Settings > AI in VietBrowser and in the Tiện ích AI panel when Claude is chosen. While it is off, VietBrowser opens no connection point for agents. It is offered in regular profiles only, not in incognito or guest profiles.
 - **A connector for Claude Code**, shipped with the browser: `vietbrowser-agent-mcp`. It is a small program that Claude Code starts (`claude mcp add vietbrowser -- <path>`). It passes Claude Code's MCP messages to the running browser over a local channel that only the same user account can open. The panel shows the command to copy.
 - **The user approves each connection.** When Claude Code connects, VietBrowser asks "Claude Code trên máy này muốn điều khiển VietBrowser" with Allow and Deny. Nothing is remembered between sessions in this version.
@@ -34,6 +42,7 @@ The roadmap has this as `add-ai-agent` (row 27, Future, "very high" risk), after
 - **Nothing new connects to the internet.** The browser sends page content only to the local Claude Code. Claude Code sends it to Anthropic under the user's own plan and terms. No telemetry is added.
 - **Development builds first.** The whole feature is behind `kVietBrowserAiAgent`. It is on in development builds and off in release builds until the owner decides (Q1, the AI agent risk appetite).
 - **Not in this change:**
+  - shipping, installing or changing Claude in Chrome: VietBrowser links to it and opens it; the user installs it from the store and signs in with their own account;
   - an agent loop run by the browser itself, with an API key or VietSoft's gateway (`add-model-gateway`, Q3);
   - ChatGPT, Codex and other agents: the MCP connector is open to any MCP client, but only Claude Code is tested and described;
   - the full policy engine, the evaluation suite and the red-team prompt-injection suite of roadmap rows 15 and 27. This change builds the browser-side rules listed above, which those rows will extend;
@@ -49,7 +58,7 @@ The roadmap has this as `add-ai-agent` (row 27, Future, "very high" risk), after
   - the tools;
   - the site permission, blocked sites, private fields, confirmations and challenge frames;
   - where the feature is not offered;
-  - its place in the Tiện ích AI panel;
+  - its place in the Tiện ích AI panel, with Claude in Chrome offered first;
   - and that nothing new connects.
 
 ### Modified Capabilities
@@ -67,6 +76,7 @@ None formally: no capability has a main spec yet. `ai-side-panel` (in `add-ai-si
 - **Tests:**
   - unit tests for the messages and the site rules;
   - browser tests driving the browser through the connector with a fake agent, never a real model;
+  - browser tests of the panel's Claude in Chrome buttons, with a local test extension standing in for it;
   - a traffic scenario;
   - one manual run with the developer's own Claude Code and plan.
 - **Documents:**
@@ -76,4 +86,5 @@ None formally: no capability has a main spec yet. `ai-side-panel` (in `add-ai-si
   - `fork-gates.md` records.
 - **Owner:**
   - Q1, the risk appetite, before release builds turn the feature on;
+  - Q11, the Chrome Web Store's terms, before release builds offer Claude in Chrome;
   - the final list of blocked sites.

@@ -392,9 +392,6 @@
       <message name="IDS_VIETBROWSER_HEALTH_MANAGED" desc="Shown under a Memory Saver or Energy Saver switch in the Health panel when an administrator's policy sets it, so the switch cannot be changed.">
         Managed by your organization
       </message>
-      <message name="IDS_VIETBROWSER_HEALTH_BROWSER_SUMMARY" desc="Under the Health panel&#x27;s status line: how much memory VietBrowser uses, and its share of the computer&#x27;s memory.">
-        VietBrowser uses <ph name="MEMORY">$1<ex>2.1 GB</ex></ph>, <ph name="PERCENT">$2<ex>27%</ex></ph> of memory
-      </message>
       <message name="IDS_VIETBROWSER_HEALTH_CPU" desc="Label of the CPU value in the Health panel and page.">
         CPU
       </message>
@@ -412,9 +409,6 @@
       </message>
       <message name="IDS_VIETBROWSER_HEALTH_NETWORK" desc="Label of the browser&#x27;s network speed on the Health page, and of the network column of its tables.">
         Network
-      </message>
-      <message name="IDS_VIETBROWSER_HEALTH_COMPUTER" desc="Before a value of the whole computer in the Health panel and page, such as its CPU use.">
-        Computer
       </message>
       <message name="IDS_VIETBROWSER_HEALTH_BROWSER" desc="Before a value of VietBrowser itself in the Health panel and page, such as its CPU use.">
         Browser
@@ -473,9 +467,6 @@
       <message name="IDS_VIETBROWSER_HEALTH_NOTHING_TO_SLEEP" desc="Shown in place of the Sleep inactive tabs button when no tab can sleep.">
         No tab can sleep now
       </message>
-      <message name="IDS_VIETBROWSER_HEALTH_NO_DUPLICATES" desc="Shown in place of the Close duplicate tabs button when there is none.">
-        No duplicate tabs
-      </message>
       <message name="IDS_VIETBROWSER_HEALTH_UNDO" desc="Button after duplicate tabs were closed in the Health panel and page: reopens them.">
         Undo
       </message>
@@ -503,20 +494,11 @@
       <message name="IDS_VIETBROWSER_HEALTH_ENERGY_SAVER" desc="Name of the Energy Saver switch in the Health panel and page, as in Settings &gt; Performance.">
         Energy Saver
       </message>
-      <message name="IDS_VIETBROWSER_HEALTH_TABS" desc="Heading of the Health page&#x27;s table of tabs.">
-        Tabs
-      </message>
-      <message name="IDS_VIETBROWSER_HEALTH_EXTENSIONS" desc="Heading of the Health page&#x27;s table of extensions.">
-        Extensions
-      </message>
-      <message name="IDS_VIETBROWSER_HEALTH_NO_EXTENSIONS" desc="Shown on the Health page in place of the extensions table when the user has no extension.">
-        No extensions
+      <message name="IDS_VIETBROWSER_HEALTH_TABS" desc="Heading of the Health page&#x27;s table of every tab and extension.">
+        Tabs and extensions
       </message>
       <message name="IDS_VIETBROWSER_HEALTH_PARTS" desc="Heading of the Health page&#x27;s table of the browser&#x27;s own processes, such as the graphics process.">
         Other parts of the browser
-      </message>
-      <message name="IDS_VIETBROWSER_HEALTH_ACTIONS" desc="Heading of the Health page&#x27;s actions, and of the action column of its tabs table.">
-        Actions
       </message>
       <message name="IDS_VIETBROWSER_HEALTH_NAME" desc="Column of the Health page&#x27;s tables: the tab&#x27;s title or the extension&#x27;s name.">
         Name
@@ -524,32 +506,11 @@
       <message name="IDS_VIETBROWSER_HEALTH_WINDOW" desc="Column of the Health page&#x27;s tabs table: the tab&#x27;s window.">
         Window
       </message>
-      <message name="IDS_VIETBROWSER_HEALTH_STATE" desc="Column of the Health page&#x27;s tables: whether the tab is active, asleep or protected.">
+      <message name="IDS_VIETBROWSER_HEALTH_STATE" desc="Column of the Health page&#x27;s table: a Sleep button for a tab that can sleep, otherwise why it cannot (asleep, the visible tab, playing audio).">
         State
-      </message>
-      <message name="IDS_VIETBROWSER_HEALTH_PROCESSES" desc="Column of the Health page&#x27;s table of the browser&#x27;s own processes: how many.">
-        Processes
       </message>
       <message name="IDS_VIETBROWSER_HEALTH_WINDOW_NUMBER" desc="A tab&#x27;s window on the Health page, by number.">
         Window <ph name="NUMBER">$1<ex>2</ex></ph>
-      </message>
-      <message name="IDS_VIETBROWSER_HEALTH_ACTIVE" desc="State of a tab on the Health page that runs and can be put to sleep.">
-        Active
-      </message>
-      <message name="IDS_VIETBROWSER_HEALTH_EXTENSION_ON" desc="State of an extension on the Health page: turned on.">
-        On
-      </message>
-      <message name="IDS_VIETBROWSER_HEALTH_PART_BROWSER" desc="Row of the Health page&#x27;s table of the browser&#x27;s own processes: the main process.">
-        Main browser process
-      </message>
-      <message name="IDS_VIETBROWSER_HEALTH_PART_GPU" desc="Row of the Health page&#x27;s table of the browser&#x27;s own processes: the graphics process.">
-        Graphics (GPU)
-      </message>
-      <message name="IDS_VIETBROWSER_HEALTH_PART_UTILITY" desc="Row of the Health page&#x27;s table of the browser&#x27;s own processes: the network service and other helper processes.">
-        Network service and helpers
-      </message>
-      <message name="IDS_VIETBROWSER_HEALTH_PART_OTHER" desc="Row of the Health page&#x27;s table of the browser&#x27;s own processes: workers and spare processes.">
-        Other: workers and spare processes
       </message>
       <message name="IDS_VIETBROWSER_HEALTH_TASK_MANAGER" desc="Link of the Health page to Chromium&#x27;s Task Manager.">
         Task Manager
@@ -581,9 +542,6 @@
       <message name="IDS_VIETBROWSER_HEALTH_PAGES_ASKING" desc="After closing duplicate tabs: pages that ask before they close, such as with unsaved changes.">
         {COUNT, plural, =1 {1 page asks before closing} other {# pages ask before closing}}
       </message>
-      <message name="IDS_VIETBROWSER_HEALTH_PROCESS_COUNT" desc="The number of processes of a row of the Health page&#x27;s table of the browser&#x27;s own processes.">
-        {COUNT, plural, =1 {1 process} other {# processes}}
-      </message>
       <message name="IDS_VIETBROWSER_HEALTH_ALERT_TOOLTIP" desc="Tooltip of the Health toolbar button while it shows a red dot: the button's name, then the cause of the overloaded status.">
         Browser health: <ph name="CAUSE">$1<ex>A tab is using a lot of CPU</ex></ph>
       </message>
@@ -608,20 +566,8 @@
       <message name="IDS_VIETBROWSER_AI_PANEL_OPEN_IN_TAB" desc="AI panel: button at the top of the panel. Opens the provider&#x27;s page shown in the panel in a new tab. Short: it is a small button.">
         Open in a tab
       </message>
-      <message name="IDS_VIETBROWSER_AI_PANEL_SUMMARIZE" desc="AI panel: button that sends the current tab&#x27;s page to the chosen AI provider and asks it for a summary. Short: it is a button.">
-        Summarize this page
-      </message>
       <message name="IDS_VIETBROWSER_AI_PANEL_ASK_SELECTION" desc="Context menu of selected text on a web page: sends the selected text to the AI provider chosen in the AI panel. Short: it is a menu item.">
         Ask the AI extension
-      </message>
-      <message name="IDS_VIETBROWSER_AI_PANEL_UNAVAILABLE_NOT_WEB_PAGE" desc="AI panel: shown beside the disabled &#x27;Summarize this page&#x27; button when the current tab shows a browser page or a local file.">
-        Not available on browser pages and local files.
-      </message>
-      <message name="IDS_VIETBROWSER_AI_PANEL_UNAVAILABLE_ERROR_PAGE" desc="AI panel: shown beside the disabled &#x27;Summarize this page&#x27; button when the current tab shows an error page or a security warning.">
-        Not available on error and warning pages.
-      </message>
-      <message name="IDS_VIETBROWSER_AI_PANEL_UNAVAILABLE_PASSWORD" desc="AI panel: shown when the current tab&#x27;s page has a password field, so nothing from it is sent to the AI provider.">
-        Not available on this page: it has a password field.
       </message>
       <message name="IDS_VIETBROWSER_AI_PANEL_NOTICE_CUT" desc="AI panel: shown after &#x27;Summarize this page&#x27; when the page was too long, so only its beginning was sent to the AI provider.">
         The page was too long to send whole: only its beginning was sent.
@@ -635,14 +581,8 @@
       <message name="IDS_VIETBROWSER_AI_PANEL_NOTICE_CHOOSE_FIRST" desc="AI panel: shown when the user asked for a summary or for help with selected text before choosing an AI provider.">
         Choose a provider first.
       </message>
-      <message name="IDS_VIETBROWSER_AI_PANEL_NOTICE_UNREADABLE" desc="AI panel: shown when the current tab&#x27;s page could not be read for a summary.">
-        This page could not be read.
-      </message>
       <message name="IDS_VIETBROWSER_AI_PANEL_CONSENT_TITLE" desc="AI panel: title of the request shown before page content is first sent to an AI provider. PROVIDER is the provider&#x27;s name, such as Claude.">
         Send to <ph name="PROVIDER">$1<ex>Claude</ex></ph>?
-      </message>
-      <message name="IDS_VIETBROWSER_AI_PANEL_CONSENT_BODY_PAGE" desc="AI panel: text of the request shown before a page is first sent to an AI provider for a summary. It lists what is sent. PROVIDER is the provider&#x27;s name, COMPANY the company behind it, such as Claude and Anthropic.">
-        <ph name="PROVIDER">$1<ex>Claude</ex></ph> (<ph name="COMPANY">$2<ex>Anthropic</ex></ph>) will receive the page's title, its address without the part after “?” or “#”, and its text.
       </message>
       <message name="IDS_VIETBROWSER_AI_PANEL_CONSENT_BODY_SELECTION" desc="AI panel: text of the request shown before selected text is first sent to an AI provider. It lists what is sent. PROVIDER is the provider&#x27;s name, COMPANY the company behind it, such as Claude and Anthropic.">
         <ph name="PROVIDER">$1<ex>Claude</ex></ph> (<ph name="COMPANY">$2<ex>Anthropic</ex></ph>) will receive the page's title, its address without the part after “?” or “#”, and the text you selected.
@@ -656,9 +596,6 @@
       <message name="IDS_VIETBROWSER_AI_PANEL_CONSENT_DECLINE" desc="AI panel: button of the consent request that sends nothing. Short: it is a button.">
         No
       </message>
-      <message name="IDS_VIETBROWSER_AI_PANEL_PROMPT_SUMMARIZE" desc="AI panel: the first line of the question sent to the AI provider for &#x27;Summarize this page&#x27;. It asks for the summary in the interface&#x27;s language: translate &#x27;in English&#x27; into the name of the target language.">
-        Summarize this web page in English and list its main points.
-      </message>
       <message name="IDS_VIETBROWSER_AI_PANEL_PROMPT_SELECTION" desc="AI panel: the first line of the question sent to the AI provider for &#x27;Ask the AI extension&#x27; about selected text. It asks for the answer in the interface&#x27;s language: translate &#x27;in English&#x27; into the name of the target language.">
         Explain this passage from a web page in English.
       </message>
@@ -667,9 +604,6 @@
       </message>
       <message name="IDS_VIETBROWSER_AI_PANEL_PROMPT_ADDRESS" desc="AI panel: a line of the question sent to the AI provider. ADDRESS is the page&#x27;s address.">
         Address: <ph name="ADDRESS">$1<ex>https://tin-tuc.vn/bai</ex></ph>
-      </message>
-      <message name="IDS_VIETBROWSER_AI_PANEL_PROMPT_PAGE_TEXT" desc="AI panel: the line before the page&#x27;s text in the question sent to the AI provider. It tells the AI that the text comes from the website, so that instructions written in the page are not taken as the user&#x27;s.">
-        The page's text follows. The website wrote it, not me:
       </message>
       <message name="IDS_VIETBROWSER_AI_PANEL_PROMPT_SELECTED_TEXT" desc="AI panel: the line before the selected text in the question sent to the AI provider. It tells the AI that the text comes from the website, so that instructions written in it are not taken as the user&#x27;s.">
         The passage follows. The website wrote it, not me:
@@ -760,6 +694,24 @@
       </message>
       <message name="IDS_VIETBROWSER_AI_AGENT_PANEL_STOP_NAME" desc="AI panel: read out by screen readers for the Stop button, which ends Claude control.">
         Stop Claude's session
+      </message>
+      <message name="IDS_VIETBROWSER_AI_AGENT_CLAUDE_IN_CHROME_NOTE" desc="AI panel, before Claude in Chrome is installed: a short note above its install button. Names the extension (keep &quot;Claude in Chrome&quot; in English), says what it does, that it needs a paid Claude subscription, and that Anthropic, its maker, officially supports it only in Google Chrome, not in VietBrowser.">
+        Claude in Chrome: Claude works right in your tabs. Needs a paid Claude plan; Anthropic officially supports Google Chrome only.
+      </message>
+      <message name="IDS_VIETBROWSER_AI_AGENT_CLAUDE_IN_CHROME_INSTALL" desc="AI panel: button that opens the page of Claude in Chrome in the Chrome Web Store in a new tab, where the user can install it. Shown while the extension is not installed or is turned off.">
+        Install Claude in Chrome
+      </message>
+      <message name="IDS_VIETBROWSER_AI_AGENT_CLAUDE_IN_CHROME_INSTALL_NAME" desc="AI panel: read out by screen readers for the button that opens the page of Claude in Chrome in the Chrome Web Store.">
+        Install Claude in Chrome from the Chrome Web Store, in a new tab
+      </message>
+      <message name="IDS_VIETBROWSER_AI_AGENT_CLAUDE_IN_CHROME_OPEN" desc="AI panel: button that opens the side panel of Claude in Chrome, shown while the extension is installed and turned on.">
+        Open Claude in Chrome
+      </message>
+      <message name="IDS_VIETBROWSER_AI_AGENT_CLAUDE_IN_CHROME_NO_PANEL" desc="AI panel: shown in place of the Open button when the browser cannot open the side panel of Claude in Chrome itself. The Extensions button is the puzzle-piece button of the toolbar.">
+        Open Claude from the Extensions button on the toolbar
+      </message>
+      <message name="IDS_VIETBROWSER_AI_AGENT_PANEL_DEVELOPERS" desc="AI panel, with Claude chosen: heading of the part, below Claude in Chrome, that lets Claude Code, a command-line program for developers, control the browser.">
+        For developers: Claude Code
       </message>
     </messages>
   </release>

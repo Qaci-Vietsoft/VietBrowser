@@ -78,6 +78,11 @@
   - a web page cannot open `chrome://vietbrowser-health`;
   - the scenarios of tasks 2.1, 2.2 and 3.1 again, on the drawn panel and page: the values shown, the CPU order chosen with the toggle, the row "2 tab ẩn danh", the "Cho ngủ" button and the reason "Đang phát âm thanh" in its place, "Cho 7 tab không dùng ngủ" with "khoảng 1,2 GB", and the memory freed after it, "Đóng 2 tab trùng", then "Đã đóng 2 tab. Hoàn tác" for 10 seconds, "Xóa tệp lưu tạm" with its size and a confirmation that names what is kept, and the two switches, with "Do tổ chức của bạn quản lý" under a switch a policy sets.
 - [x] 4.2 `BLOCKED: 4.1` Check the accessibility of the panel and the page with Chromium's accessibility tree dump: keyboard order, names, live-region announcements, dark mode and 200% text. Verify `health-center/language-and-accessibility#keyboard-only`, recording the tree in `fork-gates.md`. (200% text: the page at 200% page zoom and the panel at 200% display scale, as Chromium keeps chrome:// pages at its default font size; see D5)
+- [x] 4.3 `READY` Simplify the panel and the page after the owner's review of 2026-12-21 (D5): one card per resource with a drawn icon, its value, the browser's share and the action or switch that helps; no summary line; actions only when they can be done; sort by the list's column headings; on the page, one table of tabs and extensions, the window column only with more than one window, the other parts as one row, and graphics memory and network once each. Update the user pages and the captures. Verify with browser tests:
+  - `health-center/one-card-per-resource#each-value-once`;
+  - `health-center/each-action-where-it-helps#actions-on-their-cards` and `#nothing-to-do`;
+  - `health-center/full-health-page#opening-the-page` and `#one-window-no-extension`;
+  - the scenarios of task 4.1 and `health-center/language-and-accessibility#keyboard-only` again, on the new panel and page, with no text below the contrast minimum in light and dark.
 
 ## 5. Docs
 

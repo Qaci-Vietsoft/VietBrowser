@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines "Tiện ích AI": a toolbar button and a window-wide side panel that show an AI provider's own website. It covers how the user chooses a provider and signs in with their own account, where the panel's pages may go, what the panel allows, and how the current page or a selection is sent to the provider only on request and with consent. It also covers where the feature is not offered, and that nothing connects before the user asks.
+Defines "Tiện ích AI": a toolbar button and a window-wide side panel that show an AI provider's own website. It covers how the user chooses a provider and signs in with their own account, where the panel's pages may go, what the panel allows, and how a selection is sent to the provider only on request and with consent. It also covers where the feature is not offered, and that nothing connects before the user asks.
 
 ## ADDED Requirements
 
@@ -116,47 +116,46 @@ The system SHALL NOT make any request to an AI provider at startup, while the pa
 - **WHEN** the browser runs idle for 5 minutes with 3 tabs open
 - **THEN** no request reached any address in the provider list
 
-### Requirement: Summarize this page
-The panel SHALL offer "Tóm tắt trang này" ("Summarize this page"). On a click, the system SHALL build a prompt in the interface language. The prompt SHALL hold the page's title, its address without query or fragment, and its main text, cut to fit the provider's prompt address. The system SHALL open that address in the panel, and SHALL say when the text was cut.
-
-#### Scenario: Article summarized with Claude
-- **GIVEN** Claude is chosen, consent was given for Claude, and the current tab shows an article on `tin-tuc.test`
-- **WHEN** the user chooses "Tóm tắt trang này"
-- **THEN** the panel opens Claude's prompt address with a prompt holding the article's title, its address and its text
-
-#### Scenario: Long page
-- **GIVEN** the current tab shows an article longer than the provider's limit
-- **WHEN** the user chooses "Tóm tắt trang này"
-- **THEN** only the beginning of the text is sent, and the panel says that the page was too long to send whole
-
-#### Scenario: Address with a query
-- **GIVEN** the current tab's address is `https://tin-tuc.test/bai?id=5&token=abc#doan-2`
-- **WHEN** the user chooses "Tóm tắt trang này"
-- **THEN** the prompt holds `https://tin-tuc.test/bai` and neither `token=abc` nor `doan-2`
-
 ### Requirement: Ask about the selected text
-The context menu of selected text on a web page SHALL offer "Hỏi Tiện ích AI" ("Ask the AI extension"). Choosing it SHALL open the panel and send the selection to the chosen provider, in the same way as "Tóm tắt trang này".
+The context menu of selected text on a web page SHALL offer "Hỏi Tiện ích AI" ("Ask the AI extension"). On a click, the system SHALL open the panel and build a prompt in the interface language. The prompt SHALL hold the selection, the page's title and its address without query or fragment, cut to fit the provider's prompt address. The system SHALL open that address in the panel, and SHALL say when the selection was cut.
 
 #### Scenario: Selection sent
 - **GIVEN** ChatGPT is chosen and consent was given for ChatGPT
 - **WHEN** the user selects a paragraph and chooses "Hỏi Tiện ích AI"
-- **THEN** the panel opens and ChatGPT receives a prompt holding the paragraph
+- **THEN** the panel opens and ChatGPT receives a prompt holding the paragraph, the page's title and its address
+
+#### Scenario: Long selection
+- **GIVEN** the user selected more text than the provider's limit
+- **WHEN** the user chooses "Hỏi Tiện ích AI"
+- **THEN** only the beginning of the selection is sent, and the panel says that it was too long to send whole
+
+#### Scenario: Address with a query
+- **GIVEN** the current tab's address is `https://tin-tuc.test/bai?id=5&token=abc#doan-2`
+- **WHEN** the user selects text and chooses "Hỏi Tiện ích AI"
+- **THEN** the prompt holds `https://tin-tuc.test/bai` and neither `token=abc` nor `doan-2`
+
+### Requirement: No page button in the panel
+The panel SHALL NOT offer a button that sends the whole current page to the provider. Claude in Chrome reads pages itself (`ai-agent`), and the other providers get a selection through "Hỏi Tiện ích AI".
+
+#### Scenario: Any provider
+- **WHEN** the user opens the panel with any provider chosen
+- **THEN** the panel shows no "Tóm tắt trang này" button and no line about when it is unavailable
 
 ### Requirement: Provider without a prompt address
-For a provider that has no prompt address in the provider list, a quick action SHALL put the prompt on the clipboard instead of sending it. The panel SHALL say to paste it into the provider's input.
+For a provider that has no prompt address in the provider list, "Hỏi Tiện ích AI" SHALL put the prompt on the clipboard instead of sending it. The panel SHALL say to paste it into the provider's input.
 
 #### Scenario: Copy instead of send
 - **GIVEN** the chosen provider has no prompt address
-- **WHEN** the user chooses "Tóm tắt trang này"
+- **WHEN** the user selects text and chooses "Hỏi Tiện ích AI"
 - **THEN** the prompt is on the clipboard, nothing was sent, and the panel says to paste it
 
 ### Requirement: Consent before page content goes to a provider
-Before a quick action first sends page content to a provider, the system SHALL ask for consent. The request SHALL name the provider and its company, and list what is sent. The user SHALL be able to have the answer remembered for that provider. Settings SHALL be able to clear what was remembered.
+Before "Hỏi Tiện ích AI" first sends page content to a provider, the system SHALL ask for consent. The request SHALL name the provider and its company, and list what is sent. The user SHALL be able to have the answer remembered for that provider. Settings SHALL be able to clear what was remembered.
 
 #### Scenario: First quick action with a provider
 - **GIVEN** the user never gave consent for Perplexity
-- **WHEN** the user chooses "Tóm tắt trang này" with Perplexity chosen
-- **THEN** the panel asks for consent, naming "Perplexity", and lists the title, the address without query and the page's text
+- **WHEN** the user chooses "Hỏi Tiện ích AI" on a selection with Perplexity chosen
+- **THEN** the panel asks for consent, naming "Perplexity", and lists the title, the address without query and the selected text
 
 #### Scenario: Declined
 - **WHEN** the user declines consent
@@ -164,20 +163,20 @@ Before a quick action first sends page content to a provider, the system SHALL a
 
 #### Scenario: Cleared in settings
 - **GIVEN** consent for Claude was remembered
-- **WHEN** the user clears it in settings and then chooses "Tóm tắt trang này" with Claude
+- **WHEN** the user clears it in settings and then chooses "Hỏi Tiện ích AI" with Claude
 - **THEN** the panel asks for consent again
 
 ### Requirement: Not offered where pages may be private
-The system SHALL NOT show the Tiện ích AI button or panel in incognito and guest windows. The quick actions SHALL be unavailable, with the reason shown, on browser and local pages (`chrome://`, `file://`, `data:`), on error and security warning pages, and on pages that contain a password field.
+The system SHALL NOT show the Tiện ích AI button or panel in incognito and guest windows. The context menu SHALL NOT offer "Hỏi Tiện ích AI" on browser and local pages (`chrome://`, `file://`, `data:`), on error and security warning pages, and on pages that contain a password field.
 
 #### Scenario: Incognito window
 - **WHEN** the user opens an incognito window
 - **THEN** its toolbar has no Tiện ích AI button and its app menu has no Tiện ích AI item
 
 #### Scenario: Sign-in page
-- **GIVEN** the panel is open and the current tab shows a page with a password field
-- **WHEN** the user looks at "Tóm tắt trang này"
-- **THEN** the action is unavailable, the panel says why, and the context menu of selected text on that page does not offer "Hỏi Tiện ích AI"
+- **GIVEN** the current tab shows a page with a password field
+- **WHEN** the user selects text on it and opens the context menu
+- **THEN** the context menu does not offer "Hỏi Tiện ích AI"
 
 ### Requirement: The development summary in the panel
 The system SHALL NOT offer "Tóm tắt trang" in the app menu or in the context menu of a page. In a build with an AI gateway configured, the provider list SHALL add "VietBrowser AI (thử nghiệm)", which opens the page summary with its sources for the current tab. A build without a gateway SHALL NOT list it.
@@ -193,8 +192,8 @@ The system SHALL NOT offer "Tóm tắt trang" in the app menu or in the context 
 - **THEN** the side panel shows the page summary of the current tab, as `ai-page-summary` defines it
 
 ### Requirement: Keyboard and screen reader
-The button, the provider list, the panel's top controls, the quick actions and the consent request SHALL be reachable with the keyboard alone. Each SHALL have a name that a screen reader announces in the interface language.
+The button, the provider list, the panel's top controls, "Hỏi Tiện ích AI" and the consent request SHALL be reachable with the keyboard alone. Each SHALL have a name that a screen reader announces in the interface language.
 
 #### Scenario: Keyboard only
-- **WHEN** the user opens the panel, chooses a provider and runs "Tóm tắt trang này" with the keyboard alone
+- **WHEN** the user opens the panel, chooses a provider, asks about a selection from the context menu and answers the consent request with the keyboard alone
 - **THEN** every step can be done, and focus moves into the provider page after it loads

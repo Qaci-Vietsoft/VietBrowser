@@ -11,7 +11,7 @@
 #   (D2 to D9), which Chromium calls through
 #   fork/patches/0043-ai-panel-entry-point.patch; with Claude chosen, the
 #   agent's section (add-ai-agent, design D9), whose service the window's
-#   action starts.
+#   action starts, with Claude in Chrome first (design D13).
 
 source_set("features") {
   sources = [
@@ -63,19 +63,24 @@ source_set("panel") {
     "ai_panel_controller.h",
     "ai_panel_view.cc",
     "ai_panel_view.h",
+    "claude_in_chrome.cc",
+    "claude_in_chrome.h",
   ]
   public_deps = [
     ":ai_panel",
     ":features",
     "//base",
     "//content/public/browser",
+    "//extensions/browser",
     "//ui/views",
     "//ui/views/controls/webview",
+    "//url",
     "//vietbrowser/browser/ai_agent:agent",
   ]
   deps = [
     "//chrome/browser:browser_process",
     "//chrome/browser:file_select_helper",
+    "//chrome/browser/extensions",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/ui:browser_actions",
     "//chrome/browser/ui:browser_window_header",
@@ -89,6 +94,8 @@ source_set("panel") {
     "//components/javascript_dialogs",
     "//components/prefs",
     "//components/tabs:public",
+    "//components/vector_icons",
+    "//extensions/common",
     "//third_party/blink/public/common",
     "//third_party/blink/public/mojom:mojom_platform",
     "//ui/accessibility:ax_base",
@@ -97,7 +104,6 @@ source_set("panel") {
     "//ui/base/clipboard",
     "//ui/color",
     "//ui/gfx",
-    "//url",
     "//vietbrowser/app:vietbrowser_ui_strings",
     "//vietbrowser/browser/ai_summary",
     "//vietbrowser/browser/ai_summary:panel",

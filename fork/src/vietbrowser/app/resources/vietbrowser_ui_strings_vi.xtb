@@ -94,14 +94,12 @@
 <translation id="4449292868018736674">Không thể cho ngủ</translation>
 <translation id="8378714024927312812">Do tổ chức của bạn quản lý</translation>
 <translation id="3012441534059125928">Sức khỏe trình duyệt: <ph name="CAUSE" /></translation>
-<translation id="2260386484458492461">VietBrowser dùng <ph name="MEMORY" />, <ph name="PERCENT" /> bộ nhớ</translation>
 <translation id="3122464029669770682">CPU</translation>
 <translation id="5154917547274118687">Bộ nhớ</translation>
 <translation id="4039091757234555415">Ổ đĩa</translation>
 <translation id="6232017090690406397">Pin</translation>
 <translation id="3477126799416966307">Bộ nhớ đồ họa</translation>
 <translation id="7982789257301363584">Mạng</translation>
-<translation id="1736420071277903564">Máy tính</translation>
 <translation id="8004582292198964060">Trình duyệt</translation>
 <translation id="6322316724724460534"><ph name="USED" /> / <ph name="TOTAL" /></translation>
 <translation id="2576736412249258586">Còn trống <ph name="SIZE" /></translation>
@@ -121,7 +119,6 @@
 <translation id="1012592437968187871">khoảng <ph name="SIZE" /></translation>
 <translation id="8799976315849937893">Đã giải phóng khoảng <ph name="SIZE" /></translation>
 <translation id="2296483728941501420">Hiện không có tab nào có thể cho ngủ</translation>
-<translation id="6421008837144487014">Không có tab trùng</translation>
 <translation id="2079545284768500474">Hoàn tác</translation>
 <translation id="104818524013188757">Xóa tệp lưu tạm</translation>
 <translation id="4949236006092955268">Xóa ảnh và tệp đã lưu tạm? Thông tin đăng nhập, lịch sử, mật khẩu và dữ liệu trang web vẫn được giữ lại.</translation>
@@ -131,21 +128,12 @@
 <translation id="4711305613550303594">Không xóa được hết tệp lưu tạm</translation>
 <translation id="8145170459658034418">Tiết kiệm bộ nhớ</translation>
 <translation id="6979041727349121225">Tiết kiệm pin</translation>
-<translation id="8076492880354921740">Các tab</translation>
-<translation id="6786747875388722282">Tiện ích</translation>
+<translation id="7324860441269976376">Tab và tiện ích</translation>
 <translation id="266949360723270188">Các phần khác của trình duyệt</translation>
-<translation id="495170559598752135">Thao tác</translation>
 <translation id="5327248766486351172">Tên</translation>
 <translation id="5230516054153933099">Cửa sổ</translation>
 <translation id="5089810972385038852">Trạng thái</translation>
-<translation id="8640852652057661204">Tiến trình</translation>
 <translation id="7570561213420514897">Cửa sổ <ph name="NUMBER" /></translation>
-<translation id="5565735124758917034">Đang hoạt động</translation>
-<translation id="5916664084637901428">Bật</translation>
-<translation id="1409909355079896343">Tiến trình chính của trình duyệt</translation>
-<translation id="5050089219635423165">Đồ họa (GPU)</translation>
-<translation id="1689802631840118227">Dịch vụ mạng và tiến trình hỗ trợ</translation>
-<translation id="406916156222022490">Khác: worker và tiến trình dự phòng</translation>
 <translation id="2885378588091291677">Trình quản lý tác vụ</translation>
 <translation id="5475764440979659404">Cài đặt hiệu suất</translation>
 <translation id="961856697154696964">Xóa dữ liệu duyệt web</translation>
@@ -156,8 +144,6 @@
 <translation id="2281645083383426967">{COUNT, plural, other {Đã mở lại # tab}}</translation>
 <translation id="1913043751451033055">{COUNT, plural, other {# tab đang dùng vẫn được giữ}}</translation>
 <translation id="33228474821389197">{COUNT, plural, other {# trang hỏi trước khi đóng}}</translation>
-<translation id="186204033115347765">{COUNT, plural, other {# tiến trình}}</translation>
-<translation id="2129365364216180459">Không có tiện ích nào</translation>
 <translation id="1166833979439456873">Tiện ích AI</translation>
 <translation id="5961334057225106722">Chọn nhà cung cấp AI</translation>
 <translation id="4970394512646201752">Panel mở trang web của chính nhà cung cấp. Bạn trò chuyện với công ty đó, theo điều khoản của họ, và đăng nhập bằng tài khoản của bạn.</translation>
@@ -165,27 +151,19 @@
 <translation id="1127847848614229534">Tóm tắt trang kèm nguồn, ở bản phát triển</translation>
 <translation id="6104773849650234798">Nhà cung cấp AI</translation>
 <translation id="7256710573727326513">Mở trong tab</translation>
-<translation id="7921782882718083488">Tóm tắt trang này</translation>
 <translation id="4813743372679146085">Hỏi Tiện ích AI</translation>
-<translation id="5071311134209680164">Không dùng được trên trang của trình duyệt và tệp trên máy.</translation>
-<translation id="4169162945565983152">Không dùng được trên trang lỗi và trang cảnh báo.</translation>
-<translation id="8874964416981953270">Không dùng được trên trang này: trang có ô mật khẩu.</translation>
 <translation id="4365014854099860861">Trang quá dài nên chỉ gửi được phần đầu.</translation>
 <translation id="5960699584568820137"><ph name="PROVIDER" /> không nhận câu hỏi từ trình duyệt nên câu hỏi đã được chép. Hãy dán vào ô nhập của <ph name="PROVIDER" />.</translation>
 <translation id="5663878639081007728">Camera, micrô và vị trí chỉ dùng được trong tab. Hãy chọn “Mở trong tab”.</translation>
 <translation id="5720234082369171302">Hãy chọn nhà cung cấp trước.</translation>
-<translation id="2000741456188122362">Không đọc được trang này.</translation>
 <translation id="4230091285596535334">Gửi cho <ph name="PROVIDER" />?</translation>
-<translation id="7792864621108769120"><ph name="PROVIDER" /> (<ph name="COMPANY" />) sẽ nhận tiêu đề trang, địa chỉ trang (bỏ phần sau dấu “?” và “#”) và nội dung trang.</translation>
 <translation id="6206955046636955853"><ph name="PROVIDER" /> (<ph name="COMPANY" />) sẽ nhận tiêu đề trang, địa chỉ trang (bỏ phần sau dấu “?” và “#”) và đoạn chữ bạn đã chọn.</translation>
 <translation id="2888439630836983966">Không hỏi lại với <ph name="PROVIDER" /></translation>
 <translation id="2254681226363050822">Đồng ý</translation>
 <translation id="4250680216510889253">Không</translation>
-<translation id="2140085972177433043">Tóm tắt trang web này bằng tiếng Việt và nêu các ý chính.</translation>
 <translation id="1128667336849413671">Giải thích đoạn trích sau từ một trang web bằng tiếng Việt.</translation>
 <translation id="1742575521201538151">Tiêu đề: <ph name="TITLE" /></translation>
 <translation id="8379751404730280910">Địa chỉ: <ph name="ADDRESS" /></translation>
-<translation id="7702227413844286124">Nội dung trang ở dưới, do trang web viết, không phải lời của tôi:</translation>
 <translation id="7113250942606421567">Đoạn trích ở dưới, do trang web viết, không phải lời của tôi:</translation>
 <translation id="9129627359292434294">Các thao tác nhanh của Tiện ích AI gửi trang hoặc đoạn chữ đã chọn tới nhà cung cấp bạn chọn, sau khi bạn đồng ý.</translation>
 <translation id="5772868382207571135">Nhà cung cấp không hỏi lại</translation>
@@ -216,4 +194,10 @@
 <translation id="3635274575969138867">Trang web được phép trong phiên này: <ph name="SITES" /></translation>
 <translation id="998481276993592496">Chưa cho phép trang web nào trong phiên này</translation>
 <translation id="3255941807257147056">Dừng phiên của Claude</translation>
+<translation id="2501878804930733480">Claude in Chrome: Claude làm việc ngay trên các tab của bạn. Cần gói Claude trả phí; Anthropic chỉ hỗ trợ chính thức Google Chrome.</translation>
+<translation id="5691787952379063441">Cài Claude in Chrome</translation>
+<translation id="41033175311572301">Cài Claude in Chrome từ Cửa hàng Chrome trực tuyến, trong thẻ mới</translation>
+<translation id="3557787612282962372">Mở Claude in Chrome</translation>
+<translation id="7820406180115314872">Mở Claude từ nút Tiện ích trên thanh công cụ</translation>
+<translation id="6556479566697118820">Dành cho nhà phát triển: Claude Code</translation>
 </translationbundle>

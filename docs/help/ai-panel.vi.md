@@ -18,23 +18,24 @@ Tiện ích AI mở trang web của một trợ lý AI ngay bên cạnh trang b�
 - Nếu bạn đã đăng nhập vào nhà cung cấp trong một tab, bảng cũng sẽ đăng nhập sẵn. Nếu bạn đăng xuất trong bảng, các tab của nhà cung cấp đó cũng đăng xuất.
 - VietBrowser không tự điền mật khẩu đã lưu vào bảng. Nếu cần mật khẩu đã lưu, hãy đăng nhập trong một tab.
 
-## Thao tác nhanh
+## Hỏi về đoạn chữ đã chọn
 
-- **Tóm tắt trang này** gửi trang bạn đang xem cho nhà cung cấp, kèm câu hỏi bằng ngôn ngữ của giao diện (tiếng Việt nếu bạn dùng VietBrowser bằng tiếng Việt). Câu trả lời hiện trong bảng.
-- **Hỏi Tiện ích AI**: chọn một đoạn chữ trên trang, nhấn chuột phải, rồi chọn mục này để hỏi về đoạn đó.
+Chọn một đoạn chữ trên trang, nhấn chuột phải, rồi chọn **Hỏi Tiện ích AI**. Bảng mở ra và gửi câu hỏi, bằng ngôn ngữ của giao diện (tiếng Việt nếu bạn dùng VietBrowser bằng tiếng Việt), cho nhà cung cấp bạn đã chọn. Câu trả lời hiện trong bảng.
 
-Mỗi lần, nhà cung cấp nhận:
+Nhà cung cấp nhận:
 - tiêu đề trang;
 - địa chỉ trang, bỏ phần sau dấu "?" và "#" (phần này thường chứa thông tin riêng của bạn);
-- nội dung trang, hoặc đoạn chữ bạn đã chọn.
+- đoạn chữ bạn đã chọn.
 
-Nếu trang quá dài, chỉ phần đầu được gửi, và bảng sẽ nói điều đó. Một số nhà cung cấp (hiện là Gemini) không nhận câu hỏi từ trình duyệt. Khi đó, câu hỏi được chép sẵn, và bạn chỉ cần dán vào ô nhập của họ.
+Nếu đoạn chữ quá dài, chỉ phần đầu được gửi, và bảng sẽ nói điều đó.
+
+Với Claude, muốn Claude đọc và làm việc với cả trang, hãy dùng **Claude in Chrome**: xem [Tác tử AI](ai-agent.vi.md). Bảng không có nút gửi cả trang. Một số nhà cung cấp (hiện là Gemini) không nhận câu hỏi từ trình duyệt. Khi đó, câu hỏi được chép sẵn, và bạn chỉ cần dán vào ô nhập của họ.
 
 ## Đồng ý trước khi gửi
 
-Lần đầu bạn dùng thao tác nhanh với một nhà cung cấp, bảng hỏi **Gửi cho Claude?** (hoặc tên nhà cung cấp bạn chọn). Lời hỏi nói rõ công ty nào sẽ nhận và nhận những gì.
+Lần đầu bạn hỏi một nhà cung cấp về đoạn chữ đã chọn, bảng hỏi **Gửi cho Claude?** (hoặc tên nhà cung cấp bạn chọn). Lời hỏi nói rõ công ty nào sẽ nhận và nhận những gì.
 
-- **Đồng ý** gửi trang. **Không** thì không gửi gì cả.
+- **Đồng ý** thì gửi. **Không** thì không gửi gì cả.
 - Nếu đánh dấu **Không hỏi lại với ...**, VietBrowser nhớ câu trả lời cho nhà cung cấp đó.
 - Muốn được hỏi lại, mở **Cài đặt > AI trong VietBrowser**, tìm mục **Nhà cung cấp không hỏi lại**, rồi nhấn **Xóa** bên cạnh nhà cung cấp.
 
@@ -45,7 +46,7 @@ Một trang web có thể viết sẵn những câu nhằm "ra lệnh" cho trợ
 ## Khi nào không dùng được
 
 - Không có nút và bảng trong cửa sổ ẩn danh và cửa sổ khách.
-- Không dùng được thao tác nhanh trên trang của trình duyệt và tệp trên máy, trên trang lỗi và trang cảnh báo, và trên trang có ô mật khẩu. Bảng sẽ cho biết lý do.
+- **Hỏi Tiện ích AI** không có trên trang của trình duyệt và tệp trên máy, trên trang lỗi và trang cảnh báo, và trên trang có ô mật khẩu.
 - Bảng không hỏi quyền dùng camera, micrô, vị trí hay gửi thông báo. Nếu cần những thứ này, hãy dùng **Mở trong tab**.
 
 ## Mở trong tab và liên kết
@@ -58,4 +59,4 @@ Một trang web có thể viết sẵn những câu nhằm "ra lệnh" cho trợ
 
 - Trước khi bạn mở bảng và chọn một nhà cung cấp, VietBrowser **không kết nối tới nhà cung cấp nào**.
 - Sau đó, bảng là trang web của nhà cung cấp, với cookie và dữ liệu của họ như trong một tab. Những gì bạn viết trong bảng là giữa bạn và công ty đó.
-- Thao tác nhanh chỉ gửi trang hoặc đoạn chữ khi bạn nhấn nút, và chỉ sau khi bạn đồng ý.
+- **Hỏi Tiện ích AI** chỉ gửi đoạn chữ đã chọn khi bạn chọn mục đó, và chỉ sau khi bạn đồng ý.

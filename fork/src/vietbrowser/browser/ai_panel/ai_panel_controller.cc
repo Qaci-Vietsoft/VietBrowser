@@ -7,7 +7,10 @@
 
 #include "base/functional/bind.h"
 #include "base/strings/utf_string_conversions.h"
+#include "base/task/sequenced_task_runner.h"
+#include "base/time/time.h"
 #include "chrome/browser/browser_process.h"
+#include "chrome/browser/extensions/extension_action_runner.h"
 #include "chrome/browser/file_select_helper.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/actions/chrome_action_id.h"
@@ -32,6 +35,10 @@
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_user_data.h"
+#include "extensions/browser/extension_action.h"
+#include "extensions/browser/extension_action_manager.h"
+#include "extensions/browser/extension_registry.h"
+#include "extensions/common/extension.h"
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
 #include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
 #include "ui/actions/actions.h"
@@ -45,12 +52,12 @@
 #include "vietbrowser/app/grit/vietbrowser_ui_strings.h"
 #include "vietbrowser/browser/ai_panel/ai_panel.h"
 #include "vietbrowser/browser/ai_panel/ai_panel_view.h"
+#include "vietbrowser/browser/ai_panel/claude_in_chrome.h"
 #include "vietbrowser/browser/ai_panel/navigation_rules.h"
 #include "vietbrowser/browser/ai_panel/prefs.h"
 #include "vietbrowser/browser/ai_panel/provider_list.h"
 #include "vietbrowser/browser/ai_summary/availability.h"
 #include "vietbrowser/browser/ai_summary/config.h"
-#include "vietbrowser/browser/ai_summary/page_text.h"
 #include "vietbrowser/browser/ai_summary/summary_panel.h"
 
 namespace vietbrowser::ai_panel {
@@ -82,6 +89,15 @@ WEB_CONTENTS_USER_DATA_KEY_IMPL(ProviderContentsTag);
 SidePanelEntry::Key PanelKey() {
   return SidePanelEntry::Key(SidePanelEntry::Id::kVietBrowserAiPanel);
 }
+
+SidePanelEntry::Key ClaudeInChromeKey() {
+  return SidePanelEntry::Key(SidePanelEntry::Id::kExtension,
+                             ClaudeInChromeId());
+}
+
+// How long Claude in Chrome has to open its panel after its action ran: its
+// service worker may have to start first.
+constexpr base::TimeDelta kClaudeInChromeOpenWait = base::Seconds(3);
 
 SidePanelNativeView CreatePanelView(base::WeakPtr<AiPanelController> controller,
                                     SidePanelEntryScope& scope) {
@@ -138,6 +154,8 @@ AiPanelController::AiPanelController(BrowserWindowInterface* browser,
     agent_observation_.Observe(service);
     agent_state_ = service->state();
   }
+  extension_registry_observation_.Observe(
+      extensions::ExtensionRegistry::Get(browser->GetProfile()));
   UpdateActionForAgent();
 }
 
@@ -294,49 +312,6 @@ AiPanelController::QuickActions AiPanelController::GetQuickActions() {
              : QuickActions::kAvailable;
 }
 
-void AiPanelController::SummarizeCurrentTab() {
-  Show();
-  pending_send_.reset();
-  if (!GetProvider()) {
-    SetNotice(Notice::kChooseProviderFirst);
-    return;
-  }
-  if (GetQuickActions() != QuickActions::kAvailable) {
-    // The panel shows why.
-    SetNotice(Notice::kNone);
-    return;
-  }
-  content::WebContents* const tab =
-      browser_->GetActiveTabInterface()->GetContents();
-  ai_summary::ExtractPageText(
-      *tab, base::BindOnce(&AiPanelController::OnPageText,
-                           weak_ptr_factory_.GetWeakPtr(), tab->GetWeakPtr()));
-}
-
-void AiPanelController::OnPageText(
-    base::WeakPtr<content::WebContents> tab,
-    std::optional<ai_summary::PageText> page_text) {
-  const Provider* const provider = GetProvider();
-  if (!tab || !provider) {
-    return;
-  }
-  if (!page_text) {
-    SetNotice(Notice::kPageUnreadable);
-    return;
-  }
-  if (page_text->has_password_field) {
-    SetNotice(Notice::kPasswordField);
-    return;
-  }
-  PendingSend send;
-  send.provider_id = provider->id;
-  send.selection = false;
-  send.prompt = BuildPrompt(
-      *provider, PromptRequest{WordsFor(false), page_text->title,
-                               tab->GetLastCommittedURL(), page_text->text});
-  SendOrAsk(std::move(send));
-}
-
 void AiPanelController::AskAboutSelection(content::WebContents& tab,
                                           const std::u16string& selection) {
   Show();
@@ -352,26 +327,23 @@ void AiPanelController::AskAboutSelection(content::WebContents& tab,
   }
   PendingSend send;
   send.provider_id = provider->id;
-  send.selection = true;
   send.prompt = BuildPrompt(
       *provider,
-      PromptRequest{WordsFor(true), base::UTF16ToUTF8(tab.GetTitle()),
+      PromptRequest{SelectionWords(), base::UTF16ToUTF8(tab.GetTitle()),
                     tab.GetLastCommittedURL(), base::UTF16ToUTF8(selection)});
   SendOrAsk(std::move(send));
 }
 
-PromptWords AiPanelController::WordsFor(bool selection) {
+PromptWords AiPanelController::SelectionWords() {
   PromptWords words;
-  words.instruction = l10n_util::GetStringUTF8(
-      selection ? IDS_VIETBROWSER_AI_PANEL_PROMPT_SELECTION
-                : IDS_VIETBROWSER_AI_PANEL_PROMPT_SUMMARIZE);
+  words.instruction =
+      l10n_util::GetStringUTF8(IDS_VIETBROWSER_AI_PANEL_PROMPT_SELECTION);
   words.title_line =
       l10n_util::GetStringUTF8(IDS_VIETBROWSER_AI_PANEL_PROMPT_TITLE);
   words.address_line =
       l10n_util::GetStringUTF8(IDS_VIETBROWSER_AI_PANEL_PROMPT_ADDRESS);
-  words.text_label = l10n_util::GetStringUTF8(
-      selection ? IDS_VIETBROWSER_AI_PANEL_PROMPT_SELECTED_TEXT
-                : IDS_VIETBROWSER_AI_PANEL_PROMPT_PAGE_TEXT);
+  words.text_label =
+      l10n_util::GetStringUTF8(IDS_VIETBROWSER_AI_PANEL_PROMPT_SELECTED_TEXT);
   return words;
 }
 
@@ -473,6 +445,122 @@ void AiPanelController::OnAgentStateChanged() {
     agent_command_copied_ = false;
   }
   UpdateActionForAgent();
+  NotifyChanged();
+}
+
+bool AiPanelController::ClaudeInChromeEnabled() {
+  return IsClaudeInChromeEnabled(browser_->GetProfile());
+}
+
+void AiPanelController::InstallClaudeInChrome() {
+  OpenInNewTab(ClaudeInChromeStoreUrl());
+}
+
+void AiPanelController::OpenClaudeInChrome() {
+  if (!ClaudeInChromeEnabled() || browser_->IsDeleteScheduled()) {
+    return;
+  }
+  claude_in_chrome_without_panel_ = false;
+  if (ShowClaudeInChromeEntry()) {
+    return;
+  }
+  if (RunClaudeInChromeAction()) {
+    base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
+        FROM_HERE,
+        base::BindOnce(&AiPanelController::CheckClaudeInChromeShown,
+                       weak_ptr_factory_.GetWeakPtr()),
+        kClaudeInChromeOpenWait);
+    return;
+  }
+  ShowClaudeInChromeWithoutPanel();
+}
+
+bool AiPanelController::ShowClaudeInChromeEntry() {
+  // The extension's entry is the active tab's, when it set a panel for that
+  // tab, or the window's, when it has one for all tabs.
+  const SidePanelEntry::Key key = ClaudeInChromeKey();
+  tabs::TabInterface* const tab = browser_->GetActiveTabInterface();
+  SidePanelRegistry* const tab_registry =
+      tab ? SidePanelRegistry::From(tab) : nullptr;
+  SidePanelRegistry* const window_registry = SidePanelRegistry::From(browser_);
+  SidePanelUI* const side_panel = SidePanelUI::From(browser_);
+  const bool has_entry =
+      (tab_registry && tab_registry->GetEntryForKey(key)) ||
+      (window_registry && window_registry->GetEntryForKey(key));
+  if (!side_panel || !has_entry) {
+    return false;
+  }
+  side_panel->Show(key);
+  return true;
+}
+
+bool AiPanelController::RunClaudeInChromeAction() {
+  Profile* const profile = browser_->GetProfile();
+  const extensions::Extension* const extension =
+      extensions::ExtensionRegistry::Get(profile)->enabled_extensions().GetByID(
+          ClaudeInChromeId());
+  tabs::TabInterface* const tab = browser_->GetActiveTabInterface();
+  extensions::ExtensionActionRunner* const runner =
+      tab ? extensions::ExtensionActionRunner::GetForWebContents(
+                tab->GetContents())
+          : nullptr;
+  if (!extension || !runner ||
+      !extensions::ExtensionActionManager::Get(profile)->GetExtensionAction(
+          *extension)) {
+    return false;
+  }
+  // As the toolbar button does for the user's click, which this button
+  // stands for: the extension gets the current tab, as a click on its own
+  // button would give it.
+  switch (runner->RunAction(extension, /*grant_tab_permissions=*/true)) {
+    case extensions::ExtensionAction::ShowAction::kNone:
+      // The extension handles the click itself.
+      return true;
+    case extensions::ExtensionAction::ShowAction::kToggleSidePanel:
+      return ShowClaudeInChromeEntry();
+    case extensions::ExtensionAction::ShowAction::kShowPopup:
+      // A popup hangs from the toolbar button; the user opens it there.
+      return false;
+  }
+}
+
+void AiPanelController::CheckClaudeInChromeShown() {
+  SidePanelUI* const side_panel = SidePanelUI::From(browser_);
+  if (browser_->IsDeleteScheduled() || !ClaudeInChromeEnabled() ||
+      (side_panel && side_panel->IsSidePanelEntryShowing(ClaudeInChromeKey()))) {
+    return;
+  }
+  ShowClaudeInChromeWithoutPanel();
+}
+
+void AiPanelController::ShowClaudeInChromeWithoutPanel() {
+  claude_in_chrome_without_panel_ = true;
+  NotifyChanged();
+}
+
+void AiPanelController::OnExtensionLoaded(
+    content::BrowserContext* browser_context,
+    const extensions::Extension* extension) {
+  OnClaudeInChromeChanged(*extension);
+}
+
+void AiPanelController::OnExtensionUnloaded(
+    content::BrowserContext* browser_context,
+    const extensions::Extension* extension,
+    extensions::UnloadedExtensionReason reason) {
+  OnClaudeInChromeChanged(*extension);
+}
+
+void AiPanelController::OnShutdown(extensions::ExtensionRegistry* registry) {
+  extension_registry_observation_.Reset();
+}
+
+void AiPanelController::OnClaudeInChromeChanged(
+    const extensions::Extension& extension) {
+  if (extension.id() != ClaudeInChromeId()) {
+    return;
+  }
+  claude_in_chrome_without_panel_ = false;
   NotifyChanged();
 }
 

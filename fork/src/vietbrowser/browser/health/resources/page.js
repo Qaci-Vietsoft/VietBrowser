@@ -1,23 +1,27 @@
-// The Health page (change add-health-center, design D2, D5): the status
-// line, six value cards with their 5-minute trends, every tab and extension
-// of this profile, the browser's other parts, the panel's actions and links.
-// The trends are kept in this page's memory only.
+// The Health page (change add-health-center, design D2, D5, task 4.3): the
+// status line, the panel's suggestion and cards with their 5-minute trends,
+// one table of every tab and extension of this profile with the browser's
+// other parts as one row, and links. The trends are kept in this page's
+// memory only.
 
 import './strings.m.js';
 
 import {addWebUiListener, sendWithPromise} from 'chrome://resources/js/cr.js';
 
 import {formatBytes, formatSpeed} from './format.js';
-import {browserSummary, bytesOrDash, el, NO_VALUE, percentOrDash, plural, QuickActions, rowAction, rowName, sleepTab, StatusLine, str, updateKeyed, ValueCards} from './shared.js';
+import {bytesOrDash, el, percentOrDash, plural, QuickActions, rowAction, rowName, sleepTab, StatusLine, str, updateKeyed, ValueCards} from './shared.js';
 
 const status = new StatusLine();
 const cards = new ValueCards(document.getElementById('values'), {page: true});
-const actions = new QuickActions(document.getElementById('actions'));
+const actions = new QuickActions({
+  suggestions: document.getElementById('suggestions'),
+  ...cards.slots(),
+});
 let sortKey = 'memory';
 let lastMetrics = null;
 let updates = 0;
 
-// The tables sort by memory, the default, CPU or network, highest first.
+// The table sorts by memory, the default, CPU or network, highest first.
 const SORT_VALUE = {
   memory: row => row.memory,
   cpu: row => row.cpuPercent,
@@ -49,48 +53,43 @@ for (const header of document.querySelectorAll('th[data-sort]')) {
     sortKey = header.dataset.sort;
     showSort();
     if (lastMetrics) {
-      drawTables(lastMetrics);
+      drawTable(lastMetrics);
     }
   });
 }
 showSort();
 
-function cells(item, count) {
-  while (item.children.length < count) {
+// The cells of a row: name, window, memory, CPU, network, and "Sleep" or
+// the reason the tab cannot sleep.
+const COLUMNS = 6;
+function cells(item) {
+  while (item.children.length < COLUMNS) {
     item.append(el('td'));
   }
+  item.children[1].className = 'window-column';
   return [...item.children];
 }
 
-// A tab: name, window, memory, CPU, network, state, and "Sleep" when it can.
-function refreshTab(item, row) {
-  const [name, window, memory, cpu, network, state, action] = cells(item, 7);
-  name.textContent = row.title;
-  window.textContent =
-      row.window === undefined ? NO_VALUE : str('windowNumber', row.window);
+// A tab or an extension (an extension offers nothing to do).
+function refreshRow(item, row) {
+  const [name, window, memory, cpu, network, state] = cells(item);
+  name.textContent = rowName(row);
+  window.textContent = row.kind !== 'tab' || row.window === undefined ?
+      '' :
+      str('windowNumber', row.window);
   memory.textContent = bytesOrDash(row.memory);
   cpu.textContent = percentOrDash(row.cpuPercent);
   network.textContent = formatSpeed(row.network || 0);
-  if (item.dataset.sleep !== row.sleep) {
-    item.dataset.sleep = row.sleep;
-    state.textContent = row.sleep === 'canSleep' ?
-        str('active') :
-        str(`sleepState_${row.sleep}`);
-    action.replaceChildren(
-        ...(row.sleep === 'canSleep' ? [rowAction(row, sleepTab)] : []));
+  const sleep = row.kind === 'tab' ? row.sleep : '';
+  if (item.dataset.sleep !== sleep) {
+    item.dataset.sleep = sleep;
+    const action = rowAction(row, sleepTab);
+    state.replaceChildren(...(action ? [action] : []));
   }
 }
 
-function refreshExtension(item, row) {
-  const [name, memory, cpu, network, state] = cells(item, 5);
-  name.textContent = row.title;
-  memory.textContent = bytesOrDash(row.memory);
-  cpu.textContent = percentOrDash(row.cpuPercent);
-  network.textContent = formatSpeed(row.network || 0);
-  state.textContent = str('extensionOn');
-}
-
-// Incognito tabs and other profiles, one row each, no title (design D12).
+// The rows at the end, without titles (design D12): incognito tabs, other
+// profiles, and the browser's other parts, every other process together.
 async function drawGroups(metrics) {
   const groups = [];
   if (metrics.incognito) {
@@ -107,8 +106,20 @@ async function drawGroups(metrics) {
       title: str('otherProfile', profile.name),
     });
   }
+  const parts = metrics.parts || [];
+  if (parts.length) {
+    const sum = values => values.some(v => v !== undefined) ?
+        values.reduce((total, v) => total + (v || 0), 0) :
+        undefined;
+    groups.push({
+      key: 'parts',
+      title: str('parts'),
+      memory: sum(parts.map(part => part.memory)),
+      cpuPercent: sum(parts.map(part => part.cpuPercent)),
+    });
+  }
   const refresh = (item, group) => {
-    const [name, , memory, cpu] = cells(item, 7);
+    const [name, , memory, cpu] = cells(item);
     name.textContent = group.title;
     memory.textContent = bytesOrDash(group.memory);
     cpu.textContent = percentOrDash(group.cpuPercent);
@@ -125,56 +136,32 @@ async function drawGroups(metrics) {
       refresh);
 }
 
-// The browser's own processes, by kind.
-async function drawParts(metrics) {
-  const parts = metrics.parts || [];
-  const counts =
-      await Promise.all(parts.map(p => plural('processCount', p.processes)));
-  const refresh = (item, part) => {
-    const [name, processes, memory, cpu] = cells(item, 4);
-    name.textContent = str(`part_${part.kind}`);
-    processes.textContent = counts[parts.indexOf(part)];
-    memory.textContent = bytesOrDash(part.memory);
-    cpu.textContent = percentOrDash(part.cpuPercent);
-  };
+function drawTable(metrics) {
+  const tabs = (metrics.tabs || []).map(row => ({kind: 'tab', ...row}));
+  const extensions =
+      (metrics.extensions || []).map(row => ({kind: 'extension', ...row}));
   updateKeyed(
-      document.getElementById('parts'), parts, part => part.kind, part => {
+      document.getElementById('tabs'), sorted([...tabs, ...extensions]),
+      row => `${row.kind}:${row.id}`,
+      row => {
         const item = el('tr');
-        refresh(item, part);
+        refreshRow(item, row);
         return item;
-      }, refresh);
-}
-
-function rowMaker(refresh) {
-  return row => {
-    const item = el('tr');
-    refresh(item, row);
-    return item;
-  };
-}
-
-function drawTables(metrics) {
-  updateKeyed(
-      document.getElementById('tabs'), sorted(metrics.tabs || []),
-      row => `tab:${row.id}`, rowMaker(refreshTab), refreshTab);
-  const extensions = metrics.extensions || [];
-  updateKeyed(
-      document.getElementById('extensions'), sorted(extensions),
-      row => `extension:${row.id}`, rowMaker(refreshExtension),
-      refreshExtension);
-  // No extension: a sentence in place of an empty table.
-  document.getElementById('extensions-table').hidden = extensions.length === 0;
-  document.getElementById('no-extensions').hidden = extensions.length !== 0;
+      },
+      refreshRow);
+  // The window column only when there is more than one window.
+  const windows = new Set(
+      tabs.map(row => row.window).filter(window => window !== undefined));
+  document.getElementById('tabs-table')
+      .classList.toggle('one-window', windows.size <= 1);
   drawGroups(metrics);
-  drawParts(metrics);
 }
 
 function drawMetrics(metrics) {
   lastMetrics = metrics;
   ++updates;
-  document.getElementById('summary').textContent = browserSummary(metrics);
   cards.update(metrics);
-  drawTables(metrics);
+  drawTable(metrics);
   actions.update(metrics);
 }
 

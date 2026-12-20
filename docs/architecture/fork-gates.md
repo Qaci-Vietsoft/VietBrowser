@@ -20,6 +20,147 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-21: the owner's review of the Health Center and the AI panel, on Linux, in the desktop image and on the Windows 11 VM (add-health-center 4.3, add-ai-side-panel 3.6, add-ai-agent 5.4)
+
+- **Host:** as in the record below. Times are UTC, 16:31 to 17:52 on 2026-12-20, which was 2026-12-21 in local time (UTC+8).
+- **The request.** The owner found the Health panel and page full of repeated content, and "Tóm tắt trang này" redundant beside Claude in Chrome. They pointed to a system cleaner's overview as an example: one card per resource, with its value and its action. Their picture of it is not kept. Only the layout pattern was borrowed, in the VietSoft tokens with our own icons.
+- **The plan first** (16:31 to 16:34): the three changes' specs, designs and tasks were updated (new requirements "One card per resource", "Each action where it helps" and "No page button in the panel"; new tasks 4.3, 3.6 and 5.4). All three are valid with `--strict`.
+- **What was built:**
+  - **Health panel:** one card per resource (memory, CPU, disk, and battery when there is one), each with a drawn icon, the computer's value and the browser's share on one line. The action or switch sits on the card it helps. "Đóng N tab trùng" sits above the cards, and only while there are duplicates. No disabled button stands in for a status. The summary line is gone, and the list's column headings are its sort buttons.
+  - **Health page:** the same cards plus network. Then one table, "Tab và tiện ích", whose window column shows only with more than one window; the other parts of the browser are one row.
+  - **AI panel:** "Tóm tắt trang này", its "unavailable" line and the panel's page-text path are removed. The header is one row: provider, host, "Mở trong tab". Asking goes through "Hỏi Tiện ích AI" on selected text.
+  - **The agent section:** Claude in Chrome without a heading; its note shows only while the extension is not installed or is off. Claude Code is under one line, "Dành cho nhà phát triển: Claude Code", closed while the setting is off and open while it is on, with its expanded state given to screen readers.
+  - **Strings:** 23 messages removed in each language (29,216 to 29,170 strings), 2 reworded ("Tab và tiện ích", the Claude in Chrome note). No patch changed: still 42.
+  - **Tests:** new `HealthDrawnTest.EachValueOnce`, `ActionsOnTheirCards`, `NothingToDo`, `OneWindowNoExtension`; `AiPanelTest.AddressWithAQuery` and `NoPageButtonInThePanel`. The summarize tests moved to "Hỏi Tiện ích AI", and the agent's `Off` test now covers the closed line.
+- **Found and fixed during the work:**
+  - **The first test build failed** (34 s): the new Health tests were placed before the class they use. They were moved.
+  - **3 of 159 failed in the first focused run**, all in the new tests:
+    - `NoPageButtonInThePanel` crashed: it reopened the panel for each provider, which closed it. It now switches with the provider menu, and no longer counts the menu's own arrow as a button.
+    - `EachValueOnce` compared a value with a no-break space against the page's raw text. Both sides are now normalised.
+    - `OneWindowNoExtension` used a check that sees only the `hidden` attribute for a column hidden by CSS. That check was removed; the computed `display` is checked instead.
+  - **In the desktop image** (manual review):
+    - The status pill's mark was drawn in the pill's own colour and could not be seen. Its disc now takes the pill's text colour. `HealthStatusInputsTest.NothingWrong` checks this, and fails with the earlier CSS.
+    - On the page, "Đóng 1 tab trùng" stretched across the whole width. It is now as wide as its words.
+- **Checks of the sources (final tree):**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `gn check out/linux-dev "//vietbrowser/*"` | passed | 7 s |
+  | `verify.py strings`, `agent`, `keys`, `brand` | passed: 29,170 strings, none naming the product as Chrome; 0 keys; 102 brand files | 2 s, 0.09 s, 4.5 s, 0.5 s |
+  | Script tests (`fork/scripts/tests`) | 312 run, 309 passed, 3 skipped (as before) | 14 s |
+  | `openspec validate --strict`, the three changes | valid; every scenario named by a `covers:` comment except `#laptop-on-battery`, which still waits for a Mac laptop (task 6.5) | 1 s each |
+  | Links of the 21 changed documents | 55 relative links, 0 broken. Each control named on the help pages is the string's text; the two action buttons are now quoted as they read ("Sleep N inactive tabs", "Cho N tab không dùng ngủ") | 0.1 s |
+
+- **Builds:**
+
+  | Build | Result |
+  |---|---|
+  | Linux, `chrome` | exit 0, 35 steps, 83 s, 9.2 GB |
+  | Linux, both test targets | failed in 34 s (above); then exit 0, 4 steps, 46 s, 8.3 GB |
+  | Linux, the browser tests (the three test fixes, two builds) | exit 0, 40 s and 39 s |
+  | Linux, `chrome` and the browser tests (the pill's mark) | exit 0, 41 s, 5.0 GB |
+  | Linux, `chrome` (the page's suggestion) | exit 0, 13 s |
+  | Desktop image `0.1.0-dev-7a91f04-dirty`, three times | 126 s, 29 s, 28 s |
+  | Windows `-1797786466`, all targets, 17:07:59 | exit 0, 48 steps, 1.3 min, 14.0 GB: the build of the Windows results |
+
+- **Tests on Linux:**
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `Health*`, `AiPanel*`, `AiAgent*`, 6 jobs, 16:47 | 159 results, 3 failed (above) | 103 s |
+  | The three, after the fixes | 3 of 3 | 1 s |
+  | `vietbrowser_browser_tests`, all, before the desktop review | 386 results (395 with the 9 `PRE_` steps): all passed at the first try | 172 s |
+  | `vietbrowser_unittests` | 247 of 247 | 0 s |
+  | Pictures: `AiPanelCaptureTest`, `AiPanelColourTest`, `AiAgentCaptureTest` (light and dark; `AiPanelColourTest` and `AiAgentCaptureTest` check the text's contrast, 4.5:1 or more) | 8 of 8 | 2 s, 3 s, 39 s |
+  | `Health*`, after the pill's mark | 63 of 63 | 80 s |
+  | `vietbrowser_browser_tests`, all, final tree | 386 results, all passed. `PasswordLeakCheckWithApiKeyTest.SubmittedPasswordIsChecked` timed out at the first try (62 s, waiting for the leak-check request) and passed on the retry; its file is unchanged, and the host was still stopping the VM. Alone, `--gtest_repeat=5` with no retries: 5 of 5 | 284 s; 9 s |
+  | `vietbrowser_unittests`, final tree | 247 of 247 | 2 s |
+
+- **Tests on the Windows 11 VM** (build `-1797786466`, `--interactive --jobs 1`, no retries):
+
+  | Run | Result | Time |
+  |---|---|---|
+  | Start | the VM's container had exited; `winvm.py stop`, `start`, `wait` | 157 s |
+  | Stage | 5,240 files, 3.18 GB | 25 s |
+  | Unpack | the container stopped with exit code 139 seconds into the unpack, as on 2026-12-18; restarted (141 s), then unpacked | 161 s |
+  | `vietbrowser_unittests` | 238 of 238 | 6 s |
+  | `Health*`, `AiPanel*`, `AiAgent*` | 159 of 159 at the first try: 63 Health, 38 panel, 58 agent | 614 s |
+
+- **The desktop review** (manual, in the desktop image, Vietnamese interface, a fresh profile, `127.0.0.1` only; the container was stopped and removed afterwards):
+  - The first container was started without `--security-opt seccomp=unconfined`, and the browser stopped at "No usable sandbox". With the option from the image's README, it ran.
+  - Two identical file tabs, a `chrome://version` tab and Settings were opened. Identical `chrome://` pages are not counted as duplicates: only web pages and files are.
+  - The panel showed the pill, "Đóng 1 tab trùng", the memory, CPU and disk cards, and the list with "Bộ nhớ ↓" and "CPU" as headings. The page showed the same cards plus network, then one table with no window column, and the other parts as one row.
+  - Pictures: `health-panel-desktop-light.png` and `health-page-desktop-light.png` in `openspec/changes/add-health-center/review/`, after both fixes. They show the container's own pages only.
+- **Pictures:** 12 changed or new in `add-ai-agent/review/`, and 4 in `add-ai-side-panel/review/` (the header and the consent request, light and dark). The panel's toolbar, button and window pictures, and the Health toolbar pictures, are unchanged.
+- **Not done:** the owner's review of the new pictures (Health task 6.4), and the real Claude in Chrome on Windows.
+
+### 2026-12-19: Claude in Chrome in the AI panel, on Linux, on the Windows 11 VM and with the real extension (add-ai-agent, task 5.3)
+
+- **Host:** as in the record below: Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` and `win-dev`, and the Windows 11 VM (QEMU with KVM, 8 processors, 16 GB). Times are UTC, 18:45 to 19:41 on 2026-12-18, which was 2026-12-19 in local time.
+- **The developer's test of 2026-12-18, before this task** (design D13). In the desktop image `0.1.0-dev-5117dde-dirty`, on their own Apple Silicon Mac (the container's log showed Rosetta), the developer installed Claude in Chrome from the Chrome Web Store in VietBrowser, signed in with their own paid Claude plan, and asked it, from its side panel, to open vnexpress.net. It did: Chromium's debugger bar and a tab group of the extension were shown. Their screenshots showed account details and are not kept; this description replaces them.
+- **What was built:**
+  - With Claude chosen, the panel's agent section starts with "Claude in Chrome": its note, then "Cài Claude in Chrome" (its store page in a new foreground tab) or "Mở Claude in Chrome" (its side panel), or the text "Mở Claude từ nút Tiện ích trên thanh công cụ". VietBrowser's own agent follows under "Dành cho nhà phát triển: Claude Code".
+  - `//vietbrowser/browser/ai_panel/claude_in_chrome.{h,cc}`: the ID, the store address, and whether the extension is on. The panel's controller observes the profile's `ExtensionRegistry`.
+  - 7 strings in English and Vietnamese. `fork/string-audit.json` allows the phrase "Claude in Chrome", and "Google Chrome" in the note only.
+  - No patch changed: the series is still 42 patches.
+  - Tests: 7 new browser tests, `AiAgentClaudeInChromeTest` (`NotInstalled`, `Installed`, `OpensFromItsButton`, `FollowsTheExtension`, `WithoutSidePanel`) and `AiAgentCaptureTest.ClaudeInChrome/Light` and `/Dark`. Local test extensions stand in for Claude in Chrome. The store page is checked by its address only: every host name of the test goes to this computer, and the tab is stopped. `AiAgentCaptureTest` now also checks that the section's text has a contrast of 4.5:1 or more, light and dark, with the helper that `AiPanelColourTest` used, now in `test/view_capture.{h,cc}`.
+- **What changed during the work** (also in `design.md`, "Implementation notes for D13"):
+  - **The real extension.** The first build only showed the extension's side panel entry. In the desktop image, with Claude in Chrome installed from the store (no sign-in), "Open Claude in Chrome" showed the fallback text: the extension registers its panel only when its toolbar button is clicked. The button now runs the extension's action, as that click does, when there is no entry, and `OpensFromItsButton` covers it with a stand-in that behaves the same way. In a new image, the same steps opened Claude in Chrome's own panel ("Log in", for paid plans), and the extension put the tab in its "Claude" group.
+  - **The consent request moved above the agent section.** On Windows, `AiPanelColourTest.TextContrast` failed: the consent buttons were below the window's edge, as the longer section pushed them down in the VM's smaller window. The notice and the consent request are right under the header again, as `add-ai-side-panel` D2 places them.
+  - **A test race fixed:** `AiPanelCaptureTest.ToolbarAndChooser` failed twice in runs of 6 jobs (it passed alone): the panel's slide-in had stalled for 3 samples, so the test took a half-way position for the end. The test now also waits until the button is inside the window and beside the page, for up to 10 s.
+- **Checks of the sources (final tree):**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `gn check out/linux-dev "//vietbrowser/*"` | passed (the panel now depends on `//chrome/browser/extensions`; `gn path` found no way back from it to the panel) | 6 s |
+  | `verify.py strings`, `agent`, `keys`, `brand` | passed: 29,216 strings (14 new: 7 in each language), none naming the product as Chrome; the rest as before | 1 s, 0.06 s, 3.1 s, 0.3 s |
+  | Script tests (`fork/scripts/tests`) | 312 run, 309 passed, 3 skipped (as before), during the Windows build | 12 s |
+  | `openspec validate add-ai-agent --strict` | valid: 41 scenarios, each named by a `covers:` comment | 1.1 s |
+  | Links of the changed documents | 49 relative links, 0 broken; each name of a control on the help pages is the string's text | 0.1 s |
+
+- **Builds:**
+
+  | Build | Started | Result |
+  |---|---|---|
+  | Linux, `chrome` and both test targets | 18:45 | exit 0 at the first try, 40 steps, 1.1 min, 10.8 GB |
+  | Linux, the browser tests (the test race) | after it | exit 0, 2 steps, 0.6 min |
+  | Linux, `chrome` and the browser tests (the action, the order) | after it | exit 0, 8 steps, 0.9 min, 8.6 GB |
+  | Linux, the browser tests (the test race, again) | after it | exit 0, 0.6 min, 4.2 GB |
+  | Windows `-1797620161`, all targets | 18:56 | exit 0, 45 steps, 1.3 min, 13.6 GB |
+  | Windows `-1797621625`, all targets | 19:20 | exit 0, 13 steps, 1.7 min, 11.1 GB: the build of the final Windows results |
+
+- **Tests on Linux (final tree):**
+
+  | Run | Result | Time |
+  |---|---|---|
+  | `vietbrowser_unittests` | 247 of 247 passed | 1 s |
+  | The panel's and the agent's tests (`AiAgentClaudeInChromeTest`, `AiAgentPanelTest`, `AiAgentEnglishTest`, `AiAgentCaptureTest`, `AiPanel*`), 6 jobs, three runs | 51 of 51 at the first try, each run | 51 s, 55 s, 55 s |
+  | `vietbrowser_browser_tests`, all, headless, 6 jobs | 381 results (390 with the 9 `PRE_` steps): all passed at the first try, none skipped, none disabled | 172 s |
+
+  - 58 of the browser tests are the agent's, 250 s in all across the 6 jobs. The slowest is still `HealthTrafficTest.TrafficWhileOpen`, 61.1 s; then the four `AiAgentCaptureTest` pictures, 40.2 to 42.3 s each (20.5 s for one alone).
+  - An earlier full run, before the last two changes: 380 of 380 at the first try, 160 s.
+  - No socket directory was left in the temporary directory. Seven left on 2026-12-18 at 14:26, each with an empty ordinary file named `socket`, from a development version of a unit test, were removed.
+- **Tests on the Windows 11 VM** (`--interactive --jobs 1`, no retries):
+
+  | Run | Result | Time |
+  |---|---|---|
+  | Build `-1797620161`: stage, unpack | 5,240 files, 3.18 GB | 23 s, 137 s |
+  | `vietbrowser_unittests` | 238 of 238 passed | 22 s |
+  | `AiAgent*` and `AiPanel*` | 94 results, 90 passed: the two `AiPanelColourTest.TextContrast` (the consent, above), `AiAgentTest.DownloadAllowed` (the download did not finish) and `AiAgentTest.SetValue` (a crash after reading a blank tab). The test server logged failed TLS handshakes in both, while the desktop image was being built on the host | 298 s |
+  | Build `-1797621625`: stage | 5,240 files, 3.18 GB | 22 s |
+  | Unpack | the VM's container stopped with exit code 139 at 19:25:06, seconds into the unpack, as on 2026-12-18 at 15:21:57; restarted (`winvm.py stop`, `start`, `wait`), then unpacked | 141 s, 73 s |
+  | `vietbrowser_unittests` | 238 of 238 passed | 3 s |
+  | `AiAgent*` and `AiPanel*` | 95 of 95 passed at the first try: 58 agent tests, 37 panel tests, `DownloadAllowed` and `SetValue` among them | 191 s (215 s with the job) |
+
+- **The real extension, in the desktop image** (manual run, without signing in, English interface; containers started with a fresh profile on `127.0.0.1` only, stopped and removed afterwards):
+  - Image `vietbrowser-desktop:0.1.0-dev-7a91f04-dirty`, built from `out/linux-dev` in 242 s, then again in 31 s with the final code.
+  - On 2026-12-21, at the developer's request: `desktop_image.py smoke` passed (9 s) and `agent_connector_check.py --docker` passed (15 tools, 1 s), then the image was pushed to the developer's private Docker Hub repository in 24 s, digest `sha256:8c20881188e3…22cb`. An anonymous lookup of the repository answers 404, and an anonymous pull of the tag 401.
+  - Steps and results with the final image: the AI panel, Claude chosen, showed "Claude in Chrome" with "Install Claude in Chrome". The button opened `chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn` in a new tab, the AI panel staying open. The store showed "Switch to Chrome to install extensions and themes" and a pop-up for Google Chrome, closed with "Don't use Chrome". "Add to Chrome" brought VietBrowser's own dialog, 'Add "Claude"?', listing the debugger, all sites' data, notifications, downloads and native applications. After "Add extension", the extension opened claude.ai's sign-in in a new tab, and the panel's button became "Open Claude in Chrome" by itself. Pressing it opened Claude in Chrome's side panel, "Log in: Claude in Chrome is available to all paid plan subscribers", in place of the AI panel.
+  - Pictures of these runs are not kept: they show third-party pages only, and the pictures in `review/` show the section.
+- **Pictures:** 12 PNGs in `openspec/changes/add-ai-agent/review/`, from `AiAgentCaptureTest` on Linux at twice the pixel density: the section off, waiting and active (Claude in Chrome not installed), installed (`ai-agent-panel-claude-in-chrome`), after Open found no panel (`-no-panel`), and the window during a session, light and dark. They show test pages and `/opt/vietbrowser` only.
+- **Documents:** the help pages (`docs/help/ai-agent.en.md`, `.vi.md`) start with Claude in Chrome, its paid plan, Anthropic's support of Google Chrome only, and its own rules; Claude Code follows "for developers". The desktop image's README has a Claude in Chrome section and the fix for a black desktop (a profile kept in a volume and locked by an earlier container: `--hostname vietbrowser`, or removing `Singleton*`), which the developer met on 2026-12-18. The roadmap (row 27) and the capability map mention Claude in Chrome.
+- **Not done:** the Claude in Chrome part has not been tried on Windows with the real extension, nor signed in by VietBrowser's checks (the developer's own run above was signed in). Release builds still wait for Q1 and Q11.
+
 ### 2026-12-18: the AI agent for Claude Code, on Linux and on the Windows 11 VM (add-ai-agent, tasks 0.3 to 6.3 and 6.5)
 
 - **Host:**

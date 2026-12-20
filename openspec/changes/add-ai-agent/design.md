@@ -8,6 +8,10 @@ See `proposal.md` for the motivation and the developer's three decisions. The pa
   - Both put the model in Claude Code and the tools in the browser.
   - `browser-harness` (MIT, Python) drives Chrome over the DevTools Protocol (CDP). It connects through Chromium's own remote debugging: the "Allow remote debugging for this browser instance" toggle in `chrome://inspect`, then an Allow dialog for each connection. It has opt-out telemetry to PostHog and cloud features from Browser Use.
   - `open-claude-in-chrome` is a Manifest V3 extension, a native messaging host and a Node.js MCP server. Its `LICENSE` is PolyForm Noncommercial 1.0.0. Only its README was read.
+- **Anthropic's Claude in Chrome** (added 2026-12-18).
+  - An extension in the Chrome Web Store (ID `fcoeoabgfenejglbffodgkkbkcdhcgfn`), with a side panel where the user asks Claude to act on tabs. It needs a paid Claude plan and the user's sign-in. It has its own permission prompts and blocked categories (banks, financial services, crypto exchanges, among others).
+  - Anthropic says it is not supported on other Chromium-based browsers.
+  - After the first build, the developer found the Claude Code command too hard for ordinary users and pointed to it. On 2026-12-18 it installed from the store in VietBrowser (the Linux development build in the desktop image), opened its side panel, signed in with the developer's account and opened vnexpress.net when asked.
 - **What VietBrowser inherits.**
   - VietBrowser (Chromium 156.0.8078.149) has the same `chrome://inspect` toggle (`kDevToolsRemoteDebuggingAllowed`), so `browser-harness` can drive it today. With that path, a client gets the whole browser: every tab, every CDP domain (`Runtime.evaluate`, `Network.getCookies`), and no site rule.
 - **What the overlay can reuse.**
@@ -23,6 +27,7 @@ See `proposal.md` for the motivation and the developer's three decisions. The pa
 ## Goals / Non-Goals
 
 **Goals:**
+- For users without Claude Code: Claude in Chrome offered first in the panel, installed or opened with one button (D13).
 - One local MCP endpoint that Claude Code can use with a single `claude mcp add` command, on Linux, Windows and later macOS.
 - Every rule of the spec enforced in the browser process, where neither the model nor the connector can bypass it.
 - Few Chromium patches: one new patch, with hooks only.
@@ -43,7 +48,7 @@ The developer chose this. MCP is the protocol Claude Code uses for tools, and an
 
 Alternatives:
 - **Chromium's remote debugging, as `browser-harness` does.** Rejected. It gives the client raw CDP for the whole browser, so no rule in the spec could be enforced: the client could read other tabs and cookies, or run script. It needs a toggle that weakens the whole browser. It is not something to show to ordinary users.
-- **An extension with native messaging, as `open-claude-in-chrome` and Claude in Chrome do.** Rejected. VietBrowser's AI features are native (`add-ai-side-panel` D1). A component extension would add a second code base in JavaScript, plus an extension ID and a registered native host. The rules would sit in extension code, next to page-facing APIs.
+- **An extension with native messaging, as `open-claude-in-chrome` and Claude in Chrome do.** Rejected. VietBrowser's AI features are native (`add-ai-side-panel` D1). A component extension would add a second code base in JavaScript, plus an extension ID and a registered native host. The rules would sit in extension code, next to page-facing APIs. (Offering Anthropic's own extension to the user is another matter: D13.)
 - **A loop in the panel with an API key, or VietSoft's gateway.** Out of scope (proposal), and it waits for Q3.
 
 ### D2. External code: clean room, credits, nothing committed
@@ -177,7 +182,7 @@ More about the rules:
   - the site, form and download dialogs are modal to their tab.
   - Each dialog names the site as the address bar does (registrable domain, punycode decoded only where safe).
 - **The toolbar.** While a session is active, the AI button gets an "active" badge and a tooltip "Claude đang điều khiển trình duyệt".
-- **The AI panel**, with Claude chosen, shows an "Agent" section under the header: off, waiting or active (spec). In the active state it lists the allowed sites and has "Dừng".
+- **The AI panel**, with Claude chosen, shows an "Agent" section under the header. It starts with Claude in Chrome (D13). Below, one line "Dành cho nhà phát triển: Claude Code" ("For developers: Claude Code") opens VietBrowser's own agent: off, waiting or active (spec). In the active state it lists the allowed sites and has "Dừng". The line is closed while the setting is off and opens by itself while it is on (owner's review of 2026-12-21, task 5.4).
 - **The settings.** "Claude điều khiển trình duyệt" is a toggle in the AI section of `chrome://settings/ai`, below the panel's providers (patch 0037's section). A new boolean pref `vietbrowser.ai_agent.enabled` backs it, default false. Patch 0037 is regenerated, as for `add-ai-side-panel` task 3.5.
 - All strings are in Vietnamese and English.
 
@@ -227,6 +232,35 @@ More about the rules:
 - **Traffic:** a scenario `ai-agent-idle` in `traffic_test.py`. It runs the setting on, with no agent, for 300 s, and compares with the setting off.
 - **Manual:** the developer connects their own Claude Code and asks for a real task on public sites, for example a search on vnexpress.net. The record has no account details and no IP addresses. CAPTCHAs are handed to the developer, never solved.
 
+### D13. Claude in Chrome in the panel (added 2026-12-18)
+
+- **What it is.** A link to Anthropic's extension and a way to open it, not an integration. VietBrowser does not ship, install, configure or read the extension's code (D2's clean room is unchanged). The extension talks to Anthropic under the user's plan and Anthropic's terms.
+- **Detection.** The extension's ID, `fcoeoabgfenejglbffodgkkbkcdhcgfn`, is a constant in the overlay, which tests can replace. The panel looks it up among the profile's enabled extensions (`ExtensionRegistry`) and observes the registry, so the section follows an install, a turn-off or a removal at once.
+- **Not installed, turned off or blocked:** "Cài Claude in Chrome" opens `https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn` in a new foreground tab. The store and the browser's own install dialog do the rest; VietBrowser adds no install path. For an extension that is turned off, the store page offers to turn it on.
+- **Installed and on:** "Mở Claude in Chrome" shows the extension's entry in the side panel (`SidePanelUI`, the extension's entry key). It takes the side panel's place, as switching entries does. If the extension has no side panel entry yet, the button does what a click on the extension's own toolbar button does (`ExtensionActionRunner::RunAction`, which gives the extension the current tab, as that click would): Claude in Chrome sets its panel for the tab then and opens it. If no panel of the extension is shown 3 seconds later, or the extension has a popup instead, the button is replaced by the text "Mở Claude từ nút Tiện ích trên thanh công cụ" ("Open Claude from the Extensions button on the toolbar").
+- **Text.** Since task 5.4, no heading. While the extension is not installed or is turned off: "Claude in Chrome: Claude làm việc ngay trên các tab của bạn. Cần gói Claude trả phí; Anthropic chỉ hỗ trợ chính thức Google Chrome.", then "Cài Claude in Chrome". Once it is on, "Mở Claude in Chrome" alone. The English interface says the same. (Until task 5.4: the heading "Claude in Chrome" and a longer note, shown in both states.)
+- **Rules.** VietBrowser's rules (D7, D8), its bar and its tab group apply to its own MCP sessions only. The extension acts under Anthropic's rules: its permission prompts, its blocked categories and Chromium's debugger bar. The help pages say which applies to which.
+- **Build types.** Behind `kVietBrowserAiAgent`, as the whole section (D10): development builds only. Release builds wait for the owner's answers to Q1 (risk appetite) and Q11 (the Chrome Web Store's terms).
+- **Tests.**
+  - Browser tests load a local test extension with a side panel and use its ID in place of Claude in Chrome's.
+  - They check the store link's address without loading it (no network), the open button showing the test extension's panel, and the section following an install, a turn-off and a removal.
+  - The developer's test of 2026-12-18 is recorded in `fork-gates.md` in words, without the screenshot, which showed account details.
+
+### Implementation notes for D13 (2026-12-19)
+
+- **Opening the real extension.** Claude in Chrome registers no side panel entry until its toolbar button is clicked; it then sets a panel for that tab. A build that only looked for an entry showed the fallback text every time with the real extension (checked in the desktop image). The button now runs the extension's action when there is no entry (D13 above), and the same check then showed Claude in Chrome's own panel. A test extension that opens its panel only from its button stands in for this case.
+- **The consent request comes first.** The notice and the consent request are right under the header again, as `add-ai-side-panel` D2 places them, and the agent's section follows. With Claude in Chrome added, the section pushed the consent buttons out of a short window: on the Windows VM, whose screen is smaller than the 1400 × 900 window that the test asks for, they were below the window's edge.
+- The store link always opens Claude in Chrome's real page, also when tests replace the ID that the panel looks for.
+- "Mở Claude in Chrome" acts just after the click, not during it: showing another entry may remove the panel's view, which holds the button.
+- The section is behind `kVietBrowserAiAgent` with the rest of the agent (D10), and the strings that name Chrome are allowed in `fork/string-audit.json`: the phrase "Claude in Chrome", and "Google Chrome" in the note only.
+
+### The owner's review of 2026-12-21 (task 5.4)
+
+The owner found the panel crowded: with Claude chosen, the summary button, Claude in Chrome's heading and note, and the developers' part with its own heading and sentence left claude.ai less than half of the panel. Changed:
+- **Claude in Chrome:** no heading; the note is shorter and shows only before the extension is on (D13, "Text").
+- **Claude Code:** one closed line, "Dành cho nhà phát triển: Claude Code", with a chevron, that opens the off, waiting or active state. It opens by itself while the setting is on, so the command, the allowed sites and "Dừng" are in view when they matter. The bar's "Dừng" (D9) is unchanged.
+- **"Tóm tắt trang này"** left the panel (`add-ai-side-panel`, task 3.6).
+
 ### Implementation notes (2026-12-18)
 
 The first build on Linux kept the decisions above, with these differences. Each is covered by the tests named in `fork-gates.md`.
@@ -265,6 +299,8 @@ The first build on Linux kept the decisions above, with these differences. Each 
 - **[`chrome://inspect` remote debugging stays]** Tools like `browser-harness` can still take the whole browser through Chromium's toggle. → Unchanged Chromium behaviour, behind its own toggle and Allow dialog. A later change may lock it down. The help page explains the difference.
 - **[CDP behaviour can change with Chromium updates]** → Only the stable domains named in D6 are used, and the browser tests run on every Chromium update.
 - **[Claude Code's MCP version moves on]** → Negotiation per the specification. The version Claude Code uses is recorded in each gate record.
+- **[Claude in Chrome outside Chrome]** Anthropic does not support it in other Chromium browsers, and an update of the extension or the store may refuse VietBrowser. → The panel only links to it and opens it, so nothing in VietBrowser breaks. The Claude Code connector stays as the path VietBrowser supports, and the help pages say that Anthropic does not support VietBrowser.
+- **[Two "Claude" tab groups]** VietBrowser's agent names its group "Claude", and the extension may make groups too. → VietBrowser's own agent is off by default and for developers. Its group keeps its bar with "Dừng", which tells the two apart.
 - **[Names in tool results]** A page title or URL may contain personal data. → They go only to the local agent, after the user allowed the site. Nothing is logged by the browser beyond Chromium's normal logs, and the session log of the bar is not written to disk.
 
 ## Migration Plan

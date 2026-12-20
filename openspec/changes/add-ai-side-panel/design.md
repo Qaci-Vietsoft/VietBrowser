@@ -47,7 +47,6 @@ Alternatives considered:
 ```
 +--------------------------------------+
 | [Claude v]  claude.ai   [Mo trong tab]|  native header (views)
-| [Tom tat trang nay]          [x]     |
 |--------------------------------------|
 |                                      |
 |   provider website                   |  views::WebView, normal
@@ -62,7 +61,7 @@ Alternatives considered:
   - a native header (`views`), with:
     - the provider menu button;
     - the current page's host, as plain text: the security indicator for "where am I typing my password";
-    - "Mở trong tab", the quick actions and the close button;
+    - "Mở trong tab" and the close button (the "Tóm tắt trang này" button that was here is gone since task 3.6; see D6);
   - an inline area for the consent request and notices (D7, D8);
   - a `views::WebView` of the provider's page, whose `WebContentsDelegate` is the window's panel controller (modelled on Lens's panel web view).
 - **The first opening** shows a provider chooser in the web view's place: native views, a heading, a note on whose terms apply, and one button per provider with its line. It has no page of its own, so it makes no request.
@@ -125,7 +124,8 @@ The default largest prompt URL is 8,000 bytes [P]. Servers in front of these sit
 
 ### D6. Quick actions
 
-- **"Tóm tắt trang này"** builds a prompt in the interface language, from a string template. The Vietnamese template is "Tóm tắt trang sau bằng tiếng Việt, nêu các ý chính" with the title, the address and "Nội dung:". The parts come from the active tab:
+- **[V, task 3.6] The owner's review of 2026-12-21.** The panel's "Tóm tắt trang này" button and the line under it ("Không dùng được trên trang của trình duyệt và tệp trên máy") are removed. Claude in Chrome, offered in the panel with Claude chosen (`add-ai-agent`, D13), reads and summarizes pages itself. The button and its line took a row of the panel from the provider's page for every provider. "Hỏi Tiện ích AI" stays: ChatGPT, Gemini and Perplexity have no such extension. The page-text path of the panel (the summary template and `ai_summary/page_text` for the panel) goes with the button; the development summary (D9) keeps its own. The text below is the design as first built.
+- **"Tóm tắt trang này"** (removed in task 3.6) built a prompt in the interface language, from a string template. The Vietnamese template is "Tóm tắt trang sau bằng tiếng Việt, nêu các ý chính" with the title, the address and "Nội dung:". The parts come from the active tab:
   - **Title:** the tab's title.
   - **Address:** the last committed URL with its query and fragment removed. Query strings carry session tokens and search terms.
   - **Text:** `ai_summary/page_text`, the main text from `GetAIPageContent()`. It already leaves out form values and fails on pages with a password field.
@@ -134,7 +134,7 @@ The default largest prompt URL is 8,000 bytes [P]. Servers in front of these sit
 - **Sending** navigates the panel's WebContents to the prompt URL; that host is in the provider's list.
   - Whether the provider fills in the prompt or also sends it is the provider's behaviour. Task 1.1 records it per provider.
   - Without a prompt URL, the prompt goes to the clipboard (`ui::ScopedClipboardWriter`), and the header says to paste it.
-- **When quick actions are available** is decided by `ai_summary/availability` for the active tab: incognito, guest, schemes, error pages and the password-field check. When they are unavailable, the reason is shown under the disabled control.
+- **When quick actions are available** is decided by `ai_summary/availability` for the active tab: incognito, guest, schemes, error pages and the password-field check. When they are unavailable, the context menu does not offer "Hỏi Tiện ích AI". (Until task 3.6, the reason was also shown under the disabled "Tóm tắt trang này".)
 
 ### D7. Consent per provider
 

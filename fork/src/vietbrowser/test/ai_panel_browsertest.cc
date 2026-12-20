@@ -11,7 +11,6 @@
 
 #include <algorithm>
 #include <cstdlib>
-#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -99,7 +98,6 @@
 #include "ui/events/keycodes/dom/dom_key.h"
 #include "ui/events/keycodes/dom/keycode_converter.h"
 #include "ui/events/keycodes/keyboard_codes.h"
-#include "ui/gfx/color_utils.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/image/image.h"
 #include "ui/shell_dialogs/fake_select_file_dialog.h"
@@ -561,6 +559,34 @@ class AiPanelTest : public InProcessBrowserTest {
     return menu;
   }
 
+  // "Hỏi Tiện ích AI" on `text`, selected on the current tab, as the
+  // selection's context menu runs it (SelectionSent checks the menu itself).
+  void AskAbout(std::string_view text) {
+    AskAboutSelection(tab(), base::UTF8ToUTF16(text));
+  }
+
+  // The buttons of the panel's header: only "Mở trong tab" since task 3.6.
+  std::vector<std::u16string> HeaderButtons() {
+    std::vector<std::u16string> names;
+    std::vector<views::View*> pending = {panel_view()->header()};
+    while (!pending.empty()) {
+      views::View* view = pending.back();
+      pending.pop_back();
+      if (views::Button::AsButton(view) && view->GetVisible()) {
+        names.push_back(view->GetViewAccessibility().GetCachedName());
+      }
+      // The provider menu is one control; the arrow it draws inside is not
+      // a button of its own (it never takes focus).
+      if (views::IsViewClass<views::Combobox>(view)) {
+        continue;
+      }
+      for (views::View* child : view->children()) {
+        pending.push_back(child);
+      }
+    }
+    return names;
+  }
+
   // Every control of the button and of the panel, in each of its states
   // (the chooser, the header with a provider, the consent request), has a
   // name for a screen reader, in the interface's language (task 5.1).
@@ -592,13 +618,11 @@ class AiPanelTest : public InProcessBrowserTest {
     EXPECT_EQ(
         panel_view()->provider_menu()->GetViewAccessibility().GetCachedName(),
         l10n_util::GetStringUTF16(IDS_VIETBROWSER_AI_PANEL_PROVIDER_MENU));
-    EXPECT_EQ(panel_view()->summarize()->GetViewAccessibility().GetCachedName(),
-              l10n_util::GetStringUTF16(IDS_VIETBROWSER_AI_PANEL_SUMMARIZE));
     EXPECT_EQ(
         panel_view()->open_in_tab()->GetViewAccessibility().GetCachedName(),
         l10n_util::GetStringUTF16(IDS_VIETBROWSER_AI_PANEL_OPEN_IN_TAB));
 
-    Click(panel_view()->summarize());
+    AskAbout(kArticleSecond);
     ASSERT_TRUE(base::test::RunUntil(
         [&] { return panel_view()->consent()->GetVisible(); }));
     EXPECT_EQ(Unnamed(panel_view()), std::vector<std::string>())
@@ -1073,32 +1097,26 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, AlertShownAndClosed) {
       [&] { return provider_page()->GetTitle() == u"closed"; }));
 }
 
-// The quick actions (tasks 3.2 to 3.4).
+// "Hỏi Tiện ích AI" (tasks 3.3, 3.4, 3.6).
 
-// covers: ai-side-panel/summarize-this-page#article-summarized-with-claude
-IN_PROC_BROWSER_TEST_F(AiPanelTest, ArticleSummarizedWithClaude) {
+// The prompt holds the selection, the page's title and its address without
+// query or fragment.
+// covers: ai-side-panel/ask-about-the-selected-text#address-with-a-query
+IN_PROC_BROWSER_TEST_F(AiPanelTest, AddressWithAQuery) {
   RememberConsent(*browser()->GetProfile()->GetPrefs(), "claude");
   const GURL article = SiteUrl(kNewsHost, "/bai.html?id=5&token=abc#doan-2");
   ASSERT_TRUE(ui_test_utils::NavigateToURL(browser(), article));
   OpenWith("claude");
-  views::MdTextButton* summarize = panel_view()->summarize();
-  EXPECT_EQ(base::UTF16ToUTF8(summarize->GetText()),
-            Vietnamese(IDS_VIETBROWSER_AI_PANEL_SUMMARIZE));
-  ASSERT_TRUE(summarize->GetEnabled());
-  EXPECT_FALSE(panel_view()->unavailable_reason()->GetVisible());
-
-  Click(summarize);
+  AskAbout(kArticleSecond);
   ASSERT_TRUE(WaitForProviderPage(kClaudeHost, "/new"));
   const std::vector<std::string> prompts = PromptsTo(kClaudeHost);
   ASSERT_EQ(prompts.size(), 1u);
   const std::string& prompt = prompts[0];
   EXPECT_TRUE(base::StartsWith(
-      prompt, Vietnamese(IDS_VIETBROWSER_AI_PANEL_PROMPT_SUMMARIZE)))
+      prompt, Vietnamese(IDS_VIETBROWSER_AI_PANEL_PROMPT_SELECTION)))
       << prompt;
   EXPECT_NE(prompt.find(kArticleTitle), std::string::npos) << prompt;
-  EXPECT_NE(prompt.find(kArticleFirst), std::string::npos) << prompt;
   EXPECT_NE(prompt.find(kArticleSecond), std::string::npos) << prompt;
-  // covers: ai-side-panel/summarize-this-page#address-with-a-query
   EXPECT_NE(prompt.find(SiteUrl(kNewsHost, "/bai.html").spec()),
             std::string::npos)
       << prompt;
@@ -1106,6 +1124,38 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, ArticleSummarizedWithClaude) {
   EXPECT_EQ(prompt.find("doan-2"), std::string::npos) << prompt;
   EXPECT_EQ(controller()->notice(), AiPanelController::Notice::kNone);
   EXPECT_FALSE(panel_view()->consent()->GetVisible());
+}
+
+// With every provider, the header has "Mở trong tab" and no button that
+// sends the page, and no line about where one would be unavailable.
+// covers: ai-side-panel/no-page-button-in-the-panel#any-provider
+IN_PROC_BROWSER_TEST_F(AiPanelTest, NoPageButtonInThePanel) {
+  ASSERT_TRUE(
+      ui_test_utils::NavigateToURL(browser(), SiteUrl(kNewsHost, "/bai.html")));
+  const std::vector<std::u16string> expected = {
+      l10n_util::GetStringUTF16(IDS_VIETBROWSER_AI_PANEL_OPEN_IN_TAB)};
+  OpenWith(Providers().front().id);
+  for (const Provider& provider : Providers()) {
+    SCOPED_TRACE(provider.id);
+    if (panel_view()->provider_menu()->GetSelectedIndex() !=
+        static_cast<size_t>(ProviderIndex(provider.id))) {
+      views::test::ComboboxTestApi(panel_view()->provider_menu())
+          .PerformActionAt(ProviderIndex(provider.id));
+      ASSERT_TRUE(WaitForProviderPage(provider.home.host(), "/home"));
+    }
+    EXPECT_EQ(HeaderButtons(), expected);
+    // Nor on a page where sending would not be allowed.
+    ASSERT_TRUE(ui_test_utils::NavigateToURL(browser(),
+                                             GURL("chrome://version")));
+    ASSERT_TRUE(base::test::RunUntil([&] {
+      return controller()->GetQuickActions() ==
+             AiPanelController::QuickActions::kNotWebPage;
+    }));
+    EXPECT_EQ(HeaderButtons(), expected);
+    EXPECT_FALSE(panel_view()->notice()->GetVisible());
+    ASSERT_TRUE(ui_test_utils::NavigateToURL(browser(),
+                                             SiteUrl(kNewsHost, "/bai.html")));
+  }
 }
 
 // The same with the interface in English: the English template, and the
@@ -1131,33 +1181,36 @@ IN_PROC_BROWSER_TEST_F(AiPanelEnglishTest, EnglishInterface) {
   }
   Click(panel_view()->chooser_buttons()[ProviderIndex("claude")]);
   ASSERT_TRUE(WaitForProviderPage(kClaudeHost, "/home"));
-  EXPECT_EQ(base::UTF16ToUTF8(panel_view()->summarize()->GetText()),
-            "Summarize this page");
-  Click(panel_view()->summarize());
+  EXPECT_EQ(base::UTF16ToUTF8(panel_view()->open_in_tab()->GetText()),
+            "Open in a tab");
+  AskAbout(kArticleSecond);
   ASSERT_TRUE(WaitForProviderPage(kClaudeHost, "/new"));
   ASSERT_EQ(PromptsTo(kClaudeHost).size(), 1u);
   const std::string prompt = PromptsTo(kClaudeHost)[0];
   EXPECT_TRUE(base::StartsWith(
-      prompt, Vietnamese(IDS_VIETBROWSER_AI_PANEL_PROMPT_SUMMARIZE)))
+      prompt, Vietnamese(IDS_VIETBROWSER_AI_PANEL_PROMPT_SELECTION)))
       << prompt;
-  EXPECT_TRUE(base::StartsWith(prompt, "Summarize")) << prompt;
+  EXPECT_TRUE(base::StartsWith(prompt, "Explain")) << prompt;
   EXPECT_NE(prompt.find("Title: "), std::string::npos) << prompt;
-  EXPECT_NE(prompt.find(kArticleFirst), std::string::npos) << prompt;
+  EXPECT_NE(prompt.find(kArticleSecond), std::string::npos) << prompt;
 }
 
-// covers: ai-side-panel/summarize-this-page#long-page
-IN_PROC_BROWSER_TEST_F(AiPanelTest, LongPage) {
+// covers: ai-side-panel/ask-about-the-selected-text#long-selection
+IN_PROC_BROWSER_TEST_F(AiPanelTest, LongSelection) {
   RememberConsent(*browser()->GetProfile()->GetPrefs(), "claude");
-  SetArticleLength(300);
   ASSERT_TRUE(
       ui_test_utils::NavigateToURL(browser(), SiteUrl(kNewsHost, "/bai.html")));
   OpenWith("claude");
-  Click(panel_view()->summarize());
+  std::string selection = kArticleSecond;
+  for (int i = 0; i < 300; ++i) {
+    selection += base::StringPrintf(" Đoạn %d.", i);
+  }
+  AskAbout(selection);
   ASSERT_TRUE(WaitForProviderPage(kClaudeHost, "/new"));
   const std::vector<std::string> prompts = PromptsTo(kClaudeHost);
   ASSERT_EQ(prompts.size(), 1u);
   // Only the beginning was sent, and it fits the provider's limit.
-  EXPECT_NE(prompts[0].find(kArticleFirst), std::string::npos);
+  EXPECT_NE(prompts[0].find(kArticleSecond), std::string::npos);
   EXPECT_EQ(prompts[0].find("Đoạn 299"), std::string::npos);
   EXPECT_TRUE(base::EndsWith(prompts[0], "…")) << prompts[0];
   EXPECT_LE(provider_page()->GetLastCommittedURL().spec().size(), 8000u);
@@ -1206,7 +1259,7 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, CopyInsteadOfSend) {
       ui_test_utils::NavigateToURL(browser(), SiteUrl(kNewsHost, "/bai.html")));
   OpenWith("gemini");
   const size_t requests_before = Requests().size();
-  Click(panel_view()->summarize());
+  AskAbout(kArticleSecond);
   ASSERT_TRUE(base::test::RunUntil([&] {
     return controller()->notice() == AiPanelController::Notice::kCopied;
   }));
@@ -1216,7 +1269,7 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, CopyInsteadOfSend) {
       copied.GetCallback());
   const std::string text = base::UTF16ToUTF8(copied.Get());
   EXPECT_NE(text.find(kArticleTitle), std::string::npos) << text;
-  EXPECT_NE(text.find(kArticleFirst), std::string::npos) << text;
+  EXPECT_NE(text.find(kArticleSecond), std::string::npos) << text;
   EXPECT_EQ(base::UTF16ToUTF8(LabelText(panel_view()->notice())),
             Vietnamese(IDS_VIETBROWSER_AI_PANEL_NOTICE_COPIED, "Gemini"));
   RunFor(base::Milliseconds(500));
@@ -1226,7 +1279,7 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, CopyInsteadOfSend) {
   EXPECT_EQ(provider_page()->GetLastCommittedURL().path(), "/home");
 }
 
-// Where the quick actions are unavailable (task 3.2).
+// Where "Hỏi Tiện ích AI" is unavailable (tasks 3.2, 3.6).
 
 // covers: ai-side-panel/not-offered-where-pages-may-be-private#sign-in-page
 IN_PROC_BROWSER_TEST_F(AiPanelTest, SignInPage) {
@@ -1239,15 +1292,11 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, SignInPage) {
     return controller()->GetQuickActions() ==
            AiPanelController::QuickActions::kPasswordField;
   })) << "still available on a sign-in page";
-  ASSERT_TRUE(base::test::RunUntil(
-      [&] { return !panel_view()->summarize()->GetEnabled(); }));
-  EXPECT_EQ(base::UTF16ToUTF8(LabelText(panel_view()->unavailable_reason())),
-            Vietnamese(IDS_VIETBROWSER_AI_PANEL_UNAVAILABLE_PASSWORD));
   EXPECT_FALSE(IsAskAboutSelectionOfferedFor(tab()));
   EXPECT_FALSE(SelectionMenu(tab(), u"Đăng nhập vào ngân hàng điện tử.")
                    ->IsItemPresent(IDC_VIETBROWSER_AI_ASK_SELECTION));
-  // Even a quick action run another way sends nothing.
-  controller()->SummarizeCurrentTab();
+  // Even a request made another way sends nothing.
+  AskAbout("Đăng nhập vào ngân hàng điện tử.");
   RunFor(base::Milliseconds(500));
   EXPECT_TRUE(PromptsTo(kClaudeHost).empty());
 }
@@ -1265,44 +1314,41 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, PagesWithoutQuickActions) {
   struct Case {
     GURL url;
     AiPanelController::QuickActions expected;
-    int reason;
   };
   const std::vector<Case> cases = {
-      {GURL("chrome://version"), AiPanelController::QuickActions::kNotWebPage,
-       IDS_VIETBROWSER_AI_PANEL_UNAVAILABLE_NOT_WEB_PAGE},
+      {GURL("chrome://version"), AiPanelController::QuickActions::kNotWebPage},
       {net::FilePathToFileURL(file),
-       AiPanelController::QuickActions::kNotWebPage,
-       IDS_VIETBROWSER_AI_PANEL_UNAVAILABLE_NOT_WEB_PAGE},
+       AiPanelController::QuickActions::kNotWebPage},
       {GURL("data:text/html,<p>Trang dữ liệu.</p>"),
-       AiPanelController::QuickActions::kNotWebPage,
-       IDS_VIETBROWSER_AI_PANEL_UNAVAILABLE_NOT_WEB_PAGE},
+       AiPanelController::QuickActions::kNotWebPage},
       // Nothing listens on port 1: a network error page.
       {GURL("https://khong-co.test:1/"),
-       AiPanelController::QuickActions::kErrorOrWarningPage,
-       IDS_VIETBROWSER_AI_PANEL_UNAVAILABLE_ERROR_PAGE},
+       AiPanelController::QuickActions::kErrorOrWarningPage},
       // A name the server's certificate does not hold: a warning page.
       {sites_.GetURL("sai-ten.test", "/bai.html"),
-       AiPanelController::QuickActions::kErrorOrWarningPage,
-       IDS_VIETBROWSER_AI_PANEL_UNAVAILABLE_ERROR_PAGE},
+       AiPanelController::QuickActions::kErrorOrWarningPage},
   };
   for (const Case& c : cases) {
     SCOPED_TRACE(c.url.spec());
     ASSERT_TRUE(ui_test_utils::NavigateToURL(browser(), c.url));
     ASSERT_TRUE(base::test::RunUntil(
         [&] { return controller()->GetQuickActions() == c.expected; }));
-    ASSERT_TRUE(base::test::RunUntil([&] {
-      return !panel_view()->summarize()->GetEnabled() &&
-             LabelText(panel_view()->unavailable_reason()) ==
-                 l10n_util::GetStringUTF16(c.reason);
-    })) << base::UTF16ToUTF8(LabelText(panel_view()->unavailable_reason()));
+    // The context menu does not offer it, and a request sends nothing.
+    EXPECT_FALSE(IsAskAboutSelectionOfferedFor(tab()));
+    EXPECT_FALSE(SelectionMenu(tab(), u"Trang dữ liệu.")
+                     ->IsItemPresent(IDC_VIETBROWSER_AI_ASK_SELECTION));
+    AskAbout("Trang dữ liệu.");
+    RunFor(base::Milliseconds(200));
+    EXPECT_TRUE(PromptsTo(kClaudeHost).empty());
   }
-  // Back on an article, the action is available again.
+  // Back on an article, it is offered again.
   ASSERT_TRUE(
       ui_test_utils::NavigateToURL(browser(), SiteUrl(kNewsHost, "/bai.html")));
   EXPECT_TRUE(base::test::RunUntil([&] {
-    return panel_view()->summarize()->GetEnabled() &&
-           !panel_view()->unavailable_reason()->GetVisible();
+    return controller()->GetQuickActions() ==
+           AiPanelController::QuickActions::kAvailable;
   }));
+  EXPECT_TRUE(IsAskAboutSelectionOfferedFor(tab()));
 }
 
 // The consent (task 3.5).
@@ -1313,7 +1359,7 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, FirstQuickActionWithAProvider) {
   ASSERT_TRUE(ui_test_utils::NavigateToURL(
       browser(), SiteUrl(kNewsHost, "/bai.html?id=5&token=abc")));
   OpenWith("perplexity");
-  Click(panel_view()->summarize());
+  AskAbout(kArticleSecond);
   ASSERT_TRUE(base::test::RunUntil([&] {
     return panel_view()->consent()->GetVisible();
   })) << "no consent request";
@@ -1324,8 +1370,8 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, FirstQuickActionWithAProvider) {
   EXPECT_NE(title.find("Perplexity"), std::string::npos) << title;
   EXPECT_NE(body.find("Perplexity AI"), std::string::npos) << body;
   EXPECT_EQ(body, l10n_util::GetStringFUTF8(
-                      IDS_VIETBROWSER_AI_PANEL_CONSENT_BODY_PAGE, u"Perplexity",
-                      u"Perplexity AI"));
+                      IDS_VIETBROWSER_AI_PANEL_CONSENT_BODY_SELECTION,
+                      u"Perplexity", u"Perplexity AI"));
   // Nothing is sent before the answer.
   RunFor(base::Milliseconds(300));
   EXPECT_TRUE(PromptsTo(kPerplexityHost).empty());
@@ -1337,14 +1383,14 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, FirstQuickActionWithAProvider) {
   Click(panel_view()->consent_agree());
   ASSERT_TRUE(WaitForProviderPage(kPerplexityHost, "/search"));
   ASSERT_EQ(PromptsTo(kPerplexityHost).size(), 1u);
-  EXPECT_NE(PromptsTo(kPerplexityHost)[0].find(kArticleFirst),
+  EXPECT_NE(PromptsTo(kPerplexityHost)[0].find(kArticleSecond),
             std::string::npos);
   EXPECT_EQ(PromptsTo(kPerplexityHost)[0].find("token=abc"), std::string::npos);
   EXPECT_FALSE(panel_view()->consent()->GetVisible());
   EXPECT_TRUE(
       HasRememberedConsent(*browser()->GetProfile()->GetPrefs(), "perplexity"));
-  // Remembered: the next action sends at once.
-  Click(panel_view()->summarize());
+  // Remembered: the next request sends at once.
+  AskAbout(kArticleSecond);
   ASSERT_TRUE(base::test::RunUntil(
       [&] { return PromptsTo(kPerplexityHost).size() == 2; }));
   EXPECT_FALSE(panel_view()->consent()->GetVisible());
@@ -1355,7 +1401,7 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, Declined) {
   ASSERT_TRUE(
       ui_test_utils::NavigateToURL(browser(), SiteUrl(kNewsHost, "/bai.html")));
   OpenWith("perplexity");
-  Click(panel_view()->summarize());
+  AskAbout(kArticleSecond);
   ASSERT_TRUE(base::test::RunUntil(
       [&] { return panel_view()->consent()->GetVisible(); }));
   Click(panel_view()->consent_decline());
@@ -1373,7 +1419,7 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, ConsentNotRemembered) {
   ASSERT_TRUE(
       ui_test_utils::NavigateToURL(browser(), SiteUrl(kNewsHost, "/bai.html")));
   OpenWith("claude");
-  Click(panel_view()->summarize());
+  AskAbout(kArticleSecond);
   ASSERT_TRUE(base::test::RunUntil(
       [&] { return panel_view()->consent()->GetVisible(); }));
   EXPECT_FALSE(panel_view()->consent_remember()->GetChecked());
@@ -1382,14 +1428,14 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, ConsentNotRemembered) {
       base::test::RunUntil([&] { return PromptsTo(kClaudeHost).size() == 1; }));
   EXPECT_FALSE(
       HasRememberedConsent(*browser()->GetProfile()->GetPrefs(), "claude"));
-  Click(panel_view()->summarize());
+  AskAbout(kArticleSecond);
   EXPECT_TRUE(base::test::RunUntil(
       [&] { return panel_view()->consent()->GetVisible(); }));
 }
 
 // The AI page of settings lists Claude with the button that forgets the
-// answer (task 3.5, design D7); after it, the next quick action with Claude
-// asks again.
+// answer (task 3.5, design D7); after it, the next "Hỏi Tiện ích AI" with
+// Claude asks again.
 // covers:
 // ai-side-panel/consent-before-page-content-goes-to-a-provider#cleared-in-settings
 IN_PROC_BROWSER_TEST_F(AiPanelTest, ClearedInSettings) {
@@ -1462,7 +1508,7 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, ClearedInSettings) {
   ASSERT_TRUE(
       ui_test_utils::NavigateToURL(browser(), SiteUrl(kNewsHost, "/bai.html")));
   OpenWith("claude");
-  Click(panel_view()->summarize());
+  AskAbout(kArticleSecond);
   EXPECT_TRUE(base::test::RunUntil(
       [&] { return panel_view()->consent()->GetVisible(); }));
   EXPECT_TRUE(PromptsTo(kClaudeHost).empty());
@@ -1570,9 +1616,10 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, KeyboardOnly) {
       << "the focus did not move into the provider page: " << Focused(focus);
 
   // Shift+Tab, from the page's first control back to the panel's header:
-  // "Tóm tắt trang này".
+  // "Mở trong tab".
   path.clear();
-  for (int key = 0; key < 15 && !panel_view()->summarize()->HasFocus(); ++key) {
+  views::View* open_in_tab = panel_view()->open_in_tab();
+  for (int key = 0; key < 15 && !open_in_tab->HasFocus(); ++key) {
     if (in_page()) {
       PressKeyIn(provider_page(), ui::DomKey::TAB, ui::DomCode::TAB,
                  ui::VKEY_TAB, blink::WebInputEvent::kShiftKey);
@@ -1582,13 +1629,16 @@ IN_PROC_BROWSER_TEST_F(AiPanelTest, KeyboardOnly) {
     }
     path.push_back(Focused(focus));
   }
-  ASSERT_TRUE(panel_view()->summarize()->HasFocus())
-      << "'Tóm tắt trang này' not reached; focus went: "
+  ASSERT_TRUE(open_in_tab->HasFocus())
+      << "'Mở trong tab' not reached; focus went: "
       << base::JoinString(path, " > ");
 
-  // Enter asks for consent, with the focus on "Đồng ý"; Enter there sends
-  // the page, and the focus moves into the provider page again.
-  enter();
+  // "Hỏi Tiện ích AI" from the selection's context menu (a Chromium menu,
+  // which the keyboard opens with Shift+F10) asks for consent, with the
+  // focus on "Đồng ý"; Enter there sends the selection, and the focus moves
+  // into the provider page again.
+  SelectionMenu(tab(), base::UTF8ToUTF16(std::string(kArticleSecond)))
+      ->ExecuteCommand(IDC_VIETBROWSER_AI_ASK_SELECTION, 0);
   ASSERT_TRUE(base::test::RunUntil(
       [&] { return panel_view()->consent()->GetVisible(); }));
   ASSERT_TRUE(base::test::RunUntil([&] {
@@ -1663,75 +1713,13 @@ class Drawn : public Base, public testing::WithParamInterface<bool> {
     vietbrowser::test::SaveCapture(pixels, base::StrCat({name, "-", mode()}));
   }
 
-  // The highest contrast between a pixel of `area` and its most common
-  // colour, its background: for an area that holds text, the contrast of
-  // the text's own colour, as the cores of its letters are drawn in it.
-  static double TextContrast(const SkBitmap& pixels, const SkIRect& area) {
-    std::map<SkColor, int> counts;
-    for (int y = area.top(); y < area.bottom(); ++y) {
-      for (int x = area.left(); x < area.right(); ++x) {
-        ++counts[pixels.getColor(x, y)];
-      }
-    }
-    if (counts.empty()) {
-      return 0;
-    }
-    const SkColor background =
-        std::max_element(counts.begin(), counts.end(), [](auto& a, auto& b) {
-          return a.second < b.second;
-        })->first;
-    double highest = 1;
-    for (const auto& [colour, count] : counts) {
-      highest =
-          std::max(highest, static_cast<double>(color_utils::GetContrastRatio(
-                                colour, background)));
-    }
-    return highest;
-  }
-
   // The visible text of `root` that is drawn below `minimum` against its
-  // background: every label (buttons' and the checkbox's included) and every
-  // provider menu, each with its contrast. Empty when all of it meets
-  // `minimum`, or when nothing was drawn yet.
+  // background in `pixels`, a capture of the window (see view_capture.h).
   std::vector<std::string> LowContrastText(const SkBitmap& pixels,
                                            views::View* root,
                                            double minimum) {
-    std::vector<std::string> low;
-    std::vector<views::View*> views = {root};
-    while (!views.empty()) {
-      views::View* view = views.back();
-      views.pop_back();
-      if (!view->GetVisible()) {
-        continue;
-      }
-      for (views::View* child : view->children()) {
-        views.push_back(child);
-      }
-      std::u16string text;
-      if (auto* label = views::AsViewClass<views::Label>(view)) {
-        text = std::u16string(label->GetText());
-      } else if (auto* menu = views::AsViewClass<views::Combobox>(view)) {
-        text =
-            menu->GetModel()->GetItemAt(menu->GetSelectedIndex().value_or(0));
-      } else {
-        continue;
-      }
-      if (text.empty() || view->size().IsEmpty()) {
-        continue;
-      }
-      const SkIRect area =
-          PixelsOf(view, view->GetLocalBounds(), this->browser_view());
-      if (area.right() > pixels.width() || area.bottom() > pixels.height()) {
-        low.push_back(base::UTF16ToUTF8(text) + ": outside the capture");
-        continue;
-      }
-      const double contrast = TextContrast(pixels, area);
-      if (contrast < minimum) {
-        low.push_back(base::StringPrintf(
-            "%s: %.2f:1", base::UTF16ToUTF8(text).c_str(), contrast));
-      }
-    }
-    return low;
+    return vietbrowser::test::LowContrastText(pixels, *this->browser_view(),
+                                              *root, kScale, minimum);
   }
 
   // Captures the window until `root`'s text is drawn at `minimum` or more,
@@ -1813,17 +1801,25 @@ IN_PROC_BROWSER_TEST_P(AiPanelCaptureTest, ToolbarAndChooser) {
   ASSERT_FALSE(panel_view()->chooser_buttons().empty());
   views::View* first = panel_view()->chooser_buttons()[0];
   // The panel slides in: wait until the button has stopped moving, inside
-  // the window and beside the page.
+  // the window and beside the page. Under load the slide can stall for a
+  // few samples halfway, so a still button that is not yet in its place is
+  // not the end of it.
+  auto in_place = [&](const gfx::Rect& bounds) {
+    return browser_view()->GetBoundsInScreen().Contains(bounds) &&
+           !bounds.Intersects(
+               browser_view()->GetActiveContentsWebView()->GetBoundsInScreen());
+  };
   gfx::Rect last;
-  for (int still = 0, attempt = 0; still < 3 && attempt < 100; ++attempt) {
+  for (int still = 0, attempt = 0; still < 3 && attempt < 200; ++attempt) {
     RunFor(base::Milliseconds(50));
     views::test::RunScheduledLayout(browser_view());
     const gfx::Rect now = first->GetBoundsInScreen();
-    still = !now.IsEmpty() && now == last ? still + 1 : 0;
+    still = !now.IsEmpty() && now == last && in_place(now) ? still + 1 : 0;
     last = now;
   }
   ASSERT_TRUE(browser_view()->GetBoundsInScreen().Contains(last))
-      << last.ToString();
+      << last.ToString() << " in "
+      << browser_view()->GetBoundsInScreen().ToString();
   ASSERT_FALSE(last.Intersects(
       browser_view()->GetActiveContentsWebView()->GetBoundsInScreen()));
   auto first_drawn = [&](const SkBitmap& pixels) {
@@ -1900,7 +1896,7 @@ IN_PROC_BROWSER_TEST_P(AiPanelColourTest, TextContrast) {
       [&] { return !LabelText(panel_view()->host()).empty(); }));
   ExpectReadable(panel_view()->header(), "header");
 
-  Click(panel_view()->summarize());
+  AskAbout(kArticleSecond);
   ASSERT_TRUE(base::test::RunUntil(
       [&] { return panel_view()->consent()->GetVisible(); }));
   ExpectReadable(panel_view()->consent(), "consent");

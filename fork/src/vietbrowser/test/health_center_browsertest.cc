@@ -593,6 +593,20 @@ IN_PROC_BROWSER_TEST_F(HealthStatusInputsTest, NothingWrong) {
       << PanelText("status-label") << " / " << PanelText("status-cause");
   EXPECT_EQ(PanelText("status-cause"), "");
   EXPECT_FALSE(controller()->IsAlertShowing());
+  // The pill's mark is seen: a disc unlike the pill, its sign unlike the
+  // disc (the 2026-12-21 desktop review found both in the pill's colour).
+  EXPECT_EQ(content::EvalJs(controller()->GetPanelContentsForTesting(), R"js(
+      (() => {
+        const label = document.getElementById('status-label');
+        const pill = getComputedStyle(label);
+        const mark = getComputedStyle(label, '::before');
+        return mark.content.startsWith('"✓"') &&
+            mark.backgroundColor !== pill.backgroundColor &&
+            mark.color !== mark.backgroundColor ? 'seen' :
+            [mark.content, mark.backgroundColor, mark.color,
+             pill.backgroundColor].join(' | ');
+      })())js"),
+            "seen");
 }
 
 IN_PROC_BROWSER_TEST_F(HealthStatusInputsTest, DiskAlmostFull) {
@@ -2493,7 +2507,8 @@ IN_PROC_BROWSER_TEST_F(HealthDrawnTest, OpeningThePage) {
   EXPECT_EQ(page->GetLastCommittedURL(), GURL(kHealthPageURL));
 
   // Every tab of the profile, in both windows, with its window, its memory,
-  // CPU and network use, and its state, once each was measured twice.
+  // CPU and network use, and "Cho ngủ" or why not, once each was measured
+  // twice. Two windows: the window column shows.
   const std::map<std::string, std::string> expected = {
       {"First", "Cửa sổ 1"},
       {"Heavy", "Cửa sổ 1"},
@@ -2508,7 +2523,7 @@ IN_PROC_BROWSER_TEST_F(HealthDrawnTest, OpeningThePage) {
   std::map<std::string, std::string> windows;
   for (const base::Value& row : rows.GetList()) {
     const base::ListValue& cells = row.GetList();
-    ASSERT_EQ(cells.size(), 7u) << row.DebugString();
+    ASSERT_EQ(cells.size(), 6u) << row.DebugString();
     windows[cells[0].GetString()] = cells[1].GetString();
     const std::string& memory = cells[2].GetString();
     EXPECT_TRUE(base::EndsWith(memory, " MB") || base::EndsWith(memory, " GB"))
@@ -2519,18 +2534,53 @@ IN_PROC_BROWSER_TEST_F(HealthDrawnTest, OpeningThePage) {
     EXPECT_FALSE(cells[5].GetString().empty()) << row.DebugString();
   }
   EXPECT_EQ(windows, expected) << rows.DebugString();
-  // A tab in the background runs and can sleep.
-  EXPECT_EQ(DrawnText(page, "(r => r && [within(r, 'td:nth-child(6)'), "
-                            "within(r, 'button')].join(' | '))(row('Heavy'))"),
-            "Đang hoạt động | Cho ngủ");
-  // No extension: a sentence in place of the table.
-  EXPECT_EQ(DrawnText(page, "!shown(q('#extensions-table')) && "
-                            "text('#no-extensions')"),
-            "Không có tiện ích nào");
-  // The browser's own processes are listed too.
-  EXPECT_EQ(DrawnText(page, "(r => r && within(r, 'td:nth-child(2)'))("
-                            "row('Tiến trình chính của trình duyệt'))"),
-            "1 tiến trình");
+  EXPECT_EQ(DrawnText(page, "!q('#tabs-table').classList.contains("
+                            "'one-window') && shown(q('th.window-column')) && "
+                            "text('th.window-column')"),
+            "Cửa sổ");
+  // A tab in the background can sleep: its last cell is the button alone.
+  EXPECT_EQ(DrawnText(page, "(r => r && within(r, 'td:nth-child(6)'))("
+                            "row('Heavy'))"),
+            "Cho ngủ");
+  // The browser's other processes, as one row with their memory.
+  EXPECT_EQ(
+      DrawnText(page, "(r => r && /[MG]B$/.test(within(r, 'td:nth-child(3)')) "
+                      "&& 'measured')(row('Các phần khác của trình duyệt'))"),
+      "measured");
+  EXPECT_EQ(content::EvalJs(page, "document.querySelectorAll('tbody#tab-groups"
+                                  " tr').length"),
+            1);
+}
+
+// One window, no extension: no window column and no section about
+// extensions (task 4.3).
+// covers: health-center/full-health-page#one-window-no-extension
+IN_PROC_BROWSER_TEST_F(HealthDrawnTest, OneWindowNoExtension) {
+  ASSERT_TRUE(ui_test_utils::NavigateToURL(
+      browser(), embedded_test_server()->GetURL("/quiet.html?First")));
+  AddTab(browser(), "/heavy.html", WindowOpenDisposition::NEW_BACKGROUND_TAB);
+  ASSERT_TRUE(ui_test_utils::NavigateToURLWithDisposition(
+      browser(), GURL(kHealthPageURL), WindowOpenDisposition::NEW_FOREGROUND_TAB,
+      ui_test_utils::BROWSER_TEST_WAIT_FOR_LOAD_STOP));
+  content::WebContents* page = tabs()->GetActiveWebContents();
+  EXPECT_EQ(DrawnText(page, "(rows => rows.length === 3 && "
+                            "q('#tabs-table').classList.contains('one-window')"
+                            " && getComputedStyle(q('th.window-column')).display)("
+                            "q('#tabs').rows)"),
+            "none");
+  EXPECT_EQ(DrawnText(page, "row('Heavy') && "
+                            "getComputedStyle(row('Heavy').cells[1]).display"),
+            "none");
+  // One table, one heading over it: "Tab và tiện ích".
+  EXPECT_EQ(content::EvalJs(page, "[...document.querySelectorAll('table')]"
+                                  ".length"),
+            1);
+  EXPECT_EQ(content::EvalJs(page, "[...document.querySelectorAll('h2')]"
+                                  ".map(h => h.textContent.trim()).join('|')"),
+            "Tab và tiện ích");
+  EXPECT_EQ(content::EvalJs(page, "document.body.innerText.includes("
+                                  "'Không có tiện ích nào')"),
+            false);
 }
 
 // covers: health-center/language-and-accessibility#vietnamese-number-format
@@ -2552,19 +2602,15 @@ IN_PROC_BROWSER_TEST_F(HealthDrawnTest, VietnameseNumberFormat) {
             return;
           }
           cr.removeWebUiListener(listener);
-          const lines = document.querySelectorAll(
-              '#values .card:nth-of-type(2) .card-lines span');
+          const lines =
+              document.querySelectorAll('#card-memory .card-lines span');
           resolve(JSON.stringify({
             language: document.documentElement.lang,
             twoAndAHalfGB: format.formatBytes(2.5 * 1024 ** 3),
             smallPercent: format.formatPercent(3.45),
-            drawnBrowserMemory: lines[1].textContent,
+            drawnBrowserMemory: lines[0].textContent,
             browserMemory: loadTimeData.getString('browser') + ' ' +
                 format.formatBytes(memory),
-            drawnSummary: document.getElementById('summary').textContent,
-            summary: loadTimeData.getStringF(
-                'browserSummary', format.formatBytes(memory),
-                format.formatPercent(100 * memory / total)),
           }));
         });
       })))js")
@@ -2578,10 +2624,7 @@ IN_PROC_BROWSER_TEST_F(HealthDrawnTest, VietnameseNumberFormat) {
   EXPECT_EQ(*values->FindString("smallPercent"), "3,5%");
   EXPECT_EQ(*values->FindString("drawnBrowserMemory"),
             *values->FindString("browserMemory"));
-  EXPECT_EQ(*values->FindString("drawnSummary"),
-            *values->FindString("summary"));
-  LOG(INFO) << "drawn: " << *values->FindString("drawnSummary") << " / "
-            << *values->FindString("drawnBrowserMemory");
+  LOG(INFO) << "drawn: " << *values->FindString("drawnBrowserMemory");
 }
 
 // The panel's values, then the CPU order chosen with the toggle (tasks 2.1,
@@ -2593,7 +2636,7 @@ IN_PROC_BROWSER_TEST_F(HealthDrawnTest, ValuesAndTheCpuOrder) {
   AddTab(browser(), "/busy.html", WindowOpenDisposition::NEW_BACKGROUND_TAB);
   OpenPanel();
 
-  // CPU, memory and disk, each with a value; no battery card on a computer
+  // Memory, CPU and disk, each with a value; no battery card on a computer
   // without a battery.
   const base::Value cards = DrawnWhen(PanelPage(), R"js(
       (cards => cards.length === 4 &&
@@ -2603,7 +2646,6 @@ IN_PROC_BROWSER_TEST_F(HealthDrawnTest, ValuesAndTheCpuOrder) {
               c => shown(c) ? clean(c.textContent) : null)))js");
   ASSERT_TRUE(cards.is_list()) << cards.DebugString();
   EXPECT_TRUE(cards.GetList()[3].is_none()) << cards.DebugString();
-  EXPECT_TRUE(DrawnWhen(PanelPage(), "text('#summary')").is_string());
   LOG(INFO) << "cards: " << cards.DebugString();
 
   // Memory order first: the heavy tab leads.
@@ -2619,6 +2661,74 @@ IN_PROC_BROWSER_TEST_F(HealthDrawnTest, ValuesAndTheCpuOrder) {
                       "q('#order-memory').getAttribute('aria-pressed')]"
                       ".join()"),
             "true,false");
+}
+
+// The browser's memory appears once, on the memory card; "Máy tính" is not
+// written on every card, and no sentence repeats a card's value (task 4.3).
+// covers: health-center/one-card-per-resource#each-value-once
+IN_PROC_BROWSER_TEST_F(HealthDrawnTest, EachValueOnce) {
+  AddTab(browser(), "/heavy.html", WindowOpenDisposition::NEW_BACKGROUND_TAB);
+  OpenPanel();
+  const base::Value drawn = DrawnWhen(PanelPage(), R"js(
+      (line => line && !line.includes('—') && (value => ({
+        line,
+        times: clean(document.body.innerText).split(value).length - 1,
+        computer: document.body.innerText.includes('Máy tính'),
+        summary: !!document.getElementById('summary'),
+        icons: [...document.querySelectorAll('#values .card')].filter(shown)
+            .every(c => !!c.querySelector(
+                'dt svg.icon[aria-hidden="true"]')),
+      }))(line.replace('Trình duyệt ', '')))(
+          text('#card-memory .card-lines span')))js");
+  ASSERT_TRUE(drawn.is_dict()) << drawn.DebugString();
+  const base::DictValue& values = drawn.GetDict();
+  EXPECT_TRUE(base::StartsWith(*values.FindString("line"), "Trình duyệt "))
+      << drawn.DebugString();
+  EXPECT_EQ(values.FindInt("times"), 1) << drawn.DebugString();
+  EXPECT_EQ(values.FindBool("computer"), false) << drawn.DebugString();
+  EXPECT_EQ(values.FindBool("summary"), false) << drawn.DebugString();
+  EXPECT_EQ(values.FindBool("icons"), true) << drawn.DebugString();
+}
+
+// covers: health-center/each-action-where-it-helps#actions-on-their-cards
+IN_PROC_BROWSER_TEST_F(HealthDrawnTest, ActionsOnTheirCards) {
+  AddTab(browser(), "/heavy.html", WindowOpenDisposition::NEW_BACKGROUND_TAB);
+  OpenPanel();
+  EXPECT_EQ(DrawnText(PanelPage(),
+                      "shown(q('#sleep-inactive')) && "
+                      "text('#sleep-inactive span:first-child') && "
+                      "shown(q('#memory-saver')) && "
+                      "q('#card-memory').contains(q('#sleep-inactive')) && "
+                      "q('#card-memory').contains(q('#memory-saver')) && "
+                      "q('#card-disk').contains(q('#clear-cache')) && "
+                      "!q('#card-cpu .card-actions').checkVisibility() && "
+                      "'on their cards'"),
+            "on their cards");
+}
+
+// Only the visible tab, open once: neither tab action is shown, and no
+// button stands disabled in their place.
+// covers: health-center/each-action-where-it-helps#nothing-to-do
+IN_PROC_BROWSER_TEST_F(HealthDrawnTest, NothingToDo) {
+  ASSERT_TRUE(ui_test_utils::NavigateToURL(
+      browser(), embedded_test_server()->GetURL("/quiet.html?Only")));
+  OpenPanel();
+  // Once the values are drawn, the actions have been told what can be done.
+  EXPECT_EQ(
+      DrawnText(PanelPage(),
+                "(v => v && !v.includes('—') && "
+                "!shown(q('#sleep-inactive')) && "
+                "!shown(q('#close-duplicates')) && q('#suggestions').hidden && "
+                "!q('#sleep-inactive').closest('.action').checkVisibility() && "
+                "[...document.querySelectorAll('button')].filter(b => "
+                "b.disabled && b.checkVisibility()).length === 0 && "
+                "'nothing shown')(text('#card-memory .card-value'))"),
+      "nothing shown");
+  EXPECT_EQ(content::EvalJs(PanelPage(),
+                            "document.body.innerText.includes('Không có tab "
+                            "trùng') || document.body.innerText.includes("
+                            "'Hiện không có tab nào')"),
+            false);
 }
 
 // covers: health-center/incognito-and-other-profiles-stay-private#incognito-tabs-open
@@ -2704,12 +2814,13 @@ IN_PROC_BROWSER_TEST_F(HealthDrawnTest, SleepInactiveTabsPreviewAndResult) {
   for (int index = 1; index <= 7; ++index) {
     EXPECT_TRUE(tabs()->GetWebContentsAt(index)->WasDiscarded()) << index;
   }
-  // Nothing left to put to sleep, from the next update.
+  // Nothing left to put to sleep, from the next update: the button goes,
+  // and the result stays on the memory card (task 4.3).
   EXPECT_EQ(DrawnText(PanelPage(),
-                      "(t => q('#sleep-inactive').disabled && "
-                      "t === 'Hiện không có tab nào có thể cho ngủ' && t)("
-                      "text('#sleep-inactive span:first-child'))"),
-            "Hiện không có tab nào có thể cho ngủ");
+                      "!shown(q('#sleep-inactive')) && "
+                      "q('#card-memory').contains(q('#sleep-result')) && "
+                      "text('#sleep-result')"),
+            freed);
   LOG(INFO) << "preview " << estimate << "; " << freed;
 }
 
@@ -3994,7 +4105,7 @@ IN_PROC_BROWSER_TEST_F(HealthAccessibilityTest, KeyboardOnly) {
   ASSERT_TRUE(content::WaitForLoadStop(page));
   EXPECT_EQ(DrawnText(page, "(r => r && text('#close-duplicates') && "
                             "within(r, 'td:nth-child(6)'))(row('Same'))"),
-            "Đang hoạt động");
+            "Cho ngủ");
   const std::vector<Stop> page_stops = TabThrough(page);
   ExpectInOrderAndNamed(page_stops);
   EXPECT_EQ(content::EvalJs(page, kNotReached), base::ListValue())

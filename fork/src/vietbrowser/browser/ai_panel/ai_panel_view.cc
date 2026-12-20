@@ -9,13 +9,16 @@
 #include "base/functional/bind.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
+#include "base/task/sequenced_task_runner.h"
 #include "chrome/browser/browser_process.h"
+#include "components/vector_icons/vector_icons.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "content/public/browser/web_contents.h"
 #include "ui/accessibility/ax_enums.mojom.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
+#include "ui/base/models/image_model.h"
 #include "ui/base/models/simple_combobox_model.h"
 #include "ui/base/ui_base_types.h"
 #include "ui/color/color_id.h"
@@ -24,6 +27,7 @@
 #include "ui/gfx/text_constants.h"
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/controls/button/checkbox.h"
+#include "ui/views/controls/button/label_button.h"
 #include "ui/views/controls/button/md_text_button.h"
 #include "ui/views/controls/combobox/combobox.h"
 #include "ui/views/controls/label.h"
@@ -43,6 +47,7 @@ namespace {
 
 constexpr int kPadding = 12;
 constexpr int kSpacing = 8;
+constexpr int kChevronSize = 16;
 
 std::unique_ptr<views::View> Column(int padding, int spacing) {
   auto column = std::make_unique<views::View>();
@@ -76,22 +81,6 @@ std::u16string NameOf(const std::string& provider_id) {
   return provider ? base::UTF8ToUTF16(provider->name) : std::u16string();
 }
 
-std::u16string ReasonText(AiPanelController::QuickActions state) {
-  switch (state) {
-    case AiPanelController::QuickActions::kAvailable:
-      return std::u16string();
-    case AiPanelController::QuickActions::kNotWebPage:
-      return l10n_util::GetStringUTF16(
-          IDS_VIETBROWSER_AI_PANEL_UNAVAILABLE_NOT_WEB_PAGE);
-    case AiPanelController::QuickActions::kErrorOrWarningPage:
-      return l10n_util::GetStringUTF16(
-          IDS_VIETBROWSER_AI_PANEL_UNAVAILABLE_ERROR_PAGE);
-    case AiPanelController::QuickActions::kPasswordField:
-      return l10n_util::GetStringUTF16(
-          IDS_VIETBROWSER_AI_PANEL_UNAVAILABLE_PASSWORD);
-  }
-}
-
 std::u16string NoticeText(AiPanelController::Notice notice,
                           const Provider* provider) {
   const std::u16string name =
@@ -109,12 +98,6 @@ std::u16string NoticeText(AiPanelController::Notice notice,
     case AiPanelController::Notice::kChooseProviderFirst:
       return l10n_util::GetStringUTF16(
           IDS_VIETBROWSER_AI_PANEL_NOTICE_CHOOSE_FIRST);
-    case AiPanelController::Notice::kPageUnreadable:
-      return l10n_util::GetStringUTF16(
-          IDS_VIETBROWSER_AI_PANEL_NOTICE_UNREADABLE);
-    case AiPanelController::Notice::kPasswordField:
-      return l10n_util::GetStringUTF16(
-          IDS_VIETBROWSER_AI_PANEL_UNAVAILABLE_PASSWORD);
   }
 }
 
@@ -129,12 +112,15 @@ AiPanelView::AiPanelView(AiPanelController* controller)
 
   BuildChooser();
   BuildHeader();
-  BuildAgent();
 
+  // The notice and the consent request come right under the header, which
+  // has the quick actions they answer, so that the agent's section below
+  // never pushes them out of a short window.
   notice_ = AddChildView(TextLabel());
   notice_->SetProperty(views::kMarginsKey, gfx::Insets::VH(0, kPadding));
 
   BuildConsent();
+  BuildAgent();
 
   auto web_view =
       std::make_unique<views::WebView>(controller->browser()->GetProfile());
@@ -241,23 +227,6 @@ void AiPanelView::BuildHeader() {
           controller_),
       l10n_util::GetStringUTF16(IDS_VIETBROWSER_AI_PANEL_OPEN_IN_TAB)));
   header_->AddChildView(std::move(first));
-
-  auto second = Row();
-  summarize_ = second->AddChildView(std::make_unique<views::MdTextButton>(
-      base::BindRepeating(
-          [](base::WeakPtr<AiPanelController> controller) {
-            if (controller) {
-              controller->SummarizeCurrentTab();
-            }
-          },
-          controller_),
-      l10n_util::GetStringUTF16(IDS_VIETBROWSER_AI_PANEL_SUMMARIZE)));
-  summarize_->SetStyle(ui::ButtonStyle::kTonal);
-  auto reason = TextLabel(views::style::STYLE_SECONDARY);
-  unavailable_reason_ = second->AddChildView(std::move(reason));
-  static_cast<views::BoxLayout*>(second->GetLayoutManager())
-      ->SetFlexForView(unavailable_reason_, 1);
-  header_->AddChildView(std::move(second));
 }
 
 void AiPanelView::BuildConsent() {
@@ -293,19 +262,83 @@ void AiPanelView::BuildConsent() {
   consent_->AddChildView(std::move(buttons));
 }
 
+void AiPanelView::BuildClaudeInChrome() {
+  claude_in_chrome_ = agent_->AddChildView(Column(0, kSpacing));
+
+  // What it is and what it needs, only while it is not on (task 5.4): the
+  // note names it, so it has no heading.
+  claude_in_chrome_note_ = claude_in_chrome_->AddChildView(TextLabel());
+  claude_in_chrome_note_->SetText(l10n_util::GetStringUTF16(
+      IDS_VIETBROWSER_AI_AGENT_CLAUDE_IN_CHROME_NOTE));
+
+  // Not installed, turned off or blocked: its page of the store.
+  claude_in_chrome_install_ = claude_in_chrome_->AddChildView(
+      std::make_unique<views::MdTextButton>(
+          base::BindRepeating(
+              [](base::WeakPtr<AiPanelController> controller) {
+                if (controller) {
+                  controller->InstallClaudeInChrome();
+                }
+              },
+              controller_),
+          l10n_util::GetStringUTF16(
+              IDS_VIETBROWSER_AI_AGENT_CLAUDE_IN_CHROME_INSTALL)));
+  claude_in_chrome_install_->SetStyle(ui::ButtonStyle::kProminent);
+  claude_in_chrome_install_->GetViewAccessibility().SetName(
+      l10n_util::GetStringUTF16(
+          IDS_VIETBROWSER_AI_AGENT_CLAUDE_IN_CHROME_INSTALL_NAME));
+
+  // Installed and on: its side panel.
+  claude_in_chrome_open_ = claude_in_chrome_->AddChildView(
+      std::make_unique<views::MdTextButton>(
+          base::BindRepeating(
+              [](base::WeakPtr<AiPanelController> controller) {
+                // After the click: showing another entry may remove this
+                // view, the button's parent.
+                base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+                    FROM_HERE,
+                    base::BindOnce(&AiPanelController::OpenClaudeInChrome,
+                                   controller));
+              },
+              controller_),
+          l10n_util::GetStringUTF16(
+              IDS_VIETBROWSER_AI_AGENT_CLAUDE_IN_CHROME_OPEN)));
+  claude_in_chrome_open_->SetStyle(ui::ButtonStyle::kProminent);
+
+  // Installed, without a side panel entry to show.
+  claude_in_chrome_without_panel_ =
+      claude_in_chrome_->AddChildView(TextLabel());
+  claude_in_chrome_without_panel_->SetText(l10n_util::GetStringUTF16(
+      IDS_VIETBROWSER_AI_AGENT_CLAUDE_IN_CHROME_NO_PANEL));
+}
+
 void AiPanelView::BuildAgent() {
   agent_ = AddChildView(Column(kPadding, kSpacing));
   agent_->SetVisible(false);
 
-  auto heading = TextLabel(views::style::STYLE_EMPHASIZED);
-  heading->SetText(l10n_util::GetStringUTF16(IDS_VIETBROWSER_AI_AGENT_SETTING));
-  heading->GetViewAccessibility().SetRole(ax::mojom::Role::kHeading);
-  agent_->AddChildView(std::move(heading));
+  // Claude in Chrome first (design D13), then VietBrowser's own agent, for
+  // developers with Claude Code, under one line that opens it (task 5.4).
+  BuildClaudeInChrome();
 
-  agent_status_ = agent_->AddChildView(TextLabel());
+  auto developers = std::make_unique<views::LabelButton>(
+      base::BindRepeating(
+          [](AiPanelView* view) {
+            view->developers_open_ = !view->DevelopersOpen();
+            view->UpdateAgent();
+            view->InvalidateLayout();
+          },
+          base::Unretained(this)),
+      l10n_util::GetStringUTF16(IDS_VIETBROWSER_AI_AGENT_PANEL_DEVELOPERS));
+  developers->SetImageLabelSpacing(kSpacing);
+  agent_developers_ = agent_->AddChildView(std::move(developers));
+
+  // What the line opens: the agent's state and its controls.
+  agent_developers_body_ = agent_->AddChildView(Column(0, kSpacing));
+  views::View* const body = agent_developers_body_;
+  agent_status_ = body->AddChildView(TextLabel());
 
   // Off: "Bật" turns the setting on.
-  agent_turn_on_ = agent_->AddChildView(std::make_unique<views::MdTextButton>(
+  agent_turn_on_ = body->AddChildView(std::make_unique<views::MdTextButton>(
       base::BindRepeating(
           [](base::WeakPtr<AiPanelController> controller) {
             if (controller && controller->agent_service()) {
@@ -338,11 +371,11 @@ void AiPanelView::BuildAgent() {
           },
           controller_),
       l10n_util::GetStringUTF16(IDS_VIETBROWSER_AI_AGENT_PANEL_COPY)));
-  agent_command_row_ = agent_->AddChildView(std::move(command_row));
+  agent_command_row_ = body->AddChildView(std::move(command_row));
 
   // Active: the allowed sites and "Dừng".
-  agent_sites_ = agent_->AddChildView(TextLabel(views::style::STYLE_SECONDARY));
-  agent_stop_ = agent_->AddChildView(std::make_unique<views::MdTextButton>(
+  agent_sites_ = body->AddChildView(TextLabel(views::style::STYLE_SECONDARY));
+  agent_stop_ = body->AddChildView(std::make_unique<views::MdTextButton>(
       base::BindRepeating(
           [](base::WeakPtr<AiPanelController> controller) {
             if (controller && controller->agent_service()) {
@@ -362,9 +395,39 @@ void AiPanelView::UpdateAgent() {
   if (!shown) {
     return;
   }
+
+  const bool claude_in_chrome = controller_->ClaudeInChromeEnabled();
+  const bool without_panel =
+      claude_in_chrome && controller_->claude_in_chrome_without_panel();
+  claude_in_chrome_note_->SetVisible(!claude_in_chrome);
+  claude_in_chrome_install_->SetVisible(!claude_in_chrome);
+  claude_in_chrome_open_->SetVisible(claude_in_chrome && !without_panel);
+  claude_in_chrome_without_panel_->SetVisible(without_panel);
+
   ai_agent::AgentService& service = *controller_->agent_service();
   using State = ai_agent::AgentService::State;
   const State state = service.state();
+
+  // The developers' line: closed while the setting is off, open while it is
+  // on, unless the user chose otherwise since the setting last changed.
+  const bool on = state != State::kOff;
+  if (on != agent_was_on_) {
+    agent_was_on_ = on;
+    developers_open_.reset();
+  }
+  const bool open = DevelopersOpen();
+  agent_developers_->SetImageModel(
+      views::Button::STATE_NORMAL,
+      ui::ImageModel::FromVectorIcon(
+          open ? vector_icons::kKeyboardArrowDownIcon
+               : vector_icons::kKeyboardArrowRightFlippableIcon,
+          ui::kColorIcon, kChevronSize));
+  if (open) {
+    agent_developers_->GetViewAccessibility().SetIsExpanded();
+  } else {
+    agent_developers_->GetViewAccessibility().SetIsCollapsed();
+  }
+  agent_developers_body_->SetVisible(open);
   int status = IDS_VIETBROWSER_AI_AGENT_PANEL_OFF;
   switch (state) {
     case State::kOff:
@@ -381,6 +444,9 @@ void AiPanelView::UpdateAgent() {
       break;
   }
   agent_status_->SetText(l10n_util::GetStringUTF16(status));
+  if (!open) {
+    return;
+  }
 
   agent_turn_on_->SetVisible(state == State::kOff);
 
@@ -455,9 +521,7 @@ void AiPanelView::Update() {
     consent_title_->SetText(l10n_util::GetStringFUTF16(
         IDS_VIETBROWSER_AI_PANEL_CONSENT_TITLE, name));
     consent_body_->SetText(l10n_util::GetStringFUTF16(
-        pending->selection ? IDS_VIETBROWSER_AI_PANEL_CONSENT_BODY_SELECTION
-                           : IDS_VIETBROWSER_AI_PANEL_CONSENT_BODY_PAGE,
-        name, company));
+        IDS_VIETBROWSER_AI_PANEL_CONSENT_BODY_SELECTION, name, company));
     consent_remember_->SetText(l10n_util::GetStringFUTF16(
         IDS_VIETBROWSER_AI_PANEL_CONSENT_REMEMBER, name));
   }
@@ -489,12 +553,6 @@ void AiPanelView::Update() {
   }
   host_->SetText(base::UTF8ToUTF16(shown.host()));
   host_->SetTooltipText(base::UTF8ToUTF16(shown.GetWithEmptyPath().spec()));
-
-  const AiPanelController::QuickActions state = controller_->GetQuickActions();
-  summarize_->SetEnabled(state == AiPanelController::QuickActions::kAvailable);
-  unavailable_reason_->SetText(ReasonText(state));
-  unavailable_reason_->SetVisible(state !=
-                                  AiPanelController::QuickActions::kAvailable);
 }
 
 BEGIN_METADATA(AiPanelView)

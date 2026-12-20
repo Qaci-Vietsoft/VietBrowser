@@ -2,6 +2,28 @@
 
 > **Bản nháp.** Hiện tính năng này chỉ có trong bản phát triển của VietBrowser. Bản phát hành chỉ có tính năng này sau khi chủ sản phẩm quyết định. Tính năng đã được kiểm tra trên Linux và Windows 11; chưa được kiểm tra trên macOS. Bản tiếng Anh: [ai-agent.en.md](ai-agent.en.md).
 
+Có hai cách để Claude dùng trình duyệt. Cả hai đều nằm trong bảng **Tiện ích AI** ([ai-panel.vi.md](ai-panel.vi.md)) khi bạn chọn Claude:
+
+- **Claude in Chrome**, tiện ích trình duyệt của Anthropic: dễ nhất, không cần gõ lệnh. Claude làm việc trong bảng bên, theo quy tắc của Anthropic.
+- **Claude Code**, dành cho nhà phát triển: chương trình dòng lệnh của Anthropic, kết nối với tác tử riêng của VietBrowser, theo các quy tắc ở phần còn lại của trang này.
+
+## Claude in Chrome
+
+Trong bảng, khi đã chọn Claude, trước khi cài tiện ích, một dòng ngắn ghi "Claude in Chrome: Claude làm việc ngay trên các tab của bạn. Cần gói Claude trả phí; Anthropic chỉ hỗ trợ chính thức Google Chrome."
+
+- **Cài Claude in Chrome** mở trang của tiện ích trên Cửa hàng Chrome trực tuyến, trong thẻ mới. Cài ở đó; trình duyệt sẽ hỏi bạn xác nhận. Cửa hàng có thể gợi ý chuyển sang Google Chrome; bạn vẫn thêm được tiện ích. VietBrowser không bao giờ tự cài nó.
+- Khi tiện ích đã cài và đang bật, dòng ghi chú ẩn đi và nút đổi thành **Mở Claude in Chrome**, mở tiện ích trong bảng bên, thay chỗ bảng Tiện ích AI, giống như khi bấm nút của chính tiện ích trên thanh công cụ. Đăng nhập Claude ở đó.
+- Nếu bảng của tiện ích không mở ra, nút được thay bằng dòng "Mở Claude từ nút Tiện ích trên thanh công cụ": hãy dùng nút của tiện ích ở đó.
+- Nếu bạn tắt hoặc gỡ tiện ích, bảng lại đề nghị cài.
+
+Nên biết:
+
+- Cần **gói Claude trả phí**. Tiện ích làm việc trực tiếp với Anthropic, theo gói của bạn và điều khoản của Anthropic; VietBrowser không gửi gì.
+- Anthropic chỉ hỗ trợ chính thức Claude in Chrome trên Google Chrome. Tiện ích đã chạy được trong bản phát triển của VietBrowser ngày 18/12/2026, nhưng nếu một bản cập nhật của tiện ích làm nó không chạy ở đây nữa, hãy dùng Claude Code.
+- **Tiện ích theo quy tắc riêng của nó, không theo quy tắc của VietBrowser.** Tiện ích hỏi các quyền riêng và chặn các nhóm trang riêng (ví dụ ngân hàng và các trang tài chính khác). Khi tiện ích thao tác trong một tab, trình duyệt hiện thanh báo tiện ích đang gỡ lỗi trình duyệt. Nhóm tab "Claude", các câu hỏi về trang web, các xác nhận và các trang bị chặn mô tả bên dưới là của VietBrowser, và chỉ áp dụng cho Claude Code.
+
+## Dành cho nhà phát triển: Claude Code
+
 Khi bật cài đặt này, **Claude Code** trên máy tính của bạn có thể mở và dùng các tab của VietBrowser: tìm kiếm, đọc bài báo, điền ô tìm kiếm, v.v. Claude chỉ làm việc trong nhóm tab tên "Claude", và trình duyệt hỏi bạn trước khi Claude dùng mỗi trang web.
 
 - Claude Code là chương trình của Anthropic. Bạn dùng Claude Code của chính mình, với tài khoản và gói dịch vụ của bạn. VietBrowser không đứng giữa và không thu phí.
@@ -12,7 +34,7 @@ Khi bật cài đặt này, **Claude Code** trên máy tính của bạn có th�
 Trong hồ sơ mới, cài đặt này đang tắt. Có hai cách bật:
 
 - Mở **Cài đặt > AI trong VietBrowser** và bật **Claude điều khiển trình duyệt**.
-- Hoặc mở bảng **Tiện ích AI** ([ai-panel.vi.md](ai-panel.vi.md)) và chọn Claude. Dưới phần đầu bảng, mục **Claude điều khiển trình duyệt** ghi "Đang tắt. Bật lên để Claude Code trên máy này dùng các tab của trình duyệt." Nhấn **Bật**.
+- Hoặc mở bảng **Tiện ích AI** ([ai-panel.vi.md](ai-panel.vi.md)) và chọn Claude. Bên dưới Claude in Chrome, nhấn dòng **Dành cho nhà phát triển: Claude Code** để mở ra. Phần này ghi "Đang tắt. Bật lên để Claude Code trên máy này dùng các tab của trình duyệt." Nhấn **Bật**. Khi cài đặt đang bật, dòng này tự mở sẵn, có câu lệnh và, trong một phiên, các trang được phép và nút **Dừng**.
 
 Cửa sổ ẩn danh và cửa sổ khách không có cài đặt này, và Claude không bao giờ dùng được tab của chúng.
 
@@ -114,6 +136,6 @@ Kết nối của VietBrowser thì khác:
 
 ## VietBrowser gửi đi những gì
 
-- VietBrowser không gửi gì cho Anthropic. Claude Code gửi những gì Claude đọc được (nội dung trang, hình chụp các tab) cho Anthropic, theo gói dịch vụ của bạn và điều khoản của họ.
+- VietBrowser không gửi gì cho Anthropic. Claude Code gửi những gì Claude đọc được (nội dung trang, hình chụp các tab) cho Anthropic, theo gói dịch vụ của bạn và điều khoản của họ. Claude in Chrome cũng làm như vậy, từ bên trong trình duyệt.
 - Khi cài đặt đang bật mà không có phiên nào, VietBrowser không mở kết nối internet mới nào.
 - Khi không dùng, hãy tắt cài đặt.

@@ -50,6 +50,10 @@
     {
       "pattern": "Chromium open source|nguồn mở Chromium",
       "reason": "attribution: the Chromium open source project, in English and Vietnamese"
+    },
+    {
+      "pattern": "Claude in Chrome",
+      "reason": "name of Anthropic's browser extension, which the AI panel offers (add-ai-agent, design D13)"
     }
   ],
   "allowed_messages": [
@@ -87,6 +91,14 @@
         "Chromium"
       ],
       "reason": "the Chromium version VietBrowser is based on (browser-identity/version-information)"
+    },
+    {
+      "name": "IDS_VIETBROWSER_AI_AGENT_CLAUDE_IN_CHROME_NOTE",
+      "terms": [
+        "Google Chrome",
+        "Chrome"
+      ],
+      "reason": "says that Anthropic supports Claude in Chrome officially only in Google Chrome (add-ai-agent, design D13)"
     }
   ]
 }
