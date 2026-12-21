@@ -136,6 +136,31 @@ class StringAuditTest(unittest.TestCase):
         self.assertIn("Chrome", excerpt)
         self.assertTrue(excerpt.startswith("...") and excerpt.endswith("..."))
 
+    def with_shipped_address_rule(self) -> None:
+        """Adds fork/string-audit.json's rule for chrome:// addresses to the test audit."""
+        shipped = json.loads((Path(__file__).resolve().parents[2] / "string-audit.json")
+                             .read_text(encoding="utf-8"))
+        rule = next(f for f in shipped["forbidden"] if f["term"] == "chrome:// address")
+        self.audit.write_text(json.dumps({**AUDIT, "forbidden": AUDIT["forbidden"] + [rule]}))
+
+    def test_planted_visible_address_fails(self) -> None:
+        # covers: builtin-page-addresses/vietbrowser-addresses-in-the-interface-text#string-audit-before-release
+        self.with_shipped_address_rule()
+        code, findings = self.audit_packs(
+            {**CLEAN, 104: 'Type chrome://extensions or <a href="$1">chrome://policy</a>'},
+            {**CLEAN, 104: "Nhập chrome://extensions vào thanh địa chỉ"})
+        self.assertEqual(code, 1)
+        self.assertEqual(sorted((f["lang"], f["resource_id"], f["term"]) for f in findings),
+                         [("en-US", 104, "chrome:// address"), ("vi", 104, "chrome:// address")])
+
+    def test_address_as_link_target_passes(self) -> None:
+        # covers: builtin-page-addresses/vietbrowser-addresses-in-the-interface-text#string-audit-before-release
+        self.with_shipped_address_rule()
+        code, findings = self.audit_packs(
+            {**CLEAN, 104: '<a href="chrome://extensions">check your extensions</a> at vietbrowser://extensions'},
+            {**CLEAN, 104: "<img src='chrome://theme/IDR_X'> chrome-extension://abc/"})
+        self.assertEqual((code, findings), (0, []))
+
     def test_exception_without_reason_is_an_error(self) -> None:
         broken = json.loads(json.dumps(AUDIT))
         broken["allowed_phrases"].append({"pattern": "Chrome"})
@@ -230,7 +255,7 @@ class KeysTest(unittest.TestCase):
         (self.out / "obj" / "google_apis").mkdir(parents=True)
         (self.out / "obj" / "google_apis" / "google_apis.ninja").write_text(
             "defines = -DGOOGLE_PROTOBUF_NO_RTTI -DUSE_UDEV\n")
-        (self.out / "chrome").write_bytes(b"\x7fELF binary text without keys")
+        (self.out / "vietbrowser").write_bytes(b"\x7fELF binary text without keys")
         (self.out / "locales").mkdir()
         write_pak(self.out / "locales" / "vi.pak", CLEAN)
         write_pak(self.out / "resources.pak", {1: "<svg>data:AIzauJ3rqcTKdeyFSZeDYBRegDwIMMVTXTNQrNCx</svg>"})
@@ -254,10 +279,10 @@ class KeysTest(unittest.TestCase):
         self.assertEqual(kinds, ["build defines GOOGLE_API_KEY", "build defines USE_OFFICIAL_GOOGLE_API_KEYS"])
 
     def test_planted_keys_in_the_binary_fail(self) -> None:
-        (self.out / "chrome").write_bytes(f"\0{API_KEY}\0{CLIENT_ID}\0{SECRET}\0".encode())
+        (self.out / "vietbrowser").write_bytes(f"\0{API_KEY}\0{CLIENT_ID}\0{SECRET}\0".encode())
         found = sorted((f["kind"], f["where"]) for f in self.check().findings)
-        self.assertEqual(found, [("Google API key", "chrome"), ("OAuth client ID", "chrome"),
-                                 ("OAuth client secret", "chrome")])
+        self.assertEqual(found, [("Google API key", "vietbrowser"), ("OAuth client ID", "vietbrowser"),
+                                 ("OAuth client secret", "vietbrowser")])
 
     def test_planted_key_in_a_compressed_pack_resource_fails(self) -> None:
         import gzip
@@ -281,10 +306,10 @@ class KeysTest(unittest.TestCase):
 
     # covers: model-gateway/provider-key-held-by-the-gateway-only#build-and-repository-without-the-key
     def test_planted_anthropic_key_fails_and_is_named(self) -> None:
-        (self.out / "chrome").write_bytes(f"\0{ANTHROPIC_KEY}\0".encode())
+        (self.out / "vietbrowser").write_bytes(f"\0{ANTHROPIC_KEY}\0".encode())
         findings = self.check().findings
         self.assertEqual([(f["kind"], f["where"]) for f in findings],
-                         [("Anthropic API key", "chrome")])
+                         [("Anthropic API key", "vietbrowser")])
         self.assertNotIn(ANTHROPIC_KEY, json.dumps(findings))  # reported masked
         for not_a_key in (b"sk-ant-test-0000", b"x" + ANTHROPIC_KEY.encode(),
                           b"sk-ant-api03-short"):
@@ -387,7 +412,7 @@ class FeaturesCheckTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         work = Path(self.tmp.name)
-        self.browser = work / "chrome"
+        self.browser = work / "vietbrowser"
         self.browser.write_text(FAKE_BROWSER)
         self.browser.chmod(0o755)
         self.list = work / "list.json"
@@ -421,6 +446,89 @@ class FeaturesCheckTest(unittest.TestCase):
         self.browser.write_text("#!/bin/sh\nexit 3\n")
         with self.assertRaisesRegex(verify.VerifyError, "wrote no feature states"):
             verify.check_features(self.browser, self.list)
+
+
+class ProgramCheckTest(unittest.TestCase):
+    """verify.py program (rebrand-addresses-and-program-name task 4.1, design D6)."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = Path(self.tmp.name) / "out"
+        self.out.mkdir()
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def linux_build(self, answer: str = "VietBrowser 156.0.8078.149", code: int = 0) -> Path:
+        (self.out / "args.gn").write_text('is_debug = false\n')
+        program = self.out / "vietbrowser"
+        program.write_text(f"#!/bin/sh\necho '{answer}'\nexit {code}\n")
+        program.chmod(0o755)
+        return program
+
+    def windows_build(self) -> Path:
+        (self.out / "args.gn").write_text('target_os = "win"\nis_debug = false\n')
+        program = self.out / "vietbrowser.exe"
+        program.write_bytes(b"MZ")
+        return program
+
+    def test_linux_program_passes(self) -> None:
+        self.linux_build()
+        result = verify.check_program(self.out, Path(self.tmp.name))
+        self.assertTrue(result.passed, result.findings)
+        self.assertEqual(result.summary, "linux: vietbrowser, --version: VietBrowser 156.0.8078.149")
+
+    def test_chromium_program_left_by_an_earlier_build_fails(self) -> None:
+        self.linux_build()
+        (self.out / "chrome").write_text("old")
+        result = verify.check_program(self.out, Path(self.tmp.name))
+        self.assertFalse(result.passed)
+        self.assertEqual([f["kind"] for f in result.findings], ["Chromium's program file"])
+
+    def test_missing_program_fails(self) -> None:
+        (self.out / "args.gn").write_text("")
+        result = verify.check_program(self.out, Path(self.tmp.name))
+        self.assertFalse(result.passed)
+        self.assertEqual(result.summary, "linux: no vietbrowser")
+
+    def test_program_that_does_not_answer_as_vietbrowser_fails(self) -> None:
+        self.linux_build(answer="Chromium 156.0.8078.149")
+        result = verify.check_program(self.out, Path(self.tmp.name))
+        self.assertFalse(result.passed)
+        self.assertEqual(result.findings[0]["kind"], "--version")
+        self.linux_build(code=1)
+        self.assertFalse(verify.check_program(self.out, Path(self.tmp.name)).passed)
+
+    def test_windows_program_and_its_version_resource(self) -> None:
+        self.windows_build()
+        good = {"OriginalFilename": "vietbrowser.exe", "FileDescription": "VietBrowser",
+                "ProductName": "VietBrowser", "InternalName": "chrome_exe"}
+        result = verify.check_program(self.out, Path(self.tmp.name), lambda exe, _: good)
+        self.assertTrue(result.passed, result.findings)
+        self.assertEqual(result.summary, "win: vietbrowser.exe, original file name vietbrowser.exe")
+        old = {**good, "OriginalFilename": "chrome.exe", "ProductName": "Chromium"}
+        result = verify.check_program(self.out, Path(self.tmp.name), lambda exe, _: old)
+        self.assertFalse(result.passed)
+        self.assertEqual(result.findings, [
+            {"kind": "version resource OriginalFilename", "where": str(self.out / "vietbrowser.exe"),
+             "value": "chrome.exe, not vietbrowser.exe"},
+            {"kind": "version resource ProductName", "where": str(self.out / "vietbrowser.exe"),
+             "value": "Chromium, not VietBrowser"}])
+        (self.out / "chrome.exe").write_bytes(b"MZ")
+        result = verify.check_program(self.out, Path(self.tmp.name), lambda exe, _: good)
+        self.assertFalse(result.passed)
+
+    def test_not_a_build_folder(self) -> None:
+        with self.assertRaisesRegex(verify.VerifyError, "not a build folder"):
+            verify.check_program(self.out, Path(self.tmp.name))
+
+    @unittest.skipUnless((CHECKOUT / "out" / "win-dev" / "vietbrowser.exe").is_file()
+                         and (CHECKOUT / "third_party" / "pefile_py3").is_dir(),
+                         "needs the Windows build's vietbrowser.exe")
+    def test_windows_build_version_resource(self) -> None:
+        strings = verify.version_strings(CHECKOUT / "out" / "win-dev" / "vietbrowser.exe", CHECKOUT)
+        self.assertEqual({k: strings.get(k) for k in verify.WINDOWS_VERSION_STRINGS},
+                         verify.WINDOWS_VERSION_STRINGS)
 
 
 if __name__ == "__main__":

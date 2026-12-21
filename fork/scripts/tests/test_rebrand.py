@@ -231,5 +231,53 @@ class StringsTest(unittest.TestCase):
             rebrand.strings(self.src, cfg, check=False)
 
 
+class AddressesTest(unittest.TestCase):
+    """Built-in page addresses in message text (rebrand-addresses-and-program-name, design D4)."""
+
+    def setUp(self) -> None:
+        branding = json.loads((Path(__file__).resolve().parents[2] / "branding" / "branding.json")
+                              .read_text(encoding="utf-8"))
+        # The shipped rules: product names and the address prefixes.
+        self.rebrander = rebrand.Rebrander({}, branding["product_names"])
+
+    def test_shown_address_reads_vietbrowser(self) -> None:
+        # covers: builtin-page-addresses/vietbrowser-addresses-in-the-interface-text#text-naming-an-address
+        self.assertEqual(self.rebrander.text("Go to chrome://extensions, then chrome://flags"),
+                         "Go to vietbrowser://extensions, then vietbrowser://flags")
+        self.assertEqual(self.rebrander.text("Mở chrome://extensions trong Chromium"),
+                         "Mở vietbrowser://extensions trong VietBrowser")
+        self.assertEqual(self.rebrander.text('Link text <a href="$1">chrome://policy</a>'),
+                         'Link text <a href="$1">vietbrowser://policy</a>')
+
+    def test_link_target_keeps_chrome(self) -> None:
+        # covers: builtin-page-addresses/vietbrowser-addresses-in-the-interface-text#link-inside-a-text
+        for text in ['<a href="chrome://extensions">check your extensions</a>',
+                     "<a href='chrome://extensions'>x</a>",
+                     '<ph name="BEGIN_LINK">&lt;a href="chrome://extensions"&gt;</ph>x',
+                     "&lt;a href=&quot;chrome://settings&quot;&gt;x",
+                     '<img src="chrome://theme/IDR_X">',
+                     '<a href = "chrome://extensions">x</a>']:
+            self.assertEqual(self.rebrander.text(text), text)
+        self.assertEqual(
+            self.rebrander.text('<a href="chrome://extensions">chrome://extensions</a>'),
+            '<a href="chrome://extensions">vietbrowser://extensions</a>')
+
+    def test_other_schemes_and_words_unchanged(self) -> None:
+        for text in ["chrome-extension://abc/page.html", "Open chrome.exe", "the chrome of a window",
+                     "vietbrowser://settings"]:
+            self.assertEqual(self.rebrander.text(text), text)
+
+    def test_description_is_not_message_text(self) -> None:
+        grd = ('<message name="IDS_X" desc="Shown in tab -> page info and in chrome://apps">\n'
+               '  Open chrome://apps in Chromium\n</message>')
+        self.assertEqual(self.rebrander.catalog(grd, rename=False),
+                         '<message name="IDS_X" desc="Shown in tab -> page info and in chrome://apps">\n'
+                         '  Open vietbrowser://apps in VietBrowser\n</message>')
+
+    def test_without_the_rule_nothing_changes(self) -> None:
+        plain = rebrand.Rebrander({}, {"replace": ["Chromium", "VietBrowser"]})
+        self.assertEqual(plain.text("Go to chrome://extensions"), "Go to chrome://extensions")
+
+
 if __name__ == "__main__":
     unittest.main()

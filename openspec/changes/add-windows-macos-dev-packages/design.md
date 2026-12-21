@@ -92,7 +92,8 @@ Task 0.1 replaces every [A] above with dated prices and sources.
 
 - One page per platform, in Vietnamese and English, in `docs/testing/`.
   - Steps: install, open despite the unsigned prompt, check the checksum, uninstall (and where the profile stays), report a problem.
-  - A feedback template asks for the package version and commit from the manifest, the operating system version, the steps, and the text of `chrome://version`.
+  - On Windows, a tester who has a development build from before the program rename (`chrome.exe`, change `rebrand-addresses-and-program-name`) uninstalls it first, keeping the browsing data, then installs the new package (`vietbrowser.exe`). The profile stays.
+  - A feedback template asks for the package version and commit from the manifest, the operating system version, the steps, and the text of `vietbrowser://version`.
 - Early feedback that matters most to the MVP is collected on purpose:
   - Vietnamese input with Unikey and EVKey, which feeds gate F9;
   - the first-run language;

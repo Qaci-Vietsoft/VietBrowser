@@ -21,9 +21,9 @@ New-Item -ItemType Directory -Force $work | Out-Null
 
 $entry = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' |
   ForEach-Object { Get-ItemProperty $_.PSPath } |
-  Where-Object { $_.DisplayIcon -like '*chrome.exe*' } | Select-Object -First 1
+  Where-Object { $_.DisplayIcon -like '*vietbrowser.exe*' } | Select-Object -First 1
 if (-not $entry) { throw 'VietBrowser is not installed: run winvm.py smoke first' }
-$browser = Join-Path $entry.InstallLocation 'chrome.exe'
+$browser = Join-Path $entry.InstallLocation 'vietbrowser.exe'
 
 Write-Output "Windows display language override: $((Get-WinUILanguageOverride).Name)"
 Write-Output "Windows user languages: $((Get-WinUserLanguageList).LanguageTag -join ', ')"

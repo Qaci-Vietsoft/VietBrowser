@@ -111,7 +111,7 @@ Các tab vẫn giữ nguyên, để bạn xem Claude đã làm gì. Dùng bàn p
 Một số việc quá rủi ro để giao cho AI, vì một sai sót có thể mất tiền hoặc mất tài khoản, hoặc vì một trang web có thể đánh lừa nó. Claude không thể:
 
 - mở **ngân hàng, ví điện tử, dịch vụ thanh toán và sàn tiền mã hoá** (ví dụ Vietcombank, BIDV, MoMo, VNPay, ZaloPay, PayPal). Trình duyệt từ chối trước khi có yêu cầu nào đến được các trang này, kể cả sau khi bị chuyển hướng;
-- mở trang của trình duyệt (`chrome://`), tệp trên máy, hay trang lỗi và trang cảnh báo;
+- mở trang của trình duyệt (`vietbrowser://`), tệp trên máy, hay trang lỗi và trang cảnh báo;
 - đọc hoặc gõ vào **ô mật khẩu** và **ô thẻ thanh toán**. Giá trị của các ô này bị bỏ ra khỏi những gì Claude đọc;
 - thao tác bên trong khung **CAPTCHA**;
 - chạy mã (script) trên trang, hay chọn tệp để tải lên. Chỉ có một bộ thao tác cố định: mở, đọc, nhấn, gõ, bấm phím, cuộn, chọn trong danh sách, chờ và giao cho bạn;
@@ -125,9 +125,9 @@ Trình duyệt hỏi trước khi một biểu mẫu được **gửi bằng cá
 
 Một trang web có thể chèn những câu nhằm "ra lệnh" cho AI, đôi khi giấu ở chỗ bạn không nhìn thấy. VietBrowser đánh dấu mọi thứ Claude đọc từ trang là do trang web viết, không phải do bạn. Dù vậy, Claude vẫn có thể bị đánh lừa. Nếu Claude làm điều bạn không yêu cầu, hãy nhấn **Dừng**.
 
-## Khác gì với gỡ lỗi từ xa (chrome://inspect)
+## Khác gì với gỡ lỗi từ xa (vietbrowser://inspect)
 
-Tính năng gỡ lỗi từ xa của Chromium (`--remote-debugging-port`, hoặc trang `chrome://inspect`) trao cho một chương trình **toàn quyền với cả trình duyệt**: mọi tab, cookie, dữ liệu đã lưu và mã chạy trên trang, không hỏi bạn, qua một cổng mạng. Một số công cụ AI yêu cầu bạn bật nó. **Đừng bật nó cho Claude.**
+Tính năng gỡ lỗi từ xa của Chromium (`--remote-debugging-port`, hoặc trang `vietbrowser://inspect`) trao cho một chương trình **toàn quyền với cả trình duyệt**: mọi tab, cookie, dữ liệu đã lưu và mã chạy trên trang, không hỏi bạn, qua một cổng mạng. Một số công cụ AI yêu cầu bạn bật nó. **Đừng bật nó cho Claude.**
 
 Kết nối của VietBrowser thì khác:
 - đó là một kênh cục bộ mà chỉ tài khoản người dùng của bạn trên máy này mở được, không có cổng mạng;

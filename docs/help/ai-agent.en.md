@@ -111,7 +111,7 @@ The tabs stay as they are, so you can read what Claude did. With the keyboard: p
 Some things are too risky to leave to an AI, because a mistake costs money or an account, or because a page could trick it. Claude cannot:
 
 - open **banks, e-wallets, payment services and crypto exchanges** (for example Vietcombank, BIDV, MoMo, VNPay, ZaloPay, PayPal). The browser refuses before any request reaches them, also after a redirect;
-- open browser pages (`chrome://`), local files, or error and warning pages;
+- open browser pages (`vietbrowser://`), local files, or error and warning pages;
 - read or type into **password fields** and **payment card fields**. Their values are left out of what Claude reads;
 - act inside **CAPTCHA** frames;
 - run scripts in pages, or choose files to upload. Only a fixed set of actions exists: open, read, click, type, press keys, scroll, choose in a list, wait and hand over;
@@ -125,9 +125,9 @@ The browser asks before a form is **sent as a page change**, as most forms are. 
 
 A website can include sentences meant to "instruct" an AI, sometimes hidden where you cannot see them. VietBrowser marks everything Claude reads from a page as written by the website, not by you. Claude may still be misled. If it does something you did not ask for, press **Stop**.
 
-## The difference from remote debugging (chrome://inspect)
+## The difference from remote debugging (vietbrowser://inspect)
 
-Chromium's remote debugging (`--remote-debugging-port`, or the page `chrome://inspect`) gives a program **full control of the whole browser**: every tab, cookies, saved data and scripts, without asking you, through a network port. Some AI tools ask you to turn it on. **Do not turn it on for Claude.**
+Chromium's remote debugging (`--remote-debugging-port`, or the page `vietbrowser://inspect`) gives a program **full control of the whole browser**: every tab, cookies, saved data and scripts, without asking you, through a network port. Some AI tools ask you to turn it on. **Do not turn it on for Claude.**
 
 VietBrowser's connection is different:
 - it is a local channel that only your user account on this computer can open, with no network port;

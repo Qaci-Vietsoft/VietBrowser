@@ -46,7 +46,7 @@ COPY --chown=root:root vietbrowser/ /opt/vietbrowser/
 COPY --chown=root:root start.sh /usr/local/bin/start-vietbrowser
 COPY --chown=root:root novnc-server /usr/local/bin/novnc-server
 RUN chmod 0755 /usr/local/bin/start-vietbrowser /usr/local/bin/novnc-server \
-      /opt/vietbrowser/chrome /opt/vietbrowser/chrome_crashpad_handler
+      /opt/vietbrowser/vietbrowser /opt/vietbrowser/chrome_crashpad_handler
 
 # The X server runs as the user, so it cannot create its socket folder itself.
 RUN install -d -m 1777 /tmp/.X11-unix

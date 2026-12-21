@@ -76,7 +76,7 @@ flowchart LR
 
 ## 4. Instructions and distribution
 
-- [ ] 4.1 `READY` Write the tester instructions and the feedback template in Vietnamese and English (D6), one page per platform, in `docs/testing/`. Cover the SmartScreen flow, the Gatekeeper flow before and from macOS 15, checking checksums, uninstalling, and where profiles stay. Verify:
+- [ ] 4.1 `READY` Write the tester instructions and the feedback template in Vietnamese and English (D6), one page per platform, in `docs/testing/`. Cover the SmartScreen flow, the Gatekeeper flow before and from macOS 15, checking checksums, uninstalling, and where profiles stay. On Windows, also cover a build from before the program rename: uninstall it first, keeping the browsing data (D6). Verify:
   - `tester-instructions#instructions-in-both-languages`: every step in both languages;
   - each step is followed once on its platform in 2.1 or 3.1, and any correction is folded back in.
 - [ ] 4.2 `BLOCKED: 0.2` Set up the package location chosen in 0.2, with access for the named testers only, and a retention script. Verify:

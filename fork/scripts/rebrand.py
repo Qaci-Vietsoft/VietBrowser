@@ -124,10 +124,15 @@ def mirror(src: Path, fork: Path, cfg: dict, check: bool) -> list[dict]:
 # --------------------------------------------------------------------------
 # strings
 
-MESSAGE_RE = re.compile(r'(<message\b[^>]*?\bname\s*=\s*"([^"]+)"[^>]*>)(.*?)(</message>)', re.DOTALL)
+# The opening tag skips quoted values whole: a description may hold ">" ("tab -> page info").
+MESSAGE_RE = re.compile(r'(<message\b(?=(?:"[^"]*"|[^">])*?\bname\s*=\s*"([^"]+)")(?:"[^"]*"|[^">])*>)'
+                        r'(.*?)(</message>)', re.DOTALL)
 TRANSLATION_RE = re.compile(r'<translation id="(\d+)"([^>]*)>(.*?)</translation>', re.DOTALL)
 PART_RE = re.compile(r'(<part file=")([^"]+)(")')
 XTB_FILE_RE = re.compile(r'(<file path=")([^"]+)(")')
+# The text just before an address that is a link's target, as catalogs write
+# it (&lt;a href="chrome://extensions"&gt;) and as pages do.
+LINK_TARGET_RE = re.compile(r'\b(?:href|src)\s*=\s*(?:"|\'|&quot;|&#39;|&#x27;)?$')
 
 
 class Rebrander:
@@ -140,6 +145,11 @@ class Rebrander:
     keep_before   (older form) keep the first word when this text follows it
     keep_messages message names whose text stays as it is
     rename        [old, new] for the file names of generated catalogs
+    addresses     [old, new] address prefixes ("chrome://", "vietbrowser://"):
+                  an address shown in the text takes the new prefix; one that
+                  is a link's target (href, src) keeps the old one, since it is
+                  followed as a navigation (change
+                  rebrand-addresses-and-program-name, design D4)
     """
 
     def __init__(self, scfg: dict, names: dict | None = None) -> None:
@@ -162,6 +172,19 @@ class Rebrander:
         self.keep_re = re.compile("|".join(f"(?:{k})" for k in keeps)) if keeps else None
         self.keep_messages = set(scfg.get("keep_messages", []))
         self.rename = scfg.get("rename")
+        addresses = scfg.get("addresses", names.get("addresses"))
+        self.addresses = (re.compile(re.escape(addresses[0])), addresses[1]) if addresses else None
+
+    def shown_addresses(self, value: str) -> str:
+        """Gives every address shown in `value` the new prefix, keeping link targets."""
+        if not self.addresses:
+            return value
+        pattern, new = self.addresses
+
+        def address(m: re.Match) -> str:
+            before = value[max(0, m.start() - 16):m.start()]
+            return m.group(0) if LINK_TARGET_RE.search(before) else new
+        return pattern.sub(address, value)
 
     def text(self, value: str) -> str:
         saved: list[str] = []
@@ -172,6 +195,7 @@ class Rebrander:
             value = self.keep_re.sub(mask, value)
         for pattern, replacement in self.pairs:
             value = pattern.sub(replacement, value)
+        value = self.shown_addresses(value)
         if saved:
             value = re.sub("\x00(\\d+)\x00", lambda m: saved[int(m.group(1))], value)
         return value

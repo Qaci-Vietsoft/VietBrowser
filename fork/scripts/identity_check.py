@@ -18,7 +18,7 @@ IdentityTest.LinuxIdentifiersAreVietBrowsers (vietbrowser_browser_tests).
 Both browsers run with Chromium's headless Ozone platform (no display needed)
 and the sandbox on, so run this on the host, not in the build container:
 
-  identity_check.py --vietbrowser $VB_CHROMIUM_ROOT/src/out/linux-dev/chrome \\
+  identity_check.py --vietbrowser $VB_CHROMIUM_ROOT/src/out/linux-dev/vietbrowser \\
       --stock $VB_CHROMIUM_ROOT/stock-chromium-<version>/chrome
 
 Exit status 0 when every check passes, 1 otherwise. Prints a JSON report.

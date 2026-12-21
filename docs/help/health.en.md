@@ -8,7 +8,7 @@ The Health panel shows in one place how hard your computer and VietBrowser are w
 
 - Press the **Health** button in the toolbar. It is there when you install VietBrowser. Press it again, or press Esc, to close the panel.
 - If you have unpinned the button, open the app menu, then **More tools > Browser health**.
-- In the panel, **See details** opens the full Health page, `chrome://vietbrowser-health`.
+- In the panel, **See details** opens the full Health page, `vietbrowser://health`.
 
 ## What it shows
 

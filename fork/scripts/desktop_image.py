@@ -17,11 +17,20 @@ Commands:
           that the viewer loads in a clean browser and connects, that the
           VNC server answers over the WebSocket, that the browser got
           past the first-run dialogs (its profile exists) and that its
-          renderers run in the seccomp sandbox; save a screenshot; stop it.
+          renderers run in the seccomp sandbox; check that the program is
+          /opt/vietbrowser/vietbrowser, that no file in /opt/vietbrowser is
+          named chrome, and that the browser's processes are named
+          vietbrowser (ps -o comm=); save a screenshot; stop it.
+  profile Whether a profile kept in a volume carries over from one image to
+          another (--old IMAGE --new IMAGE, with each image's program): a
+          container of the old image adds a bookmark to a new volume, a
+          container of the new image looks for it, and the volume is
+          removed. Runs profile_carryover_check.py in each container, headless,
+          on the image's profile folder.
   push    Tag the image as REPOSITORY:<tag> and push it. Only to a private
           repository; the command asks for --private-confirmed.
 
-Run: python3 fork/scripts/desktop_image.py build|smoke|push [...]
+Run: python3 fork/scripts/desktop_image.py build|smoke|profile|push [...]
 """
 
 from __future__ import annotations
@@ -38,6 +47,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 VIEWER_CHECK = Path(__file__).resolve().parent / "desktop_viewer_check.py"
+PROFILE_CHECK = Path(__file__).resolve().parent / "profile_carryover_check.py"
+PROGRAM = "/opt/vietbrowser/vietbrowser"  # rebrand-addresses-and-program-name, design D6
 ENTRY_PAGE = "vietbrowser.html"
 IMAGE_FILES = ("Dockerfile", "start.sh", "novnc-server")  # from tools/vietbrowser-desktop
 IMAGE_DIR = REPO / "tools" / "vietbrowser-desktop"
@@ -51,7 +62,7 @@ IMAGE_NAME = "vietbrowser-desktop"
 # AI agent's connector (add-ai-agent, design D3) is run inside the container
 # with `docker exec -i`.
 FILES = [
-    ("chrome", True),
+    ("vietbrowser", True),
     ("initial_preferences", True),
     ("chrome_crashpad_handler", True),
     ("vietbrowser-agent-mcp", True),
@@ -70,8 +81,9 @@ FILES = [
     ("MEIPreload/preloaded_data.pb", False),
     ("product_logo_48.png", False),
 ]
-PROFILE_PREFERENCES = "/home/vietbrowser/.config/vietbrowser-dev/Default/Preferences"
-STRIP = {"chrome", "chrome_crashpad_handler", "vietbrowser-agent-mcp",
+PROFILE_FOLDER = "/home/vietbrowser/.config/vietbrowser-dev"
+PROFILE_PREFERENCES = f"{PROFILE_FOLDER}/Default/Preferences"
+STRIP = {"vietbrowser", "chrome_crashpad_handler", "vietbrowser-agent-mcp",
          "libEGL.so", "libGLESv2.so", "libvk_swiftshader.so", "libvulkan.so.1"}
 
 
@@ -179,7 +191,11 @@ def vnc_greeting(port: int) -> bytes:
 
 
 def smoke(image: str, shot: Path, port: int = 16080, timeout: float = 60) -> dict:
-    """Starts the image, checks noVNC and the browser window, saves a screenshot."""
+    """Starts the image, checks noVNC and the browser window, saves a screenshot.
+
+    covers: program-file-name/program-file-on-linux#process-list
+    covers: program-file-name/program-file-on-linux#desktop-image
+    """
     name = f"vietbrowser-desktop-smoke-{os.getpid()}"
     subprocess.run(["docker", "run", "-d", "--rm", "--name", name, "--shm-size", "2g",
                     "--security-opt", "seccomp=unconfined", "-p", f"127.0.0.1:{port}:6080",
@@ -199,7 +215,7 @@ def smoke(image: str, shot: Path, port: int = 16080, timeout: float = 60) -> dic
             ps = subprocess.run(["docker", "exec", name, "ps", "-eo", "args"],
                                 capture_output=True, text=True).stdout
             result["browser_processes"] = sum(1 for line in ps.splitlines()
-                                              if line.startswith("/opt/vietbrowser/chrome"))
+                                              if line.startswith(PROGRAM))
             if any("--type=renderer" in line for line in ps.splitlines()):
                 break
             time.sleep(1)
@@ -223,6 +239,22 @@ def smoke(image: str, shot: Path, port: int = 16080, timeout: float = 60) -> dic
         result["renderer_seccomp_modes"] = modes
         result["sandbox"] = bool(modes) and set(modes) == {"2"} and "No usable sandbox" not in log
         result["log_tail"] = log.splitlines()[-5:]
+        # The program file and the processes' names (program-file-name).
+        result["program"] = subprocess.run(["docker", "exec", name, "test", "-x", PROGRAM]
+                                           ).returncode == 0
+        result["files_named_chrome"] = subprocess.run(
+            ["docker", "exec", name, "find", "/opt/vietbrowser", "-name", "chrome"],
+            capture_output=True, text=True).stdout.split()
+        names: dict[str, int] = {}
+        all_names: set[str] = set()
+        for line in subprocess.run(["docker", "exec", name, "ps", "-eo", "comm=,args="],
+                                   capture_output=True, text=True).stdout.splitlines():
+            comm, _, args = line.strip().partition(" ")
+            all_names.add(comm)
+            if args.strip().startswith(PROGRAM):
+                names[comm] = names.get(comm, 0) + 1
+        result["browser_process_names"] = names
+        result["process_named_chrome"] = "chrome" in all_names
         raw = subprocess.run(["docker", "exec", name, "cat", "/tmp/fb/Xvfb_screen0"],
                              capture_output=True).stdout
         sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -249,7 +281,52 @@ def smoke(image: str, shot: Path, port: int = 16080, timeout: float = 60) -> dic
                             and result["browser_processes"]
                             and result["sandbox"] and result["profile_created"]
                             and viewer.get("connected") and not viewer.get("errors")
-                            and result.get("x_socket_warning") is False)
+                            and result.get("x_socket_warning") is False
+                            and result.get("program") and not result.get("files_named_chrome")
+                            and set(result.get("browser_process_names", {})) == {"vietbrowser"}
+                            and result.get("process_named_chrome") is False)
+    return result
+
+
+def program_of(image: str) -> str:
+    """The browser program in an image: /opt/vietbrowser/vietbrowser, or
+    /opt/vietbrowser/chrome in images built before the rename."""
+    found = subprocess.run(["docker", "run", "--rm", "--entrypoint", "sh", image, "-c",
+                            f"test -x {PROGRAM} && echo {PROGRAM} || echo /opt/vietbrowser/chrome"],
+                           capture_output=True, text=True, check=True).stdout.strip()
+    return found
+
+
+def profile_check(old: str, new: str) -> dict:
+    """A profile kept in a volume carries over from `old` to `new` (task 4.3).
+
+    covers: program-file-name/the-profile-survives-the-new-program-name#desktop-image-with-a-kept-profile
+    """
+    volume = f"vietbrowser-profile-check-{os.getpid()}"
+    subprocess.run(["docker", "volume", "create", volume], check=True, capture_output=True)
+    result: dict = {"old": old, "new": new, "volume": volume}
+    try:
+        for step, image in (("add", old), ("find", new)):
+            program = program_of(image)
+            started = time.time()
+            with PROFILE_CHECK.open("rb") as script:
+                run = subprocess.run(
+                    ["docker", "run", "--rm", "-i", "--shm-size", "2g",
+                     "--security-opt", "seccomp=unconfined",
+                     "-v", f"{volume}:/home/vietbrowser/.config",
+                     "--entrypoint", "python3", image, "-", program, step, "--headless",
+                     "--user-data-dir", PROFILE_FOLDER],
+                    stdin=script, capture_output=True, text=True, timeout=180)
+            try:
+                result[step] = json.loads(run.stdout.strip().splitlines()[-1])
+            except (ValueError, IndexError):
+                result[step] = {"error": f"no result: {(run.stdout + run.stderr)[-300:]}"}
+            result[step]["seconds"] = round(time.time() - started, 1)
+    finally:
+        subprocess.run(["docker", "volume", "rm", "-f", volume], capture_output=True)
+    add, find = result.get("add", {}), result.get("find", {})
+    result["passed"] = bool(add.get("found") and not add.get("error")
+                            and find.get("found") and not find.get("error"))
     return result
 
 
@@ -270,6 +347,9 @@ def main(argv: list[str]) -> int:
     s = sub.add_parser("smoke")
     s.add_argument("--image", default=f"{IMAGE_NAME}:latest")
     s.add_argument("--screenshot", type=Path, default=Path("desktop-image-smoke.png"))
+    pr = sub.add_parser("profile")
+    pr.add_argument("--old", required=True, help="image built before, e.g. vietbrowser-desktop:TAG")
+    pr.add_argument("--new", default=f"{IMAGE_NAME}:latest")
     p = sub.add_parser("push")
     p.add_argument("--image", required=True, help="local image, e.g. vietbrowser-desktop:TAG")
     p.add_argument("--repository", required=True, help="private repository, e.g. USER/NAME")
@@ -281,6 +361,10 @@ def main(argv: list[str]) -> int:
             build(args.target)
         elif args.command == "smoke":
             result = smoke(args.image, args.screenshot.resolve())
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0 if result["passed"] else 1
+        elif args.command == "profile":
+            result = profile_check(args.old, args.new)
             print(json.dumps(result, indent=2, ensure_ascii=False))
             return 0 if result["passed"] else 1
         else:

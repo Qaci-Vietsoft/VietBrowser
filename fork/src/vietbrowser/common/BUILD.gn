@@ -44,3 +44,19 @@ source_set("new_tab_page") {
   ]
   public_deps = [ "//base" ]
 }
+
+# VietBrowser addresses for the browser's own pages: vietbrowser:// shown,
+# typed and copied, chrome:// inside (change rebrand-addresses-and-program-name,
+# design D2). Depends on //base and //url only, so that Chromium's url_formatter
+# and omnibox components can use it
+# (fork/patches/0045-identity-vietbrowser-addresses.patch).
+source_set("addresses") {
+  sources = [
+    "addresses.cc",
+    "addresses.h",
+  ]
+  public_deps = [
+    "//base",
+    "//url",
+  ]
+}

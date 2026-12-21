@@ -12,6 +12,7 @@ import("//testing/test.gni")
 test("vietbrowser_browser_tests") {
   sources = [
     "about_page_browsertest.cc",
+    "addresses_browsertest.cc",
     "ai_agent_browsertest.cc",
     "ai_page_summary_browsertest.cc",
     "ai_panel_browsertest.cc",
@@ -86,6 +87,7 @@ test("vietbrowser_browser_tests") {
     "//chrome/browser/safe_browsing:test_support",
     "//chrome/browser/search",
     "//chrome/browser/search/background",
+    "//chrome/browser/external_protocol",
     "//chrome/browser/search_engines",
     "//chrome/browser/themes",
     "//chrome/browser/ui/color:color_headers",
@@ -233,6 +235,7 @@ test("vietbrowser_browser_tests") {
     "//vietbrowser/browser/new_tab:apps",
     "//vietbrowser/browser/safe_browsing",
     "//vietbrowser/browser/services",
+    "//vietbrowser/common:addresses",
     "//vietbrowser/common:new_tab_page",
     "//vietbrowser/common:security_services",
     "//vietbrowser/common:version",
@@ -290,6 +293,7 @@ test("vietbrowser_browser_tests") {
 test("vietbrowser_unittests") {
   sources = [
     "//vietbrowser/browser/new_tab/vietsoft_apps_unittest.cc",
+    "//vietbrowser/common/addresses_unittest.cc",
     "//vietbrowser/common/security_services_unittest.cc",
     "stored_key_names_unittest.cc",
   ]
@@ -307,6 +311,7 @@ test("vietbrowser_unittests") {
     "//vietbrowser/browser/new_tab:apps",
     "//vietbrowser/browser/omnibox:unit_tests",
     "//vietbrowser/browser/safe_browsing:unit_tests",
+    "//vietbrowser/common:addresses",
     "//vietbrowser/common:buildflags",
     "//vietbrowser/common:security_services",
     "//vietbrowser/components/breach_check:unit_tests",

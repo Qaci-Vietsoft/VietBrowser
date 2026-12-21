@@ -106,7 +106,7 @@ $VK_ESC = 0x1B; $VK_CTRL = 0x11; $VK_TAB = 0x09; $VK_ALT = 0x12; $VK_F = 0x46; $
 
 # --- Finding Chrome's elements -------------------------------------------
 function Chrome-Windows {
-  $ids = @(Get-Process chrome -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+  $ids = @(Get-Process vietbrowser -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
   $class = New-Object System.Windows.Automation.PropertyCondition($AE::ClassNameProperty, 'Chrome_WidgetWin_1')
   return @($AE::RootElement.FindAll($Scope::Children, $class) |
            Where-Object { $ids -contains $_.Current.ProcessId })
@@ -177,7 +177,7 @@ $hostsBefore = [System.IO.File]::ReadAllText($hosts)
 $arguments = @("--user-data-dir=$work\profile", '--no-first-run', '--no-default-browser-check',
   '--lang=vi', '--start-maximized') + $pages
 $failed = $null
-$browser = Start-Process -FilePath "$out\chrome.exe" -ArgumentList $arguments -PassThru
+$browser = Start-Process -FilePath "$out\vietbrowser.exe" -ArgumentList $arguments -PassThru
 # Waits until a status line (the page's or the panel's) reads $text.
 function Wait-Status([string] $text, [int] $seconds) {
   try { Find-UI -Name "^$([regex]::Escape($text))`$" -Timeout $seconds | Out-Null; return $true }
@@ -304,7 +304,7 @@ try {
   Pressure 'quit'
   Start-Sleep -Seconds 1
   if (-not $hog.HasExited) { Stop-Process -Id $hog.Id -Force }
-  Get-Process chrome -ErrorAction SilentlyContinue |
+  Get-Process vietbrowser -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -like "$out\*" } | Stop-Process -Force
   [System.IO.File]::WriteAllText($hosts, $hostsBefore)
   $utf8 = New-Object System.Text.UTF8Encoding($false)

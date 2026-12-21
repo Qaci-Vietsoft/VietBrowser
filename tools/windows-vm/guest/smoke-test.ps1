@@ -30,13 +30,13 @@ if ($installer.ExitCode -ne 0) {
 # What Windows now records about the program.
 $entry = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' |
   ForEach-Object { Get-ItemProperty $_.PSPath } |
-  Where-Object { $_.DisplayIcon -like '*chrome.exe*' } | Select-Object -First 1
+  Where-Object { $_.DisplayIcon -like '*vietbrowser.exe*' } | Select-Object -First 1
 if (-not $entry) { throw 'the installer wrote no uninstall entry' }
 Write-Output ("uninstall entry: name '$($entry.DisplayName)', version $($entry.DisplayVersion), " +
   "publisher '$($entry.Publisher)', folder $($entry.InstallLocation)")
-$browser = Join-Path $entry.InstallLocation 'chrome.exe'
+$browser = Join-Path $entry.InstallLocation 'vietbrowser.exe'
 $info = (Get-Item $browser).VersionInfo
-Write-Output "chrome.exe: product '$($info.ProductName)', company '$($info.CompanyName)', version $($info.ProductVersion)"
+Write-Output "vietbrowser.exe: product '$($info.ProductName)', company '$($info.CompanyName)', version $($info.ProductVersion)"
 Get-ChildItem 'HKCU:\Software\Classes' | Where-Object { $_.PSChildName -like '*HTM*' } |
   ForEach-Object { "  ProgID: $($_.PSChildName)" }
 

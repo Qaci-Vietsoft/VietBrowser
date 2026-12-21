@@ -12,7 +12,7 @@ import base64, json, os, socket, struct, subprocess, sys, time, urllib.request
 url = sys.argv[1]
 port = 9333
 browser = subprocess.Popen(
-    ["/opt/vietbrowser/chrome", "--headless=new", f"--remote-debugging-port={port}",
+    ["/opt/vietbrowser/vietbrowser", "--headless=new", f"--remote-debugging-port={port}",
      f"--user-data-dir=/tmp/viewer-check-{os.getpid()}-{time.time_ns()}", "--no-first-run", "about:blank"],
     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 result = {"url": url, "connected": False, "status": "", "html_class": "", "errors": []}

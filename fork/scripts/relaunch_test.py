@@ -239,7 +239,7 @@ def wait_for_page(prefix: str, seconds: float = 20) -> dict:
 def inside(args: argparse.Namespace) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    binary = Path(MOUNT) / "src" / "out" / args.target / "chrome"
+    binary = Path(MOUNT) / "src" / "out" / args.target / "vietbrowser"
     work = Path(tempfile.mkdtemp(prefix="vb-relaunch-"))
     framebuffer = Path(tempfile.mkdtemp(prefix="vb-relaunch-fb-"))
     display = ":%d" % (60 + os.getpid() % 30)

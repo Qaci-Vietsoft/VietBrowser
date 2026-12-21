@@ -202,7 +202,7 @@ def run(binary: Path, name: str, out: Path, manifest_path: Path, folder: Path | 
 def selftest(target: str, jobs: int) -> int:
     """VietBrowser's build against made-up sites and the local test server."""
     root = os.environ.get("VB_CHROMIUM_ROOT")
-    binary = Path(root or "") / "src" / "out" / target / "chrome"
+    binary = Path(root or "") / "src" / "out" / target / "vietbrowser"
     if not root or not binary.is_file():
         print(f"phishing_harness.py: no browser at {binary}", file=sys.stderr)
         return 2

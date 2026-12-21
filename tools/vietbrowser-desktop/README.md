@@ -28,6 +28,9 @@ Then open <http://localhost:6080/vietbrowser.html>. It connects by itself.
 - The profile lives in the container and is deleted when it stops (`--rm`).
   To keep it, add `-v vietbrowser-profile:/home/vietbrowser/.config`
   (the profile is `~/.config/vietbrowser-dev`).
+- The browser is `/opt/vietbrowser/vietbrowser`, and its processes are named
+  `vietbrowser`. Images built before 2026-12-21 ran `/opt/vietbrowser/chrome`;
+  a profile kept in a volume carries over to the newer image.
 
 If the page shows a noVNC error such as `SyntaxError: ... does not provide an
 export named ...`, your browser is using files it cached from another noVNC

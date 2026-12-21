@@ -1,6 +1,6 @@
 # Real memory pressure and the Health status line on Windows
 # (add-health-center, task 6.2): runs health_memory_pressure.py against the
-# staged build's chrome.exe and ChromeDriver, in the desktop session.
+# staged build's vietbrowser.exe and ChromeDriver, in the desktop session.
 #
 #   copy tools/windows-vm/guest/health_memory_pressure.py to exchange/_health/
 #   winvm.py job health-pressure --file tools/windows-vm/guest/health-memory-pressure.ps1 --interactive

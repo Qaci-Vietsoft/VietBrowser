@@ -99,7 +99,7 @@ What the gateway logs: the time, the endpoint, the status, the sizes, the model,
 A development build takes the gateway's address on the command line (task 2.2 of the change):
 
 ```sh
-~/vb-chromium/src/out/linux-dev/chrome --vietbrowser-ai-gateway-url=http://127.0.0.1:8766
+~/vb-chromium/src/out/linux-dev/vietbrowser --vietbrowser-ai-gateway-url=http://127.0.0.1:8766
 ```
 
 Release builds take it only from the build setting `vietbrowser_ai_gateway_url` in `fork/src/vietbrowser/build/config.gni`, which must be HTTPS. It stays empty until the owner answers Q3 (who pays for AI) and approves a provider agreement. With no address, the feature shows as unavailable.

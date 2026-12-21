@@ -125,7 +125,42 @@ class JobTest(unittest.TestCase):
 
     def test_launcher_interactive_uses_desktop_session(self):
         script = winvm.job_launcher("gui", interactive=True)
-        self.assertIn("-UserId 'vb' -LogonType Interactive", script)
+        self.assertIn("-UserId 'vb' -LogonType Interactive -RunLevel Highest", script)
+
+    def test_launcher_interactive_without_admin_rights(self):
+        script = winvm.job_launcher("user", interactive=True, elevated=False)
+        self.assertIn("-UserId 'vb' -LogonType Interactive -RunLevel Limited", script)
+        self.assertNotIn("Highest", script)
+
+
+class ProgramNameTest(unittest.TestCase):
+    def test_stages_the_installer_and_the_checks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            installer = Path(tmp) / "old" / "mini_installer.exe"
+            installer.parent.mkdir()
+            installer.write_bytes(b"MZ")
+            folder = Path(tmp) / "exchange" / "_program"
+            (folder / "stale.txt").parent.mkdir(parents=True)
+            (folder / "stale.txt").write_text("from an earlier run")
+            staged = winvm.stage_program_name(installer, folder)
+            self.assertEqual(staged, ["fill-folder-dialog.ps1", "previous/mini_installer.exe",
+                                      "profile_carryover_check.py"])
+            self.assertEqual((folder / "previous" / "mini_installer.exe").read_bytes(), b"MZ")
+
+    def test_needs_the_installer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(winvm.VmError):
+                winvm.stage_program_name(Path(tmp) / "missing.exe", Path(tmp) / "_program")
+
+    def test_guest_script_fetches_what_is_staged(self):
+        script = (winvm.TOOLS / "guest" / "program-name-check.ps1").read_text(encoding="utf-8")
+        for name in ("previous/mini_installer.exe", "profile_carryover_check.py",
+                     "fill-folder-dialog.ps1"):
+            self.assertIn(name, script)
+        self.assertIn("_results/program-name-windows.json", script)
+        # Data is kept: the uninstall never asks to delete the profile.
+        self.assertIn("--force-uninstall", script)
+        self.assertNotIn("--delete-profile", script)
 
 
 class PackagingScriptTest(unittest.TestCase):
@@ -170,14 +205,14 @@ class StageTest(unittest.TestCase):
             src = Path(tmp) / "src"
             out = src / "out" / "win-dev"
             (out / "locales").mkdir(parents=True)
-            (out / "chrome.exe").write_bytes(b"MZ")
+            (out / "vietbrowser.exe").write_bytes(b"MZ")
             (out / "locales" / "vi.pak").write_bytes(b"pak")
             (src / "net" / "data" / "ssl").mkdir(parents=True)
             (src / "net" / "data" / "ssl" / "a.pem").write_text("x")
-            files = winvm.runtime_files(out, ["./chrome.exe", "locales/", "../../net/data/ssl/", ""])
+            files = winvm.runtime_files(out, ["./vietbrowser.exe", "locales/", "../../net/data/ssl/", ""])
             self.assertEqual([name for _, name in files], [
-                "src/net/data/ssl/a.pem", "src/out/win-dev/chrome.exe",
-                "src/out/win-dev/locales/vi.pak"])
+                "src/net/data/ssl/a.pem", "src/out/win-dev/locales/vi.pak",
+                "src/out/win-dev/vietbrowser.exe"])
             with self.assertRaises(winvm.VmError):
                 winvm.runtime_files(out, ["../../../outside.txt"])
             # src/vietbrowser is a link to the overlay, outside the checkout:

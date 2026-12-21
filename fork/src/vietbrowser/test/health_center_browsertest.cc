@@ -79,6 +79,8 @@
 #include "chrome/browser/ui/toolbar/app_menu_model.h"
 #include "chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
+#include "chrome/browser/ui/views/location_bar/location_bar_view.h"
+#include "chrome/browser/ui/views/omnibox/omnibox_view_views.h"
 #include "chrome/browser/ui/views/frame/toolbar_button_provider.h"
 #include "chrome/browser/ui/views/performance_controls/performance_intervention_button.h"
 #include "chrome/browser/ui/views/toolbar/pinned_action_toolbar_button.h"
@@ -2486,6 +2488,7 @@ class InVietnamese : public Base {
 class HealthDrawnTest : public InVietnamese<HealthDuplicatesTest> {};
 
 // covers: health-center/full-health-page#opening-the-page
+// covers: builtin-page-addresses/short-names-for-vietbrowsers-own-pages#health-page
 IN_PROC_BROWSER_TEST_F(HealthDrawnTest, OpeningThePage) {
   ASSERT_EQ(g_browser_process->GetApplicationLocale(), "vi");
   ASSERT_TRUE(ui_test_utils::NavigateToURL(
@@ -2505,6 +2508,13 @@ IN_PROC_BROWSER_TEST_F(HealthDrawnTest, OpeningThePage) {
   content::WebContents* page = tabs()->GetActiveWebContents();
   ASSERT_TRUE(content::WaitForLoadStop(page));
   EXPECT_EQ(page->GetLastCommittedURL(), GURL(kHealthPageURL));
+  // The address bar shows the page's short address
+  // (change rebrand-addresses-and-program-name).
+  EXPECT_EQ(BrowserView::GetBrowserViewForBrowser(browser())
+                ->GetLocationBarView()
+                ->omnibox_view()
+                ->GetText(),
+            u"vietbrowser://health");
 
   // Every tab of the profile, in both windows, with its window, its memory,
   // CPU and network use, and "Cho ngủ" or why not, once each was measured

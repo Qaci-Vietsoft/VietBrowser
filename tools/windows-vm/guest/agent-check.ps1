@@ -125,9 +125,9 @@ try {
   # 1. The connector in the installed package.
   $entry = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' |
     ForEach-Object { Get-ItemProperty $_.PSPath } |
-    Where-Object { $_.DisplayIcon -like '*chrome.exe*' } | Select-Object -First 1
+    Where-Object { $_.DisplayIcon -like '*vietbrowser.exe*' } | Select-Object -First 1
   if (-not $entry) { throw 'VietBrowser is not installed: run winvm.py smoke first' }
-  $browser = Join-Path $entry.InstallLocation 'chrome.exe'
+  $browser = Join-Path $entry.InstallLocation 'vietbrowser.exe'
   $installed = Get-ChildItem $entry.InstallLocation -Recurse -Filter 'vietbrowser-agent-mcp.exe' |
     Select-Object -First 1
   if (-not $installed) {
@@ -148,7 +148,7 @@ try {
   New-Item -ItemType Directory -Force "$userData\Default" | Out-Null
   Set-Content -Encoding ascii "$userData\First Run" ''
   Set-Content -Encoding ascii "$userData\Default\Preferences" '{"vietbrowser":{"ai_agent":{"enabled":true}}}'
-  # Started from an elevated job, chrome.exe starts itself again without
+  # Started from an elevated job, vietbrowser.exe starts itself again without
   # elevation and exits; the browser is found by its user data folder.
   $browserStarted = Get-Date
   Start-Process -FilePath $browser -ArgumentList @(
@@ -216,7 +216,7 @@ try {
 } finally {
   # Only what this script started or made.
   if ($browserStartedHere) {
-    Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" |
+    Get-CimInstance Win32_Process -Filter "Name='vietbrowser.exe'" |
       Where-Object { $_.CommandLine -like "*$userData*" } |
       ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Write-Step 'stopped the browser this script started'

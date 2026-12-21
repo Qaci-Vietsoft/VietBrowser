@@ -1,0 +1,378 @@
+VietBrowser patch 0046: identity: the program file is vietbrowser
+
+Purpose:    the spec program-file-name names the browser's program file
+            vietbrowser.exe on Windows and vietbrowser on Linux (design D5).
+            The ninja target stays chrome: `ninja chrome` builds
+            //chrome:chrome, whose program is now vietbrowser, so build
+            commands keep their target names. GN gives the program file the
+            short name vietbrowser, as it gave chrome to the file chrome:
+            `ninja vietbrowser` builds the program, and the overlay group is
+            //vietbrowser:vietbrowser.
+            - build: chrome_initial's output name; on Windows the import
+              reorder reads and writes vietbrowser.exe (a --name option of
+              reorder-imports.py, chrome.exe by default); the Linux symbol
+              step reads the new file;
+            - process names: kBrowserProcessExecutableName and
+              kHelperProcessExecutableName, and their Path forms, are
+              vietbrowser.exe and vietbrowser (the Linux helper name stays
+              "exe", from /proc/self/exe). What finds, compares or names the
+              program through them follows: the notification helper, the
+              process singleton, the code-integrity check of child
+              processes, the Linux web-app .desktop names and window class;
+            - Windows installer: kChromeExe, kChromeNewExe and kChromeOldExe
+              (setup, shortcuts, App Paths, the default-browser and
+              uninstall registrations, in-use updates), chrome.release and
+              the archive's inputs, and the Start menu tile manifest,
+              vietbrowser.VisualElementsManifest.xml (Windows reads
+              <program>.VisualElementsManifest.xml);
+            - version resource: ORIGINAL_FILENAME=vietbrowser.exe;
+            - launchers: chrome_proxy.exe starts the browser through the
+              constant; chrome_pwa_launcher.exe starts the path in its "Last
+              Browser" file, which the browser writes; the launcher support's
+              copy of kChromeExe follows util_constants.h.
+            Helper files keep their names (design D7): chrome.dll,
+            chrome_elf.dll, chrome_proxy.exe, chrome_pwa_launcher.exe,
+            chrome_crashpad_handler, chrome-sandbox and chromedriver.
+            chrome.release and chrome/installer/linux/BUILD.gn are shared
+            with patch 0044, chrome/BUILD.gn with 0001 and
+            mini_installer/BUILD.gn with 0034; no line this patch changes is
+            within three lines of theirs.
+Inventory:  git grep -n -e 'chrome\.exe' -e 'FPL("chrome")'
+              -e 'FILE_PATH_LITERAL("chrome")' -e 'root_out_dir/chrome"'
+              -- chrome build/win ':!*test*' ':!*/test/*' ':!*.md' ':!*.xtb'
+              ':!*.grd*'
+            Lines that are comments stay as they are. What else stays:
+            - chrome/installer/linux: its BUILD.gn names the new file,
+              since GN checks that a target's inputs are built; the package
+              scripts (PROGNAME=chrome in chromium-browser.info, from which
+              the wrapper and the sandbox's staged name come) are not
+              changed. The fork does not brand these packages (package
+              chromium-browser in /opt/chromium.org/chromium) and does not
+              build them; the desktop image ships the Linux build (design
+              D6). A change that ships them brands them as a whole;
+            - chrome/BUILD.gn section_embedded_chrome_binary: ChromeOS only;
+            - chrome/common/media/cdm_host_file_path.cc: Google Chrome
+              branding only;
+            - chrome/browser/browser_switcher/
+              alternative_browser_driver_win.cc: it starts Google Chrome, as
+              the alternative browser;
+            - chrome/browser/safe_browsing/incident_reporting/
+              binary_integrity_analyzer_win.cc: Google's signature check of
+              Chrome's own binaries, for incident reports;
+            - chrome/browser/performance_manager/metrics/
+              metrics_provider_desktop.cc: a metric of the Image File
+              Execution Options for chrome.exe;
+            - chrome/browser/profile_resetter/
+              resettable_settings_snapshot.cc: text of a reset report for
+              Google;
+            - chrome/credential_provider: Google's credential provider, not
+              built;
+            - chrome/installer/setup/uninstall.cc: two log messages;
+            - chrome/tools/build/win/FILES.cfg and release.rules,
+              chrome/app/chrome_exe.vsprops: Google's archive list and old
+              Visual Studio files, not used;
+            - chrome/app/visual_elements_resources/
+              chrome.VisualElementsManifest.xml: copied beside the program
+              in the build folder only; installed builds get the manifest
+              from setup;
+            - create_installer_archive.py's archive prefix "chrome"
+              (chrome.7z) names files inside the installer, not a program.
+Files:      chrome/BUILD.gn (output name, import reorder, symbols),
+            build/win/reorder-imports.py (the --name option),
+            chrome/common/chrome_constants.cc (the process names),
+            chrome/app/chrome_exe.ver (original file name),
+            chrome/installer/util/util_constants.h (three names),
+            chrome/installer/setup/setup_constants.cc (tile manifest),
+            chrome/installer/mini_installer/chrome.release (one line),
+            chrome/installer/mini_installer/BUILD.gn (one input),
+            chrome/installer/launcher_support/chrome_launcher_support.cc
+            (one name), chrome/chrome_proxy/chrome_proxy_main_win.cc (the
+            constant), chrome/installer/linux/BUILD.gn (two inputs)
+Capability: program-file-name (rebrand-addresses-and-program-name, task 4.1,
+            design D5, D7)
+
+diff --git a/chrome/BUILD.gn b/chrome/BUILD.gn
+--- a/chrome/BUILD.gn
++++ b/chrome/BUILD.gn
+@@ -86,13 +86,15 @@ if (is_win) {
+ 
+     # initialexe/ is used so that the we can reorder imports and write back to
+     # the final destination at $root_out_dir/.
++    # VietBrowser: the program file is vietbrowser.exe
++    # (fork/patches/0046-identity-program-file-name.patch).
+     inputs = [
+-      "$root_out_dir/initialexe/chrome.exe",
+-      "$root_out_dir/initialexe/chrome.exe.pdb",
++      "$root_out_dir/initialexe/vietbrowser.exe",
++      "$root_out_dir/initialexe/vietbrowser.exe.pdb",
+     ]
+     outputs = [
+-      "$root_out_dir/chrome.exe",
+-      "$root_out_dir/chrome.exe.pdb",
++      "$root_out_dir/vietbrowser.exe",
++      "$root_out_dir/vietbrowser.exe.pdb",
+     ]
+     args = [
+       "-i",
+@@ -101,6 +103,8 @@ if (is_win) {
+       rebase_path("$root_out_dir", root_build_dir),
+       "-a",
+       current_cpu,
++      "-n",
++      "vietbrowser.exe",
+     ]
+     deps = [ ":chrome_initial" ]
+   }
+@@ -154,10 +158,13 @@ if (!is_android && !is_mac) {
+     }
+   }
+ 
++  # VietBrowser: the program file is vietbrowser (vietbrowser.exe on Windows);
++  # the target is still //chrome:chrome_initial, built by `ninja chrome`
++  # (fork/patches/0046-identity-program-file-name.patch).
+   if (is_win) {
+-    _chrome_output_name = "initialexe/chrome"
++    _chrome_output_name = "initialexe/vietbrowser"
+   } else {
+-    _chrome_output_name = "chrome"
++    _chrome_output_name = "vietbrowser"
+   }
+ 
+   executable("chrome_initial") {
+@@ -1904,7 +1911,8 @@ if (is_linux || is_chromeos) {
+     }
+ 
+     extract_symbols("chrome_symbols") {
+-      binary = "$root_out_dir/chrome"
++      # VietBrowser (fork/patches/0046-identity-program-file-name.patch).
++      binary = "$root_out_dir/vietbrowser"
+ 
+       if (current_cpu == "x86") {
+         # GYP used "ia32" so keep that naming for back-compat.
+diff --git a/build/win/reorder-imports.py b/build/win/reorder-imports.py
+--- a/build/win/reorder-imports.py
++++ b/build/win/reorder-imports.py
+@@ -18,7 +18,7 @@ sys.path.insert(
+ import pefile
+ 
+ 
+-def reorder_imports(input_dir, output_dir, architecture):
++def reorder_imports(input_dir, output_dir, architecture, name='chrome.exe'):
+     """Swap chrome_elf.dll to be the first import of chrome.exe.
+     Also copy over any related files that might be needed
+     (pdbs, manifests etc.).
+@@ -27,8 +27,10 @@ def reorder_imports(input_dir, output_dir, architecture):
+     # correct executable in the first place, so that this script
+     # only needs to verify that and not write a whole new exe.
+ 
+-    input_image = os.path.join(input_dir, 'chrome.exe')
+-    output_image = os.path.join(output_dir, 'chrome.exe')
++    # VietBrowser: `name` is the program file
++    # (fork/patches/0046-identity-program-file-name.patch).
++    input_image = os.path.join(input_dir, name)
++    output_image = os.path.join(output_dir, name)
+ 
+     # pefile mmap()s the whole executable, and then parses parts of
+     # it into python data structures for ease of processing.
+@@ -90,7 +92,7 @@ def reorder_imports(input_dir, output_dir, architecture):
+ 
+     pe.write(filename=output_image)
+ 
+-    for fname in glob.iglob(os.path.join(input_dir, 'chrome.exe.*')):
++    for fname in glob.iglob(os.path.join(input_dir, name + '.*')):
+         shutil.copy(fname, os.path.join(output_dir, os.path.basename(fname)))
+     return 0
+ 
+@@ -107,11 +109,14 @@ def main(argv):
+     parser.add_option(
+         '-a', '--arch', help='architecture of build (optional)', default='ia32'
+     )
++    parser.add_option(
++        '-n', '--name', help='file name of the program', default='chrome.exe'
++    )
+     opts, args = parser.parse_args()
+ 
+     if not opts.input or not opts.output:
+         parser.error('Please provide and input and output directory')
+-    return reorder_imports(opts.input, opts.output, opts.arch)
++    return reorder_imports(opts.input, opts.output, opts.arch, opts.name)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/chrome/common/chrome_constants.cc b/chrome/common/chrome_constants.cc
+--- a/chrome/common/chrome_constants.cc
++++ b/chrome/common/chrome_constants.cc
+@@ -31,10 +31,12 @@ const char kChromeVersion[] = CHROME_VERSION_STRING;
+ // do so.
+ 
+ #if BUILDFLAG(IS_WIN)
++// VietBrowser: the program file is vietbrowser.exe on Windows and vietbrowser
++// on Linux (fork/patches/0046-identity-program-file-name.patch).
+ const base::FilePath::CharType kBrowserProcessExecutableName[] =
+-    FPL("chrome.exe");
++    FPL("vietbrowser.exe");
+ const base::FilePath::CharType kHelperProcessExecutableName[] =
+-    FPL("chrome.exe");
++    FPL("vietbrowser.exe");
+ #elif BUILDFLAG(IS_MAC)
+ const base::FilePath::CharType kBrowserProcessExecutableName[] =
+     FPL(PRODUCT_FULLNAME_STRING);
+@@ -46,7 +48,8 @@ const base::FilePath::CharType kBrowserProcessExecutableName[] = FPL("chrome");
+ const base::FilePath::CharType kHelperProcessExecutableName[] =
+     FPL("sandboxed_process");
+ #elif BUILDFLAG(IS_POSIX)
+-const base::FilePath::CharType kBrowserProcessExecutableName[] = FPL("chrome");
++const base::FilePath::CharType kBrowserProcessExecutableName[] =
++    FPL("vietbrowser");
+ // Helper processes end up with a name of "exe" due to execing via
+ // /proc/self/exe.  See bug 22703.
+ const base::FilePath::CharType kHelperProcessExecutableName[] = FPL("exe");
+@@ -54,9 +57,9 @@ const base::FilePath::CharType kHelperProcessExecutableName[] = FPL("exe");
+ 
+ #if BUILDFLAG(IS_WIN)
+ const base::FilePath::CharType kBrowserProcessExecutablePath[] =
+-    FPL("chrome.exe");
++    FPL("vietbrowser.exe");
+ const base::FilePath::CharType kHelperProcessExecutablePath[] =
+-    FPL("chrome.exe");
++    FPL("vietbrowser.exe");
+ #elif BUILDFLAG(IS_MAC)
+ const base::FilePath::CharType kBrowserProcessExecutablePath[] =
+     FPL(PRODUCT_FULLNAME_STRING ".app/Contents/MacOS/" PRODUCT_FULLNAME_STRING);
+@@ -75,8 +78,10 @@ const base::FilePath::CharType kHelperProcessExecutablePath[] =
+ const base::FilePath::CharType kBrowserProcessExecutablePath[] = FPL("chrome");
+ const base::FilePath::CharType kHelperProcessExecutablePath[] = FPL("chrome");
+ #elif BUILDFLAG(IS_POSIX)
+-const base::FilePath::CharType kBrowserProcessExecutablePath[] = FPL("chrome");
+-const base::FilePath::CharType kHelperProcessExecutablePath[] = FPL("chrome");
++const base::FilePath::CharType kBrowserProcessExecutablePath[] =
++    FPL("vietbrowser");
++const base::FilePath::CharType kHelperProcessExecutablePath[] =
++    FPL("vietbrowser");
+ #endif  // OS_*
+ 
+ #if BUILDFLAG(IS_MAC)
+diff --git a/chrome/app/chrome_exe.ver b/chrome/app/chrome_exe.ver
+--- a/chrome/app/chrome_exe.ver
++++ b/chrome/app/chrome_exe.ver
+@@ -1,2 +1,2 @@
+ INTERNAL_NAME=chrome_exe
+-ORIGINAL_FILENAME=chrome.exe
++ORIGINAL_FILENAME=vietbrowser.exe
+diff --git a/chrome/installer/util/util_constants.h b/chrome/installer/util/util_constants.h
+--- a/chrome/installer/util/util_constants.h
++++ b/chrome/installer/util/util_constants.h
+@@ -379,9 +379,11 @@ inline constexpr char kGoogleUpdateIsMachineEnvVar[] = "GoogleUpdateIsMachine";
+ // Active Setup.
+ inline constexpr wchar_t kActiveSetupExe[] = L"chrmstp.exe";
+ inline constexpr wchar_t kChromeDll[] = L"chrome.dll";
+-inline constexpr wchar_t kChromeExe[] = L"chrome.exe";
+-inline constexpr wchar_t kChromeNewExe[] = L"new_chrome.exe";
+-inline constexpr wchar_t kChromeOldExe[] = L"old_chrome.exe";
++// VietBrowser: the program file is vietbrowser.exe
++// (fork/patches/0046-identity-program-file-name.patch).
++inline constexpr wchar_t kChromeExe[] = L"vietbrowser.exe";
++inline constexpr wchar_t kChromeNewExe[] = L"new_vietbrowser.exe";
++inline constexpr wchar_t kChromeOldExe[] = L"old_vietbrowser.exe";
+ inline constexpr wchar_t kChromeProxyExe[] = L"chrome_proxy.exe";
+ inline constexpr wchar_t kChromeProxyNewExe[] = L"new_chrome_proxy.exe";
+ inline constexpr wchar_t kChromeProxyOldExe[] = L"old_chrome_proxy.exe";
+diff --git a/chrome/installer/setup/setup_constants.cc b/chrome/installer/setup/setup_constants.cc
+--- a/chrome/installer/setup/setup_constants.cc
++++ b/chrome/installer/setup/setup_constants.cc
+@@ -10,7 +10,10 @@ namespace installer {
+ const wchar_t kChromeArchive[] = L"chrome.7z";
+ const wchar_t kChromeCompressedArchive[] = L"chrome.packed.7z";
+ const char kVisualElements[] = "VisualElements";
+-const wchar_t kVisualElementsManifest[] = L"chrome.VisualElementsManifest.xml";
++// VietBrowser: Windows reads <program>.VisualElementsManifest.xml
++// (fork/patches/0046-identity-program-file-name.patch).
++const wchar_t kVisualElementsManifest[] =
++    L"vietbrowser.VisualElementsManifest.xml";
+ 
+ // Sub directory of install source package under install temporary directory.
+ const wchar_t kInstallSourceDir[] = L"source";
+diff --git a/chrome/installer/mini_installer/chrome.release b/chrome/installer/mini_installer/chrome.release
+--- a/chrome/installer/mini_installer/chrome.release
++++ b/chrome/installer/mini_installer/chrome.release
+@@ -6,7 +6,8 @@
+ #
+ # Chrome Application dir entries, sorted alphabetically.
+ #
+-chrome.exe: %(ChromeDir)s\
++# VietBrowser: the program file (fork/patches/0046-identity-program-file-name.patch).
++vietbrowser.exe: %(ChromeDir)s\
+ chrome_proxy.exe: %(ChromeDir)s\
+ #
+ # Chrome version dir assembly manifest.
+diff --git a/chrome/installer/mini_installer/BUILD.gn b/chrome/installer/mini_installer/BUILD.gn
+--- a/chrome/installer/mini_installer/BUILD.gn
++++ b/chrome/installer/mini_installer/BUILD.gn
+@@ -151,7 +151,8 @@ action("mini_installer_archive") {
+   inputs = [
+     "$root_out_dir/chrome.dll",
+     "$root_out_dir/chrome_elf.dll",
+-    "$root_out_dir/chrome.exe",
++    # VietBrowser (fork/patches/0046-identity-program-file-name.patch).
++    "$root_out_dir/vietbrowser.exe",
+     "$root_out_dir/locales/en-US.pak",
+     "$root_out_dir/setup.exe",
+     "//chrome/tools/build/win/makecab.py",
+diff --git a/chrome/installer/launcher_support/chrome_launcher_support.cc b/chrome/installer/launcher_support/chrome_launcher_support.cc
+--- a/chrome/installer/launcher_support/chrome_launcher_support.cc
++++ b/chrome/installer/launcher_support/chrome_launcher_support.cc
+@@ -32,7 +32,8 @@ const wchar_t kInstallationRegKey[] = L"Software\\Chromium";
+ #endif
+ 
+ // Copied from util_constants.cc.
+-const wchar_t kChromeExe[] = L"chrome.exe";
++// VietBrowser (fork/patches/0046-identity-program-file-name.patch).
++const wchar_t kChromeExe[] = L"vietbrowser.exe";
+ const wchar_t kUninstallStringField[] = L"UninstallString";
+ const wchar_t kVersionStringField[] = L"pv";
+ 
+diff --git a/chrome/chrome_proxy/chrome_proxy_main_win.cc b/chrome/chrome_proxy/chrome_proxy_main_win.cc
+--- a/chrome/chrome_proxy/chrome_proxy_main_win.cc
++++ b/chrome/chrome_proxy/chrome_proxy_main_win.cc
+@@ -10,12 +10,15 @@
+ #include "base/logging/logging_settings.h"
+ #include "base/path_service.h"
+ #include "base/process/launch.h"
++#include "chrome/common/chrome_constants.h"
+ #include "chrome/common/chrome_switches.h"
+ 
+ namespace {
+ 
+-constexpr base::FilePath::CharType kChromeExecutable[] =
+-    FILE_PATH_LITERAL("chrome.exe");
++// VietBrowser: the browser's program file, from its constant
++// (fork/patches/0046-identity-program-file-name.patch).
++constexpr const base::FilePath::CharType* kChromeExecutable =
++    chrome::kBrowserProcessExecutableName;
+ 
+ constexpr base::FilePath::CharType kChromeProxyExecutable[] =
+     FILE_PATH_LITERAL("chrome_proxy.exe");
+diff --git a/chrome/installer/linux/BUILD.gn b/chrome/installer/linux/BUILD.gn
+--- a/chrome/installer/linux/BUILD.gn
++++ b/chrome/installer/linux/BUILD.gn
+@@ -71,7 +71,9 @@ if (current_cpu == "x86") {
+ }
+ 
+ packaging_files_executables = [
+-  "$root_out_dir/chrome",
++  # VietBrowser: the program file
++  # (fork/patches/0046-identity-program-file-name.patch).
++  "$root_out_dir/vietbrowser",
+   "$root_out_dir/chrome_crashpad_handler",
+   "$root_out_dir/chrome_management_service",
+   "$root_out_dir/chrome_sandbox",
+@@ -212,7 +214,8 @@ action("merge_rpm_dependencies") {
+ }
+ 
+ strip_binary("strip_chrome_binary") {
+-  binary_input = "$root_out_dir/chrome"
++  # VietBrowser: the program file (fork/patches/0046-identity-program-file-name.patch).
++  binary_input = "$root_out_dir/vietbrowser"
+   deps = [ "//chrome" ]
+ }
+ 

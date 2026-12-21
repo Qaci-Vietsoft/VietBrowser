@@ -8,7 +8,7 @@ Bảng Sức khỏe cho bạn thấy ở một chỗ: máy tính và VietBrowser
 
 - Nhấn nút **Sức khỏe** trên thanh công cụ. Nút này có sẵn khi bạn cài VietBrowser. Nhấn lại nút, hoặc nhấn Esc, để đóng bảng.
 - Nếu bạn đã bỏ ghim nút, hãy mở trình đơn của trình duyệt, rồi chọn **Công cụ khác > Sức khỏe trình duyệt**.
-- Trong bảng, **Xem chi tiết** mở trang Sức khỏe đầy đủ, `chrome://vietbrowser-health`.
+- Trong bảng, **Xem chi tiết** mở trang Sức khỏe đầy đủ, `vietbrowser://health`.
 
 ## Bảng cho biết những gì
 

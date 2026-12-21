@@ -393,7 +393,7 @@ def main(argv: list[str]) -> int:
         return 2
     if args.target:
         root = Path(os.environ.get("VB_CHROMIUM_ROOT", "~/vb-chromium")).expanduser()
-        binary = root / "src" / "out" / args.target / "chrome"
+        binary = root / "src" / "out" / args.target / "vietbrowser"
     else:
         binary = args.browser
     if not binary.is_file():

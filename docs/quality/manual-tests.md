@@ -18,7 +18,7 @@ On Linux, both kinds are tested automatically (see "Linux" below). Windows and m
 
 ### Before you start (every platform)
 
-1. Install the VietBrowser build under test. Note its version from `chrome://version`.
+1. Install the VietBrowser build under test. Note its version from `vietbrowser://version`.
 2. Start it with a new profile, so that history holds only what the steps add.
 3. Put these addresses in history. For each one, type it in the address bar and press Enter, twice:
    - `vietnamnet.vn`
@@ -67,7 +67,7 @@ For a VNI check, type `vie65t nam` with the tool set to VNI. The expected result
 
 ### Settings search
 
-1. Open `chrome://settings` in a window at least 1000 pixels wide.
+1. Open `vietbrowser://settings` in a window at least 1000 pixels wide.
 2. Click the search field, then type `tifm kieesm` (Telex).
 3. The field must hold exactly `tìm kiếm`.
 4. Settings must show matching items, highlighted, and must not show "No search results found".

@@ -80,11 +80,21 @@ far:
             build and the Linux installer read it, and the icon in the build
             output (<out>/product_logo_48.png) with the generated Linux icon.
 
+  program   The program file name (rebrand-addresses-and-program-name task
+            4.1, design D5 and D6, program-file-name). The build folder has
+            the browser as vietbrowser (Linux) or vietbrowser.exe (Windows,
+            target_os = "win" in its args.gn) and no program named chrome or
+            chrome.exe, which is what an earlier build left. On Windows the
+            program's version resource gives vietbrowser.exe as its original
+            file name and VietBrowser as its description and product name
+            (read with the checkout's third_party/pefile_py3); on Linux
+            `vietbrowser --version` answers with "VietBrowser <version>".
+
 Later tasks add: security-data source and signing.
 
 Usage:
   verify.py [all | strings | keys | currency | catalogs | traffic | features | agent
-             | brand]
+             | brand | program]
             [--target linux-dev | --out DIR] [--browser FILE]
             [--json] [--limit N] [--releases FILE] [--today YYYY-MM-DD]
             [--idle-minutes N]
@@ -254,8 +264,9 @@ def check_strings(packs: dict[str, Path], headers: list[Path], audit_file: Path)
     loaded = {lang: read_pak(packs[lang]) for lang in cfg["languages"]}
     findings = audit_strings(loaded, message_names(headers), cfg)
     counted = sum(len(s) for s in loaded.values())
+    terms = ", ".join(f["term"] for f in cfg["forbidden"])
     summary = (f"{counted} strings in {', '.join(cfg['languages'])}: "
-               f"{len(findings)} name the product as Google Chrome, Chrome or Chromium")
+               f"{len(findings)} show a forbidden term ({terms})")
     return CheckResult("strings", not findings, summary, [asdict(f) for f in findings])
 
 
@@ -275,7 +286,7 @@ KEY_PATTERNS = {
 }
 # What a Linux package ships: chrome/installer/linux/BUILD.gn (packaging_files)
 # and chrome/installer/linux/common/installer.py (the staged packs and data).
-SHIPPED = ["chrome", "chrome_crashpad_handler", "chrome_sandbox", "chrome_management_service",
+SHIPPED = ["vietbrowser", "chrome_crashpad_handler", "chrome_sandbox", "chrome_management_service",
            "libEGL.so", "libGLESv2.so", "libvk_swiftshader.so", "libvulkan.so.1", "libqt5_shim.so",
            "libqt6_shim.so", "libLiteRtWebGpuAccelerator.so", "liboptimization_guide_internal.so",
            "resources.pak", "chrome_100_percent.pak", "chrome_200_percent.pak",
@@ -291,7 +302,7 @@ def shipped_files(out: Path) -> list[Path]:
     files = []
     for pattern in SHIPPED:
         files += sorted(p for p in out.glob(pattern) if p.is_file())
-    if not (out / "chrome").is_file():
+    if not (out / "vietbrowser").is_file():
         raise VerifyError(f"no browser in {out} (build it first)")
     return files
 
@@ -584,6 +595,87 @@ def check_brand(out: Path, checkout: Path, repo: Path = REPO) -> CheckResult:
     return CheckResult("brand", not findings, summary, findings)
 
 
+# The browser's program file (rebrand-addresses-and-program-name, design D5).
+PROGRAM = {"linux": "vietbrowser", "win": "vietbrowser.exe"}
+CHROMIUM_PROGRAM = {"linux": "chrome", "win": "chrome.exe"}
+
+
+def build_platform(out: Path) -> str:
+    """"win" for a Windows build folder (target_os = "win"), else "linux"."""
+    args_gn = out / "args.gn"
+    if not args_gn.is_file():
+        raise VerifyError(f"no {args_gn}: not a build folder")
+    windows = re.search(r'^\s*target_os\s*=\s*"win"', args_gn.read_text(), re.MULTILINE)
+    return "win" if windows else "linux"
+
+
+def version_strings(exe: Path, checkout: Path) -> dict[str, str]:
+    """The strings of a Windows program's version resource (OriginalFilename, ...)."""
+    pefile_dir = checkout / "third_party" / "pefile_py3"
+    if not pefile_dir.is_dir():
+        raise VerifyError(f"no {pefile_dir}: reading a Windows program needs the checkout's pefile")
+    sys.path.insert(0, str(pefile_dir))
+    try:
+        import pefile  # noqa: PLC0415
+    finally:
+        sys.path.remove(str(pefile_dir))
+    pe = pefile.PE(str(exe), fast_load=True)
+    try:
+        pe.parse_data_directories(
+            directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_RESOURCE"]])
+        strings = {}
+        for info in getattr(pe, "FileInfo", None) or []:
+            for entry in info:
+                for table in getattr(entry, "StringTable", []):
+                    strings.update({k.decode("utf-8"): v.decode("utf-8")
+                                    for k, v in table.entries.items()})
+        return strings
+    finally:
+        pe.close()
+
+
+# What the Windows program's properties show (program-file-name#new-installation).
+WINDOWS_VERSION_STRINGS = {"OriginalFilename": "vietbrowser.exe", "FileDescription": "VietBrowser",
+                           "ProductName": "VietBrowser"}
+
+
+def check_program(out: Path, checkout: Path, read_version=version_strings) -> CheckResult:
+    """The program file is vietbrowser(.exe), and Chromium's name is gone
+    (rebrand-addresses-and-program-name task 4.1)."""
+    platform = build_platform(out)
+    program = out / PROGRAM[platform]
+    findings = []
+    stale = out / CHROMIUM_PROGRAM[platform]
+    if stale.exists():
+        findings.append({"kind": "Chromium's program file", "where": str(stale),
+                         "value": "(left by an earlier build: remove it)"})
+    if not program.is_file():
+        findings.append({"kind": "no program file", "where": str(program), "value": ""})
+        return CheckResult("program", False, f"{platform}: no {PROGRAM[platform]}", findings)
+    if platform == "win":
+        strings = read_version(program, checkout)
+        detail = f"original file name {strings.get('OriginalFilename') or '(none)'}"
+        for key, expected in WINDOWS_VERSION_STRINGS.items():
+            if strings.get(key) != expected:
+                findings.append({"kind": f"version resource {key}", "where": str(program),
+                                 "value": f"{strings.get(key) or '(none)'}, not {expected}"})
+    else:
+        try:
+            run = subprocess.run([str(program), "--version"], capture_output=True, text=True,
+                                 timeout=60)
+        except subprocess.TimeoutExpired as error:
+            raise VerifyError(f"{program} --version did not answer within 60 s") from error
+        answer = run.stdout.strip()
+        detail = f"--version: {answer or '(nothing)'}"
+        if run.returncode != 0 or not answer.startswith("VietBrowser "):
+            findings.append({"kind": "--version", "where": str(program),
+                             "value": f"exit {run.returncode}: {(answer or run.stderr.strip())[:200]}"})
+    summary = f"{platform}: {PROGRAM[platform]}, {detail}"
+    if stale.exists():
+        summary += f"; {CHROMIUM_PROGRAM[platform]} present"
+    return CheckResult("program", not findings, summary, findings)
+
+
 def report(results: list[CheckResult], as_json: bool, limit: int) -> None:
     if as_json:
         print(json.dumps([asdict(r) for r in results], indent=2, ensure_ascii=False))
@@ -605,7 +697,7 @@ def main(argv: list[str]) -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mode", nargs="?",
                         choices=["all", "strings", "keys", "currency", "catalogs", "traffic",
-                                 "features", "agent", "brand"], default="all")
+                                 "features", "agent", "brand", "program"], default="all")
     parser.add_argument("--target", default="linux-dev")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--pak", action="append", default=[], metavar="LANG=FILE")
@@ -618,7 +710,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--idle-minutes", type=float, default=10,
                         help="traffic test idle time (the spec says 10)")
     parser.add_argument("--browser", type=Path,
-                        help="features: the browser executable (default: <out>/chrome)")
+                        help="features: the browser executable (default: <out>/vietbrowser)")
     args = parser.parse_args(argv)
     try:
         root = Path(os.environ.get("VB_CHROMIUM_ROOT", "~/vb-chromium")).expanduser()
@@ -642,11 +734,13 @@ def main(argv: list[str]) -> int:
         if args.mode in ("all", "traffic"):
             results.append(check_traffic(out.name, args.idle_minutes))
         if args.mode in ("all", "features"):
-            results.append(check_features(args.browser or out / "chrome"))
+            results.append(check_features(args.browser or out / "vietbrowser"))
         if args.mode in ("all", "agent"):
             results.append(check_agent(out))
         if args.mode in ("all", "brand"):
             results.append(check_brand(out, root / "src"))
+        if args.mode in ("all", "program"):
+            results.append(check_program(out, root / "src"))
     except (VerifyError, currency.CurrencyError, catalogs.CatalogError,
             security_features.FeatureError, brand.BrandError, OSError, ValueError) as error:
         print(f"verify.py: {error}", file=sys.stderr)

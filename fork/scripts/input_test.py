@@ -424,7 +424,7 @@ class InputTest:
 def inside(args: argparse.Namespace) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    binary = Path(MOUNT) / "src" / "out" / args.target / "chrome"
+    binary = Path(MOUNT) / "src" / "out" / args.target / "vietbrowser"
     started = time.monotonic()
     test = None
     try:

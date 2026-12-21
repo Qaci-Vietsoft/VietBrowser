@@ -24,7 +24,7 @@ fi
 
 echo "VietBrowser $(cat /opt/vietbrowser/VERSION 2>/dev/null): open http://localhost:6080/vietbrowser.html"
 while true; do
-  /opt/vietbrowser/chrome --password-store=basic --start-maximized \
+  /opt/vietbrowser/vietbrowser --password-store=basic --start-maximized \
     $shm_flag "$@" >>/tmp/vietbrowser.log 2>&1 || true
   sleep 1
 done

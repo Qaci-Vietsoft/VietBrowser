@@ -132,7 +132,7 @@ def start_browser(chrome: Path, user_data_dir: Path) -> subprocess.Popen:
 def check(out: Path) -> list[str]:
     """Both runs; returns the problems found."""
     connector = out / "vietbrowser-agent-mcp"
-    chrome = out / "chrome"
+    chrome = out / "vietbrowser"
     for needed in (connector, chrome):
         if not needed.is_file():
             raise CheckError(f"no {needed}: build chrome first")

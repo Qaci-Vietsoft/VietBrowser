@@ -3,7 +3,7 @@
 
 Browser tests run without Chromium's memory pressure monitor (content's
 CreateMemoryPressureMonitor makes none under --browser-test), so this check
-uses the built chrome.exe through ChromeDriver, in a new profile:
+uses the built vietbrowser.exe through ChromeDriver, in a new profile:
 
   1. opens chrome://vietbrowser-health and reads its status line;
   2. takes memory in this process until Windows reports less available

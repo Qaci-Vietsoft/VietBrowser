@@ -10,8 +10,8 @@ default seccomp profile blocks the user namespaces it needs ("No usable
 sandbox"). Ubuntu 22.04 hosts allow them, so the check runs on the host.
 
 Serves a small page from a local HTTP server on 127.0.0.1, loads it with
-`chrome --headless --dump-dom`, and checks that the page's script ran (it
-writes a marker into the DOM). Also prints `chrome --version`. Exits 0 only if
+`vietbrowser --headless --dump-dom`, and checks that the page's script ran (it
+writes a marker into the DOM). Also prints `vietbrowser --version`. Exits 0 only if
 the marker is found.
 
 Options:
@@ -45,11 +45,11 @@ MARKER = "script-ran:42"
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("out_dir", help="build output directory containing chrome")
+    parser.add_argument("out_dir", help="build output directory containing vietbrowser")
     parser.add_argument("--no-sandbox", action="store_true")
     args = parser.parse_args(argv)
 
-    chrome = Path(args.out_dir) / "chrome"
+    chrome = Path(args.out_dir) / "vietbrowser"
     if not chrome.exists():
         print(f"headless_check: {chrome} not found", file=sys.stderr)
         return 2

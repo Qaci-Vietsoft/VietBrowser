@@ -495,7 +495,7 @@ def main(argv: list[str]) -> int:
     if args.target:
         out = Path(os.environ.get("VB_CHROMIUM_ROOT", "~/vb-chromium")).expanduser() / "src" / "out" / args.target
         exe = ".exe" if os.name == "nt" else ""
-        args.browser = args.browser or out / f"chrome{exe}"
+        args.browser = args.browser or out / f"vietbrowser{exe}"
         args.chromedriver = args.chromedriver or out / f"chromedriver{exe}"
     if not args.browser or not args.chromedriver:
         parser.error("give --target, or --browser and --chromedriver")

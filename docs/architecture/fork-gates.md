@@ -20,6 +20,107 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-21: VietBrowser addresses and the program file name, on Linux, in the desktop image and on the Windows 11 VM (rebrand-addresses-and-program-name 1.1 to 5.1)
+
+- **Host:** as in the record below: Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` and `win-dev`, Docker, and the Windows 11 VM (QEMU with KVM, 8 processors, 16 GB). Times are UTC, 07:43 to 15:37 on 2026-12-21 (local time UTC+8).
+- **The request.** The owner asked for every "chrome" that users see to read VietBrowser, and chose two parts on 2026-12-21: `vietbrowser://` addresses, and the program file's name. Kept as they are: the user agent (Chrome/156), the extension API names `chrome.*`, "Chrome Web Store", "Claude in Chrome", "Google Chrome" in the Claude in Chrome note, and the Chromium attribution. Out of scope (the owner's decision): Google help links and the hidden Settings search words.
+- **What was built:**
+  - **Addresses:** the overlay `//vietbrowser/common:addresses` maps `chrome://` to `vietbrowser://` and back, with the short names `vietbrowser://health` and `vietbrowser://summary`. Patch 0045 (11 files, +105 −6) calls it from seven places: the URL fixer, the scheme classifier, the address bar's shown text, the copied text, the built-in suggestions, one pass over the suggestion list, and the external protocol handler, which refuses `vietbrowser:` from web pages. Inside the browser, pages keep their `chrome://` addresses, for extensions and policies.
+  - **Interface text:** the rebrand step writes `vietbrowser://` in every message that shows an address as text, in English and Vietnamese. Link targets (`href`, `src`) keep `chrome://`. The string audit forbids a shown `chrome://`. `ui/strings/ui_strings.grd` joined the catalogs rebranded in place.
+  - **Program file:** patch 0046 (11 files, +63 −31) names the program `vietbrowser` on Linux and `vietbrowser.exe` on Windows. It changes the build's output name, the process name constants, the installer's constants and `chrome.release`, and the version resource's original file name. It also changes `chrome_proxy.exe`, the launcher support and the import reordering step. Its description lists every `chrome.exe` reference that stays, and why. The helper files keep their names: `chrome.dll`, `chrome_elf.dll`, `chrome_proxy.exe`, `chrome_crashpad_handler`, `chrome-sandbox` and `chromedriver`.
+  - **Tools:** 22 scripts, guest scripts and image files now run the new name. New:
+    - `verify.py program`;
+    - `desktop_image.py smoke` checks the program, the files and the processes' names, and `desktop_image.py profile` checks a kept profile;
+    - `winvm.py program-name`, with `program-name-check.ps1`, `fill-folder-dialog.ps1` and `profile_carryover_check.py`;
+    - VM jobs in the desktop session without administrator rights.
+- **Found and fixed during the work:**
+  - **The address that a page reports:** `WebContents::GetLastCommittedURL()` returns the shown (virtual) address. The test of the debug pages' link reads the frame's own address instead.
+  - **6 test builds failed (22 to 47 s each)** on names that changed in this Chromium: `base::Contains`, `base::Value::List`, `match_at` returning a reference, and gmock's `HasSubstr` with `std::u16string`.
+  - **Two tests were wrong at first:**
+    - `OlderFormSuggestions` counted search suggestions too. It now skips them.
+    - The summary page's short name needs an AI gateway, so its case moved to a fixture with one (`AddressesSummaryTest.SummaryShortName`).
+  - **The regression check of task 2.5:** with `vietbrowser` taken out of the denied schemes, both `AddressesFromWebsiteTest` tests fail. Put back, both pass.
+  - **The rebrand step changed `desc` attributes** whose text has a `>`. The message pattern now skips quoted values; 2 catalogs were written back, with the same message counts.
+  - **The extension promotion strings** (`IDS_EXTENSIONS_PROMO_*`) are shown only by Google's New Tab Page, not in this build. The link-inside-a-text test uses the debug pages' message instead, and the spec says so.
+  - **Build files:**
+    - GN requires the Linux installer's inputs to be built by a dependency, so patch 0046 names the new file in `chrome/installer/linux/BUILD.gn`.
+    - `build/win/reorder-imports.py` had `chrome.exe` written in, and gained a `--name` option.
+    - Windows reads a program's Start tile from `<program>.VisualElementsManifest.xml`, and setup's constant follows.
+  - **On the Windows VM:**
+    - Started with administrator rights, the browser starts a copy of itself without them and exits with 0 (`MaybeAutoDeElevate`). Windows also ignores a user's own App Paths entries for such a program. The check now runs as the user's ordinary programs do.
+    - An extension loaded through DevTools or `--load-extension` is gone at the next start, so the check uses "Load unpacked". Its folder dialog runs in a utility process, and UI Automation lists its "Folder:" box and buttons without their actions, so they get Windows messages instead.
+    - Three runs failed while these were found (128, 188 and 250 s); a diagnostic job of 62 s dumped the dialog's tree. One run ended when QEMU itself crashed (exit 139, a segfault in `qemu-system-x86_64`), and the VM was restarted (155 s). QEMU crashed the same way during the first try of the final browser suite, at about test 250 of 410; the VM was restarted (141 s) and the suite was run again from the start.
+  - **The paste on Windows:** the first Windows run failed `AddressesTest.CopyAndPaste`; 409 of 410 passed, in 917 s. Run alone, the test failed 3 times out of 3 (32 s each).
+    - The cause: in this Chromium the address bar reads the clipboard asynchronously (`OnOmniboxPaste`). On Windows the text arrives after the paste command returns, and the test looked too early. The test now waits for the text.
+    - The rebuilds: Linux 36 s; Windows 3 steps, 1.2 min, 7.4 GB. Staged again in 48 s and unpacked in 167 s. The test then passed on Windows (2.4 s).
+  - **`covers:` names:** three comments used `vietbrowser-s-own-pages`, but the project drops apostrophes (`vietbrowsers-own-pages`). They were fixed; it was a comment-only change, and the test target rebuilt in 57 s.
+- **Checks of the sources (final tree):**
+
+  | Check | Result | Time |
+  |---|---|---|
+  | `gn check`, Linux: `//vietbrowser/*`, `//chrome:*`, `//chrome/common:*`, and the URL formatter, omnibox, autocomplete, toolbar, external protocol and Linux installer targets | passed, 9 groups | 14.6 s |
+  | `gn check`, Windows: the same without the Linux installer, plus `//chrome/installer/*` and `//chrome/chrome_proxy/*` | passed, 10 groups | 18.2 s |
+  | `verify.py strings`, `program`, `keys`, `brand` on `linux-dev` | passed: 29,170 strings, none showing Chrome, Chromium or a `chrome://` address; `vietbrowser --version` gives "VietBrowser 156.0.8078.149"; 0 keys; 102 brand files | 1.8 s, 0.1 s, 17.0 s, 0.1 s |
+  | `verify.py strings`, `program` on `win-dev` | passed: 29,586 strings; `vietbrowser.exe`, original file name `vietbrowser.exe` | 2.3 s, 0.07 s |
+  | `verify.py keys`, `brand` on `win-dev` | did not run through. `keys` looks for `brotli` in the output folder, but a cross build has it in `clang_x64/`. `brand` looks for `product_logo_48.png`, a Linux file. Both checks were Linux-only before this change | 9.8 s, 0.1 s |
+  | Script tests (`fork/scripts/tests`) | 329 run, 326 passed, 3 skipped | 9.6 s |
+  | `covers:` comments | all 28 scenarios of the two specs are named; no comment names a scenario that is not there | 0.1 s |
+  | `openspec validate --strict` | valid | 1 s |
+  | `apply.py --check` | 44 patches already applied. Footprint: 44 patches, 161 patched files, +1,829 −166 lines, 628 Chromium files touched (before: 42, 144, +1,661 −129, 529) | 18.7 s |
+
+- **Builds:**
+
+  | Build | Result |
+  |---|---|
+  | Linux, unit tests (task 1.1) | failed in 0.1 min (a compile error); then exit 0, 3 steps, 14 s |
+  | Linux, `chrome` and the test targets (tasks 2.1 to 2.6) | 6 failed builds (above); each passing build 25 to 36 s, 2 to 5 steps, 4.0 to 6.4 GB |
+  | Linux, the test targets (task 3.1) | 2 failed (the matchers, 36 and 22 s); then passing builds of 31 to 33 s |
+  | Linux, patch 0046 (task 4.1) | exit 0, 18 steps, 45 s, 7.0 GB |
+  | Windows, patch 0046 (task 4.1) | exit 0, 129 steps, 1.6 min, 13.1 GB |
+  | Windows, current check (task 5.1) | exit 0, 5 steps (ChromeDriver notices), 0.2 min, 4.5 GB |
+  | Linux, the test target after the `covers:` fix | exit 0, 3 steps, 57 s, 6.7 GB |
+  | Linux, the test target after the paste fix | exit 0, 2 steps, 36 s, 4.0 GB |
+  | Windows, the test target after the paste fix | exit 0, 3 steps, 1.2 min, 7.4 GB |
+  | Desktop image (task 4.3) | 34.8 s: 401 MB staged, image built in 32 s |
+  | Windows build staged for the VM, and unpacked in it | 18 s, then 134 s; after the paste fix, 48 s, then 167 s |
+
+- **Tests:**
+
+  | Run | Result | Time |
+  |---|---|---|
+  | Linux unit tests (task 1.1) | 258 of 258, with 11 new address tests | 1 s |
+  | Linux browser suite after task 2.4 | 408 of 408, none retried | 160 s |
+  | Linux browser suite after patch 0046 | 414 run, 405 results, all passed, none retried | 134 s |
+  | Linux unit tests, final | 258 of 258 | 0.6 s |
+  | Linux browser suite, before the paste fix | 414 run, 405 results, all passed, none retried | 146.2 s |
+  | Linux browser suite, final (while the VM ran its own suite) | 414 run, 405 results, all passed, none retried | 184.2 s |
+  | Windows unit tests, final | 249 of 249, none retried | job 32 s |
+  | Windows browser suite, before the paste fix | 409 of 410; `AddressesTest.CopyAndPaste` failed (above). Retries are off on the VM | 917 s, job 952 s |
+  | Windows browser suite, final | 410 run, 401 results, all passed, none retried. All 19 address tests passed, `CopyAndPaste` in 1.2 s | 800 s, job 829 s |
+  | `smoke_test.py --target linux-dev` | 14 of 14: start 0.45 s, https 0.24 s, tab 0.04 s, window 0.11 s, quit 0.17 s | 3.2 s |
+  | Desktop image smoke | passed: the program is `/opt/vietbrowser/vietbrowser`, no file is named `chrome`, all 10 browser processes are named `vietbrowser`, the renderers run in seccomp mode 2 | 10.6 s |
+  | Desktop image profile: the image from before the rename (`/opt/vietbrowser/chrome`) adds a bookmark to a volume, the new image (`/opt/vietbrowser/vietbrowser`) finds it | passed; both report the profile folder `/home/vietbrowser/.config/vietbrowser-dev/Default` | 4.6 s |
+  | `agent_connector_check.py`, on the build and with `--docker` | passed: 15 tools, only `AF_UNIX` sockets | 0.4 s, 1.8 s |
+  | Windows `program-name` check | 14 of 14, below | job 125 s |
+  | Windows `smoke-test.ps1` | 14 of 14, installed by its installer in 20 s | 14.1 s, job 64 s |
+
+- **The Windows program-name check, step by step:**
+  1. The previous build was installed (16.7 s); it runs as `chrome.exe`.
+  2. Through `chrome.exe`'s own pages, a bookmark and an unpacked extension (`fbnhpignaimlbjiheeljgfjjedjeffmf`, enabled) were added (16.2 s).
+  3. It was uninstalled, keeping data (11.7 s).
+  4. The new build was installed (15.2 s): `vietbrowser.exe` and no `chrome.exe`. Its properties give `vietbrowser.exe`, "VietBrowser" and "VietBrowser".
+  5. `vietbrowser.exe` opened the same profile folder, `%LOCALAPPDATA%\Chromium\User Data\Default`, with the bookmark and the extension, still enabled (7.6 s).
+  6. The desktop and Start menu shortcuts target `vietbrowser.exe`. App Paths has `vietbrowser.exe`, and nothing for `chrome.exe`.
+  7. `Start-Process vietbrowser` (the Run dialog's lookup) opened three tabs (8.2 s). Every process is `vietbrowser.exe`: the browser, 3 renderers, the GPU process, 2 utilities and 2 crash handlers. No `chrome.exe` is running.
+  8. The four registration commands name `vietbrowser.exe`. A link opened through the registered command (3.1 s) started `vietbrowser.exe`.
+  9. The uninstall entry's icon is `vietbrowser.exe,0`.
+  10. Uninstalling, keeping data (11.4 s), removed the program, the shortcuts and App Paths.
+- **Not done here:**
+  - The owner's review (task 5.2).
+  - On Windows 11 only the user can choose the default browser, so the check runs the registered command with a link.
+  - The Windows installation keeps Chromium's names: the folder and profile `%LOCALAPPDATA%\Chromium\…`, the publisher "The Chromium Authors", and the registration keys `ChromiumHTM.…` and `Chromium.…`. This is an open question for the owner in the change's design.
+  - `verify.py keys` and `brand` on Windows outputs.
+
 ### 2026-12-21: the owner's review of the Health Center and the AI panel, on Linux, in the desktop image and on the Windows 11 VM (add-health-center 4.3, add-ai-side-panel 3.6, add-ai-agent 5.4)
 
 - **Host:** as in the record below. Times are UTC, 16:31 to 17:52 on 2026-12-20, which was 2026-12-21 in local time (UTC+8).
@@ -92,6 +193,7 @@ Gate runs are recorded below, newest first, with the date, the Chromium version,
   - The panel showed the pill, "Đóng 1 tab trùng", the memory, CPU and disk cards, and the list with "Bộ nhớ ↓" and "CPU" as headings. The page showed the same cards plus network, then one table with no window column, and the other parts as one row.
   - Pictures: `health-panel-desktop-light.png` and `health-page-desktop-light.png` in `openspec/changes/add-health-center/review/`, after both fixes. They show the container's own pages only.
 - **Pictures:** 12 changed or new in `add-ai-agent/review/`, and 4 in `add-ai-side-panel/review/` (the header and the consent request, light and dark). The panel's toolbar, button and window pictures, and the Health toolbar pictures, are unchanged.
+- **Desktop image, at the developer's request:** after commit 4783255, the image was rebuilt from `out/linux-dev` (141 s). It is tagged `0.1.0-dev-4783255-dirty`: the record counts untracked files, and files outside this work were left untracked. `desktop_image.py smoke` passed (12 s), and `agent_connector_check.py --docker` passed (15 tools, 2 s). The image was pushed to the developer's private Docker Hub repository in 25 s, digest `sha256:7a63ed8aab35…367f`. An anonymous lookup of the repository answers 404, and an anonymous pull of the tag 401.
 - **Not done:** the owner's review of the new pictures (Health task 6.4), and the real Claude in Chrome on Windows.
 
 ### 2026-12-19: Claude in Chrome in the AI panel, on Linux, on the Windows 11 VM and with the real extension (add-ai-agent, task 5.3)

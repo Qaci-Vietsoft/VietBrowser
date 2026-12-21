@@ -38,7 +38,8 @@ class FilesToStageTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = fake_out(Path(tmp))
             staged = {str(p) for p in desktop_image.files_to_stage(out)}
-        self.assertIn("chrome", staged)
+        self.assertIn("vietbrowser", staged)
+        self.assertNotIn("chrome", staged)
         self.assertIn("locales/vi.pak", staged)
         self.assertIn("locales/en-US.pak", staged)
         self.assertNotIn("locales/vi.pak.info", staged)
@@ -46,8 +47,8 @@ class FilesToStageTest(unittest.TestCase):
 
     def test_missing_required_file_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
-            out = fake_out(Path(tmp), skip={"chrome", "libEGL.so"})
-            with self.assertRaisesRegex(desktop_image.ImageError, "chrome, libEGL.so"):
+            out = fake_out(Path(tmp), skip={"vietbrowser", "libEGL.so"})
+            with self.assertRaisesRegex(desktop_image.ImageError, "vietbrowser, libEGL.so"):
                 desktop_image.files_to_stage(out)
 
     def test_missing_optional_file_is_left_out(self):

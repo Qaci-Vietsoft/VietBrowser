@@ -109,6 +109,9 @@ Start the rebase when the next major reaches the tracked channel. Finish it befo
    ```
 
 3. Fix rejected hunks (section 4) until `apply.py` applies cleanly.
+   Two patches need their search run again, even when they apply cleanly, because upstream can add places they must cover:
+   - `0045-identity-vietbrowser-addresses.patch` (vietbrowser:// addresses): repeat the search its header describes, for omnibox code that compares the shown text with `chrome://`. After the build, `verify.py strings` finds new interface texts that show a `chrome://` address; `apply.py` rewrites the ones in the catalogs it rebrands. A new catalog with such a text goes in `in_place_strings` in `fork/branding/branding.json`.
+   - `0046-identity-program-file-name.patch` (the program file `vietbrowser`, `vietbrowser.exe`): run the `git grep` in its header's "Inventory". Switch each new `chrome.exe` or `"chrome"` program reference to the constants, or list it in the header with its reason. After the build, `verify.py program` checks both build folders. A build folder made before the rename keeps an old `chrome` or `chrome.exe`, which the check reports; delete it.
 4. Build, test and record as in steps 2–4 of section 2. A first build after a rebase is a full build, which takes hours: always use `--detach`.
 5. Note the footprint from the rebase report (patches, patched files, lines, Chromium files touched) in the commit message. If the footprint grew, consider moving behavior from patches into `fork/src/vietbrowser/` behind a hook (design D2).
 

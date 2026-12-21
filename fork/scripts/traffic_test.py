@@ -276,7 +276,7 @@ def crash_renderers() -> list[int]:
             cmdline = (proc / "cmdline").read_bytes().replace(b"\0", b" ")
         except OSError:
             continue
-        if b"/chrome " in cmdline and b" --type=renderer " in cmdline:
+        if b"/vietbrowser " in cmdline and b" --type=renderer " in cmdline:
             try:
                 os.kill(int(proc.name), signal.SIGSEGV)
                 crashed.append(int(proc.name))
@@ -535,7 +535,7 @@ def inside(args: argparse.Namespace) -> int:
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    chrome = Path(MOUNT) / "src" / "out" / args.target / "chrome"
+    chrome = Path(MOUNT) / "src" / "out" / args.target / "vietbrowser"
     entries = load_list(CONNECTION_LIST)
     report: dict = {"target": args.target, "scenarios": {}}
     failed = False

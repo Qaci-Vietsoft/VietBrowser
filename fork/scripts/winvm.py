@@ -44,6 +44,14 @@ Usage:
                                        run smoke_test.py against it, in the
                                        desktop session; report in
                                        exchange/_results/smoke-windows.json
+  winvm.py program-name --previous INSTALLER
+                                       the program file's name and the profile
+                                       across the rename: stage the previous
+                                       build's installer and the checks in
+                                       exchange/_program, then run
+                                       tools/windows-vm/guest/program-name-check.ps1
+                                       in the desktop session; report in
+                                       exchange/_results/program-name-windows.json
   winvm.py gtest NAME BINARY [--interactive] [--filter F] [--jobs N]
                                        run a gtest binary of the staged build as
                                        a job; its summary JSON is copied to
@@ -307,8 +315,13 @@ def cmd_ps(args: argparse.Namespace) -> int:
 JOB_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 
 
-def job_launcher(name: str, interactive: bool) -> str:
+def job_launcher(name: str, interactive: bool, elevated: bool = True) -> str:
     """PowerShell that fetches C:\\vb\\jobs\\NAME.ps1 and starts it as a task.
+
+    An interactive job runs with the user's administrator rights unless
+    `elevated` is false: then it runs as the user's ordinary desktop programs
+    do (the browser relaunches itself without the rights when started with
+    them, and Windows ignores the user's own App Paths entries there).
 
     The task runs NAME.ps1 with its output in C:\\vb\\logs\\NAME.log, then
     writes the exit code to NAME.exit and uploads the log to the exchange
@@ -316,8 +329,9 @@ def job_launcher(name: str, interactive: bool) -> str:
     a window; a scheduled task can do both.
     """
     if interactive:
+        level = "Highest" if elevated else "Limited"
         principal = (f"New-ScheduledTaskPrincipal -UserId '{USER}' "
-                     "-LogonType Interactive -RunLevel Highest")
+                     f"-LogonType Interactive -RunLevel {level}")
     else:
         principal = ("New-ScheduledTaskPrincipal -UserId 'SYSTEM' "
                      "-LogonType ServiceAccount -RunLevel Highest")
@@ -357,7 +371,8 @@ def cmd_job(args: argparse.Namespace) -> int:
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(Path(args.file).read_text(encoding="utf-8"), encoding="utf-8-sig")
     (root() / "exchange" / "_logs" / f"{args.name}.log").unlink(missing_ok=True)
-    return winrm(job_launcher(args.name, args.interactive)).returncode
+    return winrm(job_launcher(args.name, args.interactive,
+                              getattr(args, "elevated", True))).returncode
 
 
 def cmd_job_wait(args: argparse.Namespace) -> int:
@@ -568,6 +583,29 @@ def cmd_smoke(args: argparse.Namespace) -> int:
     return cmd_job(args)
 
 
+def stage_program_name(previous: Path, folder: Path) -> list[str]:
+    """Puts the files of the program-name check in `folder` (exchange/_program)."""
+    if not previous.is_file():
+        raise VmError(f"no installer at {previous}")
+    shutil.rmtree(folder, ignore_errors=True)
+    (folder / "previous").mkdir(parents=True)
+    shutil.copy(previous, folder / "previous" / "mini_installer.exe")
+    shutil.copy(REPO / "fork" / "scripts" / "profile_carryover_check.py", folder)
+    shutil.copy(TOOLS / "guest" / "fill-folder-dialog.ps1", folder)
+    return sorted(str(path.relative_to(folder)) for path in folder.rglob("*") if path.is_file())
+
+
+def cmd_program_name(args: argparse.Namespace) -> int:
+    """The program-name check (rebrand-addresses-and-program-name task 4.4)."""
+    staged = stage_program_name(Path(args.previous), root() / "exchange" / "_program")
+    print("staged: " + ", ".join(staged))
+    (root() / "exchange" / "_results" / "program-name-windows.json").unlink(missing_ok=True)
+    # As a user's own session: without administrator rights.
+    args.name, args.interactive, args.elevated = "program-name", True, False
+    args.file = str(TOOLS / "guest" / "program-name-check.ps1")
+    return cmd_job(args)
+
+
 def cmd_toolchain_scripts(args: argparse.Namespace) -> int:
     chromium = chromium_root()
     source = chromium / "src" / "third_party" / "depot_tools" / "win_toolchain"
@@ -619,6 +657,9 @@ def main(argv: list[str]) -> int:
     stage.add_argument("--extra", action="append", default=[],
                        help="another file, relative to the output folder")
     sub.add_parser("smoke")
+    program_name = sub.add_parser("program-name")
+    program_name.add_argument("--previous", required=True,
+                              help="the installer of a build from before the rename")
     gtest = sub.add_parser("gtest")
     gtest.add_argument("name")
     gtest.add_argument("binary")
@@ -634,7 +675,8 @@ def main(argv: list[str]) -> int:
                 "job": cmd_job, "job-wait": cmd_job_wait,
                 "toolchain-scripts": cmd_toolchain_scripts,
                 "toolchain-install": cmd_toolchain_install,
-                "stage-build": cmd_stage_build, "gtest": cmd_gtest, "smoke": cmd_smoke}
+                "stage-build": cmd_stage_build, "gtest": cmd_gtest, "smoke": cmd_smoke,
+                "program-name": cmd_program_name}
     try:
         return handlers[args.action](args)
     except (VmError, subprocess.CalledProcessError) as error:

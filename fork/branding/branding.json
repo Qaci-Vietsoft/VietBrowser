@@ -37,7 +37,7 @@
     }
   ],
   "product_names": {
-    "_comment": "Product-name rules used by both 'strings' and 'in_place_strings' (a step may add its own keep_phrases and keep_messages). 'replace' pairs apply in order to whole words; 'keep_phrases' are regular expressions for names of other products and for attribution, in English and Vietnamese, that stay as they are. The last two pairs name VietBrowser's own protection, instead of Google Safe Browsing, in the Safe Browsing warning pages' explanations (add-scam-and-login-protection, task 4.4): the lists come from VietBrowser's security server.",
+    "_comment": "Product-name rules used by both 'strings' and 'in_place_strings' (a step may add its own keep_phrases and keep_messages). 'replace' pairs apply in order to whole words; 'keep_phrases' are regular expressions for names of other products and for attribution, in English and Vietnamese, that stay as they are. The last two pairs name VietBrowser's own protection, instead of Google Safe Browsing, in the Safe Browsing warning pages' explanations (add-scam-and-login-protection, task 4.4): the lists come from VietBrowser's security server. 'addresses' gives a built-in page's address shown in message text the vietbrowser:// prefix, and keeps chrome:// where the address is a link's target (href, src), since links are followed as navigations (change rebrand-addresses-and-program-name, design D4).",
     "replace": [
       [
         "Google Chrome",
@@ -63,6 +63,10 @@
         "chẳng hạn như Duyệt web An toàn của Google",
         "chẳng hạn như tính năng chống lừa đảo và phần mềm độc hại của VietBrowser"
       ]
+    ],
+    "addresses": [
+      "chrome://",
+      "vietbrowser://"
     ],
     "keep_phrases": [
       "Chrome Web Store",
@@ -106,7 +110,8 @@
       "chrome/app/generated_resources.grd",
       "components/components_strings.grd",
       "components/privacy_sandbox_strings.grd",
-      "extensions/strings/extensions_strings.grd"
+      "extensions/strings/extensions_strings.grd",
+      "ui/strings/ui_strings.grd"
     ]
   }
 }

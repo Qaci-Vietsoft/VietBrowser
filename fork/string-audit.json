@@ -1,5 +1,5 @@
 {
-  "_comment": "String audit (task 2.4, design D10): read by fork/scripts/verify.py. Every user-visible string in 'languages' fails if it matches a 'forbidden' pattern, unless an allowed phrase covers it or the message is allowed for that term. Every exception has a reason.",
+  "_comment": "String audit (task 2.4, design D10): read by fork/scripts/verify.py. Every user-visible string in 'languages' fails if it matches a 'forbidden' pattern, unless an allowed phrase covers it or the message is allowed for that term. Every exception has a reason. The 'chrome:// address' term catches a built-in page's address shown as chrome:// (it reads vietbrowser://); an address that is a link's target (href, src) is not shown and stays chrome:// (change rebrand-addresses-and-program-name, design D4).",
   "languages": [
     "en-US",
     "vi"
@@ -16,6 +16,10 @@
     {
       "term": "Chromium",
       "pattern": "\\bChromium\\b"
+    },
+    {
+      "term": "chrome:// address",
+      "pattern": "(?<!href=\")(?<!href=')(?<!src=\")(?<!src=')chrome://"
     }
   ],
   "allowed_phrases": [
