@@ -20,6 +20,46 @@ Gate record for the change [`establish-chromium-fork`](../../openspec/changes/es
 
 Gate runs are recorded below, newest first, with the date, the Chromium version, the host and the measured numbers.
 
+### 2026-12-21: the Windows test installer of 21/12, published as the GitHub pre-release v0.1.0-dev.20261221
+
+- **Host:** as in the record below. Times are UTC, 15:40 to 15:57 on 2026-12-21 (local time UTC+8).
+- **The request.** The owner asked for the code to be pushed to GitHub, and for a newer Windows version to be released, with the Health Center, Claude in Chrome and the VietBrowser names. Asked where to publish it, the owner chose a public pre-release on the project's GitHub repository, as for the installer of 15/12. This departs from `add-windows-macos-dev-packages` (D5 and its spec), which asks for a location that is not public.
+- **The installer:** `out/win-dev/mini_installer.exe`, published as `VietBrowser-0.1.0-dev-Setup-x64.exe`. It is 163,757,568 bytes, SHA-256 `ca72d6cb6b4b9d4d7d51b2ead10e5fe396df03ab8cf9224627efd7a4d915d66f`, and not signed.
+  - It comes from the tree of commit 7aab3da: building `chrome` and `mini_installer` again found no work (0 steps, 20 s).
+  - The VM's smoke test and program-name check installed this same file (the same SHA-256), and the browser suite ran on the same staged build (record below).
+- **Keys:** `verify.py keys` does not run on `win-dev` outputs (record below). Its check was run on the files the installer packs instead: the names `chrome.release` lists outside its Google Chrome section, with the cross build's `clang_x64/brotli`.
+  - 13,805 compile files and 36 files with 36,203 pack resources: no key, client ID, secret or key define (2.3 s).
+  - Seven names of the list are not in this build's output: `chrome_child.dll`, `chrome_renderer.dll`, `libLiteRtWebGpuAccelerator.dll`, `optimization_guide_internal.dll`, `v8_context_snapshot.bin`, `Extensions\*.*` and `ffmpeg.dll`.
+- **Installing over the 15/12 pre-release,** without uninstalling it, on the Windows 11 VM, as a user without administrator rights. A one-off copy of `program-name-check.ps1` without its uninstall step ran it, with the 15/12 release's own installer (SHA-256 `1620cf7b…0581`) as the previous build.
+  - 12 of 14 checks passed:
+    - the same profile, with its bookmark and extension;
+    - the desktop and Start menu shortcuts target `vietbrowser.exe`;
+    - `Start-Process vietbrowser` works, and every process is `vietbrowser.exe`;
+    - the registration's commands name `vietbrowser.exe`, and so does the uninstall entry's icon;
+    - uninstalling removes the program.
+  - The 2 that failed are leftovers of the old name:
+    - `chrome.exe` and `chrome.VisualElementsManifest.xml` stay in the application folder;
+    - the user's App Paths entry for `chrome.exe` still points at the old file.
+  - Uninstalling the new build removes the folder, but not that App Paths entry. On a computer with Google Chrome, the entry would take precedence over Chrome's for "chrome" in the Run dialog. The entry was removed from the VM afterwards.
+  - Times: installing the 15/12 build 48.9 s, adding the bookmark and extension 25.2 s, installing the new build over it 18.2 s, opening the profile 11.9 s, `Start-Process` 8.3 s, a link 3.1 s, uninstalling 11.4 s. The job took 164 s.
+  - So the install guide asks testers of 15/12 to uninstall it first, keeping their data, as D6 of `add-windows-macos-dev-packages` says. The program-name check covers that path (record below: 14 of 14).
+- **The files published:**
+  - the installer;
+  - `SHA256SUMS.txt`;
+  - `HUONG-DAN-CAI-DAT.txt`, in Vietnamese: what is new since 15/12, the uninstall-first step for testers of 15/12, the checksum, installing and uninstalling, and the limits.
+
+  The installer of 16/12 was moved to `windows/2026-12-16/`. The `windows/` folder is not committed.
+- **Publishing:**
+  - 7aab3da was pushed in 3 s.
+  - `gh release create v0.1.0-dev.20261221 --prerelease`, with 7aab3da as its target, took 16 s with the upload. It was published at 15:55:08.
+  - Read back, the release is a pre-release, not a draft, with its tag at 7aab3da and three files of the same sizes.
+  - An anonymous download of the installer (24 s) has the same SHA-256.
+  - The first try was refused (HTTP 422) because the target commit was mistyped. Nothing was created.
+- **Not done here:**
+  - The owner's review (task 5.2 of `rebrand-addresses-and-program-name`).
+  - The plan for test packages still asks for a location that is not public.
+  - The installer is not signed.
+
 ### 2026-12-21: VietBrowser addresses and the program file name, on Linux, in the desktop image and on the Windows 11 VM (rebrand-addresses-and-program-name 1.1 to 5.1)
 
 - **Host:** as in the record below: Ubuntu 22.04.5 (Linux 6.8), Chromium 156.0.8078.149, `linux-dev` and `win-dev`, Docker, and the Windows 11 VM (QEMU with KVM, 8 processors, 16 GB). Times are UTC, 07:43 to 15:37 on 2026-12-21 (local time UTC+8).
